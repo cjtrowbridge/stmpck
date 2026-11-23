@@ -37,6 +37,7 @@ Plan: [plans/current/release-target.md](plans/current/release-target.md)
 - [x] **Canonicalize the open-source build toolchain:** require Debian's `openjdk-21-jdk-headless` package and Debian's `adb` package, validated consistently by setup and packaging with an explicit apt remedy; shared selection/mismatch regressions, canonical Android packaging and Pixel 4a launch pass; Debian OpenJDK 21 is unpacked locally through the documented fallback. Plan: [plans/past/open-source-build-toolchain.md](plans/past/open-source-build-toolchain.md)
 - [x] Make VS Code `launch.json` build, install, and launch the current Android debug app on the connected test phone as the canonical development launch action. Plan: [plans/current/test-phone-launch.md](plans/current/test-phone-launch.md)
 - [ ] Verify that the app builds and runs on each selected release target.
+- [ ] **Track validated release builds in the source repository.** Plan: [plans/current/track-release-builds.md](plans/current/track-release-builds.md)
 - [ ] Complete broader touch, screen sizing, suspension, and native accessibility verification on the selected platform. Initial portrait touch, Back, and restart-save checks pass for all five games; these do not establish accessibility or every-device support.
 - [ ] Identify packaging requirements early; complete store submission later, once the release destination, credentials mechanism, and signing policy are selected.
 

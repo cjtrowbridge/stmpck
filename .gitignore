@@ -11,12 +11,19 @@
 /artifacts/
 /threads/
 /reports/
-/releases/
 /failures/
 /runs/
 *.rejected.md
 *.rejected.json
 *.rejected.txt
+
+# Track canonical app binaries while keeping auxiliary build outputs local.
+/releases/**
+!/releases/**/
+!/releases/*/*/app/latest
+!/releases/*/*/app/latest.exe
+!/releases/*/*/app/latest.wasm
+!/releases/*/*/app/latest.apk
 
 # Python helper bytecode.
 __pycache__/
