@@ -25,6 +25,18 @@ func (g *Game) drawShore(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, p
 func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 	c := &g.games.Robinson
 	x, y, w, h := g.gameRect()
+	countdown := fmt.Sprintf("Next wave in %d turns", max(0, c.WaveDue-c.Turn))
+	if c.WaveDue-c.Turn == 1 {
+		countdown = "Next wave in 1 turn"
+	}
+	if c.Turn >= c.WaveDue {
+		countdown = "Next wave ready"
+	}
+	if c.Hearts == 0 {
+		countdown = "Waves stopped"
+	}
+	label(dst, countdown, 16, int(y)-13, p.ink)
+	view.Hearts(dst, float32(g.width-16), float32(y-29), c.Hearts, p.b)
 	mid, top := x+w/2, y+h
 	if g.shoreWide() {
 		mid = (x + w + float64(g.width)) / 2
@@ -61,6 +73,9 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 		hint = "Select ground to compost or yourself to cook"
 	}
 	centered(dst, hint, mid, top+95, p.muted)
+	bottom := float64(g.height) - 85
+	centered(dst, "Tap a tile. Cycle choices. Tap the action.", float64(g.width)/2, bottom, p.ink)
+	centered(dst, "Arrows select   N cycles   Enter acts", float64(g.width)/2, bottom+16, p.muted)
 }
 func (g *Game) shoreUse() {
 	if g.paused {

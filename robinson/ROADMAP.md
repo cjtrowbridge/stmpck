@@ -38,3 +38,5 @@ Capture yields a collectible catch for crabs. A rat catch clears that forager. H
 ## Remaining work and acceptance
 
 First, test whether a player can predict the next theft and explain the tradeoff after one catch. The shore plan owns its rule, integration and preview checks. Revisit processing costs and raid progression with a playable camp before activating later requirement plans. The full deliverable closes when all three roadmap requirements are playable, their rule and save checks pass, and applicable [game completion](../ROADMAP.md#10-define-when-a-game-is-complete) and [preview checks](../docs/previews.md) have recorded evidence. The [draft test journal](journal/2026-12-03.md) records the implementation and device evidence.
+
+The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening level.

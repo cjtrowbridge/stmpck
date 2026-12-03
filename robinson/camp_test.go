@@ -18,25 +18,25 @@ func TestShoreCamp(t *testing.T) {
 		}
 	}
 	use(Wreck, "Salvage")
-	use(10, "Walk")
-	use(17, "Set box")
-	use(9, "Walk")
+	use(Wreck+2, "Walk")
+	use(Bed+2, "Set box")
+	use(Wreck+1, "Walk")
 	use(Wreck, "Salvage")
-	use(16, "Walk")
+	use(Bed+1, "Walk")
 	use(Bed, "Sow fruit")
-	use(16, "Wait")
-	use(17, "Collect")
+	use(Bed+1, "Wait")
+	use(Bed+2, "Collect")
 	if c.Meat != 1 {
 		t.Fatal("missing catch")
 	}
 	cooking := c
-	if !cooking.Apply(16, "Cook crab") || !cooking.Apply(16, "Eat meal") || cooking.Hearts != 3 || cooking.Meat != 0 || cooking.Apply(16, "Eat meal") {
+	if !cooking.Apply(Bed+1, "Cook crab") || !cooking.Apply(Bed+1, "Eat meal") || cooking.Hearts != 3 || cooking.Meat != 0 || cooking.Apply(Bed+1, "Eat meal") {
 		t.Fatal("meal branch")
 	}
-	use(17, "Bait box")
-	use(9, "Compost crab")
+	use(Bed+2, "Bait box")
+	use(Wreck+1, "Compost crab")
 	for c.Turn < c.BatchDue {
-		use(16, "Wait")
+		use(Bed+1, "Wait")
 	}
 	data, err := json.Marshal(c)
 	if err != nil {
@@ -46,42 +46,42 @@ func TestShoreCamp(t *testing.T) {
 	if err := json.Unmarshal(data, &resumed); err != nil || resumed != c {
 		t.Fatal("resume", err)
 	}
-	use(9, "Take compost")
+	use(Wreck+1, "Take compost")
 	use(Bed, "Harvest")
-	use(9, "Plant + feed")
+	use(Wreck+1, "Plant + feed")
 	for c.Turn < c.TreeDue {
-		use(16, "Wait")
+		use(Bed+1, "Wait")
 	}
-	use(9, "Cut timber")
-	use(9, "Build fence")
-	if !c.Nursery || !c.Complete || c.Wood != 1 || !c.Fence[9] {
+	use(Wreck+1, "Cut timber")
+	use(Wreck+1, "Build fence")
+	if !c.Nursery || !c.Complete || c.Wood != 1 || !c.Fence[Wreck+1] {
 		t.Fatal(c)
 	}
-	use(16, "Wait")
+	use(Bed+1, "Wait")
 }
 func TestThreatsAndGate(t *testing.T) {
 	c := New()
-	c.Crab = 17
-	c.Player = 16
+	c.Crab = Bed + 2
+	c.Player = Bed + 1
 	for c.Hearts > 0 {
-		if !c.Apply(16, "Wait") {
+		if !c.Apply(Bed+1, "Wait") {
 			t.Fatal("wait")
 		}
 	}
-	if c.Apply(16, "Wait") {
+	if c.Apply(Bed+1, "Wait") {
 		t.Fatal("defeated camp advanced")
 	}
 	c = New()
-	c.Crab = 17
-	c.Player = 8
+	c.Crab = Bed + 2
+	c.Player = Wreck
 	c.crabTurn()
-	if c.Learned != 1 || c.Crab != 17 {
+	if c.Learned != 1 || c.Crab != Bed+2 {
 		t.Fatal("first blocked approach")
 	}
 	c.Blocked = false
 	c.SawGate = true
 	c.crabTurn()
-	if !c.Waited || c.Crab != 17 {
+	if !c.Waited || c.Crab != Bed+2 {
 		t.Fatal("learned gate wait")
 	}
 	c.Open = true
@@ -97,20 +97,20 @@ func TestThreatsAndGate(t *testing.T) {
 	}
 	c = New()
 	c.Ripe = 1
-	c.Crab = 16
-	c.Player = 9 + 1
+	c.Crab = Bed + 1
+	c.Player = Wreck + 2
 	c.crabTurn()
 	if c.Ripe != 0 {
 		t.Fatal("crop raid")
 	}
-	c.Rat = 29
+	c.Rat = Store + Width
 	c.Fruit = 2
 	c.ratTurn()
 	if c.Fruit != 1 || c.Rat != -1 {
 		t.Fatal("store raid")
 	}
-	c.Rat = 36
-	c.Box = 29
+	c.Rat = Store + 2*Width
+	c.Box = Store + Width
 	c.Armed = true
 	c.ratTurn()
 	if c.Catch != 2 || c.Rat != -1 {
@@ -120,14 +120,14 @@ func TestThreatsAndGate(t *testing.T) {
 
 func TestFertilizerAndRecovery(t *testing.T) {
 	c := New()
-	c.Player = 16
+	c.Player = Bed + 1
 	c.Seed = 2
 	c.Compost = 1
 	if !c.Apply(Bed, "Fertilize") || !c.Apply(Bed, "Sow fruit") {
 		t.Fatal("planting")
 	}
 	for c.Ripe == 0 {
-		c.Apply(16, "Wait")
+		c.Apply(Bed+1, "Wait")
 	}
 	if c.Ripe != 3 || c.Enriched {
 		t.Fatal("one enriched harvest", c)
@@ -150,34 +150,34 @@ func TestFertilizerAndRecovery(t *testing.T) {
 	c.Nursery = true
 	c.Fruit = 1
 	c.Harvested = true
-	if !c.Apply(16, "Plant tree") || c.TreeDue != c.Turn+8 {
+	if !c.Apply(Bed+1, "Plant tree") || c.TreeDue != c.Turn+8 {
 		t.Fatal("repeat nursery planting")
 	}
 }
 
 func TestCrabWitnessesGateAndRespectsIt(t *testing.T) {
 	c := New()
-	c.Player, c.Crab = Gate-1, Gate-Side
+	c.Player, c.Crab = Gate-1, Gate-Width
 	c.Fence[c.Player] = false
 	if !c.Apply(Gate, "Open gate") || !c.SawGate || c.Crab != Gate {
 		t.Fatal("crab did not witness and use opening")
 	}
 	// A later crab waits next to the closed gate. Keeping it shut routes the crab around.
 	c.Open = false
-	c.Crab = Gate - Side
+	c.Crab = Gate - Width
 	c.Learned = 2
 	c.Waited = false
 	c.Blocked = false
 	c.crabTurn()
-	if !c.Waited || c.Crab != Gate-Side {
+	if !c.Waited || c.Crab != Gate-Width {
 		t.Fatal("wait tactic")
 	}
 	c.crabTurn()
-	if c.Crab == Gate || c.Crab == Gate-Side {
+	if c.Crab == Gate || c.Crab == Gate-Width {
 		t.Fatal("crab did not respect closed gate")
 	}
 	c = New()
-	c.Player = Gate + Side
+	c.Player = Gate + Width
 	c.Crab = Entry
 	if !c.Apply(Gate, "Open gate") || c.SawGate {
 		t.Fatal("distant crab learned an unseen opening")
@@ -186,10 +186,11 @@ func TestCrabWitnessesGateAndRespectsIt(t *testing.T) {
 
 func TestNormalHarvestAfterEnrichment(t *testing.T) {
 	c := New()
-	c.Player = 16
+	c.Player = Bed + 1
 	c.Seed = 2
 	c.Compost = 1
 	c.Turn = 4
+	c.WaveDue = 16
 	c.Apply(Bed, "Fertilize")
 	for _, want := range []int{3, 2} {
 		if !c.Apply(Bed, "Sow fruit") {
@@ -206,5 +207,44 @@ func TestNormalHarvestAfterEnrichment(t *testing.T) {
 		for c.Ripe > 0 {
 			c.Apply(Bed, "Harvest")
 		}
+	}
+}
+
+func TestWaveCountdownAndBoardEdges(t *testing.T) {
+	c := New()
+	for remaining := 4; remaining > 0; remaining-- {
+		if c.WaveDue-c.Turn != remaining || c.Crab >= 0 {
+			t.Fatal("early wave")
+		}
+		if c.Apply(-1, "Walk") {
+			t.Fatal("invalid move advanced clock")
+		}
+		c.Apply(c.Player, "Wait")
+	}
+	if c.Crab != Entry || c.WaveDue != 16 {
+		t.Fatal("arrival and countdown reset")
+	}
+	if Near(7, 8) || c.Neighbor(95, 3) != 95 || !Near(87, 95) {
+		t.Fatal("board edges")
+	}
+	c.Crab = Cells - Width - 1
+	c.Turn = 15
+	c.Apply(c.Player, "Wait")
+	if c.Crab != Entry || c.Escapes != 1 || c.WaveDue != 28 {
+		t.Fatal("forest exit and next wave")
+	}
+}
+
+func TestTrialResize(t *testing.T) {
+	c := New()
+	c.LayoutVersion = 2
+	c.Rat = maxCells - 3
+	if !c.UpgradeLayout() || c.Rows() != 12 || c.Rat != Cells-3 || c.WaveDue != 4 {
+		t.Fatal("trial migration", c)
+	}
+	c.LayoutVersion = 2
+	c.Fence[100] = true
+	if !c.UpgradeLayout() || c.Rows() != 16 || !c.Fence[100] {
+		t.Fatal("lost trial construction")
 	}
 }

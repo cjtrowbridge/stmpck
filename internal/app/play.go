@@ -8,6 +8,7 @@ import (
 	"ebe-boilerplate/internal/menu"
 	"ebe-boilerplate/internal/play"
 	"ebe-boilerplate/internal/storage"
+	"ebe-boilerplate/robinson"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
@@ -164,7 +165,7 @@ func (g *Game) startGame() {
 	g.restartConfirm = false
 	g.cursor = 0
 	if g.Selected == play.RobinsonID {
-		g.cursor = 8
+		g.cursor = robinson.Wreck
 		g.shoreChoice = 0
 	}
 	g.aiClock = 0
@@ -176,14 +177,26 @@ func (g *Game) shoreWide() bool {
 func (g *Game) gameRect() (x, y, w, h float64) {
 	x, w = g.cardBounds()
 	y = menu.Header + 8
-	if g.shoreWide() {
-		size := math.Min(float64(g.width)*.47, float64(g.height)-y-68)
-		size = math.Max(1, size)
-		return (float64(g.width)*.5 - size) / 2, y, size, size
+	if g.Selected == play.RobinsonID {
+		y += 30
+		rows := float64(g.games.Robinson.Rows())
+		availableW := w
+		footer := 194.0
+		if g.shoreWide() {
+			availableW = float64(g.width) * .5
+			footer = 104
+		}
+		cell := math.Max(1, math.Min(availableW/robinson.Width, (float64(g.height)-y-footer)/rows))
+		w, h = cell*robinson.Width, cell*rows
+		center := float64(g.width) / 2
+		if g.shoreWide() {
+			center /= 2
+		}
+		return center - w/2, y, w, h
 	}
 	h = math.Max(80, float64(g.height)-y-155)
 	switch g.Selected {
-	case play.MergeID, play.FlowID, play.CalibanID, play.BloomID, play.EchoID, play.PlanetsID, play.DriftID, play.DeductionID, play.ClusterID, play.WaveID, play.ShiftID, play.RobinsonID:
+	case play.MergeID, play.FlowID, play.CalibanID, play.BloomID, play.EchoID, play.PlanetsID, play.DriftID, play.DeductionID, play.ClusterID, play.WaveID, play.ShiftID:
 		w = math.Min(w, h)
 		h = w
 	case play.SnakeID:

@@ -52,9 +52,9 @@ func (c *Camp) Terrain(i int) string {
 			return "tree"
 		}
 		return "sprout"
-	case i < Side:
+	case i < Width:
 		return "surf"
-	case i >= Cells-Side:
+	case i >= c.cellCount()-Width:
 		return "forest"
 	case i == c.Track:
 		return "trail"

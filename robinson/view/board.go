@@ -44,16 +44,17 @@ func shoreStyle(style int) map[string]*ebiten.Image {
 func rgb(v uint32) color.RGBA { return color.RGBA{uint8(v >> 16), uint8(v >> 8), uint8(v), 255} }
 func Draw(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, style, cursor int, panel, edge, warning, ink color.RGBA) {
 	atlas := shoreStyle(style)
-	cell := w / robinson.Side
-	for i := 0; i < robinson.Cells; i++ {
-		cx, cy := x+float64(i%7)*cell, y+float64(i/7)*cell
+	cell := w / robinson.Width
+	cells := c.Rows() * robinson.Width
+	for i := 0; i < cells; i++ {
+		cx, cy := x+float64(i%robinson.Width)*cell, y+float64(i/robinson.Width)*cell
 		bg := rgb(0xd5bd89)
-		if (i/7+i%7)%2 == 1 {
+		if (i/robinson.Width+i%robinson.Width)%2 == 1 {
 			bg = rgb(0xe2c996)
 		}
-		if i < 7 {
+		if i < robinson.Width {
 			bg = rgb(0x396e86)
-		} else if i >= 42 {
+		} else if i >= cells-robinson.Width {
 			bg = rgb(0xa2b77b)
 		}
 		if style == 0 {

@@ -97,6 +97,9 @@ func Decode(data []byte) (Collection, error) {
 	if err := json.Unmarshal(data, &c); err != nil {
 		return c, err
 	}
+	if c.Ready[RobinsonID] && !c.Robinson.UpgradeLayout() {
+		return Collection{}, errors.New("invalid shore camp layout")
+	}
 	if err := c.Validate(); err != nil {
 		return Collection{}, err
 	}

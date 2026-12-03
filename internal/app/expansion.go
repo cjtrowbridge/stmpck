@@ -66,7 +66,7 @@ func (g *Game) expansionAction(slot int) bool {
 }
 func (g *Game) expansionDirection(d int) {
 	if g.Selected == play.RobinsonID {
-		g.cursor = robinson.Neighbor(g.cursor, d)
+		g.cursor = g.games.Robinson.Neighbor(g.cursor, d)
 		g.shoreChoice = 0
 		return
 	}
@@ -155,7 +155,7 @@ func (g *Game) expansionTap(x, y float64) {
 	}
 	switch g.Selected {
 	case play.RobinsonID:
-		g.cursor = int(v*7)*7 + int(u*7)
+		g.cursor = int(v*float64(g.games.Robinson.Rows()))*robinson.Width + int(u*robinson.Width)
 		g.shoreChoice = 0
 	case play.DriftID:
 		g.games.Drift.Angle = math.Atan2(v-g.games.Drift.Y, u-g.games.Drift.X)
@@ -358,9 +358,9 @@ func (g *Game) expansionStatus() string {
 			return "Camp lost - New to retry"
 		}
 		if c.Complete {
-			return fmt.Sprintf("Camp established   Hearts %d/3   Turn %d", c.Hearts, c.Turn)
+			return fmt.Sprintf("Camp established   Turn %d", c.Turn)
 		}
-		return fmt.Sprintf("Hearts %d/3    Turn %d    Bait %d", c.Hearts, c.Turn, c.Bait)
+		return fmt.Sprintf("Turn %d    Bait %d", c.Turn, c.Bait)
 	}
 	switch g.Selected {
 	case play.DriftID:

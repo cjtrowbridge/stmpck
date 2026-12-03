@@ -32,3 +32,20 @@ func TestRobinsonResumeAtTurnBoundaries(t *testing.T) {
 		t.Fatal("out-of-board creature accepted")
 	}
 }
+
+func TestFirstDraftCampMigration(t *testing.T) {
+	data := []byte(`{"Version":1,"Ready":[false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true],"Robinson":{"Player":16,"Crab":17,"Rat":43,"Track":10,"Box":17,"Pile":-1,"Tree":-1,"RatBite":23,"Hearts":2,"Turn":27,"Fence":[false,false,false,false,false,false,false,false,false,true],"Wood":1,"Complete":true}}`)
+	c, err := Decode(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := c.Robinson
+	if s.Player != 18 || s.Crab != 19 || s.Track != 11 || s.Rat != 89 || s.Box != 19 || s.RatBite != 26 || !s.Fence[10] || !s.Complete || s.Wood != 1 || s.WaveDue != 28 {
+		t.Fatalf("migration: %+v", s)
+	}
+	encoded, _ := c.Encode()
+	again, err := Decode(encoded)
+	if err != nil || again.Robinson != s {
+		t.Fatal("repeat load changed camp", err)
+	}
+}
