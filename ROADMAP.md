@@ -6,7 +6,7 @@ The [README's foundational principles and promises](README.md#foundational-princ
 
 **Current state:** Merge, Snake, Territory, Linear, and Bounce are playable, with a three-column mosaic of bundled gameplay sprite previews, placeholder global popularity and never-played discovery, eight intensity levels, local session saves, pause/resume, deliberate new-game controls, and Android Back navigation. Android and WebAssembly builds pass; all five were exercised on the Pixel 10 Pro XL. Territory is real-time with immutable fixed-speed orders, one starting territory per player, and neutral territory expansion. Territory accepts swipe/drag orders on release as well as tap selection. Merge supports immediate grid selection and quick tile slides with swipe/drag or keyboard/controller input; its on-screen directional arrows are removed. Linear is computer-only. The gear screen previews 1–8 columns but remains non-functional. Model tests cover rules, movement, opponents, collisions, sorting/filtering, mosaic hit targets, save round trips, and corrupt-save recovery. Physical controller/screen-reader verification, broader accessibility, long playtests, the audio suite, working settings overrides, and store packaging remain open. Native Linux compilation still needs X11 headers.
 
-**Additional games:** Flow, Caliban, Bloom, Echo, Brick, and Planets are implemented, followed by Drift, Stack, Deduction, Bubble Volley, Wave, Crossing, and Shift, bringing the catalog to eighteen. Rule/save/race tests and Android/WebAssembly builds pass. Browser checks exercise all additions and persistence across reload. Phone verification, initial balancing and wider input/device checks remain open. The Planets start/reaction, Caliban drag-anywhere and Bloom pattern refinements are implemented and browser-checked; phone verification remains pending.
+**Additional games:** Flow, Caliban, Bloom, Echo, Brick, and Planets are implemented, followed by Drift, Stack, Deduction, Bubble Volley, Wave, Crossing, and Shift, bringing the catalog to eighteen at that milestone. Robinson’s shore camp is the nineteenth playable game. Rule/save/race tests and Android/WebAssembly builds pass. Browser checks exercise all additions and persistence across reload. Phone verification, initial balancing and wider input/device checks remain open. The Planets start/reaction, Caliban drag-anywhere and Bloom pattern refinements are implemented and browser-checked; phone verification remains pending.
 
 **Checklist meaning:** checked items have their stated implementation scope completed with recorded checks. This does not imply every device/input/accessibility check has passed; remaining verification has explicit unchecked entries. Requirements that previously combined completed menu work with future gameplay have been split, preserving both scopes. Historical phone checks describe the revision tested, not automatic verification of later changes.
 
@@ -429,6 +429,16 @@ A sliding-tile puzzle.
 
 - [x] **Sliding and solvability:** 4×4 numbered sliding puzzle; generate each scramble by legal moves from the solved board, avoiding immediate reversals and a solved start. Plan: [plans/past/shift-sliding-and-solvability.md](plans/past/shift-sliding-and-solvability.md).
 - [x] **Interaction and integration:** Tap a neighbor of the empty cell or use directional input; visual completion, one-step undo and confirmed new puzzle. Persist arrangement/initial/undo/move count; preview uses legal slides. Plan: [plans/past/shift-interaction-and-integration.md](plans/past/shift-interaction-and-integration.md).
+
+## Robinson
+
+Game roadmap and deliverable plan: [robinson/ROADMAP.md](robinson/ROADMAP.md)
+
+The first draft covers a single opening level. The [game vision](robinson/README.md) describes how shore camp could grow into a settlement.
+
+- [x] **Shore camp:** Plant and harvest a crop, defend people and provisions against adaptive robber crabs crossing from ocean to forest, heal with food, and use fruit and compost to unlock timber cultivation and grow crafting wood while managing rats. Plan: [robinson/plans/past/shore-camp.md](robinson/plans/past/shore-camp.md).
+- [ ] **Homestead production:** Connect crop outputs, meat-derived biochar, storage and hauling into player-built production chains.
+- [ ] **Pirate encounters and settlement defense:** Introduce escalating raids, overlapping trap specializations, defensive equipment and resource recovery.
 
 ## Future PvP modes
 

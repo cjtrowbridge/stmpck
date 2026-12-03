@@ -13,6 +13,8 @@ import (
 
 func (g *Game) renderExpansion(dst *ebiten.Image, c *play.Collection, id int, x, y, w, h float64, p palette, active bool) {
 	switch id {
+	case play.RobinsonID:
+		g.drawShore(dst, &c.Robinson, x, y, w, p, active)
 	case play.DriftID:
 		d := &c.Drift
 		for _, rock := range d.Rocks {

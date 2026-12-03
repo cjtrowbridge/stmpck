@@ -4,7 +4,7 @@ STMPCK (pronounced “stimpack”) is a collection of small games for self-direc
 
 Designed primarily for neurodivergent people and welcoming to everyone, STMPCK brings a demoscene approach to familiar game mechanics: the simplest possible codebase and app, capable of experiences ranging from monochrome wireframes to extravagant audiovisual delight.
 
-It contains eighteen playable games: Merge, Snake, Territory, Linear, Bounce, Flow, Caliban, Bloom, Echo, Brick, Planets, Drift, Stack, Deduction, Bubble Volley, Wave, Crossing, and Shift. They share bundled gameplay sprite previews, eight bounded intensity levels, emoji sorting tabs, and local session saves. Selecting a card opens setup. Players explicitly start or resume a saved game. The additions after the original five await phone testing. The principles below are binding design commitments, not a claim that all release requirements are complete.
+It contains nineteen playable games: Merge, Snake, Territory, Linear, Bounce, Flow, Caliban, Bloom, Echo, Brick, Planets, Drift, Stack, Deduction, Bubble Volley, Wave, Crossing, Shift, and Robinson. They share bundled gameplay sprite previews, eight bounded intensity levels, emoji sorting tabs, and local session saves. Selecting a card opens setup. Players explicitly start or resume a saved game. The thirteen games added between the original five and Robinson await phone testing. Robinson’s opening level has been played through on a Pixel 4a. The principles below are binding design commitments, not a claim that all release requirements are complete.
 
 ## Foundational principles and promises
 
@@ -34,7 +34,7 @@ Pricing, subscriptions, permanent ownership, accounts, cross-device purchases, a
 
 Global popularity needs an honest source compatible with no gameplay surveillance. It is not a reason to introduce telemetry. Platform availability will be documented as builds are verified; app-store deployment is not configured yet.
 
-[chat.md](chat.md) records the exploration that led here, including ideas that were not adopted. This README is the canonical product direction, and [AGENTS.md](AGENTS.md) translates it into development rules. [ROADMAP.md](ROADMAP.md) defines the foundation work, shared completion criteria, and requirements for the eighteen games and their pending refinements.
+[chat.md](chat.md) records the exploration that led here, including ideas that were not adopted. This README is the canonical product direction, and [AGENTS.md](AGENTS.md) translates it into development rules. [ROADMAP.md](ROADMAP.md) defines the foundation work, shared completion criteria, and game requirements and pending refinements. [Robinson](robinson/README.md) opens with one playable shore camp. Its [game roadmap](robinson/ROADMAP.md) describes the proposed expansions.
 
 ## Engineering method
 
@@ -143,7 +143,7 @@ python scripts/deploy_android.py
 
 The no-flag build includes Android when prerequisites are available. Its artifact is `releases/android/arm64/app/latest.apk`. The full matrix currently reports failure for Linux because this host lacks X11 development headers, even when Android and WebAssembly succeed; inspect each target's result.
 
-After changing game rules or rendering, regenerate gallery images with `python scripts/build.py --generate-previews` and follow [the preview review checklist](docs/previews.md). This development command needs local Firefox; ordinary builds use the checked-in images and reject stale assets. The sprite-gallery build passes Android/WebAssembly verification (APK about 6.78 MB); phone verification remains pending. Local browser checks show warm default-menu median frame time improving from about 83 ms to 17 ms; device memory and battery measurements remain open.
+After changing game rules or rendering, regenerate gallery images with `python scripts/build.py --generate-previews` and follow [the preview review checklist](docs/previews.md). This development command needs local Firefox; ordinary builds use the checked-in images and reject stale assets. The Robinson draft builds for Android, Linux and WebAssembly. Its signed APK is 6,902,640 bytes, and the shore camp passed a Pixel 4a offline playthrough. Local browser checks show warm default-menu median frame time improving from about 83 ms to 17 ms; device memory and battery measurements remain open.
 
 The deployment helper requires one authorized device, or an explicit `--serial` when multiple devices are connected. It preserves app data on reinstall and verifies that the app process/activity launches. Retain `.tools/android-debug.keystore` to sign subsequent updates with the same development key. Store publishing and release signing are not configured.
 

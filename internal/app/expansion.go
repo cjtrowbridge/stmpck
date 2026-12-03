@@ -2,6 +2,7 @@ package app
 
 import (
 	"ebe-boilerplate/internal/play"
+	"ebe-boilerplate/robinson"
 	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -11,6 +12,16 @@ import (
 func (g *Game) expansionAction(slot int) bool {
 	if g.restartConfirm {
 		return false
+	}
+	if g.Selected == play.RobinsonID && (slot == 2 || slot == 3) {
+		if !g.paused {
+			if slot == 2 {
+				g.shoreChoice++
+			} else {
+				g.shoreUse()
+			}
+		}
+		return true
 	}
 	if slot == 2 {
 		switch g.Selected {
@@ -54,6 +65,11 @@ func (g *Game) expansionAction(slot int) bool {
 	return false
 }
 func (g *Game) expansionDirection(d int) {
+	if g.Selected == play.RobinsonID {
+		g.cursor = robinson.Neighbor(g.cursor, d)
+		g.shoreChoice = 0
+		return
+	}
 	switch g.Selected {
 	case play.DriftID:
 		if d == 0 {
@@ -103,6 +119,10 @@ func (g *Game) expansionDirection(d int) {
 	}
 }
 func (g *Game) expansionConfirm() {
+	if g.Selected == play.RobinsonID {
+		g.shoreUse()
+		return
+	}
 	switch g.Selected {
 	case play.DriftID:
 		g.games.Drift.Thrust = !g.games.Drift.Thrust
@@ -134,6 +154,9 @@ func (g *Game) expansionTap(x, y float64) {
 		return
 	}
 	switch g.Selected {
+	case play.RobinsonID:
+		g.cursor = int(v*7)*7 + int(u*7)
+		g.shoreChoice = 0
 	case play.DriftID:
 		g.games.Drift.Angle = math.Atan2(v-g.games.Drift.Y, u-g.games.Drift.X)
 	case play.StackID:
@@ -283,6 +306,18 @@ func (g *Game) deductionDigitRect(digit int) (x, y, w, h float64) {
 	return
 }
 func (g *Game) expansionFooter(names []string) {
+	if g.Selected == play.RobinsonID {
+		if !g.paused {
+			a := g.games.Robinson.Actions(g.cursor)
+			if len(a) > 1 {
+				names[2] = "Cycle"
+			}
+			if len(a) > 0 {
+				names[3] = a[g.shoreChoice%len(a)]
+			}
+		}
+		return
+	}
 	switch g.Selected {
 	case play.DriftID:
 		if g.games.Drift.Cleared {
@@ -317,6 +352,16 @@ func (g *Game) expansionFooter(names []string) {
 	}
 }
 func (g *Game) expansionStatus() string {
+	if g.Selected == play.RobinsonID {
+		c := &g.games.Robinson
+		if c.Hearts == 0 {
+			return "Camp lost - New to retry"
+		}
+		if c.Complete {
+			return fmt.Sprintf("Camp established   Hearts %d/3   Turn %d", c.Hearts, c.Turn)
+		}
+		return fmt.Sprintf("Hearts %d/3    Turn %d    Bait %d", c.Hearts, c.Turn, c.Bait)
+	}
 	switch g.Selected {
 	case play.DriftID:
 		d := g.games.Drift

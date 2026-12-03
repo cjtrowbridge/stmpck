@@ -68,4 +68,7 @@ func (c *Collection) Demonstrate(n int) {
 	b.Tick()
 	c.demonstrateAdditions(n)
 	c.demonstrateExpansion(n)
+	if n%24 == 0 {
+		c.Robinson.Demonstrate(n / 24)
+	}
 }

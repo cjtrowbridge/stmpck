@@ -217,6 +217,8 @@ func (g *Game) setupLabels() []string {
 	switch g.Selected {
 	case play.SnakeID, play.BounceID, play.StackID, play.BloomID:
 		return []string{"Slow", "Medium", "Fast"}
+	case play.RobinsonID:
+		return []string{"Shore camp"}
 	case play.BrickID:
 		return []string{"Level 1", "Level 2", "Level 3"}
 	}
@@ -255,7 +257,11 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 		if g.Selected == play.BloomID {
 			g.drawBloomPlacement(dst, p)
 		}
-		centered(dst, g.statusText(), float64(g.width)/2, y+h+18, p.ink)
+		if g.Selected == play.RobinsonID {
+			g.shoreDetails(dst, p)
+		} else {
+			centered(dst, g.statusText(), float64(g.width)/2, y+h+18, p.ink)
+		}
 		if g.Selected == play.DeductionID {
 			g.drawDeductionDigits(dst, p)
 		}

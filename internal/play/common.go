@@ -22,10 +22,11 @@ const (
 	WaveID
 	CrossingID
 	ShiftID
+	RobinsonID
 	Count
 )
 
-var IDs = [Count]string{"merge", "snake", "territory", "linear", "bounce", "flow", "caliban", "bloom", "echo", "brick", "planets", "drift", "stack", "deduction", "cluster", "wave", "crossing", "shift"}
+var IDs = [Count]string{"merge", "snake", "territory", "linear", "bounce", "flow", "caliban", "bloom", "echo", "brick", "planets", "drift", "stack", "deduction", "cluster", "wave", "crossing", "shift", "robinson"}
 
 // RNG's serialized state makes undo and save/resume reproducible.
 type RNG uint64

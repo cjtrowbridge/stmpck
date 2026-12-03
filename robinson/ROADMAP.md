@@ -1,0 +1,40 @@
+# Robinson roadmap
+
+The [Robinson deliverable](../ROADMAP.md#robinson) is a tile-based RPG about a castaway building an island settlement. Tower defense begins at shore camp. Crabs cross from the ocean at the top of the screen to the forest at the bottom, feeding along the way and attacking people. Agriculture supplies the defenses, and later pirate raids expand them. The through-line is that solving one problem creates a resource or a decision somewhere else. The shore camp is implemented and tested on Pixel 4a. The homestead and pirate stages are proposals.
+
+## Progression
+
+| Stage | What the player learns or builds | Decision worth repeating |
+| --- | --- | --- |
+| 1. [Shore camp](plans/past/shore-camp.md) | Salvage seed, grow food, fence a plot, read crab behavior, capture crabs and deal with rats drawn by raw compost. | Cook a catch for healing or compost it for fruit or timber. A planting trial using fruit and compost unlocks timber cultivation. Grow wood for the next fence. |
+| 2. Homestead production | Unlock a kiln after completing a raw batch. Spend fuel and an extra processing step to turn meat into biochar before composting. Expand the nursery, storage and hauling as throughput grows. Use grown timber for crafting or kiln fuel. | Raw compost is quick and attracts rats. The proposed char batch feeds two beds at the raw batch’s strength and emits no meat scent. Fuel and carrying capacity can make the raw route preferable. |
+| 3. Pirate encounters and settlement defense | A player-chosen expedition opens the first raid. Later expeditions bring more capable crews, new defensive weapons, lookout signals and defenses the player can operate or supply. | An early raider takes exposed cargo. Later, a pair can split between crops and stores. Choosing what to protect matters more than scaling enemy health. |
+
+The player can keep tending a camp between milestones. Escalation follows events in play. For resource processing, a captured crab can become a meal or compost feedstock. Defeated pirates can supply compost feedstock, including the later char route. Only edible inputs appear in the cooking action. These are abstract game recipes. All quantities, unlocks and pacing here are proposed tuning.
+
+## What would justify each expansion?
+
+**Shore camp — first draft.** Finish one complete local session from wreck salvage to a fence built with homegrown timber. The playtest question is whether someone can spot a crab’s change in tactics and make a deliberate choice between healing and cultivation. A working camp that can be saved and revisited is the stopping point for this draft.
+
+**Homestead — production before automation.** After the camp loop has been tested, try a second growing bed and a kiln. Both compete for the same harvest. A player with damaged fences might spend timber on repairs and compost a catch raw. A player growing multiple beds might burn timber to get more fertilizer from that same catch. Once repeated carries between bed, kiln and store become a recognizable job, try a cart that can perform one player-chosen route. A useful milestone would be supplying two beds through a full growing cycle while retaining enough wood to mend their fence. Playtest whether the player can see why a route is idle or a kiln is waiting for fuel.
+
+**Harbor — salvage before raids.** A proposed first harbor job is bringing home cargo too heavy to carry from the wreck. That gives hauling and warehousing a purpose before the first pirate raid. An expedition that can draw pirates should show the consequence before departure. Start with one visible sail, one landing party and one cargo objective. A successful defense might mean holding the crew long enough to move the cargo. Losing a shipment should still leave a route back to planting and building.
+
+**Settlement defense — escalation through new behavior.** Try a second landing or a decoy only after a single raid is readable. Lookouts give notice, nets buy turns, and an optional staffed tower or mounted weapon could use supplies delivered by the same carts that serve the farm. Test whether the player can anticipate which store is threatened, choose a response, and recover from a loss. Raid timing, weapon choices, and the number of later levels remain open. The homestead and harbor stages describe future play and do not prescribe separate maps.
+
+## Trap and snare progression
+
+Proposed equipment uses three reusable game effects. Targets interact according to their movement or size, so an upgrade can change whom a device serves. Each device shows target silhouettes and its effect before placement.
+
+| Unlock | Device | Crab | Rat | Pirate |
+| --- | --- | --- | --- | --- |
+| Shore salvage | Bait box | Capture | Capture | Ignores |
+| Finish a raw batch | Small snare, a bait-box specialization | Shell shrugs it off | Capture without consuming food bait | Steps over |
+| Start harbor defense | Cargo net, a parallel branch from shore salvage | Hold | Slips through | Hold |
+| Establish a lookout | Signal tile, a branch from the cargo net | Announces crossing | Too light | Announces crossing |
+
+Capture yields a collectible catch for crabs. A rat catch clears that forager. Hold delays a target for a few actions and gives the player time to recover goods. A signal identifies a crossing even in silent, still play. The shore prototype needs only the bait box. The remaining branches are candidates for later stages.
+
+## Remaining work and acceptance
+
+First, test whether a player can predict the next theft and explain the tradeoff after one catch. The shore plan owns its rule, integration and preview checks. Revisit processing costs and raid progression with a playable camp before activating later requirement plans. The full deliverable closes when all three roadmap requirements are playable, their rule and save checks pass, and applicable [game completion](../ROADMAP.md#10-define-when-a-game-is-complete) and [preview checks](../docs/previews.md) have recorded evidence. The [draft test journal](journal/2026-12-03.md) records the implementation and device evidence.

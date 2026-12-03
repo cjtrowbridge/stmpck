@@ -20,6 +20,7 @@ import (
 )
 
 type Game struct {
+	shoreChoice                                                     int
 	updateMu                                                        sync.Mutex
 	updateCheck                                                     func()
 	updateStatus                                                    atomic.Pointer[string]

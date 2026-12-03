@@ -20,6 +20,7 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Presentation and accessibility rules](presentation-rules.md)
 - [Choose the first release target](release-target.md)
 - [Smallest shared experience](shared-experience.md)
+- [Robinson game roadmap](../../robinson/ROADMAP.md)
 - [Shift](shift.md)
 - [Simplification and demoscenization](simplification.md)
 - [Stack](stack.md)

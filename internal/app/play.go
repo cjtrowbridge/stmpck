@@ -103,7 +103,7 @@ func (g *Game) Open(row int) {
 	if id >= play.CalibanID {
 		g.paused = true
 	}
-	if id == play.DeductionID || id == play.ShiftID || id == play.ClusterID {
+	if id == play.DeductionID || id == play.ShiftID || id == play.ClusterID || id == play.RobinsonID {
 		g.paused = false
 	}
 	g.restartConfirm = false
@@ -134,6 +134,10 @@ func (g *Game) startGame() {
 		}
 		g.resumeMenu = false
 		g.setup = false
+		if g.Selected == play.RobinsonID {
+			g.cursor = g.games.Robinson.Player
+			g.shoreChoice = 0
+		}
 		g.games.Plays[g.Selected]++
 		g.Plays = g.games.Plays
 		g.saveGames()
@@ -159,15 +163,27 @@ func (g *Game) startGame() {
 	g.paused = g.Selected == play.BloomID
 	g.restartConfirm = false
 	g.cursor = 0
+	if g.Selected == play.RobinsonID {
+		g.cursor = 8
+		g.shoreChoice = 0
+	}
 	g.aiClock = 0
 	g.saveGames()
+}
+func (g *Game) shoreWide() bool {
+	return g.Selected == play.RobinsonID && g.width > g.height && g.width >= 600
 }
 func (g *Game) gameRect() (x, y, w, h float64) {
 	x, w = g.cardBounds()
 	y = menu.Header + 8
+	if g.shoreWide() {
+		size := math.Min(float64(g.width)*.47, float64(g.height)-y-68)
+		size = math.Max(1, size)
+		return (float64(g.width)*.5 - size) / 2, y, size, size
+	}
 	h = math.Max(80, float64(g.height)-y-155)
 	switch g.Selected {
-	case play.MergeID, play.FlowID, play.CalibanID, play.BloomID, play.EchoID, play.PlanetsID, play.DriftID, play.DeductionID, play.ClusterID, play.WaveID, play.ShiftID:
+	case play.MergeID, play.FlowID, play.CalibanID, play.BloomID, play.EchoID, play.PlanetsID, play.DriftID, play.DeductionID, play.ClusterID, play.WaveID, play.ShiftID, play.RobinsonID:
 		w = math.Min(w, h)
 		h = w
 	case play.SnakeID:
