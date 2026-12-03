@@ -19,6 +19,15 @@ type layer struct {
 	ink  color.RGBA
 }
 
+// Ship inspection sheets enlarge these three symbols beyond yard sprite size.
+func atlasScale(id string) int {
+	switch id {
+	case "shuttle", "stealth", "donor":
+		return 4
+	}
+	return 1
+}
+
 var art = func() map[string][]layer {
 	var doc struct {
 		Groups []struct {
@@ -45,6 +54,8 @@ var art = func() map[string][]layer {
 				if _, err := fmt.Sscanf(p, "%f,%f", &x, &y); err != nil {
 					panic(err)
 				}
+				x *= float32(atlasScale(g.ID))
+				y *= float32(atlasScale(g.ID))
 				if i == 0 {
 					l.path.MoveTo(x, y)
 				} else {
@@ -68,7 +79,8 @@ func Draw(dst *ebiten.Image, id string, x, y, w, h float64, style int) {
 	}
 	im := cache[style][id]
 	if im == nil {
-		im = ebiten.NewImage(64, 64)
+		side := 64 * atlasScale(id)
+		im = ebiten.NewImage(side, side)
 		for _, l := range art[id] {
 			var op vector.DrawPathOptions
 			op.AntiAlias = true
@@ -84,7 +96,7 @@ func Draw(dst *ebiten.Image, id string, x, y, w, h float64, style int) {
 			}
 			op.ColorScale.ScaleWithColor(c)
 			if style == 0 && id != "floor" && id != "bar" {
-				vector.StrokePath(im, &l.path, &vector.StrokeOptions{Width: 1.8}, &op)
+				vector.StrokePath(im, &l.path, &vector.StrokeOptions{Width: 1.8 * float32(atlasScale(id))}, &op)
 			} else {
 				vector.FillPath(im, &l.path, nil, &op)
 			}
@@ -92,7 +104,8 @@ func Draw(dst *ebiten.Image, id string, x, y, w, h float64, style int) {
 		cache[style][id] = im
 	}
 	var op ebiten.DrawImageOptions
-	op.GeoM.Scale(w/64, h/64)
+	side := float64(im.Bounds().Dx())
+	op.GeoM.Scale(w/side, h/side)
 	op.GeoM.Translate(x, y)
 	op.Filter = ebiten.FilterLinear
 	dst.DrawImage(im, &op)

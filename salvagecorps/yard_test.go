@@ -12,8 +12,11 @@ func TestRecovery(t *testing.T) {
 	}{{Shuttle, "Fit defender"}, {Shuttle, "Fit winch"}, {Stealth, "Borrow stern emitter"}} {
 		t.Run(route.rig, func(t *testing.T) {
 			y := New(824)
-			home := Site{1, -2, route.class}
-			donor := Site{1, -2, Donor}
+			home := Site{0, 0, route.class}
+			if route.class == Stealth {
+				home.X = 1
+			}
+			donor := Site{0, 1, Donor}
 			use := func(kind, action string) {
 				t.Helper()
 				found := false
@@ -21,7 +24,11 @@ func TestRecovery(t *testing.T) {
 					if found || o.Kind != kind {
 						return
 					}
-					if y.Interior == nil && (o.Site.X != 1 || o.Site.Y != -2) {
+					region := home
+					if kind == "ramp" {
+						region = donor
+					}
+					if y.Interior == nil && (o.Site.X != region.X || o.Site.Y != region.Y) {
 						return
 					}
 					for i, a := range y.Actions(o) {
@@ -57,8 +64,8 @@ func TestRecovery(t *testing.T) {
 					t.Fatal("batch stalled")
 				}
 			}
-			if y.Tick() {
-				t.Fatal("idle feeder ticked")
+			if y.FeedTicks != 0 || y.Sorted != 3 {
+				t.Fatal("feeder did not finish")
 			}
 			y.Enter(home)
 			use("bench", "Build padded cargo tug")
@@ -93,7 +100,12 @@ func TestRecovery(t *testing.T) {
 			y.Leave()
 			use("pond", "Tend clear inlet")
 			for range 3 {
+				y.Player = y.patrol(Site{home.X, home.Y, Dog})
 				use("dog", "Leave food and back away")
+				y.Player = home.Object(y.Seed).Point
+				for range 300 {
+					y.Tick()
+				}
 			}
 			data, err := json.Marshal(y)
 			if err != nil {
@@ -109,6 +121,9 @@ func TestRecovery(t *testing.T) {
 func TestExploreAndRevisit(t *testing.T) {
 	y := New(42)
 	region := Site{-137, 82, Shuttle}
+	for !y.hullPresent(region) {
+		region.X--
+	}
 	wreck := region.Object(y.Seed)
 	y.Player = wreck.Point
 	seen := false
@@ -136,5 +151,132 @@ func TestExploreAndRevisit(t *testing.T) {
 	y.Move(0, 0)
 	if y.Player != stopped || region.Object(y.Seed) != wreck {
 		t.Fatal("revisit or release changed yard")
+	}
+}
+
+func TestHullsAndLegacyBerth(t *testing.T) {
+	y := New(33)
+	n := 0
+	for x := -35; x <= 35; x++ {
+		for j := -35; j <= 35; j++ {
+			count := 0
+			for _, k := range []int{Shuttle, Stealth, Donor} {
+				if y.hullPresent(Site{x, j, k}) {
+					count++
+				}
+			}
+			if count > 1 {
+				t.Fatal("crowded sector", x, j)
+			}
+			n += count
+		}
+	}
+	if n < 250 || n > 600 {
+		t.Fatal("unexpected hull density", n)
+	}
+	legacy := Site{0, 0, Stealth}
+	y.Interior = &legacy
+	y.Leave()
+	if !y.hullPresent(legacy) {
+		t.Fatal("legacy berth disappeared on disembarking")
+	}
+}
+func TestDogEscapeFoodAndBite(t *testing.T) {
+	y := New(42)
+	site := Site{Slot: Dog}
+	p := y.patrol(site)
+	y.Tick()
+	if y.patrol(site) == p {
+		t.Fatal("motionless patrol")
+	}
+	y.Player = Point{p.X + 1, p.Y}
+	y.Tick()
+	if y.DogMode(site) != "chasing" {
+		t.Fatal("missed approach")
+	}
+	for range 215 {
+		y.Move(1, 0)
+		y.Tick()
+	}
+	if y.DogMode(site) == "chasing" || y.Wounds != 0 {
+		t.Fatal("could not outrun dog", y.Dogs, y.Wounds)
+	}
+	y = New(42)
+	y.Player = y.patrol(site)
+	y.Tick()
+	if y.Wounds != 1 || y.SafeTicks == 0 {
+		t.Fatal("bite had no consequence")
+	}
+	for meal := 1; meal <= 3; meal++ {
+		var dog Object
+		y.Player = y.patrol(site)
+		y.Objects(func(o Object) {
+			if o.Site == site {
+				dog = o
+			}
+		})
+		y.Player = dog.Point
+		if y.Use(dog, 0) == "" || y.TrustAt(site) != meal || y.DogMode(site) != "eating" || y.Use(dog, 0) != "" {
+			t.Fatal("feeding", meal)
+		}
+		wounds := y.Wounds
+		for range 200 {
+			y.Tick()
+		}
+		if y.Wounds != wounds || y.DogMode(site) != "eating" {
+			t.Fatal("distracted dog attacked")
+		}
+		data, _ := json.Marshal(y)
+		var loaded Yard
+		if json.Unmarshal(data, &loaded) != nil || !loaded.Valid() || loaded.TrustAt(site) != meal || loaded.DogMode(site) != "eating" {
+			t.Fatal("lost dog on resume")
+		}
+		y.Player = Point{}
+		for range 160 {
+			y.Tick()
+		}
+	}
+	if y.Rations != 0 {
+		t.Fatal("feeding did not cost food")
+	}
+	y.Player = y.patrol(site)
+	for range 240 {
+		y.Tick()
+	}
+	if y.DogMode(site) != "tame" || y.Wounds != 1 {
+		t.Fatal("tame dog attacked")
+	}
+	y = New(42)
+	y.Wounds = 2
+	y.Player = y.patrol(site)
+	y.Tick()
+	if y.Player != (Point{}) || y.Wounds != 0 || y.SafeTicks == 0 {
+		t.Fatal("failed retreat")
+	}
+}
+
+func TestResupplyAndSeparateDogs(t *testing.T) {
+	y := New(44)
+	first, second := Site{0, 0, Dog}, Site{1, 0, Dog}
+	// This is how an existing yard encodes its first animal relationship.
+	y.FriendAt = &first
+	y.Trust = 2
+	y.Rations = 0
+	s := second.Object(y.Seed)
+	y.Player = s.Point
+	if got := y.Use(s, 0); got != "" {
+		t.Fatal("fed without a ration", got)
+	}
+	scrap := Site{1, 0, Pile}.Object(y.Seed)
+	if y.Use(scrap, 0) == "" || y.Rations != 3 {
+		t.Fatal("could not replenish food")
+	}
+	if y.Use(s, 0) == "" || y.TrustAt(second) != 1 || y.TrustAt(first) != 2 || !y.Valid() {
+		t.Fatal("trust did not stay with its individual dog")
+	}
+	var load Yard
+	b, _ := json.Marshal(y)
+	if json.Unmarshal(b, &load) != nil || load.TrustAt(second) != 1 || load.TrustAt(first) != 2 || !load.Valid() {
+		t.Fatal("lost second relationship")
 	}
 }

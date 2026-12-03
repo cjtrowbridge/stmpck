@@ -13,6 +13,7 @@ import (
 )
 
 type salvagePanel struct {
+	walking bool
 	open    bool
 	target  sc.Object
 	choice  int
@@ -85,7 +86,7 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 		}
 		size := 1.25
 		if o.Kind == "stealth" || o.Kind == "shuttle" || o.Kind == "donor" {
-			size = 1.75
+			size = 2.2
 		}
 		if o.Kind == "dog" {
 			size = .72
@@ -97,6 +98,9 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 			size = .65
 		}
 		symbol := o.Kind
+		if o.Kind == "dog" && yard.DogMode(o.Site) == "eating" {
+			symbol = "eating"
+		}
 		if symbol == "pond" && yard.Filtered(o.Site) {
 			symbol = "clear"
 		}
@@ -122,17 +126,10 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 			draw("bin", o.Point.X, o.Point.Y, size, size)
 		}
 
-		if o.Kind == "cassette" && yard.Tug && !yard.Cassette && !yard.Repaired {
-			dx := .8
-			if yard.QuietAt != nil && *yard.QuietAt == o.Site {
-				dx = 1.9
-			}
-			draw("dog", o.Point.X-dx, o.Point.Y+.7, .8, .8)
-		}
 		if o.Kind == "bench" && yard.Owned() && yard.Feeder {
 			draw("bin", o.Point.X-.55, o.Point.Y+.35, .56, .56)
 		}
-		if o.Kind == "dog" && yard.Tug && yard.Trust < 3 && math.Hypot(pos.X-o.Point.X, pos.Y-o.Point.Y) < 2.2 {
+		if o.Kind == "dog" && yard.DogMode(o.Site) == "chasing" {
 			draw("alert", o.Point.X, o.Point.Y-.48, .36, .36)
 		}
 		if o.Kind == "donor" || o.Kind == "pump" {
@@ -163,9 +160,19 @@ func objectName(o sc.Object, y *sc.Yard) string {
 		if o.Kind == "pond" && y.Filtered(o.Site) {
 			return "Clear inlet"
 		}
-		if o.Kind == "dog" && y.FriendAt != nil && *y.FriendAt == o.Site && y.Trust == 3 {
-			return "Torn-ear rests"
+		if o.Kind == "dog" {
+			switch y.DogMode(o.Site) {
+			case "chasing":
+				return "Charging!"
+			case "returning":
+				return "Backing off"
+			case "eating":
+				return "Eating"
+			case "tame":
+				return "Tame dog"
+			}
 		}
+
 		return o.Site.Name()
 	}
 	switch o.Kind {
@@ -218,6 +225,7 @@ func (g *Game) inspectSalvage(o sc.Object) {
 }
 func (g *Game) salvageWalk(dx, dy float64) {
 	if g.games.Salvage.Move(dx, dy) {
+		g.salvageUI.walking = true
 		g.snapshot()
 		g.saveClock++
 		if g.saveClock >= 90 {
@@ -259,8 +267,9 @@ func (g *Game) salvageKeys(up, down, enter bool) bool {
 	}
 	if dx != 0 || dy != 0 {
 		g.salvageWalk(dx, dy)
-	} else if !g.pressed && g.games.Salvage.FeedTicks == 0 && g.saveClock > 0 {
+	} else if !g.pressed && g.salvageUI.walking {
 		g.Flush()
+		g.salvageUI.walking = false
 		g.saveClock = 0
 	}
 	if enter {
@@ -377,6 +386,9 @@ func (g *Game) drawSalvagePanel(dst *ebiten.Image, p palette) {
 		if len(opts) > 0 {
 			msg = interactionHint(o.Kind)
 		}
+		if o.Kind == "dog" {
+			msg = fmt.Sprintf("Trust %d/3    Food %d", y.TrustAt(o.Site), y.Rations)
+		}
 		centered(dst, msg, w/2, math.Min(bottom-18, 64+size), p.muted)
 	}
 	for i, s := range opts {
@@ -418,7 +430,7 @@ func (g *Game) salvageStatus(dst *ebiten.Image, p palette) {
 		case y.Home != nil:
 			s = "Return to " + y.Home.Name() + " to work"
 		default:
-			s = "Inspect a wreck and choose a home."
+			s = "Recon wreck east. Passenger wreck south."
 		}
 	}
 	if g.paused {
@@ -427,12 +439,27 @@ func (g *Game) salvageStatus(dst *ebiten.Image, p palette) {
 	if g.restartConfirm {
 		s = "Start a new yard?"
 	}
+	if y.Interior == nil && y.SafeTicks > 0 && !g.paused && !g.restartConfirm {
+		s = "Dog bite! Move away"
+		for _, dog := range y.Dogs {
+			if dog.Mode == "eating" && math.Hypot(dog.At.X-y.Player.X, dog.At.Y-y.Player.Y) < 2.1 {
+				s = "Dog eating. Time to move away."
+				break
+			}
+		}
+		if y.Wounds == 0 {
+			s = "Back at shelter. Your cargo is safe."
+		}
+	}
 	centered(dst, s, mid, top, p.ink)
 	help := "Drag or hold arrows to walk"
 	if o, ok := g.nearestSalvage(y.Position(), 2.15); ok {
 		help = "Tap or Enter: " + objectName(o, y)
 	}
 	centered(dst, help, mid, top+17, p.muted)
+	if y.Interior == nil {
+		label(dst, fmt.Sprintf("Food %d   Bites %d/3", y.Rations, y.Wounds), 12, int(top+36), p.ink)
+	}
 	if y.Home != nil && y.Interior == nil {
 		dest := y.Home.Object(y.Seed).Point
 		dx, dy := dest.X-y.Player.X, dest.Y-y.Player.Y

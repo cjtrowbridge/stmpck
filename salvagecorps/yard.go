@@ -63,9 +63,13 @@ func Ground(seed uint64, x, y int) uint64 {
 }
 
 type Yard struct {
-	Seed           uint64
-	Player         Point
-	Home, Interior *Site
+	Dogs                                 []Encounter
+	Bonds                                []DogBond
+	DogClock, SafeTicks, Wounds, Rations int
+	LastBerth                            *Site
+	Seed                                 uint64
+	Player                               Point
+	Home, Interior                       *Site
 	// Cabin coordinates are local to the boarded ship.
 	Cabin                                 Point
 	ScrapSite                             *Site
@@ -80,7 +84,7 @@ type Yard struct {
 	Trust                                 int
 }
 
-func New(seed uint64) Yard { return Yard{Seed: seed} }
+func New(seed uint64) Yard { return Yard{Seed: seed, Rations: 3} }
 func (y *Yard) Objects(visit func(Object)) {
 	if y.Interior != nil {
 		if y.Interior.Slot == Donor {
@@ -97,7 +101,18 @@ func (y *Yard) Objects(visit func(Object)) {
 	for j := ry - 1; j <= ry+1; j++ {
 		for i := rx - 1; i <= rx+1; i++ {
 			for k := range kinds {
-				visit((Site{i, j, k}).Object(y.Seed))
+				site := Site{i, j, k}
+				if site.Boardable() && !y.hullPresent(site) || k == Ramp && !y.hullPresent(Site{i, j, Donor}) {
+					continue
+				}
+				o := site.Object(y.Seed)
+				if k == Dog {
+					o.Point = y.patrol(site)
+					if e := y.encounter(site); e != nil {
+						o.Point = e.At
+					}
+				}
+				visit(o)
 			}
 		}
 	}
@@ -139,23 +154,27 @@ func (y *Yard) Enter(s Site) {
 		y.Player = s.Object(y.Seed).Point
 	}
 }
-func (y *Yard) Leave()               { y.Interior = nil }
+func (y *Yard) Leave()               { y.LastBerth = y.Interior; y.Interior = nil }
 func same(a *Site, b Site) bool      { return a != nil && *a == b }
 func (y *Yard) Owned() bool          { return y.Interior != nil && same(y.Home, *y.Interior) }
 func (y *Yard) HasPump() bool        { return y.Home != nil && (y.Home.Slot == Shuttle || y.Pump) }
 func (y *Yard) Filtered(s Site) bool { return same(y.FilterAt, s) }
 func (y *Yard) SortedAt(s Site) bool { return same(y.ScrapSite, s) && y.Sorted == 3 }
 
-// Tick runs only while a loaded feeder is separating its last batch.
+// Exterior motion pauses aboard ship. Batch processing works in either location.
 func (y *Yard) Tick() bool {
-	if y.FeedTicks == 0 {
-		return false
+	oldWounds := y.Wounds
+	if y.Interior == nil {
+		y.dogTick()
 	}
-	y.FeedTicks--
-	if y.FeedTicks == 0 {
-		y.Sorted = 3
+	if y.FeedTicks > 0 {
+		y.FeedTicks--
+		if y.FeedTicks == 0 {
+			y.Sorted = 3
+		}
+		return true
 	}
-	return true
+	return y.Wounds != oldWounds || y.Interior == nil && y.DogClock%30 == 0
 }
 func (y *Yard) Actions(o Object) []string {
 	switch o.Kind {
@@ -198,9 +217,14 @@ func (y *Yard) Actions(o Object) []string {
 			return []string{"Supply parts washer", "Filter nearby pond"}
 		}
 	case "scrap":
+		var a []string
 		if y.Home != nil && (y.ScrapSite == nil || same(y.ScrapSite, o.Site)) && (y.Sorted < 2 || y.Sorted == 2 && y.Feeder && y.FeedTicks == 0) {
-			return []string{"Sort galley scrap"}
+			a = append(a, "Sort galley scrap")
 		}
+		if y.Rations < 3 {
+			a = append(a, "Gather rations")
+		}
+		return a
 	case "ramp":
 		if y.Tug && y.Rig == "winch" {
 			return []string{"Winch over ramp"}
@@ -228,7 +252,7 @@ func (y *Yard) Actions(o Object) []string {
 			return []string{"Tend clear inlet"}
 		}
 	case "dog":
-		if y.Sorted > 0 && y.Trust < 3 && (y.FriendAt == nil || same(y.FriendAt, o.Site)) {
+		if y.Rations > 0 && y.TrustAt(o.Site) < 3 && y.DogMode(o.Site) != "eating" && dist(y.Player, o.Point) <= 2.1 {
 			return []string{"Leave food and back away"}
 		}
 	}
@@ -246,6 +270,9 @@ func (y *Yard) Use(o Object, choice int) string {
 	case "Move workbench aboard":
 		s := *y.Interior
 		y.Home = &s
+	case "Gather rations":
+		y.Rations = 3
+		return "Recovered three food rations."
 	case "Sort galley scrap":
 		s := o.Site
 		y.ScrapSite = &s
@@ -302,12 +329,16 @@ func (y *Yard) Use(o Object, choice int) string {
 	case "Tend clear inlet":
 		y.Shoot = true
 	case "Leave food and back away":
-		s := o.Site
-		y.FriendAt = &s
-		y.Trust++
-		p := o.Point
-		y.Player = Point{p.X, p.Y + 1.45}
-		return []string{"", "Torn-ear waits for you to leave.", "Torn-ear recognizes your tug.", "Torn-ear rests beside your load."}[y.Trust]
+		y.Rations--
+		y.gainTrust(o.Site)
+		e := y.encounter(o.Site)
+		if e == nil {
+			y.Dogs = append(y.Dogs, Encounter{Site: o.Site, At: o.Point})
+			e = &y.Dogs[len(y.Dogs)-1]
+		}
+		e.Mode = "eating"
+		e.Ticks = 240
+		return "Dog eating. You have time to move away."
 	}
 	return a
 }
@@ -345,14 +376,23 @@ func (y *Yard) Hint(o Object) string {
 	case "hose":
 		return "Repair the recycler to supply clean water."
 	case "dog":
-		if y.Trust == 3 && same(y.FriendAt, o.Site) {
+		if y.TrustAt(o.Site) == 3 {
 			return "Torn-ear rests while you unload."
 		}
-		return "Torn-ear waits beneath the stair."
+		if y.DogMode(o.Site) == "eating" {
+			return "Eating the ration."
+		}
+		if y.Rations == 0 {
+			return "Gather food at a galley scrap pile."
+		}
+		return "Leave a ration to gain its trust."
 	}
 	return "Inspect nearby equipment."
 }
 func (y *Yard) Valid() bool {
+	if !y.validDogs() || y.LastBerth != nil && !y.LastBerth.Boardable() {
+		return false
+	}
 	for _, p := range []Point{y.Player, y.Cabin} {
 		if math.IsNaN(p.X) || math.IsNaN(p.Y) || math.Abs(p.X) > 1e14 || math.Abs(p.Y) > 1e14 {
 			return false

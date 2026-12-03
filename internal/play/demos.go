@@ -68,9 +68,10 @@ func (c *Collection) Demonstrate(n int) {
 		b.Serve()
 	}
 	b.Tick()
-	// Walk between the two starting hulls using the live movement rule.
+	// Walk beside the starter shuttle while the yard dogs patrol.
 	left := (sc.Site{Slot: sc.Shuttle}).Object(c.Salvage.Seed).Point
-	right := (sc.Site{Slot: sc.Stealth}).Object(c.Salvage.Seed).Point
+	right := (sc.Site{Slot: sc.Dog}).Object(c.Salvage.Seed).Point
+	c.Salvage.Tick()
 	phase := n % 96
 	if phase > 48 {
 		phase = 96 - phase

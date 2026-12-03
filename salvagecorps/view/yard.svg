@@ -2,29 +2,56 @@
 <!-- Each symbol occupies a 64-unit square. Ink, metal, oxide and lamp colors
      can be substituted by the collection's wireframe and vivid presentations. -->
 <g id="shuttle">
-<polygon fill="#202c32" points="3,45 17,32 25,13 43,8 49,14 50,29 61,44 57,51 36,48 23,55 8,54"/>
-<polygon fill="#d4c9a4" points="7,43 20,31 28,14 42,10 47,16 44,33 30,46 14,49"/>
-<polygon fill="#8da4a6" points="35,14 41,13 44,17 42,24 32,26"/>
-<polygon fill="#b6694e" points="21,29 40,26 37,32 18,36"/>
-<polygon fill="#707e80" points="45,32 57,43 52,46 39,41"/>
-<polygon fill="#44494a" points="14,40 24,38 18,46 10,47"/>
-<polygon fill="#e9b86f" points="9,50 19,48 16,52 8,53"/>
+<polygon fill="#23353a" points="31,2 35,5 40,16 40,28 59,43 60,52 40,46 39,54 42,59 35,61 31,57 26,61 21,59 24,53 23,46 3,52 4,43 23,28 24,16 28,6"/>
+<polygon fill="#bac5c0" points="5,45 24,30 23,42 6,49"/>
+<polygon fill="#bac5c0" points="40,30 57,45 58,49 40,42"/>
+<polygon fill="#b96148" points="6,45 23,35 23,38 6,48"/>
+<polygon fill="#b96148" points="40,35 57,45 58,48 41,38"/>
+<polygon fill="#ebe0c3" points="31,4 35,9 38,19 38,44 34,52 28,52 25,44 26,19 28,10"/>
+<polygon fill="#364b54" points="27,18 29,13 33,12 36,17 35,20 32,18 28,21"/>
+<polygon fill="#79bcc3" points="29,16 31,14 31,17 28,19"/>
+<polygon fill="#9d9f93" points="27,25 36,25 36,40 32,44 27,41"/>
+<polygon fill="#e9d6b6" points="29,26 34,26 34,39 29,39"/>
+<polygon fill="#435258" points="24,49 29,48 29,56 26,59 22,57"/>
+<polygon fill="#435258" points="34,48 39,49 41,57 36,59 34,56"/>
+<polygon fill="#d49852" points="23,55 28,54 27,57 23,57"/>
+<polygon fill="#d49852" points="35,54 39,55 39,57 36,57"/>
+<polygon fill="#58686c" points="31,38 34,51 32,57 29,52"/>
 </g>
 <g id="stealth">
-<polygon fill="#273238" points="3,52 28,14 49,5 47,31 62,50 44,45 33,54 27,47"/>
-<polygon fill="#71848a" points="6,48 29,17 46,8 34,35"/>
-<polygon fill="#3f565e" points="46,11 44,33 57,46 34,39"/>
-<polygon fill="#99d3cc" points="30,21 41,14 37,24 27,31"/>
-<polygon fill="#a58368" points="12,43 25,36 21,41"/>
-<polygon fill="#85dcd4" points="39,43 47,40 50,43 42,46"/>
+<polygon fill="#202e39" points="32,3 61,41 63,49 48,45 44,52 35,48 32,56 29,48 20,52 16,45 1,49 3,41"/>
+<polygon fill="#647b86" points="32,5 28,24 7,43 3,46 6,40"/>
+<polygon fill="#465e70" points="32,5 58,40 61,46 35,25"/>
+<polygon fill="#82969b" points="27,25 31,11 30,37 20,48 17,43 5,46"/>
+<polygon fill="#566c7a" points="33,12 38,26 59,46 47,42 44,48 34,37"/>
+<polygon fill="#30404c" points="27,31 32,15 37,31 34,44 32,51 30,44"/>
+<polygon fill="#88cbd1" points="29,25 32,18 35,25 33,29 30,29"/>
+<polygon fill="#263642" points="15,39 24,32 21,41 15,44"/>
+<polygon fill="#263642" points="40,32 49,39 49,44 42,41"/>
+<polygon fill="#a2d0cc" points="17,41 21,38 20,41 16,43"/>
+<polygon fill="#a2d0cc" points="43,38 47,41 48,43 44,41"/>
 </g>
 <g id="donor">
-<polygon fill="#645657" points="3,30 13,16 45,13 61,25 53,36 57,49 34,54 29,44 11,48"/>
-<polygon fill="#c59676" points="6,29 16,19 35,17 29,34 13,39"/>
-<polygon fill="#b9bba2" points="39,17 45,17 56,25 49,30 34,33"/>
-<polygon fill="#53696d" points="14,27 20,22 27,21 24,27"/>
-<polygon fill="#869393" points="36,39 49,33 53,46 38,50"/>
-<polygon fill="#efcd7e" points="39,39 47,37 48,41 40,43"/>
+<polygon fill="#38454c" points="8,11 15,7 43,7 49,10 47,14 17,18 7,16"/>
+<polygon fill="#acb7af" points="10,11 18,9 42,9 46,11 41,13 16,15 10,14"/>
+<polygon fill="#55707a" points="21,14 27,13 34,22 26,22"/>
+<polygon fill="#38454c" points="7,50 17,47 43,50 48,54 44,58 13,57 6,54"/>
+<polygon fill="#acb7af" points="9,51 17,50 40,52 45,54 42,56 15,55 9,54"/>
+<polygon fill="#55707a" points="21,51 26,42 35,41 28,52"/>
+<polygon fill="#26383d" points="5,25 14,16 43,15 51,19 59,22 63,29 62,37 53,43 43,47 14,46 5,40"/>
+<polygon fill="#937461" points="7,26 16,19 44,18 55,23 60,29 60,35 51,41 42,44 15,44 8,39"/>
+<polygon fill="#e0c8a6" points="10,26 19,21 44,20 55,25 58,30 58,34 51,39 19,40 10,36"/>
+<polygon fill="#546773" points="14,27 21,23 43,23 48,26 43,28 20,29"/>
+<polygon fill="#536674" points="16,35 22,32 44,31 49,34 43,37 22,38"/>
+<polygon fill="#a8d6d2" points="21,25 25,25 25,27 21,27"/>
+<polygon fill="#a8d6d2" points="29,24 33,24 33,26 29,26"/>
+<polygon fill="#a8d6d2" points="37,24 41,24 41,26 37,26"/>
+<polygon fill="#547683" points="49,23 54,26 57,30 55,33 51,29 47,27"/>
+<polygon fill="#6f4c47" points="30,17 35,17 31,24 34,28 29,35 31,41 26,44 27,36 29,29 27,25"/>
+<polygon fill="#52626b" points="8,18 14,14 24,14 25,18 14,22 7,23"/>
+<polygon fill="#52626b" points="8,43 16,42 24,46 22,50 12,50 6,47"/>
+<polygon fill="#bd8751" points="7,20 12,18 12,21 7,23"/>
+<polygon fill="#bd8751" points="7,44 12,45 12,48 7,46"/>
 </g>
 <g id="scrap">
 <polygon fill="#785647" points="2,47 12,33 10,24 27,22 41,12 48,25 60,28 57,49 29,55"/>
@@ -37,6 +64,11 @@
 <g id="pond"><polygon fill="#776d57" points="2,33 14,18 39,13 58,22 63,38 48,51 21,54 6,46"/><polygon fill="#677f74" points="5,34 18,22 40,17 56,25 58,37 44,46 22,49 9,43"/><polygon fill="#a6a67b" points="11,34 24,28 42,27 28,32"/><polygon fill="#495a58" points="29,41 43,35 50,36 39,42"/></g>
 <g id="ramp"><polygon fill="#8d705a" points="5,44 45,13 59,19 19,53"/><polygon fill="#d4b692" points="5,44 45,11 49,14 8,48"/><polygon fill="#59666b" points="20,41 39,25 45,28 27,44"/></g>
 <g id="dog"><polygon fill="#bd8961" points="3,24 16,34 37,29 45,17 48,12 50,19 57,16 56,24 63,28 58,33 49,34 43,43 45,53 40,53 35,42 25,42 19,54 13,54 16,40 8,36"/><polygon fill="#e5c79b" points="46,24 52,22 58,27 51,29"/><polygon fill="#3a4542" points="51,22 54,22 53,25"/></g>
+<g id="eating">
+<polygon fill="#bd8961" points="3,22 16,32 32,28 42,31 47,37 52,37 55,44 61,46 60,50 53,51 45,45 39,40 42,53 37,53 33,42 24,41 18,53 13,53 16,39 7,33"/>
+<polygon fill="#e5c79b" points="44,36 50,37 52,42 46,41"/>
+<polygon fill="#e8a249" points="48,54 53,51 59,53 58,56 50,56"/>
+</g>
 <g id="player"><polygon fill="#4b575a" points="16,47 16,28 24,19 42,19 50,33 47,48 40,48 40,58 33,58 30,47 27,57 20,56 22,46"/><polygon fill="#d5985d" points="21,30 29,24 41,26 45,38 38,45 22,40"/><polygon fill="#ead6a4" points="21,21 24,11 37,7 45,14 43,26 29,29"/><polygon fill="#45646c" points="24,17 40,14 41,20 27,23"/></g>
 <g id="tug"><polygon fill="#485459" points="5,24 46,15 58,23 58,41 18,53 5,43"/><polygon fill="#d6945e" points="7,24 45,17 55,23 19,33"/><polygon fill="#ab7b63" points="20,35 55,26 53,37 21,46"/><polygon fill="#a8c3bf" points="10,23 19,17 31,16 34,24 20,28"/><polygon fill="#f4cf81" points="36,34 49,31 48,35 36,38"/></g>
 <g id="bench"><polygon fill="#9f8267" points="5,24 41,15 59,23 24,34"/><polygon fill="#626e6a" points="8,27 24,36 56,27 54,46 48,47 48,35 26,41 26,51 20,53 19,39 10,35 10,46 6,43"/></g>

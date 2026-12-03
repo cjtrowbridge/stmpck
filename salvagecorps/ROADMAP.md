@@ -6,6 +6,8 @@ This is the deliverable plan for [Salvage Corps on the STMPCK roadmap](../ROADMA
 
 - [x] **Level 1 — choose a wreck and restore its water recycler.** Explore the infinite, procedurally generated yard, compare and board ships, and recover a cassette for the chosen home. Plan: [salvagecorps/plans/past/level-one.md](plans/past/level-one.md).
 
+- [x] **Rare hulls and yard dogs.** Discover distinct spacecraft and evade or feed roaming dogs. Plan: [salvagecorps/plans/past/yard-encounters.md](plans/past/yard-encounters.md).
+
 The plan owns the opening walkthrough, drag and tap controls, ship stats modal, SVG graphics requirement and first playtests. The following sections describe how those mechanics grow across the full game.
 
 ## Choose a wreck
@@ -30,7 +32,7 @@ The water recycler is the first playable chapter. It connects four decisions tha
 3. **Build for the recovery.** The cassette is too bulky and fragile to carry home loose. Build a light electric tug with a padded cradle. A pack nests under the direct route. Fit a defensive weapon for the crossing, take a winch and use the collapsed ramp, or prepare concealment if the chosen hull supports it. Cargo capacity should produce real decisions. A shuttle pilot might leave a good conveyor behind to get the cassette home.
 4. **Put the repair to work.** Install the cassette and watch clear water stay in the glass. Fill expedition tanks for longer trips or supply a parts washer. Recovering grit-seized bearings from the sorting line now gives the tug better wheels. This is how the tech tree should open throughout the game. A cargo lift reaches a new deck, a powered door gives access to flight controls, and each working system suggests where to look next.
 
-A useful first playtest ends when the player can diagnose the fault, choose a recovery loadout, bring the part home, use the clean water for a second job, and resume that workshop offline. Hull selection belongs at the start. The first draft guarantees a nearby light shuttle and stealth reconnaissance ship.
+A useful first playtest ends when the player can diagnose the fault, choose a recovery loadout, bring the part home, use the clean water for a second job, and resume that workshop offline. Hull selection belongs at the start. The starter sector guarantees a light shuttle. The recon hull is in the adjoining eastern sector and the passenger wreck in the southern sector. Ordinary sectors have a one-in-twelve chance of containing one hull.
 
 ## Stealth and encounters
 
@@ -42,7 +44,7 @@ Mutant dogs are dangerous, and their attention should be legible. A pack member 
 
 Run a spare hose from the repaired recycler to the polluted pond beside the landing gear. A small inlet clears first. The bottom becomes visible, then a shoot appears between submerged bolts. Follow the bank upstream to find oily grit washing off abandoned drive housings. Moving the housings into the sorting shed both feeds the line and keeps runoff out of the pond. Once the shallows sustain reeds, the player can move the hose elsewhere and come back to a healthy inlet. A shuttle installation might sustain one pond. Restoring a battleship’s waterworks could reconnect a chain of them.
 
-Make taming a relationship with an individual animal. A torn-eared dog always shelters beneath the same buckled stair. Leave food, back away, and let it approach. Over encounters it learns the tug’s sound. First it stops charging, then it stays while the player unloads. Eventually it might accompany a run and hear another animal scratching behind a sealed deck plate. Trust grows through food, patience and recognizable behavior. Pausing or spending time away preserves it. There is no daily feeding obligation. Observing a pack also has value when it stays wild. Reopening its old passage to shelter can make a loading ramp safer for everyone.
+The playable yard now tracks the trust of each fed dog. Wild dogs patrol, charge and bite within reach. They return to their shelter area when outdistanced. Feeding pauses pursuit and three feedings tame that dog. The following describes possible further interactions. A torn-eared dog always shelters beneath the same buckled stair. Leave food, back away, and let it approach. Over encounters it learns the tug’s sound. First it stops charging, then it stays while the player unloads. Eventually it might accompany a run and hear another animal scratching behind a sealed deck plate. Trust grows through food, patience and recognizable behavior. Pausing or spending time away preserves it. There is no daily feeding obligation. Observing a pack also has value when it stays wild. Reopening its old passage to shelter can make a loading ramp safer for everyone.
 
 ## Life paths
 
@@ -61,6 +63,6 @@ These activities can overlap on any hull. The outfitting decision, the work itse
 
 ## Sequencing, open decisions and acceptance
 
-First test finding, comparing, boarding and revisiting wrecks. Then try the recycler recovery from each starting hull. Tug recovery is a candidate for the next expansion because it uses the same yard and gives whole-machine salvage a purpose. Pond restoration and individual dog trust could then give a returning player visible evidence of what has changed outside the ship. Trade, rescue, expressive machines, long restorations and a functioning public berth can grow from those activities. Their order, tuning, encounter consequences, ship switching and the exact launch requirements for each hull remain open.
+First test finding, comparing, boarding and revisiting wrecks. Then try the recycler recovery from each starting hull. Tug recovery is a candidate for the next expansion because it uses the same yard and gives whole-machine salvage a purpose. The current yard remembers a tended inlet and each dog’s trust. Further habitat restoration and companion behavior could build on those changes. Trade, rescue, expressive machines, long restorations and a functioning public berth can grow from those activities. Their order, tuning, encounter consequences, ship switching and the exact launch requirements for each hull remain open.
 
 Create a mapped requirement plan when work on that requirement begins. For each playable increment, record what the player could do, what survived save and resume, and how the rules read with sound off and reduced motion. Use the collection’s [completion criteria](../ROADMAP.md#10-define-when-a-game-is-complete) and [preview gate](../docs/previews.md) when a game build exists. The larger deliverable calls for meaningful hull tradeoffs, repair-driven progression, armed and conflict-free expedition routes, lasting ecological and animal relationships, and the choice to launch or sustain a life in the yard. The [design journal](journal/2026-12-03.md) records the current checkpoint.
