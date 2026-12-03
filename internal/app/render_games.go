@@ -28,6 +28,10 @@ func (g *Game) renderGame(dst *ebiten.Image, c *play.Collection, id int, x, y, w
 	if w <= 0 || h <= 0 {
 		return
 	}
+	if id == play.SalvageID {
+		g.salvageScene(dst, &c.Salvage, x, y, w, h, active, p)
+		return
+	}
 	ratio := 1.0
 	switch id {
 	case play.RobinsonID:
@@ -222,6 +226,8 @@ func (g *Game) setupLabels() []string {
 		return []string{"Slow", "Medium", "Fast"}
 	case play.RobinsonID:
 		return []string{"Shore camp"}
+	case play.SalvageID:
+		return []string{"Explore the yard"}
 	case play.BrickID:
 		return []string{"Level 1", "Level 2", "Level 3"}
 	}
@@ -255,6 +261,9 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 		}
 	} else {
 		x, y, w, h := g.gameRect()
+		if g.Selected == play.SalvageID {
+			x, y, w, h = g.salvageRect()
+		}
 		g.breathingBorder(dst, x, y, w, h, p)
 		g.renderGame(dst, &g.games, g.Selected, x, y, w, h, p, true)
 		if g.Selected == play.BloomID {
@@ -262,6 +271,8 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 		}
 		if g.Selected == play.RobinsonID {
 			g.shoreDetails(dst, p)
+		} else if g.Selected == play.SalvageID {
+			g.salvageStatus(dst, p)
 		} else {
 			centered(dst, g.statusText(), float64(g.width)/2, y+h+18, p.ink)
 		}
@@ -299,7 +310,7 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 		names[1] = "Back"
 	}
 	if !g.setup {
-		if g.Selected >= play.FlowID {
+		if g.Selected >= play.FlowID && g.Selected != play.SalvageID {
 			g.additionFooter(names)
 		}
 		switch g.Selected {

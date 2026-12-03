@@ -20,6 +20,7 @@ import (
 )
 
 type Game struct {
+	salvageUI                                                       salvagePanel
 	shoreChoice                                                     int
 	updateMu                                                        sync.Mutex
 	updateCheck                                                     func()
@@ -274,6 +275,12 @@ func (g *Game) Update() error {
 			g.games.Bounce.Move(g.games.Bounce.Player + delta/bh)
 		}
 
+		if held && g.salvageWalking() && g.sy >= menu.Header && g.sy < float64(g.height-95) && g.travel >= 12 {
+			dx, dy := fx-g.sx, fy-g.sy
+			if math.Hypot(dx, dy) > 5 {
+				g.salvageWalk(dx, dy)
+			}
+		}
 		if held && g.Selected >= play.FlowID {
 			g.additionDrag(fx, fy)
 		}
@@ -367,6 +374,10 @@ func (g *Game) activate(x, y float64) {
 		if y >= 100 && row >= 0 && row < len(g.mockOptions) && x >= 16 && x <= float64(g.width-16) {
 			g.mockOptions[row] = !g.mockOptions[row]
 		}
+		return
+	}
+	if g.salvagePanelOpen() {
+		g.salvagePanelTap(x, y)
 		return
 	}
 	if g.embedded && g.Selected < 0 && y < float64(g.HeaderHeight()) {

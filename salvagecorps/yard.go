@@ -1,0 +1,388 @@
+// Package salvagecorps owns the yard and its offline progress.
+package salvagecorps
+
+import "math"
+
+type Point struct{ X, Y float64 }
+type Site struct {
+	X, Y int
+	Slot int
+}
+type Object struct {
+	Site
+	Point
+	Kind string
+}
+
+const (
+	Shuttle = iota
+	Stealth
+	Pile
+	Pond
+	Donor
+	Dog
+	Ramp
+)
+
+var names = [...]string{"Light shuttle", "Stealth recon", "Galley scrap", "Polluted inlet", "Passenger wreck", "Torn-ear", "Collapsed ramp"}
+var kinds = [...]string{"shuttle", "stealth", "scrap", "pond", "donor", "dog", "ramp"}
+var offsets = [...]Point{{-2, -1}, {1.6, -1.5}, {-2.5, 1.5}, {1.3, 1.2}, {4.3, 1.8}, {3.2, .15}, {3.3, 3.7}}
+
+func (s Site) Name() string    { return names[s.Slot] }
+func (s Site) Ship() bool      { return s.Slot == Shuttle || s.Slot == Stealth }
+func (s Site) Boardable() bool { return s.Ship() || s.Slot == Donor }
+func noise(v uint64) uint64 {
+	v ^= v >> 30
+	v *= 0xbf58476d1ce4e5b9
+	v ^= v >> 27
+	v *= 0x94d049bb133111eb
+	return v ^ (v >> 31)
+}
+func (s Site) Object(seed uint64) Object {
+	h := noise(seed ^ noise(uint64(s.X)+91) ^ noise(uint64(s.Y)+307))
+	slot := s.Slot
+	if s.X != 0 || s.Y != 0 {
+		slot = (slot*int(1+h%6) + int((h>>8)%7)) % 7
+	}
+	p := offsets[slot]
+	if h&1 != 0 {
+		p.X = -p.X
+	}
+	if h&2 != 0 {
+		p.Y = -p.Y
+	}
+	jitter := noise(h + uint64(s.Slot))
+	p.X += float64(s.X)*12 + float64(int(jitter&15)-7)/35
+	p.Y += float64(s.Y)*10 + float64(int((jitter>>4)&15)-7)/35
+	return Object{s, p, kinds[s.Slot]}
+}
+
+// Ground varies the scatter of inert salvage without storing explored terrain.
+func Ground(seed uint64, x, y int) uint64 {
+	return noise(seed ^ noise(uint64(x)+173) ^ noise(uint64(y)+933))
+}
+
+type Yard struct {
+	Seed           uint64
+	Player         Point
+	Home, Interior *Site
+	// Cabin coordinates are local to the boarded ship.
+	Cabin                                 Point
+	ScrapSite                             *Site
+	Sorted                                int
+	FeedTicks                             int
+	SalvagedAt                            *Site
+	Feeder, Tug, Pump, Cassette, Repaired bool
+	Rig                                   string
+	RampAt, QuietAt, FilterAt, FriendAt   *Site
+	Hose                                  string
+	Bearing, Shoot                        bool
+	Trust                                 int
+}
+
+func New(seed uint64) Yard { return Yard{Seed: seed} }
+func (y *Yard) Objects(visit func(Object)) {
+	if y.Interior != nil {
+		if y.Interior.Slot == Donor {
+			visit(Object{*y.Interior, Point{-1.6, 1.2}, "hatch"})
+			visit(Object{*y.Interior, Point{1.6, -1.2}, "cassette"})
+			return
+		}
+		for i, o := range cabin {
+			visit(Object{Site{Slot: i}, o.Point, o.Kind})
+		}
+		return
+	}
+	rx, ry := int(math.Round(y.Player.X/12)), int(math.Round(y.Player.Y/10))
+	for j := ry - 1; j <= ry+1; j++ {
+		for i := rx - 1; i <= rx+1; i++ {
+			for k := range kinds {
+				visit((Site{i, j, k}).Object(y.Seed))
+			}
+		}
+	}
+}
+
+var cabin = []struct {
+	Point
+	Kind string
+}{{Point{-1.6, 1.2}, "hatch"}, {Point{-1.6, -1.2}, "bench"}, {Point{1.6, -1.2}, "pump"}, {Point{1.6, 1.2}, "hose"}}
+
+func (y *Yard) Position() Point {
+	if y.Interior != nil {
+		return y.Cabin
+	}
+	return y.Player
+}
+func (y *Yard) Move(dx, dy float64) bool {
+	l := math.Hypot(dx, dy)
+	if l == 0 {
+		return false
+	}
+	p := &y.Player
+	if y.Interior != nil {
+		p = &y.Cabin
+	}
+	old := *p
+	p.X += dx / l * .045
+	p.Y += dy / l * .045
+	if y.Interior != nil {
+		p.X = max(-2.7, min(2.7, p.X))
+		p.Y = max(-1.9, min(1.9, p.Y))
+	}
+	return old != *p
+}
+func (y *Yard) Enter(s Site) {
+	if s.Boardable() {
+		y.Interior = &s
+		y.Cabin = Point{0, 1}
+		y.Player = s.Object(y.Seed).Point
+	}
+}
+func (y *Yard) Leave()               { y.Interior = nil }
+func same(a *Site, b Site) bool      { return a != nil && *a == b }
+func (y *Yard) Owned() bool          { return y.Interior != nil && same(y.Home, *y.Interior) }
+func (y *Yard) HasPump() bool        { return y.Home != nil && (y.Home.Slot == Shuttle || y.Pump) }
+func (y *Yard) Filtered(s Site) bool { return same(y.FilterAt, s) }
+func (y *Yard) SortedAt(s Site) bool { return same(y.ScrapSite, s) && y.Sorted == 3 }
+
+// Tick runs only while a loaded feeder is separating its last batch.
+func (y *Yard) Tick() bool {
+	if y.FeedTicks == 0 {
+		return false
+	}
+	y.FeedTicks--
+	if y.FeedTicks == 0 {
+		y.Sorted = 3
+	}
+	return true
+}
+func (y *Yard) Actions(o Object) []string {
+	switch o.Kind {
+	case "hatch":
+		return []string{"Return to yard"}
+	case "bench":
+		if y.Home == nil {
+			return []string{"Move workbench aboard"}
+		}
+		if !y.Owned() {
+			return nil
+		}
+		if y.Sorted < 2 {
+			return nil
+		}
+		if !y.Feeder {
+			return []string{"Build gravity feeder"}
+		}
+		if y.Sorted < 3 {
+			return nil
+		}
+		if !y.Tug {
+			return []string{"Build padded cargo tug"}
+		}
+		a := []string{"Fit winch", "Fit defender"}
+		if y.Home.Slot == Stealth {
+			a = append(a, "Borrow stern emitter")
+		}
+		return a
+	case "pump":
+		if y.Owned() && !y.HasPump() && y.Sorted == 3 {
+			return []string{"Rewind pump motor"}
+		}
+		if y.Owned() && y.HasPump() && y.Cassette && !y.Repaired {
+			return []string{"Install membrane cassette"}
+		}
+		return []string{"Test flush"}
+	case "hose":
+		if y.Owned() && y.Repaired {
+			return []string{"Supply parts washer", "Filter nearby pond"}
+		}
+	case "scrap":
+		if y.Home != nil && (y.ScrapSite == nil || same(y.ScrapSite, o.Site)) && (y.Sorted < 2 || y.Sorted == 2 && y.Feeder && y.FeedTicks == 0) {
+			return []string{"Sort galley scrap"}
+		}
+	case "ramp":
+		if y.Tug && y.Rig == "winch" {
+			return []string{"Winch over ramp"}
+		}
+	case "cassette":
+		if y.Tug && !y.Cassette && !y.Repaired {
+			switch y.Rig {
+			case "defender":
+				return []string{"Drive off dog and load"}
+			case "cloak":
+				if !same(y.QuietAt, o.Site) {
+					return []string{"Cut motor and coast"}
+				}
+			case "winch":
+				if !same(y.RampAt, Site{o.Site.X, o.Site.Y, Ramp}) {
+					return nil
+				}
+			default:
+				return nil
+			}
+			return []string{"Load membrane cassette"}
+		}
+	case "pond":
+		if y.Filtered(o.Site) && !y.Shoot {
+			return []string{"Tend clear inlet"}
+		}
+	case "dog":
+		if y.Sorted > 0 && y.Trust < 3 && (y.FriendAt == nil || same(y.FriendAt, o.Site)) {
+			return []string{"Leave food and back away"}
+		}
+	}
+	return nil
+}
+func (y *Yard) Use(o Object, choice int) string {
+	actions := y.Actions(o)
+	if choice < 0 || choice >= len(actions) {
+		return ""
+	}
+	a := actions[choice]
+	switch a {
+	case "Return to yard":
+		y.Leave()
+	case "Move workbench aboard":
+		s := *y.Interior
+		y.Home = &s
+	case "Sort galley scrap":
+		s := o.Site
+		y.ScrapSite = &s
+		if y.Sorted == 2 {
+			y.FeedTicks = 60
+			return "Batch loaded. Feeder sorting motors."
+		}
+		y.Sorted++
+		return []string{"", "Drawer slides recovered", "Slides ready for the feeder", "Feeder separated motors and housings"}[y.Sorted]
+	case "Build gravity feeder":
+		y.Feeder = true
+	case "Build padded cargo tug":
+		y.Tug = true
+	case "Fit winch":
+		y.Rig = "winch"
+	case "Fit defender":
+		y.Rig = "defender"
+	case "Borrow stern emitter":
+		y.Rig = "cloak"
+	case "Winch over ramp":
+		dest := (Site{o.Site.X, o.Site.Y, Donor}).Object(y.Seed)
+		y.Player = dest.Point
+		s := o.Site
+		y.RampAt = &s
+	case "Cut motor and coast":
+		s := o.Site
+		y.QuietAt = &s
+		return "Torn-ear searches the rattle. Route clear."
+	case "Drive off dog and load", "Load membrane cassette":
+		s := o.Site
+		y.SalvagedAt = &s
+		y.Cassette = true
+	case "Rewind pump motor":
+		y.Pump = true
+	case "Install membrane cassette":
+		y.Cassette = false
+		y.Repaired = true
+		return "Clear water holds. Level 1 complete."
+	case "Test flush":
+		if y.Owned() && y.Repaired {
+			return "Clear water holds in the glass."
+		}
+		if y.Interior.Slot == Stealth && !(y.Owned() && y.Pump) {
+			return "Silent pump. Rewind a salvaged motor."
+		}
+		return "Glass drains. Match the passenger cassette."
+	case "Supply parts washer":
+		y.Hose = "washer"
+		y.Bearing = true
+	case "Filter nearby pond":
+		y.Hose = "pond"
+		s := Site{y.Home.X, y.Home.Y, Pond}
+		y.FilterAt = &s
+	case "Tend clear inlet":
+		y.Shoot = true
+	case "Leave food and back away":
+		s := o.Site
+		y.FriendAt = &s
+		y.Trust++
+		p := o.Point
+		y.Player = Point{p.X, p.Y + 1.45}
+		return []string{"", "Torn-ear waits for you to leave.", "Torn-ear recognizes your tug.", "Torn-ear rests beside your load."}[y.Trust]
+	}
+	return a
+}
+func (y *Yard) Hint(o Object) string {
+	switch o.Kind {
+	case "bench":
+		if !y.Owned() && y.Home != nil {
+			return "Your bench is aboard another ship."
+		}
+		if y.Sorted < 2 {
+			return "Recover drawer slides at the scrap pile."
+		}
+		return "Run scrap through your feeder for motors."
+	case "scrap":
+		if y.Home == nil {
+			return "Claim a ship at its workbench first."
+		}
+		if y.Sorted == 2 {
+			return "Assemble the feeder at your bench."
+		}
+		return "Use the motors at your workbench."
+	case "cassette":
+		if y.Cassette || y.Repaired {
+			return "Cassette recovered."
+		}
+		if y.Rig == "winch" {
+			return "Winch across the nearby ramp first."
+		}
+		return "Bring a padded tug and fit expedition gear."
+	case "pond":
+		if y.Shoot && y.Filtered(o.Site) {
+			return "Reeds among the bolts."
+		}
+		return "Pipe clean water here from your ship."
+	case "hose":
+		return "Repair the recycler to supply clean water."
+	case "dog":
+		if y.Trust == 3 && same(y.FriendAt, o.Site) {
+			return "Torn-ear rests while you unload."
+		}
+		return "Torn-ear waits beneath the stair."
+	}
+	return "Inspect nearby equipment."
+}
+func (y *Yard) Valid() bool {
+	for _, p := range []Point{y.Player, y.Cabin} {
+		if math.IsNaN(p.X) || math.IsNaN(p.Y) || math.Abs(p.X) > 1e14 || math.Abs(p.Y) > 1e14 {
+			return false
+		}
+	}
+	if (y.Home != nil && !y.Home.Ship()) || (y.Interior != nil && !y.Interior.Boardable()) {
+		return false
+	}
+	for k, s := range map[int]*Site{Pile: y.ScrapSite, Ramp: y.RampAt, Donor: y.QuietAt, Pond: y.FilterAt, Dog: y.FriendAt} {
+		if s != nil && s.Slot != k {
+			return false
+		}
+	}
+	if y.FeedTicks < 0 || y.FeedTicks > 60 || (y.FeedTicks > 0 && (!y.Feeder || y.Sorted != 2)) {
+		return false
+	}
+	if y.SalvagedAt != nil && y.SalvagedAt.Slot != Donor {
+		return false
+	}
+	if (y.Sorted > 0) != (y.ScrapSite != nil) || y.Sorted > 0 && y.Home == nil || y.Feeder && y.Sorted < 2 || y.Tug && (!y.Feeder || y.Sorted < 3) || y.Rig != "" && !y.Tug {
+		return false
+	}
+	if y.Pump && (y.Home == nil || y.Home.Slot != Stealth || y.Sorted < 3) || y.Rig == "cloak" && (y.Home == nil || y.Home.Slot != Stealth) {
+		return false
+	}
+	if (y.Repaired || y.Cassette) != (y.SalvagedAt != nil) || y.Cassette && y.Repaired || y.SalvagedAt != nil && !y.Tug {
+		return false
+	}
+	if y.Hose != "" && !y.Repaired || y.Shoot && y.FilterAt == nil || (y.FriendAt != nil) != (y.Trust > 0) {
+		return false
+	}
+	return y.Sorted >= 0 && y.Sorted <= 3 && y.Trust >= 0 && y.Trust <= 3 && (y.Rig == "" || y.Rig == "winch" || y.Rig == "defender" || y.Rig == "cloak") && (y.Hose == "" || y.Hose == "washer" || y.Hose == "pond") && (!y.Repaired || y.HasPump())
+}

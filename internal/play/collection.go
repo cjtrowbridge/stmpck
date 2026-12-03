@@ -2,6 +2,7 @@ package play
 
 import (
 	"ebe-boilerplate/robinson"
+	"ebe-boilerplate/salvagecorps"
 	"encoding/json"
 	"errors"
 	"math"
@@ -30,6 +31,7 @@ type Collection struct {
 	Crossing  Crossing
 	Shift     Shift
 	Robinson  robinson.Camp
+	Salvage   salvagecorps.Yard
 }
 
 func NewCollection() Collection { return Collection{Version: 1} }
@@ -73,6 +75,8 @@ func (c *Collection) New(id, option int, seed uint64) {
 		c.Wave = NewWave(seed)
 	case CrossingID:
 		c.Crossing = NewCrossing(seed)
+	case SalvageID:
+		c.Salvage = salvagecorps.New(seed)
 	case RobinsonID:
 		c.Robinson = robinson.New()
 	case ShiftID:
@@ -234,6 +238,9 @@ func (c *Collection) Validate() error {
 		}
 	}
 	if c.Ready[RobinsonID] && !c.Robinson.Valid() {
+		return bad()
+	}
+	if c.Ready[SalvageID] && !c.Salvage.Valid() {
 		return bad()
 	}
 	return c.validateAdditions()

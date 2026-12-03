@@ -6,7 +6,7 @@ The [README's foundational principles and promises](README.md#foundational-princ
 
 **Current state:** Merge, Snake, Territory, Linear, and Bounce are playable, with a three-column mosaic of bundled gameplay sprite previews, placeholder global popularity and never-played discovery, eight intensity levels, local session saves, pause/resume, deliberate new-game controls, and Android Back navigation. Android and WebAssembly builds pass; all five were exercised on the Pixel 10 Pro XL. Territory is real-time with immutable fixed-speed orders, one starting territory per player, and neutral territory expansion. Territory accepts swipe/drag orders on release as well as tap selection. Merge supports immediate grid selection and quick tile slides with swipe/drag or keyboard/controller input; its on-screen directional arrows are removed. Linear is computer-only. The gear screen previews 1–8 columns but remains non-functional. Model tests cover rules, movement, opponents, collisions, sorting/filtering, mosaic hit targets, save round trips, and corrupt-save recovery. Physical controller/screen-reader verification, broader accessibility, long playtests, the audio suite, working settings overrides, and store packaging remain open. Native Linux compilation still needs X11 headers.
 
-**Additional games:** Flow, Caliban, Bloom, Echo, Brick, and Planets are implemented, followed by Drift, Stack, Deduction, Bubble Volley, Wave, Crossing, and Shift, bringing the catalog to eighteen at that milestone. Robinson’s shore camp is the nineteenth playable game. Rule/save/race tests and Android/WebAssembly builds pass. Browser checks exercise all additions and persistence across reload. Phone verification, initial balancing and wider input/device checks remain open. The Planets start/reaction, Caliban drag-anywhere and Bloom pattern refinements are implemented and browser-checked; phone verification remains pending.
+**Additional games:** Flow, Caliban, Bloom, Echo, Brick, and Planets are implemented, followed by Drift, Stack, Deduction, Bubble Volley, Wave, Crossing, and Shift, bringing the catalog to eighteen at that milestone. Robinson’s shore camp is the nineteenth playable game, followed by the Salvage Corps yard and recycler recovery. Rule/save/race tests and Android/WebAssembly builds pass. Browser checks exercise all additions and persistence across reload. Phone verification, initial balancing and wider input/device checks remain open. The Planets start/reaction, Caliban drag-anywhere and Bloom pattern refinements are implemented and browser-checked; phone verification remains pending.
 
 **Checklist meaning:** checked items have their stated implementation scope completed with recorded checks. This does not imply every device/input/accessibility check has passed; remaining verification has explicit unchecked entries. Requirements that previously combined completed menu work with future gameplay have been split, preserving both scopes. Historical phone checks describe the revision tested, not automatic verification of later changes.
 
@@ -440,6 +440,18 @@ The first draft covers a single opening level. The [game vision](robinson/README
 - [x] **Shore layout and wave HUD:** Expand to 8×12 and show wave timing, health and controls. Plan: [robinson/plans/past/shore-layout.md](robinson/plans/past/shore-layout.md).
 - [ ] **Homestead production:** Connect crop outputs, meat-derived biochar, storage and hauling into player-built production chains.
 - [ ] **Pirate encounters and settlement defense:** Introduce escalating raids, overlapping trap specializations, defensive equipment and resource recovery.
+
+## Salvage Corps
+
+Game roadmap and deliverable plan: [salvagecorps/ROADMAP.md](salvagecorps/ROADMAP.md)
+
+The [game vision](salvagecorps/README.md) follows a player restoring a ship of their choosing in a polluted salvage yard. The first playable chapter runs from choosing a home hull to restoring its water recycler. Phone playtesting is pending.
+
+- [x] **Level 1 — choose a wreck and restore its water recycler.** Explore the procedural yard, inspect and board ships, and make a first recovery trip. Plan: [salvagecorps/plans/past/level-one.md](salvagecorps/plans/past/level-one.md).
+- [ ] **Wreck selection and restoration:** Inspect hulls with different capabilities and repair burdens, from an unarmed shuttle to a stealth ship or a years-long battleship restoration.
+- [ ] **Salvage and expeditions:** Sort mixed scrap, remanufacture parts, outfit vehicles for armed or evasive journeys, and recover traceable rare components to bring ship systems online.
+- [ ] **Yard ecology and dogs:** Filter polluted ponds, address contamination, restore plant habitat and build trust with individual mutant dogs through food and patience.
+- [ ] **Life paths and departure:** Support independent vocations aboard different hulls and a meaningful choice to launch or stay in the yard.
 
 ## Future PvP modes
 

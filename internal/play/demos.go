@@ -1,5 +1,7 @@
 package play
 
+import sc "ebe-boilerplate/salvagecorps"
+
 // Demonstrations use real rules and never touch the player's saved sessions.
 func NewDemonstrations() Collection {
 	c := NewCollection()
@@ -66,6 +68,16 @@ func (c *Collection) Demonstrate(n int) {
 		b.Serve()
 	}
 	b.Tick()
+	// Walk between the two starting hulls using the live movement rule.
+	left := (sc.Site{Slot: sc.Shuttle}).Object(c.Salvage.Seed).Point
+	right := (sc.Site{Slot: sc.Stealth}).Object(c.Salvage.Seed).Point
+	phase := n % 96
+	if phase > 48 {
+		phase = 96 - phase
+	}
+	fraction := .25 + .5*float64(phase)/48
+	target := sc.Point{X: left.X + (right.X-left.X)*fraction, Y: left.Y + (right.Y-left.Y)*fraction + .5}
+	c.Salvage.Move(target.X-c.Salvage.Player.X, target.Y-c.Salvage.Player.Y)
 	c.demonstrateAdditions(n)
 	c.demonstrateExpansion(n)
 	if n%24 == 0 {

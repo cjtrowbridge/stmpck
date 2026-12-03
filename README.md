@@ -4,7 +4,7 @@ STMPCK (pronounced “stimpack”) is a collection of small games for self-direc
 
 Designed primarily for neurodivergent people and welcoming to everyone, STMPCK brings a demoscene approach to familiar game mechanics: the simplest possible codebase and app, capable of experiences ranging from monochrome wireframes to extravagant audiovisual delight.
 
-It contains nineteen playable games: Merge, Snake, Territory, Linear, Bounce, Flow, Caliban, Bloom, Echo, Brick, Planets, Drift, Stack, Deduction, Bubble Volley, Wave, Crossing, Shift, and Robinson. They share bundled gameplay sprite previews, eight bounded intensity levels, emoji sorting tabs, and local session saves. Selecting a card opens setup. Players explicitly start or resume a saved game. The thirteen games added between the original five and Robinson await phone testing. Robinson’s opening level has been played through on a Pixel 4a. The principles below are binding design commitments, not a claim that all release requirements are complete.
+It contains twenty playable games: Merge, Snake, Territory, Linear, Bounce, Flow, Caliban, Bloom, Echo, Brick, Planets, Drift, Stack, Deduction, Bubble Volley, Wave, Crossing, Shift, Robinson, and Salvage Corps. They share bundled gameplay sprite previews, eight bounded intensity levels, emoji sorting tabs, and local session saves. Selecting a card opens setup. Players explicitly start or resume a saved game. The thirteen games added between the original five and Robinson await phone testing. Robinson’s opening level has been played through on a Pixel 4a. The principles below are binding design commitments, not a claim that all release requirements are complete.
 
 ## Foundational principles and promises
 
@@ -35,6 +35,8 @@ Pricing, subscriptions, permanent ownership, accounts, cross-device purchases, a
 Global popularity needs an honest source compatible with no gameplay surveillance. It is not a reason to introduce telemetry. Platform availability will be documented as builds are verified; app-store deployment is not configured yet.
 
 [chat.md](chat.md) records the exploration that led here, including ideas that were not adopted. This README is the canonical product direction, and [AGENTS.md](AGENTS.md) translates it into development rules. [ROADMAP.md](ROADMAP.md) defines the foundation work, shared completion criteria, and game requirements and pending refinements. [Robinson](robinson/README.md) opens with one playable shore camp. Its [game roadmap](robinson/ROADMAP.md) describes the proposed expansions.
+
+[Salvage Corps](salvagecorps/README.md) opens in a procedural spacecraft yard. Choose a wreck, sort galley scrap and recover a membrane cassette to bring its water recycler online. Flight and the additional life paths are in design.
 
 ## Engineering method
 

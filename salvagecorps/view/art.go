@@ -1,0 +1,99 @@
+// Package view draws the polygon subset used by the bundled SVG atlas.
+package view
+
+import (
+	_ "embed"
+	"encoding/xml"
+	"fmt"
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/vector"
+	"image/color"
+	"strings"
+)
+
+//go:embed yard.svg
+var source []byte
+
+type layer struct {
+	path vector.Path
+	ink  color.RGBA
+}
+
+var art = func() map[string][]layer {
+	var doc struct {
+		Groups []struct {
+			ID    string `xml:"id,attr"`
+			Polys []struct {
+				Fill   string `xml:"fill,attr"`
+				Points string `xml:"points,attr"`
+			} `xml:"polygon"`
+		} `xml:"g"`
+	}
+	if err := xml.Unmarshal(source, &doc); err != nil {
+		panic(err)
+	}
+	all := map[string][]layer{}
+	for _, g := range doc.Groups {
+		for _, poly := range g.Polys {
+			var l layer
+			l.ink.A = 255
+			if _, err := fmt.Sscanf(poly.Fill, "#%02x%02x%02x", &l.ink.R, &l.ink.G, &l.ink.B); err != nil {
+				panic(err)
+			}
+			for i, p := range strings.Fields(poly.Points) {
+				var x, y float32
+				if _, err := fmt.Sscanf(p, "%f,%f", &x, &y); err != nil {
+					panic(err)
+				}
+				if i == 0 {
+					l.path.MoveTo(x, y)
+				} else {
+					l.path.LineTo(x, y)
+				}
+			}
+			l.path.Close()
+			all[g.ID] = append(all[g.ID], l)
+		}
+	}
+	return all
+}()
+var cache [3]map[string]*ebiten.Image
+
+func Draw(dst *ebiten.Image, id string, x, y, w, h float64, style int) {
+	if w <= 0 || h <= 0 {
+		return
+	}
+	if cache[style] == nil {
+		cache[style] = map[string]*ebiten.Image{}
+	}
+	im := cache[style][id]
+	if im == nil {
+		im = ebiten.NewImage(64, 64)
+		for _, l := range art[id] {
+			var op vector.DrawPathOptions
+			op.AntiAlias = true
+			c := l.ink
+			if style == 0 {
+				c = color.RGBA{208, 221, 215, 255}
+				if id == "floor" {
+					c = color.RGBA{23, 31, 30, 255}
+				}
+			} else if style == 2 {
+				c.R = uint8(min(255, int(c.R)*6/5))
+				c.B = uint8(min(255, int(c.B)*5/4))
+			}
+			op.ColorScale.ScaleWithColor(c)
+			if style == 0 && id != "floor" && id != "bar" {
+				vector.StrokePath(im, &l.path, &vector.StrokeOptions{Width: 1.8}, &op)
+			} else {
+				vector.FillPath(im, &l.path, nil, &op)
+			}
+		}
+		cache[style][id] = im
+	}
+	var op ebiten.DrawImageOptions
+	op.GeoM.Scale(w/64, h/64)
+	op.GeoM.Translate(x, y)
+	op.Filter = ebiten.FilterLinear
+	dst.DrawImage(im, &op)
+}

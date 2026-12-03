@@ -1,0 +1,442 @@
+package app
+
+import (
+	"ebe-boilerplate/internal/menu"
+	"ebe-boilerplate/internal/play"
+	sc "ebe-boilerplate/salvagecorps"
+	art "ebe-boilerplate/salvagecorps/view"
+	"fmt"
+	"github.com/hajimehoshi/ebiten/v2"
+	"image"
+	"math"
+	"strings"
+)
+
+type salvagePanel struct {
+	open    bool
+	target  sc.Object
+	choice  int
+	message string
+}
+
+func (g *Game) salvagePanelOpen() bool {
+	return g.Selected == play.SalvageID && !g.setup && !g.Settings && g.salvageUI.open
+}
+func (g *Game) salvageWalking() bool {
+	return g.Selected == play.SalvageID && !g.setup && !g.Settings && !g.paused && !g.restartConfirm && !g.salvageUI.open
+}
+func (g *Game) salvageRect() (float64, float64, float64, float64) {
+	return 4, menu.Header, float64(g.width - 8), math.Max(55, float64(g.height-menu.Header-120))
+}
+func styleFor(theme int) int {
+	if theme == menu.Wireframe {
+		return 0
+	}
+	if theme >= menu.Vivid {
+		return 2
+	}
+	return 1
+}
+func yardScale(w, h float64) float64 { return math.Min(w/9, h/6) }
+func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64, active bool, p palette) {
+	bounds := image.Rect(int(x), int(y), int(x+w), int(y+h)).Intersect(dst.Bounds())
+	if bounds.Empty() {
+		return
+	}
+	dst = dst.SubImage(bounds).(*ebiten.Image)
+	style := styleFor(g.Theme)
+	scale := yardScale(w, h)
+	if !active {
+		scale *= 1.35
+	}
+	pos := yard.Position()
+	cx, cy := x+w/2, y+h/2
+	draw := func(id string, px, py, sw, sh float64) {
+		art.Draw(dst, id, cx+(px-pos.X-sw/2)*scale, cy+(py-pos.Y-sh/2)*scale, sw*scale, sh*scale, style)
+	}
+	art.Draw(dst, "floor", x, y, w, h, style)
+	for j := int(math.Floor(pos.Y - h/scale/2)); j <= int(math.Ceil(pos.Y+h/scale/2)); j++ {
+		for i := int(math.Floor(pos.X - w/scale/2)); i <= int(math.Ceil(pos.X+w/scale/2)); i++ {
+			if yard.Interior != nil {
+				if i >= -3 && i <= 3 && j >= -2 && j <= 2 {
+					draw("plate", float64(i), float64(j), 1, .98)
+				}
+			} else {
+				bits := sc.Ground(yard.Seed, i, j)
+				px := float64(i) + float64(bits&15)/28
+				py := float64(j) + float64(bits>>4&15)/30
+				switch bits >> 9 & 15 {
+				case 0, 1:
+					draw("pipes", px, py, 1.25, .75)
+				case 2, 3, 4:
+					draw("offcuts", px, py, 1.1, .8)
+				case 5:
+					draw("seam", px, py, 1.5, 1)
+				case 6, 7, 8, 9:
+					draw("gravel", px, py, .55, .45)
+				}
+			}
+		}
+	}
+	yard.Objects(func(o sc.Object) {
+		sx, sy := cx+(o.Point.X-pos.X)*scale, cy+(o.Point.Y-pos.Y)*scale
+		if sx < x-scale || sx > x+w+scale || sy < y-scale || sy > y+h+scale {
+			return
+		}
+		size := 1.25
+		if o.Kind == "stealth" || o.Kind == "shuttle" || o.Kind == "donor" {
+			size = 1.75
+		}
+		if o.Kind == "dog" {
+			size = .72
+		}
+		if o.Kind == "pond" {
+			size = 1.8
+		}
+		if o.Kind == "scrap" && yard.SortedAt(o.Site) {
+			size = .65
+		}
+		symbol := o.Kind
+		if symbol == "pond" && yard.Filtered(o.Site) {
+			symbol = "clear"
+		}
+		if symbol == "pump" && yard.Owned() && yard.Repaired {
+			symbol = "cleanpump"
+		}
+		if yard.Interior == nil && o.Kind != "dog" {
+			draw("silt", o.Point.X, o.Point.Y+.14, size*1.28, size*.86)
+		}
+		draw(symbol, o.Point.X, o.Point.Y, size, size)
+		if o.Kind == "scrap" && yard.Feeder && yard.ScrapSite != nil && *yard.ScrapSite == o.Site {
+			draw("ramp", o.Point.X+.3, o.Point.Y+.15, .9, .9)
+			draw("bin", o.Point.X+.74, o.Point.Y-.12, .48, .48)
+			if yard.FeedTicks > 0 {
+				t := float64(60-yard.FeedTicks) / 60
+				draw("pump", o.Point.X+.65*t, o.Point.Y+.3-.45*t, .3, .3)
+			}
+		}
+		if o.Kind == "hose" && yard.Owned() && yard.Bearing {
+			draw("bearing", o.Point.X+.45, o.Point.Y+.2, .45, .45)
+		}
+		if o.Kind == "cassette" && yard.SalvagedAt != nil && *yard.SalvagedAt == o.Site {
+			draw("bin", o.Point.X, o.Point.Y, size, size)
+		}
+
+		if o.Kind == "cassette" && yard.Tug && !yard.Cassette && !yard.Repaired {
+			dx := .8
+			if yard.QuietAt != nil && *yard.QuietAt == o.Site {
+				dx = 1.9
+			}
+			draw("dog", o.Point.X-dx, o.Point.Y+.7, .8, .8)
+		}
+		if o.Kind == "bench" && yard.Owned() && yard.Feeder {
+			draw("bin", o.Point.X-.55, o.Point.Y+.35, .56, .56)
+		}
+		if o.Kind == "dog" && yard.Tug && yard.Trust < 3 && math.Hypot(pos.X-o.Point.X, pos.Y-o.Point.Y) < 2.2 {
+			draw("alert", o.Point.X, o.Point.Y-.48, .36, .36)
+		}
+		if o.Kind == "donor" || o.Kind == "pump" {
+			draw("mark", o.Point.X+.25, o.Point.Y-.05, .35, .35)
+		}
+		if o.Kind == "pond" && yard.Filtered(o.Site) {
+			draw("hose", o.Point.X-.5, o.Point.Y, .65, .65)
+			if yard.Shoot {
+				draw("reed", o.Point.X+.25, o.Point.Y-.2, .7, .7)
+			}
+		}
+		if o.Kind == "bench" && yard.Owned() && yard.Feeder {
+			draw("ramp", o.Point.X+.5, o.Point.Y+.3, .75, .75)
+		}
+		if active && scale >= 23 {
+			title := objectName(o, yard)
+			centered(dst, title, sx, sy+size*scale*.41+5, p.ink)
+		}
+	})
+	id := "player"
+	if yard.Tug && yard.Interior == nil {
+		id = "tug"
+	}
+	draw(id, pos.X, pos.Y, .68, .68)
+}
+func objectName(o sc.Object, y *sc.Yard) string {
+	if y.Interior == nil {
+		if o.Kind == "pond" && y.Filtered(o.Site) {
+			return "Clear inlet"
+		}
+		if o.Kind == "dog" && y.FriendAt != nil && *y.FriendAt == o.Site && y.Trust == 3 {
+			return "Torn-ear rests"
+		}
+		return o.Site.Name()
+	}
+	switch o.Kind {
+	case "cassette":
+		return "Membrane cassette"
+	case "bench":
+		return "Workbench"
+	case "pump":
+		return "Water recycler"
+	case "hose":
+		return "Manifold"
+	default:
+		return "Hatch"
+	}
+}
+func (g *Game) nearestSalvage(p sc.Point, limit float64) (best sc.Object, ok bool) {
+	g.games.Salvage.Objects(func(o sc.Object) {
+		d := math.Hypot(p.X-o.Point.X, p.Y-o.Point.Y)
+		if d <= limit {
+			limit = d
+			best = o
+			ok = true
+		}
+	})
+	return
+}
+func (g *Game) salvageTap(x, y float64) {
+	bx, by, w, h := g.salvageRect()
+	if y < by || y >= by+h {
+		return
+	}
+	scale := yardScale(w, h)
+	p := g.games.Salvage.Position()
+	p.X += (x - bx - w/2) / scale
+	p.Y += (y - by - h/2) / scale
+	if o, ok := g.nearestSalvage(p, .95); ok {
+		g.inspectSalvage(o)
+	}
+}
+func (g *Game) inspectSalvage(o sc.Object) {
+	y := &g.games.Salvage
+	p := y.Position()
+	if y.Interior == nil && !o.Site.Boardable() && math.Hypot(p.X-o.Point.X, p.Y-o.Point.Y) > 2.1 {
+		g.salvageUI.message = "Move closer to " + o.Site.Name()
+		return
+	}
+	g.salvageUI.open = true
+	g.salvageUI.target = o
+	g.salvageUI.choice = 0
+}
+func (g *Game) salvageWalk(dx, dy float64) {
+	if g.games.Salvage.Move(dx, dy) {
+		g.snapshot()
+		g.saveClock++
+		if g.saveClock >= 90 {
+			g.Flush()
+			g.saveClock = 0
+		}
+	}
+}
+func (g *Game) salvageKeys(up, down, enter bool) bool {
+	if g.salvagePanelOpen() {
+		opts := g.salvageOptions()
+		if up {
+			g.salvageUI.choice = max(0, g.salvageUI.choice-1)
+		}
+		if down {
+			g.salvageUI.choice = min(max(0, len(opts)-1), g.salvageUI.choice+1)
+		}
+		if enter {
+			g.salvageChoose(g.salvageUI.choice)
+		}
+		return true
+	}
+	if !g.salvageWalking() {
+		return false
+	}
+	left, right, heldUp, heldDown := heldDirection()
+	var dx, dy float64
+	if left {
+		dx--
+	}
+	if right {
+		dx++
+	}
+	if heldUp {
+		dy--
+	}
+	if heldDown {
+		dy++
+	}
+	if dx != 0 || dy != 0 {
+		g.salvageWalk(dx, dy)
+	} else if !g.pressed && g.games.Salvage.FeedTicks == 0 && g.saveClock > 0 {
+		g.Flush()
+		g.saveClock = 0
+	}
+	if enter {
+		if o, ok := g.nearestSalvage(g.games.Salvage.Position(), 2.15); ok {
+			g.inspectSalvage(o)
+		}
+		return true
+	}
+	return false
+}
+func (g *Game) salvageOptions() []string {
+	y := &g.games.Salvage
+	o := g.salvageUI.target
+	if y.Interior == nil && o.Site.Boardable() {
+		return []string{"Enter ship"}
+	}
+	return y.Actions(o)
+}
+func (g *Game) salvageChoose(index int) {
+	opts := g.salvageOptions()
+	if len(opts) == 0 {
+		g.salvageUI.open = false
+		return
+	}
+	if index < 0 || index >= len(opts) {
+		return
+	}
+	o := g.salvageUI.target
+	y := &g.games.Salvage
+	if opts[index] == "Enter ship" {
+		y.Enter(o.Site)
+		g.salvageUI.message = "Inspect the recycler or workbench."
+	} else {
+		g.salvageUI.message = y.Use(o, index)
+	}
+	g.salvageUI.open = false
+	g.saveGames()
+}
+func (g *Game) salvagePanelTap(x, y float64) {
+	if y < 48 {
+		g.salvageUI.open = false
+		return
+	}
+	opts := g.salvageOptions()
+	top := float64(g.height - 8 - 44*len(opts))
+	if x >= 12 && x < float64(g.width-12) && y >= top && y < float64(g.height-8) {
+		g.salvageChoose(int((y - top) / 44))
+	}
+}
+func (g *Game) drawSalvagePanel(dst *ebiten.Image, p palette) {
+	y := &g.games.Salvage
+	o := g.salvageUI.target
+	w, h := float64(g.width), float64(g.height)
+	style := styleFor(g.Theme)
+	label(dst, "< Close", 16, 27, p.ink)
+	name := objectName(o, y)
+	centered(dst, name, w/2, 25, p.ink)
+	opts := g.salvageOptions()
+	bottom := h - 8 - 44*float64(len(opts))
+	if y.Interior == nil && o.Site.Boardable() {
+		vals := [6]int{2, 2, 5, 0, 1, 1}
+		if o.Slot == sc.Donor {
+			vals = [6]int{4, 2, 2, 0, 1, 5}
+		}
+		if o.Slot == sc.Stealth {
+			vals = [6]int{2, 3, 4, 1, 5, 4}
+		}
+		row := math.Min(32, (bottom-52)/10)
+		start := bottom - 10*row
+		if start > 90 {
+			size := math.Min(w*.56, (start-45)*.85)
+			art.Draw(dst, o.Kind, (w-size)/2, 40+(start-45-size)/2, size, size, style)
+		}
+		for i, s := range []string{"Cargo capacity", "Workshop space", "Mobility", "Armament", "Concealment", "Restoration work"} {
+			yy := start + float64(i)*row
+			label(dst, s, 16, int(yy+row*.63), p.ink)
+			bw := math.Max(1, w-188)
+			art.Draw(dst, "plate", 145, yy+row*.25, bw, row*.38, style)
+			art.Draw(dst, "bar", 145, yy+row*.25, bw*float64(vals[i])/5, row*.38, style)
+			label(dst, fmt.Sprint(vals[i], "/5"), g.width-36, int(yy+row*.63), p.ink)
+		}
+		own := y.Home != nil && *y.Home == o.Site
+		systems := []string{"Cargo hatch / operational", "Recycler / broken membrane", "Flight drive / broken, undiagnosed"}
+		if o.Slot == sc.Donor {
+			systems[1] = "Utility deck / cassette intact"
+			if y.SalvagedAt != nil && *y.SalvagedAt == o.Site {
+				systems[1] = "Utility deck / cassette salvaged"
+			}
+		}
+		if o.Slot == sc.Stealth {
+			if !own || !y.Pump {
+				systems[1] = "Recycler / broken pump + membrane"
+			}
+			cloak := "Cloak / stern live, dorsal broken"
+			if own && y.Rig == "cloak" {
+				cloak = "Cloak / stern on tug, dorsal broken"
+			}
+			systems = append(systems, cloak)
+		}
+		if own && y.Repaired {
+			systems[1] = "Recycler / operational"
+		}
+		for i, s := range systems {
+			yy := start + float64(6+i)*row
+			if strings.Contains(s, "broken") {
+				art.Draw(dst, "broken", 14, yy, row*.8, row*.8, style)
+			}
+			label(dst, s, 40, int(yy+row*.65), p.ink)
+		}
+	} else {
+		size := math.Min(128, math.Max(30, bottom*.34))
+		art.Draw(dst, o.Kind, (w-size)/2, 50, size, size, style)
+		msg := y.Hint(o)
+		if len(opts) > 0 {
+			msg = interactionHint(o.Kind)
+		}
+		centered(dst, msg, w/2, math.Min(bottom-18, 64+size), p.muted)
+	}
+	for i, s := range opts {
+		yy := bottom + float64(i)*44
+		art.Draw(dst, "floor", 12, yy, w-24, 40, style)
+		if i == g.salvageUI.choice {
+			art.Draw(dst, "bar", 12, yy, 3, 40, style)
+		}
+		centered(dst, s, w/2, yy+20, p.ink)
+	}
+}
+func interactionHint(id string) string {
+	switch id {
+	case "cassette":
+		return "Service mark matches your recycler."
+	case "pump":
+		return "Check the inspection glass."
+	case "scrap":
+		return "Drawers, housings and small motors."
+	case "dog":
+		return "Give the dog room to approach."
+	case "bench":
+		return "Ship workshop"
+	case "hose":
+		return "One spare outlet."
+	default:
+		return ""
+	}
+}
+func (g *Game) salvageStatus(dst *ebiten.Image, p palette) {
+	y := &g.games.Salvage
+	mid := float64(g.width) / 2
+	top := float64(g.height - 108)
+	s := g.salvageUI.message
+	if s == "" {
+		switch {
+		case y.Repaired:
+			s = "Water recycler operational"
+		case y.Home != nil:
+			s = "Return to " + y.Home.Name() + " to work"
+		default:
+			s = "Inspect a wreck and choose a home."
+		}
+	}
+	if g.paused {
+		s = "Paused"
+	}
+	if g.restartConfirm {
+		s = "Start a new yard?"
+	}
+	centered(dst, s, mid, top, p.ink)
+	help := "Drag or hold arrows to walk"
+	if o, ok := g.nearestSalvage(y.Position(), 2.15); ok {
+		help = "Tap or Enter: " + objectName(o, y)
+	}
+	centered(dst, help, mid, top+17, p.muted)
+	if y.Home != nil && y.Interior == nil {
+		dest := y.Home.Object(y.Seed).Point
+		dx, dy := dest.X-y.Player.X, dest.Y-y.Player.Y
+		dir := [8]string{"E", "SE", "S", "SW", "W", "NW", "N", "NE"}[(int(math.Round(math.Atan2(dy, dx)*4/math.Pi))+8)%8]
+		centered(dst, fmt.Sprintf("Home %s  %.0f m", dir, math.Hypot(dx, dy)*4), mid, top+34, p.muted)
+	}
+}

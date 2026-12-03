@@ -32,6 +32,10 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		return
 	}
 	screen.Fill(p.background)
+	if g.salvagePanelOpen() {
+		g.drawSalvagePanel(screen, p)
+		return
+	}
 	if g.Selected < 0 {
 		header := g.HeaderHeight()
 		body := screen.SubImage(image.Rect(0, min(header, g.height), g.width, g.height)).(*ebiten.Image)

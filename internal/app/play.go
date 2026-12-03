@@ -62,6 +62,10 @@ func (g *Game) Back() {
 		g.Settings = false
 		return
 	}
+	if g.salvagePanelOpen() {
+		g.salvageUI.open = false
+		return
+	}
 	if g.Selected == play.BloomID && (g.bloomPicker || g.bloomPlacing) {
 		g.bloomPicker = false
 		g.bloomPlacing = false
@@ -91,6 +95,7 @@ func (g *Game) Open(row int) {
 		return
 	}
 	id := g.Selected
+	g.salvageUI = salvagePanel{}
 	g.setup = true
 	g.resumeMenu = g.games.Ready[id]
 	g.option = 0
@@ -104,7 +109,7 @@ func (g *Game) Open(row int) {
 	if id >= play.CalibanID {
 		g.paused = true
 	}
-	if id == play.DeductionID || id == play.ShiftID || id == play.ClusterID || id == play.RobinsonID {
+	if id == play.DeductionID || id == play.ShiftID || id == play.ClusterID || id == play.RobinsonID || id == play.SalvageID {
 		g.paused = false
 	}
 	g.restartConfirm = false
@@ -150,6 +155,9 @@ func (g *Game) startGame() {
 		g.games.Plays[play.TerritoryID]++
 	} else {
 		g.games.New(g.Selected, g.option, rand.Uint64())
+		if g.Selected == play.SalvageID {
+			g.salvageUI = salvagePanel{}
+		}
 		switch g.Selected {
 		case play.BloomID:
 			g.games.Bloom.Speed = g.option
@@ -219,7 +227,10 @@ func (g *Game) gameRect() (x, y, w, h float64) {
 	return
 }
 func (g *Game) gameAction(slot int) {
-	if g.Selected >= play.FlowID && !g.setup && g.additionAction(slot) {
+	if g.Selected == play.SalvageID && !g.setup && g.salvageUI.open {
+		return
+	}
+	if g.Selected >= play.FlowID && g.Selected != play.SalvageID && !g.setup && g.additionAction(slot) {
 		g.saveGames()
 		return
 	}
@@ -433,6 +444,10 @@ func (g *Game) playTap(x, y float64) {
 		g.territorySetupTap(x, y)
 		return
 	}
+	if g.salvageWalking() && y < float64(g.height-62) {
+		g.salvageTap(x, y)
+		return
+	}
 	if y >= float64(g.height-62) {
 		slot := int(x * 4 / float64(g.width))
 		if g.setup && slot == 0 && (g.resumeMenu || g.optionCount() == 1) {
@@ -481,6 +496,14 @@ func (g *Game) playTap(x, y float64) {
 	}
 }
 func (g *Game) updatePlay(up, down, left, right, enter bool) {
+	if g.Selected == play.SalvageID && !g.setup {
+		if g.salvageKeys(up, down, enter) {
+			return
+		}
+		if g.salvageWalking() {
+			enter = false
+		}
+	}
 	if g.Selected == play.BloomID && inpututil.IsKeyJustPressed(ebiten.KeyP) {
 		g.toggleBloomPicker()
 	}
@@ -546,6 +569,8 @@ func (g *Game) updatePlay(up, down, left, right, enter bool) {
 		changed = g.updateAddition()
 	}
 	switch g.Selected {
+	case play.SalvageID:
+		changed = g.games.Salvage.Tick()
 	case play.SnakeID:
 		changed = g.games.Snake.Tick()
 	case play.TerritoryID:

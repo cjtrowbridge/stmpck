@@ -1,0 +1,27 @@
+# Salvage Corps
+
+Salvage Corps is an offline salvage and factory-building game for STMPCK. You live in a yard of broken spaceships, mountains of mixed scrap, polluted ponds, and mutant dogs. Your first decision is which wreck to call home. Move a workbench aboard, get the hatch to close, and find out what it would take to fly. The first playable level restores water to the ship. The longer design lets you leave under your own power or stay to run a workshop, tend the water, and give other crews a place to land.
+
+## Level 1
+
+Walk through an infinite, procedurally generated yard. Touch anywhere in the yard and drag. Keep your finger down to walk in the direction from your first touch to your finger, steer around that point, and lift to stop. On a keyboard, hold the arrow keys to move. Tap or click a wreck to compare its capabilities and broken systems on a full-screen ship sheet. Enter and look around before claiming a home. The first draft pairs a light shuttle with a stealth reconnaissance ship. Repairing either water recycler completes the level, and the player can keep exploring. All Salvage Corps graphics must be SVG. Read the [level-one plan](plans/past/level-one.md) for the opening trip and ship sheet.
+
+### Playing the draft
+
+Open either starting ship’s sheet and select **Enter ship**. The workbench lets you claim a home. Try the recycler and use the hatch to get back outside. Two hand-sorted loads of galley scrap supply the slides for a gravity feeder. Build it at the bench, then feed the remaining batch at the pile. Its motors supply a padded cargo tug and, aboard the stealth ship, a pump rewind. Equip the tug at the workbench and board the passenger wreck for its cassette. The winch route uses the collapsed ramp first. A defender or borrowed cloak lets you resolve the dog encounter at the cassette.
+
+Bring the cassette to the home recycler. Use the manifold to wash a bearing or filter the pond, visit the clear inlet to tend a shoot, and leave food for the torn-eared dog. The yard and any work in progress save locally. With a keyboard, hold arrows to walk, press Enter near a station to inspect it, use up/down and Enter to choose an action, and press Escape to close the sheet.
+
+## The yard
+
+William Gibson’s *Mona Lisa Overdrive* supplies the starting image. In Factory, out in Dog Solitude, Slick Henry walks a machine of his own making past the empty foundations of industrial equipment. Industry has left the inhabitants an extraordinary stock of materials and a poisoned place to live. What people do with that inheritance gives the place its culture. In Salvage Corps, an overhead crane might still travel the length of a derelict hall. Rig it to lift a dead press, recover the motor underneath, and put that motor to work driving a sorting belt. The crane is still overhead. You can read the history of the workshop by following the path of a load through it. [Gibson’s Factory scene](https://dl.ftveti.edu.et/server/api/core/bitstreams/77b398e4-cb6e-4cc3-8254-7ab86fa94b0f/content#page=73)
+
+The pleasure of the line comes from Fulgora in *Factorio*. A heap yields a mixture of things somebody once made. Sorting, buffering, reusing whole components and remanufacturing the rest are absorbing jobs even when you have nowhere in particular to go. A special part deserves a different kind of hunt. If your water recycler needs a membrane cassette, the service marking on a passenger wreck can tell you where to look. The question becomes how to reach it and bring it home intact. [Fulgora scrap](https://wiki.factorio.com/Scrap)
+
+Becky Chambers’s *A Closed and Common Orbit* supplies another touchstone. A derelict ship can be the place that keeps you safe among scrapyard dogs long before it can take you anywhere. Repairs change the meaning of familiar rooms. What begins as a dry compartment with a closing hatch becomes a workshop, a home, and eventually a vessel you could leave in. Outside, a dog that once charged your tug might someday sleep beside it while you unload. [Chambers’s novel](https://www.hachette.co.uk/titles/becky-chambers/a-closed-and-common-orbit/9781473621473/)
+
+## Choosing a life
+
+A light shuttle offers a credible early departure and little help defending your berth. A stealth hull offers a damaged state-of-the-art cloak and a way through the yard without fighting. A small battleship offers years of hands-on restoration for someone who wants to know a single hull that well. What you do aboard any of them is yours to discover. A battleship with a working hospital deck and cold engines could be a clinic. Two excavator arms and a pair of mismatched feet could become a walking crane. A repaired water plant could bring reeds back to a pond.
+
+The [game roadmap](ROADMAP.md) records the hulls, first repair, proposed life paths and open choices. The [design journal](journal/2026-12-03.md) records implementation and verification for this draft.
