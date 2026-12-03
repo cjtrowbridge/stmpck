@@ -24,7 +24,9 @@ func TestShoreCamp(t *testing.T) {
 	use(Wreck, "Salvage")
 	use(Bed+1, "Walk")
 	use(Bed, "Sow fruit")
-	use(Bed+1, "Wait")
+	for c.Catch == 0 && c.Turn < 16 {
+		use(Bed+1, "Wait")
+	}
 	use(Bed+2, "Collect")
 	if c.Meat != 1 {
 		t.Fatal("missing catch")
@@ -224,7 +226,7 @@ func TestWaveCountdownAndBoardEdges(t *testing.T) {
 	if c.Crab != Entry || c.WaveDue != 16 {
 		t.Fatal("arrival and countdown reset")
 	}
-	if Near(7, 8) || c.Neighbor(95, 3) != 95 || !Near(87, 95) {
+	if Near(8, 9) || c.Neighbor(107, 3) != 107 || !Near(98, 107) {
 		t.Fatal("board edges")
 	}
 	c.Crab = Cells - Width - 1
@@ -238,13 +240,14 @@ func TestWaveCountdownAndBoardEdges(t *testing.T) {
 func TestTrialResize(t *testing.T) {
 	c := New()
 	c.LayoutVersion = 2
-	c.Rat = maxCells - 3
-	if !c.UpgradeLayout() || c.Rows() != 12 || c.Rat != Cells-3 || c.WaveDue != 4 {
+	c.Rat = 125
+	if !c.UpgradeLayout() || c.Rows() != 12 || c.Rat != 104 || c.WaveDue != 4 {
 		t.Fatal("trial migration", c)
 	}
+	c = New()
 	c.LayoutVersion = 2
 	c.Fence[100] = true
-	if !c.UpgradeLayout() || c.Rows() != 16 || !c.Fence[100] {
+	if !c.UpgradeLayout() || c.Rows() != 16 || !c.Fence[112] {
 		t.Fatal("lost trial construction")
 	}
 }

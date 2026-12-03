@@ -140,3 +140,5 @@ Completed implementation scopes and explicitly retired historical placeholders. 
 - [Native Windows build artifact](windows-build.md)
 
 - [Shared game surface](shared-game-surface.md)
+
+- [Robinson centered camp and direct play](../../robinson/plans/past/direct-play.md)

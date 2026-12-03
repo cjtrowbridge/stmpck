@@ -438,6 +438,7 @@ The first draft covers a single opening level. The [game vision](robinson/README
 
 - [x] **Shore camp:** Plant and harvest a crop, defend people and provisions against adaptive robber crabs crossing from ocean to forest, heal with food, and use fruit and compost to unlock timber cultivation and grow crafting wood while managing rats. Plan: [robinson/plans/past/shore-camp.md](robinson/plans/past/shore-camp.md).
 - [x] **Shore layout and wave HUD:** Expand to 8×12 and show wave timing, health and controls. Plan: [robinson/plans/past/shore-layout.md](robinson/plans/past/shore-layout.md).
+- [x] **Centered camp and direct play:** Move with swipes or arrows and use objects in place on a wider map. Plan: [robinson/plans/past/direct-play.md](robinson/plans/past/direct-play.md).
 - [ ] **Homestead production:** Connect crop outputs, meat-derived biochar, storage and hauling into player-built production chains.
 - [ ] **Pirate encounters and settlement defense:** Introduce escalating raids, overlapping trap specializations, defensive equipment and resource recovery.
 

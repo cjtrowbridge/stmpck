@@ -24,9 +24,13 @@ var Art = map[string][8]string{
 
 func (c *Camp) Terrain(i int) string {
 	switch {
-	case i == Wreck:
+	case !c.Coastal && i == Width+1:
 		return "wreck"
-	case i == Bed:
+	case !c.Coastal && i == Wreck:
+		return "box"
+	case i == c.site(Wreck):
+		return "wreck"
+	case i == c.site(Bed):
 		if c.Ripe > 0 {
 			return "fruit"
 		}
@@ -34,9 +38,9 @@ func (c *Camp) Terrain(i int) string {
 			return "crop"
 		}
 		return "bed"
-	case i == Store:
+	case i == c.site(Store):
 		return "store"
-	case i == Gate:
+	case i == c.site(Gate):
 		if c.Open {
 			return "open"
 		}

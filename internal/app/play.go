@@ -142,7 +142,7 @@ func (g *Game) startGame() {
 		g.setup = false
 		if g.Selected == play.RobinsonID {
 			g.cursor = g.games.Robinson.Player
-			g.shoreChoice = 0
+			g.shoreMenu, g.shoreChoice = false, 0
 		}
 		g.games.Plays[g.Selected]++
 		g.Plays = g.games.Plays
@@ -174,7 +174,7 @@ func (g *Game) startGame() {
 	g.cursor = 0
 	if g.Selected == play.RobinsonID {
 		g.cursor = robinson.Wreck
-		g.shoreChoice = 0
+		g.shoreMenu, g.shoreChoice = false, 0
 	}
 	g.aiClock = 0
 	g.saveGames()
@@ -186,21 +186,17 @@ func (g *Game) gameRect() (x, y, w, h float64) {
 	x, w = g.cardBounds()
 	y = menu.Header + 8
 	if g.Selected == play.RobinsonID {
-		y += 30
-		rows := float64(g.games.Robinson.Rows())
-		availableW := w
-		footer := 194.0
+		y = menu.Header + 26
+		_, visible := g.shoreRows()
+		available := float64(g.width - 12)
+		bottom := 115.
 		if g.shoreWide() {
-			availableW = float64(g.width) * .5
-			footer = 104
+			available = float64(g.width) * .62
+			bottom = 64
 		}
-		cell := math.Max(1, math.Min(availableW/robinson.Width, (float64(g.height)-y-footer)/rows))
-		w, h = cell*robinson.Width, cell*rows
-		center := float64(g.width) / 2
-		if g.shoreWide() {
-			center /= 2
-		}
-		return center - w/2, y, w, h
+		cell := math.Max(1, math.Min(available/robinson.Width, (float64(g.height)-y-bottom)/float64(visible)))
+		w, h = cell*robinson.Width, cell*float64(visible)
+		return (available-w)/2 + 6, y, w, h
 	}
 	h = math.Max(80, float64(g.height)-y-155)
 	switch g.Selected {
@@ -451,6 +447,9 @@ func (g *Game) playTap(x, y float64) {
 	if y >= float64(g.height-62) {
 		slot := int(x * 4 / float64(g.width))
 		if g.setup && slot == 0 && (g.resumeMenu || g.optionCount() == 1) {
+			return
+		}
+		if g.Selected == play.RobinsonID && !g.setup && !g.restartConfirm && slot >= 2 {
 			return
 		}
 		if slot >= 0 && slot < 4 {

@@ -2,21 +2,22 @@
 package robinson
 
 const (
-	Width        = 8
+	Width        = 9
 	Height       = 12
 	trialRows    = 16
 	maxCells     = Width * trialRows
 	Cells        = Width * Height
-	Wreck        = Width + 1
-	Bed          = 2*Width + 1
-	Store        = 3*Width + 1
-	Gate         = 3*Width + 3
-	Entry        = 3
+	Wreck        = 5*Width + 3
+	Bed          = Wreck + Width
+	Store        = Bed + Width
+	Gate         = Store + 2
+	Entry        = 5
 	waveInterval = 12
 )
 
 type Camp struct {
 	LayoutVersion, WaveDue                              int
+	Coastal, Tall                                       bool
 	RatBite                                             int // Last rat-damaged tile plus one. Zero means none.
 	Player, Hearts, Turn                                int
 	Crab, Rat, Track, Box, Pile, Tree                   int // -1 means absent
@@ -30,14 +31,14 @@ type Camp struct {
 }
 
 func New() Camp {
-	c := Camp{LayoutVersion: 3, WaveDue: 4, Player: Wreck + 1, Hearts: 2, Crab: -1, Rat: -1, Track: -1, Box: -1, Pile: -1, Tree: -1, Last: "Select the wreck to salvage supplies"}
+	c := Camp{LayoutVersion: 4, WaveDue: 4, Player: Wreck + 1, Hearts: 2, Crab: -1, Rat: -1, Track: -1, Box: -1, Pile: -1, Tree: -1, Last: "Tap the supply crate beside you"}
 	c.Fence[Gate-1], c.Fence[Gate+1] = true, true
 	return c
 }
 
 // An extensively built 16-row trial camp can still resume intact.
 func (c *Camp) Rows() int {
-	if c.LayoutVersion == 2 {
+	if c.Tall {
 		return trialRows
 	}
 	return Height
@@ -62,8 +63,17 @@ func (c *Camp) Neighbor(at, d int) int {
 	}
 	return at
 }
-func (c *Camp) wall(i int) bool { return c.Fence[i] || i == Gate && !c.Open }
+func (c *Camp) site(i int) int {
+	if c.Coastal {
+		return i - (4*Width + 2)
+	}
+	return i
+}
+func (c *Camp) wall(i int) bool { return c.Fence[i] || i == c.site(Gate) && !c.Open }
 func (c *Camp) Name(i int) string {
+	if !c.Coastal && i == Width+1 {
+		return "Wreck"
+	}
 	switch i {
 	case c.Crab:
 		return "Robber crab"
@@ -71,13 +81,16 @@ func (c *Camp) Name(i int) string {
 		return "Rat"
 	case c.Player:
 		return "Castaway"
-	case Wreck:
-		return "Wreck"
-	case Bed:
+	case c.site(Wreck):
+		if c.Coastal {
+			return "Wreck"
+		}
+		return "Supply crate"
+	case c.site(Bed):
 		return "Fruit bed"
-	case Store:
+	case c.site(Store):
 		return "Food store"
-	case Gate:
+	case c.site(Gate):
 		return "Gate"
 	case c.Box:
 		return "Bait box"
@@ -119,10 +132,13 @@ func (c *Camp) Actions(i int) []string {
 	if !Near(c.Player, i) {
 		return nil
 	}
-	switch i {
-	case Wreck:
+	if !c.Coastal && i == Width+1 {
 		return []string{"Salvage"}
-	case Bed:
+	}
+	switch i {
+	case c.site(Wreck):
+		return []string{"Salvage"}
+	case c.site(Bed):
 		var a []string
 		if c.Ripe > 0 {
 			a = append(a, "Harvest")
@@ -134,9 +150,9 @@ func (c *Camp) Actions(i int) []string {
 			a = append(a, "Fertilize")
 		}
 		return a
-	case Store:
+	case c.site(Store):
 		return nil
-	case Gate:
+	case c.site(Gate):
 		if c.Open {
 			return []string{"Close gate", "Walk"}
 		}
@@ -221,7 +237,7 @@ func (c *Camp) act(i int, a string) {
 		c.Meals++
 	case "Open gate", "Close gate":
 		c.Open = !c.Open
-		if c.Open && c.Crab >= 0 && abs(c.Crab%Width-Gate%Width)+abs(c.Crab/Width-Gate/Width) <= 2 {
+		if c.Open && c.Crab >= 0 && abs(c.Crab%Width-c.site(Gate)%Width)+abs(c.Crab/Width-c.site(Gate)/Width) <= 2 {
 			c.SawGate = true
 		}
 	case "Set box", "Bait box":
@@ -286,7 +302,7 @@ func (c *Camp) act(i int, a string) {
 	}
 	if c.Crab < 0 && c.Turn >= c.WaveDue {
 		c.WaveDue = c.Turn + waveInterval
-		c.Crab = Entry
+		c.Crab = c.site(Gate) % Width
 		c.Blocked = false
 		c.Waited = false
 		c.Track = -1
@@ -321,7 +337,7 @@ func (c *Camp) step(start int, goal func(int) bool) int {
 		}
 		for _, d := range [...]int{3, 0, 2, 1} {
 			v := c.Neighbor(n.at, d)
-			if seen[v] || c.wall(v) || v == Wreck || v == Store || v == Bed || v < Width {
+			if seen[v] || c.wall(v) || v == c.site(Wreck) || v == c.site(Store) || v == c.site(Bed) || v < Width {
 				continue
 			}
 			seen[v] = true
@@ -361,7 +377,7 @@ func (c *Camp) crabTurn() {
 			return
 		}
 	}
-	if c.Learned >= 2 && c.SawGate && Near(p, Gate) && !c.Open && !c.Waited {
+	if c.Learned >= 2 && c.SawGate && Near(p, c.site(Gate)) && !c.Open && !c.Waited {
 		c.Waited = true
 		c.Last = "Crab waits at gate"
 		return
@@ -383,14 +399,14 @@ func (c *Camp) crabTurn() {
 	}
 }
 func (c *Camp) feed(p int) bool {
-	if Near(p, Bed) && c.Ripe > 0 {
+	if Near(p, c.site(Bed)) && c.Ripe > 0 {
 		c.Ripe--
 		c.Last = "Fruit bed raided"
 		return true
 	}
-	if Near(p, Store) && c.Fruit > 0 {
+	if Near(p, c.site(Store)) && c.Fruit > 0 {
 		c.Fruit--
-		c.Last = "Store raided"
+		c.Last = "c.site(Store) raided"
 		return true
 	}
 	return false
@@ -401,9 +417,9 @@ func (c *Camp) ratTurn() {
 	}
 	if c.feed(c.Rat) {
 		if c.Last == "Fruit bed raided" {
-			c.RatBite = Bed + 1
+			c.RatBite = c.site(Bed) + 1
 		} else {
-			c.RatBite = Store + 1
+			c.RatBite = c.site(Store) + 1
 		}
 		c.Rat = -1
 		return
@@ -414,7 +430,7 @@ func (c *Camp) ratTurn() {
 		}
 		return
 	}
-	next := c.step(c.Rat, func(p int) bool { return c.Ripe > 0 && Near(p, Bed) || c.Fruit > 0 && Near(p, Store) })
+	next := c.step(c.Rat, func(p int) bool { return c.Ripe > 0 && Near(p, c.site(Bed)) || c.Fruit > 0 && Near(p, c.site(Store)) })
 	if c.capture(next, 2) {
 		c.Rat = -1
 	} else {
@@ -422,10 +438,10 @@ func (c *Camp) ratTurn() {
 	}
 }
 func (c *Camp) Valid() bool {
-	if (c.LayoutVersion != 3 && c.LayoutVersion != 2) || c.WaveDue < 1 || c.WaveDue > 1<<30+waveInterval {
+	if c.LayoutVersion != 4 || c.WaveDue < 1 || c.WaveDue > 1<<30+waveInterval {
 		return false
 	}
-	if (c.RatBite != 0 && c.RatBite != Bed+1 && c.RatBite != Store+1) || c.Player < Width || c.Player >= c.cellCount()-Width || c.Hearts < 0 || c.Hearts > 3 || c.Catch < 0 || c.Catch > 2 || c.Learned < 0 || c.Learned > 3 {
+	if (c.RatBite != 0 && c.RatBite != c.site(Bed)+1 && c.RatBite != c.site(Store)+1) || c.Player < Width || c.Player >= c.cellCount()-Width || c.Hearts < 0 || c.Hearts > 3 || c.Catch < 0 || c.Catch > 2 || c.Learned < 0 || c.Learned > 3 {
 		return false
 	}
 	for _, p := range []int{c.Crab, c.Rat, c.Track, c.Box, c.Pile, c.Tree} {
@@ -456,82 +472,79 @@ func (c *Camp) Demonstrate(turn int) {
 		c.Apply(Bed+1, "Walk")
 	case 6:
 		c.Apply(Bed, "Sow fruit")
-	case 9:
-		c.Apply(Bed+2, "Collect")
-	case 10:
-		c.Apply(Wreck+1, "Compost crab")
 	case 12:
+		c.Apply(Bed+2, "Collect")
+	case 13:
+		c.Apply(Wreck+1, "Compost crab")
+	case 15:
 		c.Apply(Bed, "Harvest")
 	default:
 		c.Apply(c.Player, "Wait")
 	}
 }
 
-// UpgradeLayout preserves the original camp coordinates, anchoring forest tiles
-// to the new southern edge. Only saves from the first draft lack a version.
+// UpgradeLayout projects old coordinates into the wider grid. Occupied trial
+// extensions retain their full height, and built coastal camps keep their sites.
 func (c *Camp) UpgradeLayout() bool {
-	if c.LayoutVersion == 2 {
-		if !c.Valid() {
-			return false
-		}
-		// Trim empty ground only. Forest foragers move with the forest.
-		positions := []*int{&c.Player, &c.Crab, &c.Rat, &c.Track, &c.Box, &c.Pile, &c.Tree}
-		for _, at := range positions {
-			if *at >= Cells-Width && *at < maxCells-Width {
-				return true
-			}
-		}
-		for _, built := range c.Fence[Cells-Width:] {
-			if built {
-				return true
-			}
-		}
-		for _, at := range positions {
-			if *at >= maxCells-Width {
-				*at -= maxCells - Cells
-			}
-		}
-		c.LayoutVersion = 3
-		return true
+	if c.LayoutVersion == 4 {
+		return c.Valid()
 	}
-	if c.LayoutVersion != 0 {
-		return c.LayoutVersion == 3
-	}
-	project := func(i int) int {
-		row := i / 7
-		if row == 6 {
-			row = Height - 1
-		}
-		return row*Width + i%7
-	}
-	if c.Player < 7 || c.Player >= 42 || c.Turn < 0 || c.Turn > 1<<30 {
+	oldWidth, oldRows := 8, Height
+	switch c.LayoutVersion {
+	case 0:
+		oldWidth, oldRows = 7, 7
+	case 2:
+		oldRows = trialRows
+	case 3:
+	default:
 		return false
 	}
-	for _, at := range []*int{&c.Player, &c.Crab, &c.Rat, &c.Track, &c.Box, &c.Pile, &c.Tree} {
-		if *at < -1 || *at >= 49 {
+	positions := []*int{&c.Player, &c.Crab, &c.Rat, &c.Track, &c.Box, &c.Pile, &c.Tree}
+	c.Coastal, c.Tall = true, false
+	for _, at := range positions {
+		if *at < -1 || *at >= oldWidth*oldRows {
 			return false
 		}
+		if oldRows == trialRows && *at/oldWidth >= Height-1 && *at/oldWidth < oldRows-1 {
+			c.Tall = true
+		}
+	}
+	for i, built := range c.Fence {
+		if built && i >= oldWidth*oldRows {
+			return false
+		}
+		if built && oldRows == trialRows && i/oldWidth >= Height-1 {
+			c.Tall = true
+		}
+	}
+	project := func(i int) int {
+		row := i / oldWidth
+		if row == oldRows-1 {
+			row = c.Rows() - 1
+		}
+		return row*Width + i%oldWidth
+	}
+	for _, at := range positions {
 		if *at >= 0 {
 			*at = project(*at)
 		}
 	}
 	if c.RatBite != 0 {
-		if c.RatBite != 16 && c.RatBite != 23 {
+		if c.RatBite != 2*oldWidth+2 && c.RatBite != 3*oldWidth+2 {
 			return false
 		}
 		c.RatBite = project(c.RatBite-1) + 1
 	}
 	old := c.Fence
 	c.Fence = [maxCells]bool{}
-	for i, v := range old {
-		if v {
-			if i >= 49 {
-				return false
-			}
+	for i, built := range old {
+		if built {
 			c.Fence[project(i)] = true
 		}
 	}
-	c.LayoutVersion = 3
-	c.WaveDue = c.Turn + 1 + (3-c.Turn%waveInterval+waveInterval)%waveInterval
-	return true
+	if c.LayoutVersion == 0 {
+		c.WaveDue = c.Turn + 1 + (3-c.Turn%waveInterval+waveInterval)%waveInterval
+	}
+	c.LayoutVersion = 4
+	return c.Valid()
 }

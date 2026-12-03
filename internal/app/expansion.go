@@ -16,7 +16,7 @@ func (g *Game) expansionAction(slot int) bool {
 	if g.Selected == play.RobinsonID && (slot == 2 || slot == 3) {
 		if !g.paused {
 			if slot == 2 {
-				g.shoreChoice++
+				g.shoreCycle()
 			} else {
 				g.shoreUse()
 			}
@@ -66,7 +66,10 @@ func (g *Game) expansionAction(slot int) bool {
 }
 func (g *Game) expansionDirection(d int) {
 	if g.Selected == play.RobinsonID {
-		g.cursor = g.games.Robinson.Neighbor(g.cursor, d)
+		c := &g.games.Robinson
+		g.cursor = c.Neighbor(c.Player, d)
+		c.Apply(g.cursor, "Walk")
+		g.shoreMenu = false
 		g.shoreChoice = 0
 		return
 	}
@@ -150,13 +153,25 @@ func (g *Game) expansionTap(x, y float64) {
 			}
 		}
 	}
+	if g.Selected == play.RobinsonID && g.shoreMenu {
+		mx, my, mw, mh := g.shoreMenuRect()
+		a := g.games.Robinson.Actions(g.cursor)
+		if x >= mx && x < mx+mw && y >= my && y < my+mh*float64(len(a)) {
+			g.shoreChoice = int((y - my) / mh)
+			g.shoreUse()
+			return
+		}
+		g.shoreMenu = false
+	}
 	if u < 0 || u >= 1 || v < 0 || v >= 1 {
 		return
 	}
 	switch g.Selected {
 	case play.RobinsonID:
-		g.cursor = int(v*float64(g.games.Robinson.Rows()))*robinson.Width + int(u*robinson.Width)
+		first, rows := g.shoreRows()
+		g.cursor = (first+int(v*float64(rows)))*robinson.Width + int(u*robinson.Width)
 		g.shoreChoice = 0
+		g.shoreUse()
 	case play.DriftID:
 		g.games.Drift.Angle = math.Atan2(v-g.games.Drift.Y, u-g.games.Drift.X)
 	case play.StackID:
@@ -215,7 +230,7 @@ func (g *Game) expansionSwipe(x, y float64) {
 		g.games.Drift.Thrust = false
 	case play.ClusterID:
 		g.games.Cluster.Fire()
-	case play.StackID, play.CrossingID, play.ShiftID:
+	case play.StackID, play.CrossingID, play.ShiftID, play.RobinsonID:
 		dx, dy := x-g.sx, y-g.sy
 		d := 3
 		if math.Abs(dx) > math.Abs(dy) {
@@ -307,15 +322,7 @@ func (g *Game) deductionDigitRect(digit int) (x, y, w, h float64) {
 }
 func (g *Game) expansionFooter(names []string) {
 	if g.Selected == play.RobinsonID {
-		if !g.paused {
-			a := g.games.Robinson.Actions(g.cursor)
-			if len(a) > 1 {
-				names[2] = "Cycle"
-			}
-			if len(a) > 0 {
-				names[3] = a[g.shoreChoice%len(a)]
-			}
-		}
+
 		return
 	}
 	switch g.Selected {

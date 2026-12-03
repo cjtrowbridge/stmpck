@@ -21,6 +21,7 @@ import (
 
 type Game struct {
 	salvageUI                                                       salvagePanel
+	shoreMenu                                                       bool
 	shoreChoice                                                     int
 	updateMu                                                        sync.Mutex
 	updateCheck                                                     func()

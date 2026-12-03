@@ -28,6 +28,10 @@ func (g *Game) renderGame(dst *ebiten.Image, c *play.Collection, id int, x, y, w
 	if w <= 0 || h <= 0 {
 		return
 	}
+	if active && id == play.RobinsonID {
+		g.drawShore(dst, &c.Robinson, x, y, w, p, true)
+		return
+	}
 	if id == play.SalvageID {
 		g.salvageScene(dst, &c.Salvage, x, y, w, h, active, p)
 		return

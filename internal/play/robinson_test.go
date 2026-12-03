@@ -40,7 +40,7 @@ func TestFirstDraftCampMigration(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := c.Robinson
-	if s.Player != 18 || s.Crab != 19 || s.Track != 11 || s.Rat != 89 || s.Box != 19 || s.RatBite != 26 || !s.Fence[10] || !s.Complete || s.Wood != 1 || s.WaveDue != 28 {
+	if s.Player != 20 || s.Crab != 21 || s.Track != 12 || s.Rat != 100 || s.Box != 21 || s.RatBite != 29 || !s.Fence[11] || !s.Complete || s.Wood != 1 || s.WaveDue != 28 {
 		t.Fatalf("migration: %+v", s)
 	}
 	encoded, _ := c.Encode()
