@@ -25,7 +25,7 @@ import dev.cjtrowbridge.stmpck.stmpckmobile.Stmpckmobile;
 // One bounded download per Activity. Only explicit confirmation opens the installer.
 // The startup flag is process-local: resuming gameplay never starts another check.
 final class AppUpdater {
-    private static final String URL_LATEST = "https://raw.githubusercontent.com/cjtrowbridge/stmpck-builds/main/latest.apk";
+    private static final String URL_LATEST = "https://raw.githubusercontent.com/cjtrowbridge/stmpck/main/releases/android/arm64/app/latest.apk";
     private static final AtomicBoolean startupChecked = new AtomicBoolean();
     private final Activity activity;
     private final AtomicBoolean checking = new AtomicBoolean();

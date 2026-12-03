@@ -68,7 +68,7 @@ The shared menu is in `internal/app/`, with navigation in `internal/menu/`, dete
 
 Android builds provide **Check for update** in Settings and one silent check each time the app process starts. Checks compare the published APK’s SHA-256 with the installed APK; a different, same-signer, same-package build with a higher version code can be installed after user confirmation. Matching builds and startup network failures produce no prompt. Offline play and saves never depend on the update check. Sensory override switches remain mockups.
 
-The development download is [latest.apk](https://raw.githubusercontent.com/cjtrowbridge/stmpck-builds/main/latest.apk), published separately from this private source repository. Open it in the phone browser for the first installation; subsequent updates use Settings or the startup offer. Android may ask for permission to install from the selected source. See [Android update/signing details](android/README.md#development-updates). This channel does not configure store publishing.
+The development download is [latest.apk](https://raw.githubusercontent.com/cjtrowbridge/stmpck/main/releases/android/arm64/app/latest.apk), published with the source and other release artifacts in the public STMPCK repository. Open it in the phone browser for the first installation; subsequent updates use Settings or the startup offer. Android may ask for permission to install from the selected source. See [Android update/signing details](android/README.md#development-updates). This channel does not configure store publishing.
 
 ## Opening menu status and controls
 
