@@ -288,7 +288,11 @@ func (y *Yard) Diagnostic(o Object) string {
 		if !y.partWorks(o, "Diagnostic scanner") {
 			return "Scanner offline"
 		}
-		return fmt.Sprintf("Diagnosis: %d injuries   Doses: %d", y.Wounds, y.doses(o.Site))
+		injury := "injuries"
+		if y.Wounds == 1 {
+			injury = "injury"
+		}
+		return fmt.Sprintf("Diagnosis: %d %s   Doses: %d", y.Wounds, injury, y.doses(o.Site))
 	}
 	if o.Kind == "CNC mill" {
 		return fmt.Sprintf("Projectile magazine: %d / 24", y.ShipDefense(o.Site).Magazine)

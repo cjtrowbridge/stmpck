@@ -127,6 +127,13 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 	if active && yard.Interior != nil {
 		nearby, _ = g.nearestSalvage(pos, 2.15)
 	}
+	// A full-size wreck can bring a hatch, scrap pile and several actors together.
+	// Reserve the player's label and show the nearest unobstructed names first.
+	type caption struct {
+		name, state    string
+		x, y, distance float64
+	}
+	var captions []caption
 	yard.Objects(func(o sc.Object) {
 		sx, sy := cx+(o.Point.X-pos.X)*scale, cy+(o.Point.Y-pos.Y)*scale
 		if yard.Interior == nil && o.Hull() {
@@ -217,10 +224,12 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 		}
 		if active && scale >= 23 && (yard.Interior == nil || o == nearby) {
 			labelY := sy + sh*scale*.41 + 5
-			centered(dst, yard.EntityName(o), sx, labelY, p.ink)
-			if yard.Interior == nil && yard.EntityName(o) != objectName(o, yard) {
-				centered(dst, objectName(o, yard), sx, labelY+14, p.muted)
+			name, state := yard.EntityName(o), ""
+			if yard.Interior == nil && objectName(o, yard) != name {
+				state = objectName(o, yard)
 			}
+			captions = append(captions, caption{name, state, sx, labelY, math.Hypot(sx-cx, sy-cy)})
+
 		}
 	})
 	if yard.Interior == nil {
@@ -240,7 +249,35 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 	}
 	draw(id, pos.X, pos.Y, .68, .68)
 	if active && scale >= 23 {
-		centered(dst, yard.EntityName(sc.Object{Kind: id}), cx, cy-.40*scale-5, p.ink)
+		name := yard.EntityName(sc.Object{Kind: id})
+		playerY := cy - .40*scale - 5
+		centered(dst, name, cx, playerY, p.ink)
+		taken := []image.Rectangle{image.Rect(int(cx)-len(name)*4, int(playerY)-9, int(cx)+len(name)*4, int(cy+.35*scale))}
+		slices.SortStableFunc(captions, func(a, b caption) int {
+			if a.distance < b.distance {
+				return -1
+			}
+			if a.distance > b.distance {
+				return 1
+			}
+			return 0
+		})
+		for _, c := range captions {
+			half := 4 * max(len(c.name), len(c.state))
+			bottom := int(c.y) + 5
+			if c.state != "" {
+				bottom += 14
+			}
+			rect := image.Rect(int(c.x)-half, int(c.y)-9, int(c.x)+half, bottom)
+			if !rect.In(bounds) || slices.ContainsFunc(taken, func(r image.Rectangle) bool { return rect.Overlaps(r) }) {
+				continue
+			}
+			centered(dst, c.name, c.x, c.y, p.ink)
+			if c.state != "" {
+				centered(dst, c.state, c.x, c.y+14, p.muted)
+			}
+			taken = append(taken, rect)
+		}
 	}
 	if active && yard.Interior != nil {
 		drawDeckOverview(dst, yard, x+4, y+4, w, h, p, style)
