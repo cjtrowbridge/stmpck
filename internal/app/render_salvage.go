@@ -14,14 +14,13 @@ import (
 )
 
 type salvagePanel struct {
-	inventory     bool
-	page          int
-	overviewTicks int
-	walking       bool
-	open          bool
-	target        sc.Object
-	choice        int
-	message       string
+	inventory bool
+	page      int
+	walking   bool
+	open      bool
+	target    sc.Object
+	choice    int
+	message   string
 }
 
 func (g *Game) salvagePanelOpen() bool {
@@ -144,9 +143,6 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 			sw, sh = o.Footprint()
 			symbol = o.DeckArt()
 		}
-		if o.Kind == "dog" && yard.DogMode(o.Site) == "eating" {
-			symbol = "eating"
-		}
 		if symbol == "pond" && yard.Filtered(o.Site) {
 			symbol = "clear"
 		}
@@ -158,6 +154,9 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 		}
 		if yard.Interior != nil {
 			drawMachine(dst, yard, o, sx-sw*scale/2, sy-sh*scale/2, sw*scale, sh*scale, style)
+		} else if o.Kind == "dog" {
+			pose, face, coat := yard.DogAppearance(o.Site)
+			art.DrawDog(dst, pose, face, coat, sx-sw*scale/2, sy-sh*scale/2, sw*scale, style)
 		} else {
 			draw(symbol, o.Point.X, o.Point.Y, sw, sh)
 		}
@@ -197,7 +196,7 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 	if active && scale >= 23 {
 		centered(dst, yard.EntityName(sc.Object{Kind: id}), cx, cy-.40*scale-5, p.ink)
 	}
-	if active && yard.Interior != nil && g.salvageUI.overviewTicks > 0 {
+	if active && yard.Interior != nil {
 		drawDeckOverview(dst, yard, x+4, y+4, w, h, p, style)
 	}
 }
@@ -226,7 +225,9 @@ func drawDeckOverview(dst *ebiten.Image, y *sc.Yard, left, top, w, h float64, p 
 	}
 	at := y.BoardingHatch()
 	art.Draw(dst, "entrymark", left+6+(at.X-float64(b.Min.X)-.75)*scale, top+19+(at.Y-float64(b.Min.Y)-.75)*scale, 2.5*scale, 2.5*scale, style)
-	centered(dst, "Entry", left+width/2+6, top+height+28, p.ink)
+	pos := y.Position()
+	art.Draw(dst, "youmark", left+6+(pos.X-float64(b.Min.X)-.65)*scale, top+19+(pos.Y-float64(b.Min.Y)-.65)*scale, 2.3*scale, 2.3*scale, style)
+	centered(dst, "You / Exit", left+width/2+6, top+height+28, p.ink)
 }
 func objectName(o sc.Object, y *sc.Yard) string {
 	if y.Interior == nil {
@@ -234,6 +235,17 @@ func objectName(o sc.Object, y *sc.Yard) string {
 			return "Clear inlet"
 		}
 		if o.Kind == "dog" {
+			pose, _, _ := y.DogAppearance(o.Site)
+			switch pose {
+			case "bark":
+				return "Barking"
+			case "attack":
+				return "Lunging!"
+			case "belly":
+				return "Belly up"
+			case "sitting":
+				return "Sitting"
+			}
 			switch y.DogMode(o.Site) {
 			case "chasing":
 				return "Charging!"
@@ -304,7 +316,6 @@ func (g *Game) inspectSalvage(o sc.Object) {
 func (g *Game) salvageWalk(dx, dy float64) {
 	if g.games.Salvage.Move(dx, dy) {
 		g.salvageUI.walking = true
-		g.salvageUI.overviewTicks = 0
 		g.snapshot()
 		g.saveClock++
 		if g.saveClock >= 90 {
@@ -329,9 +340,6 @@ func (g *Game) salvageKeys(up, down, enter bool) bool {
 	}
 	if !g.salvageWalking() {
 		return false
-	}
-	if g.salvageUI.overviewTicks > 0 {
-		g.salvageUI.overviewTicks--
 	}
 	left, right, heldUp, heldDown := heldDirection()
 	var dx, dy float64
@@ -376,7 +384,7 @@ func (g *Game) salvageOptions() []string {
 		return []string{"Installed equipment", "Enter ship"}
 	}
 	actions := y.Actions(o)
-	if y.Interior != nil && len(o.Parts()) > componentRows(float64(g.height-8-44*len(actions)), g.width >= 560) {
+	if y.Interior != nil && len(o.Slots()) > componentRows(float64(g.height-8-44*len(actions)), g.width >= 560) {
 		actions = append(actions, "Next components")
 	}
 	return actions
@@ -405,14 +413,13 @@ func (g *Game) salvageChoose(index int) {
 		return
 	case "Next components":
 		rows := componentRows(float64(g.height-8-44*len(opts)), g.width >= 560)
-		g.salvageUI.page = (g.salvageUI.page + 1) % ((len(o.Parts()) + rows - 1) / rows)
+		g.salvageUI.page = (g.salvageUI.page + 1) % ((len(o.Slots()) + rows - 1) / rows)
 		return
 	case "Next page":
 		g.salvageUI.page = (g.salvageUI.page + 1) % ((len(o.Site.Inventory()) + g.inventoryRows() - 1) / g.inventoryRows())
 		return
 	case "Enter ship":
 		y.Enter(o.Site)
-		g.salvageUI.overviewTicks = 240
 		g.salvageUI.message = ""
 	default:
 		g.salvageUI.message = y.Use(o, index)
@@ -518,7 +525,7 @@ func (g *Game) drawSalvagePanel(dst *ebiten.Image, p palette) {
 			}
 			label(dst, s, 40, int(yy+row*.65), p.ink)
 		}
-	} else if y.Interior != nil && len(o.Parts()) > 0 {
+	} else if y.Interior != nil && len(o.Slots()) > 0 {
 		g.drawMachineSheet(dst, y, o, bottom, p, style)
 	} else {
 		size := math.Min(128, math.Max(30, bottom*.34))
@@ -530,7 +537,12 @@ func (g *Game) drawSalvagePanel(dst *ebiten.Image, p palette) {
 			sw = size * fw / max(fw, fh)
 			sh = size * fh / max(fw, fh)
 		}
-		art.Draw(dst, symbol, (w-sw)/2, 50, sw, sh, style)
+		if o.Kind == "dog" {
+			pose, face, coat := y.DogAppearance(o.Site)
+			art.DrawDog(dst, pose, face, coat, (w-sw)/2, 50, sw, style)
+		} else {
+			art.Draw(dst, symbol, (w-sw)/2, 50, sw, sh, style)
+		}
 		msg := y.Hint(o)
 		if len(opts) > 0 {
 			msg = interactionHint(o.Kind)
@@ -625,31 +637,55 @@ func (g *Game) salvageStatus(dst *ebiten.Image, p palette) {
 func (g *Game) inventoryRows() int { return max(1, (g.height-175)/33) }
 
 func drawMachine(dst *ebiten.Image, y *sc.Yard, o sc.Object, x, top, w, h float64, style int) {
-	art.Draw(dst, o.DeckArt(), x, top, w, h, style)
-	for i, part := range o.Parts() {
-		px, py := x+part.X*w/64, top+part.Y*h/64
-		pw, ph := w*.21, h*.21
-		state := y.PartCondition(o, i)
-		if state == "Removed" || state == "On tug" {
-			art.Draw(dst, "part-empty", px-pw/2, py-ph/2, pw, ph, style)
-			continue
+	parts := o.Slots()
+	modular := o.Kind == "Propulsion engine" || o.Kind == "Ship AI core"
+	if !modular {
+		art.Draw(dst, o.DeckArt(), x, top, w, h, style)
+	}
+	if len(parts) == 0 {
+		return
+	}
+	cols := min(len(parts), max(1, int(math.Ceil(math.Sqrt(float64(len(parts))*w/h)))))
+	rows := (len(parts) + cols - 1) / cols
+	for i, part := range parts {
+		cw, ch := w/float64(cols), h/float64(rows)
+		size := math.Min(cw, ch) * .70
+		px := x + (float64(i%cols)+.5)*cw - size/2
+		py := top + (float64(i/cols)+.5)*ch - size/2
+		if modular {
+			size = w / 2
+			px = x + float64(i%2)*size
+			py = top + float64(i/2)*size
+			bed := "engine-bed"
+			if o.Kind == "Ship AI core" {
+				bed = "core-bed"
+			}
+			art.Draw(dst, bed, px, py, size, size, style)
 		}
-		art.Draw(dst, part.Art, px-pw/2, py-ph/2, pw, ph, style)
-		if state != "Intact" {
-			art.Draw(dst, "part-fracture", px-pw/2, py-ph/2, pw, ph, style)
+		hp := y.PartHealth(o, i)
+		symbol := part.Art
+		if hp <= 0 {
+			symbol = "part-empty"
 		}
+		art.Draw(dst, symbol, px, py, size, size, style)
+		if hp >= 0 && hp < 50 {
+			art.Draw(dst, "failed-cell", px, py, size, size, style)
+		}
+	}
+	if o.Kind == "Propulsion engine" {
+		art.Draw(dst, "drive-cone", x, top+h-w/2, w, w/2, style)
 	}
 }
 func componentRows(bottom float64, beside bool) int {
-	overhead := 96.
+	overhead := 123.
 	if beside {
-		overhead = 48
+		overhead = 68
 	}
 	return max(1, int((bottom-overhead)/17))
 }
 func (g *Game) drawMachineSheet(dst *ebiten.Image, y *sc.Yard, o sc.Object, bottom float64, p palette, style int) {
 	w := float64(g.width)
-	parts := o.Parts()
+	parts := o.Slots()
 	// Put the diagram beside the list in landscape and above it on a phone.
 	beside := w >= 560
 	n := componentRows(bottom, beside)
@@ -657,10 +693,31 @@ func (g *Game) drawMachineSheet(dst *ebiten.Image, y *sc.Yard, o sc.Object, bott
 	end := min(len(parts), start+n)
 	visible := parts[start:end]
 	left := 18.
-	available := bottom - 44
+	available := bottom - 66
 	row := math.Min(25, math.Max(14, (available-28)/float64(len(visible)+2)))
 	size := math.Min(170, math.Max(20, available-row*float64(len(visible))-20))
-	top := 42.
+	info := fmt.Sprintf("Condition %.0f%%   Output %.0f%%", 100*y.Efficiency(o), 100*y.Output(o))
+	centered(dst, info, w/2, 42, p.muted)
+	detail := ""
+	if o.Kind == "Ship AI core" {
+		d, c := y.CoreLimits(o)
+		detail = fmt.Sprintf("Drone capacity %d   Automation budget %d", d, c)
+	}
+	if o.Kind == "Service drone" {
+		power, mode := y.DroneStatus(o)
+		detail = fmt.Sprintf("%s   Battery %d%%", mode, power)
+	}
+	if y.Owned() && o.Kind == "pump" {
+		detail = fmt.Sprintf("Clean water %.0f/100", y.CleanWater)
+	}
+	if y.Owned() && o.Kind == "Electrical generator" {
+		detail = fmt.Sprintf("Stored power %.0f/100", y.Power)
+	}
+	top := 53.
+	if detail != "" {
+		centered(dst, detail, w/2, 58, p.muted)
+		top += 16
+	}
 	if beside {
 		size = math.Min(w*.33, available-12)
 		left = w * .43
@@ -677,10 +734,14 @@ func (g *Game) drawMachineSheet(dst *ebiten.Image, y *sc.Yard, o sc.Object, bott
 	}
 	for i, part := range visible {
 		yy := top + float64(i)*row
-		state := y.PartCondition(o, start+i)
+		hp := y.PartHealth(o, start+i)
+		state := fmt.Sprintf("%d%%", hp)
+		if hp < 0 {
+			state = "Empty"
+		}
 		art.Draw(dst, part.Art, left, yy, row*.8, row*.8, style)
-		if state != "Intact" {
-			art.Draw(dst, "part-fracture", left, yy, row*.8, row*.8, style)
+		if hp >= 0 && hp < 50 {
+			art.Draw(dst, "failed-cell", left, yy, row*.8, row*.8, style)
 		}
 		label(dst, part.Name, int(left+row), int(yy+row*.68), p.ink)
 		label(dst, state, g.width-12-len(state)*7, int(yy+row*.68), p.muted)

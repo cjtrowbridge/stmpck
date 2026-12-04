@@ -8,6 +8,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"image/color"
+	"math"
 	"strings"
 )
 
@@ -71,6 +72,19 @@ var art = func() map[string][]layer {
 var cache [3]map[string]*ebiten.Image
 
 func Draw(dst *ebiten.Image, id string, x, y, w, h float64, style int) {
+	draw(dst, id, x, y, w, h, style, 0, color.White)
+}
+
+var coats = [8]color.RGBA{{212, 156, 105, 255}, {189, 184, 170, 255}, {238, 198, 130, 255}, {153, 183, 100, 255}, {122, 214, 221, 255}, {206, 145, 239, 255}, {241, 136, 179, 255}, {155, 164, 245, 255}}
+
+func DrawDog(dst *ebiten.Image, pose string, facing, coat int, x, y, size float64, style int) {
+	var tint color.Color = color.White
+	if style != 0 {
+		tint = coats[coat]
+	}
+	draw(dst, "hound-"+pose, x, y, size, size, style, float64(facing)*math.Pi/4, tint)
+}
+func draw(dst *ebiten.Image, id string, x, y, w, h float64, style int, angle float64, tint color.Color) {
 	if w <= 0 || h <= 0 {
 		return
 	}
@@ -106,7 +120,10 @@ func Draw(dst *ebiten.Image, id string, x, y, w, h float64, style int) {
 	var op ebiten.DrawImageOptions
 	side := float64(im.Bounds().Dx())
 	op.GeoM.Scale(w/side, h/side)
-	op.GeoM.Translate(x, y)
+	op.GeoM.Translate(-w/2, -h/2)
+	op.GeoM.Rotate(angle)
+	op.GeoM.Translate(x+w/2, y+h/2)
+	op.ColorScale.ScaleWithColor(tint)
 	op.Filter = ebiten.FilterLinear
 	dst.DrawImage(im, &op)
 }

@@ -78,11 +78,11 @@ func TestInstalledFilterCondition(t *testing.T) {
 	o := Object{Site: site, Kind: "pump"}
 	for i, p := range o.Parts() {
 		if p.Name == "Water filter" {
-			if y.PartCondition(o, i) != "Torn" {
+			if y.PartHealth(o, i) >= 50 {
 				t.Fatal("missing initial damage")
 			}
 			y.Repaired = true
-			if y.PartCondition(o, i) != "Intact" {
+			if y.PartHealth(o, i) < 50 {
 				t.Fatal("filter repair not reflected")
 			}
 		}
@@ -91,11 +91,11 @@ func TestInstalledFilterCondition(t *testing.T) {
 	o = Object{Site: donor, Kind: "Water recycler"}
 	for i, p := range o.Parts() {
 		if p.Name == "Water filter" {
-			if y.PartCondition(o, i) != "Intact" {
+			if y.PartHealth(o, i) < 50 {
 				t.Fatal("donor filter damaged")
 			}
 			y.SalvagedAt = &donor
-			if y.PartCondition(o, i) != "Removed" {
+			if y.PartHealth(o, i) != 0 {
 				t.Fatal("donor retained salvaged component")
 			}
 		}

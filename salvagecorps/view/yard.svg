@@ -240,11 +240,11 @@
 <polygon fill="#607779" points="51,22 59,22 59,42 51,42"/>
 </g>
 <g id="cells">
-<polygon fill="#263438" points="4,11 12,4 53,4 60,11 60,53 52,60 11,60 4,53"/>
-<polygon fill="#97af85" points="9,14 19,14 19,50 9,50"/><polygon fill="#dfd8af" points="11,10 17,10 17,15 11,15"/><polygon fill="#34474a" points="9,37 19,37 19,41 9,41"/>
-<polygon fill="#97af85" points="22,14 32,14 32,50 22,50"/><polygon fill="#dfd8af" points="24,10 30,10 30,15 24,15"/><polygon fill="#34474a" points="22,37 32,37 32,41 22,41"/>
-<polygon fill="#97af85" points="35,14 45,14 45,50 35,50"/><polygon fill="#dfd8af" points="37,10 43,10 43,15 37,15"/><polygon fill="#34474a" points="35,37 45,37 45,41 35,41"/>
-<polygon fill="#97af85" points="48,14 58,14 58,50 48,50"/><polygon fill="#dfd8af" points="50,10 56,10 56,15 50,15"/><polygon fill="#34474a" points="48,37 58,37 58,41 48,41"/>
+<polygon fill="#203d33" points="4,11 12,4 53,4 60,11 60,53 52,60 11,60 4,53"/>
+<polygon fill="#4fbd69" points="9,14 19,14 19,50 9,50"/><polygon fill="#dfd8af" points="11,10 17,10 17,15 11,15"/><polygon fill="#34474a" points="9,37 19,37 19,41 9,41"/>
+<polygon fill="#4fbd69" points="22,14 32,14 32,50 22,50"/><polygon fill="#dfd8af" points="24,10 30,10 30,15 24,15"/><polygon fill="#34474a" points="22,37 32,37 32,41 22,41"/>
+<polygon fill="#4fbd69" points="35,14 45,14 45,50 35,50"/><polygon fill="#dfd8af" points="37,10 43,10 43,15 37,15"/><polygon fill="#34474a" points="35,37 45,37 45,41 35,41"/>
+<polygon fill="#4fbd69" points="48,14 58,14 58,50 48,50"/><polygon fill="#dfd8af" points="50,10 56,10 56,15 50,15"/><polygon fill="#34474a" points="48,37 58,37 58,41 48,41"/>
 </g>
 <g id="breaker">
 <polygon fill="#607779" points="4,11 12,4 53,4 60,11 60,53 52,60 11,60 4,53"/>
@@ -253,17 +253,17 @@
 <polygon fill="#263438" points="42,12 53,12 53,49 42,49"/><polygon fill="#e3ad61" points="43,17 52,17 52,25 43,25"/>
 </g>
 <g id="radiator">
-<polygon fill="#263438" points="4,11 12,4 53,4 60,11 60,53 52,60 11,60 4,53"/>
-<polygon fill="#607779" points="8,8 56,8 56,11 8,11"/>
-<polygon fill="#607779" points="8,14 56,14 56,17 8,17"/>
-<polygon fill="#607779" points="8,20 56,20 56,23 8,23"/>
-<polygon fill="#607779" points="8,26 56,26 56,29 8,29"/>
-<polygon fill="#607779" points="8,32 56,32 56,35 8,35"/>
-<polygon fill="#607779" points="8,38 56,38 56,41 8,41"/>
-<polygon fill="#607779" points="8,44 56,44 56,47 8,47"/>
-<polygon fill="#607779" points="8,50 56,50 56,53 8,53"/>
-<polygon fill="#af6650" points="12,8 16,8 16,55 12,55"/>
-<polygon fill="#af6650" points="47,8 51,8 51,55 47,55"/>
+<polygon fill="#122948" points="4,11 12,4 53,4 60,11 60,53 52,60 11,60 4,53"/>
+<polygon fill="#345e93" points="8,8 56,8 56,11 8,11"/>
+<polygon fill="#345e93" points="8,14 56,14 56,17 8,17"/>
+<polygon fill="#345e93" points="8,20 56,20 56,23 8,23"/>
+<polygon fill="#345e93" points="8,26 56,26 56,29 8,29"/>
+<polygon fill="#345e93" points="8,32 56,32 56,35 8,35"/>
+<polygon fill="#345e93" points="8,38 56,38 56,41 8,41"/>
+<polygon fill="#345e93" points="8,44 56,44 56,47 8,47"/>
+<polygon fill="#345e93" points="8,50 56,50 56,53 8,53"/>
+<polygon fill="#5589ba" points="12,8 16,8 16,55 12,55"/>
+<polygon fill="#5589ba" points="47,8 51,8 51,55 47,55"/>
 </g>
 <g id="switchboard">
 <polygon fill="#34474a" points="4,11 12,4 53,4 60,11 60,53 52,60 11,60 4,53"/>
@@ -452,4 +452,17 @@
 <polygon fill="#84c9cf" points="13,39 23,29 29,33 43,18 49,18 30,40 24,35 17,43"/>
 <polygon fill="#d9b573" points="44,39 50,39 50,44 44,44"/>
 </g>
+<g id="hound-walking"><polygon fill="#a49a8d" points="17,32 8,31 2,21 5,23 12,26 20,26"/><polygon fill="#817b75" points="17,34 22,37 15,49 10,48"/><polygon fill="#817b75" points="32,35 38,33 44,45 40,48"/><polygon fill="#817b75" points="18,28 12,18 15,16 24,27"/><polygon fill="#817b75" points="33,29 36,18 42,16 39,30"/><polygon fill="#dcd2c2" points="12,32 17,24 30,24 40,26 45,33 39,40 26,41 17,40"/><polygon fill="#b5aba0" points="15,30 22,24 30,25 25,30 19,32"/><polygon fill="#e7e2d7" points="36,29 39,19 45,23 50,23 57,29 55,34 42,36"/><polygon fill="#303737" points="46,26 49,26 48,29"/></g>
+<g id="hound-aggressive"><polygon fill="#a49a8d" points="17,32 8,31 2,21 5,23 12,26 20,26"/><polygon fill="#817b75" points="17,34 22,37 15,49 10,48"/><polygon fill="#817b75" points="32,35 38,33 44,45 40,48"/><polygon fill="#817b75" points="18,28 12,18 15,16 24,27"/><polygon fill="#817b75" points="33,29 36,18 42,16 39,30"/><polygon fill="#dcd2c2" points="12,32 17,24 30,24 40,26 45,33 39,40 26,41 17,40"/><polygon fill="#b5aba0" points="15,30 22,24 30,25 25,30 19,32"/><polygon fill="#e7e2d7" points="36,27 37,20 44,24 50,24 55,27 54,30 46,30 49,34 55,32 54,36 45,38 38,34"/><polygon fill="#6e6460" points="18,27 22,18 25,23 29,17 31,23 36,20 37,28"/><polygon fill="#303737" points="46,26 49,26 48,29"/></g>
+<g id="hound-attack"><polygon fill="#a49a8d" points="19,33 3,36 1,32 18,27"/><polygon fill="#817b75" points="18,35 11,42 3,41 15,30"/><polygon fill="#817b75" points="33,31 49,33 53,37 35,36"/><polygon fill="#dcd2c2" points="12,32 17,24 30,24 40,26 45,33 39,40 26,41 17,40"/><polygon fill="#b5aba0" points="15,30 22,24 30,25 25,30 19,32"/><polygon fill="#e7e2d7" points="36,27 37,20 44,24 50,24 55,27 54,30 46,30 49,34 55,32 54,36 45,38 38,34"/><polygon fill="#6e6460" points="18,27 22,18 25,23 29,17 31,23 36,20 37,28"/><polygon fill="#303737" points="46,26 49,26 48,29"/></g>
+<g id="hound-bark"><polygon fill="#a49a8d" points="17,32 8,31 2,21 5,23 12,26 20,26"/><polygon fill="#817b75" points="17,34 22,37 15,49 10,48"/><polygon fill="#817b75" points="32,35 38,33 44,45 40,48"/><polygon fill="#817b75" points="18,28 12,18 15,16 24,27"/><polygon fill="#817b75" points="33,29 36,18 42,16 39,30"/><polygon fill="#dcd2c2" points="12,32 17,24 30,24 40,26 45,33 39,40 26,41 17,40"/><polygon fill="#b5aba0" points="15,30 22,24 30,25 25,30 19,32"/><polygon fill="#e7e2d7" points="36,27 37,20 44,24 50,24 55,27 54,30 46,30 49,34 55,32 54,36 45,38 38,34"/><polygon fill="#6e6460" points="18,27 22,18 25,23 29,17 31,23 36,20 37,28"/><polygon fill="#ffead1" points="55,21 60,16 61,19 56,24"/><polygon fill="#ffead1" points="57,27 63,25 63,28 57,30"/><polygon fill="#ffead1" points="57,33 62,35 61,38 56,35"/><polygon fill="#303737" points="46,26 49,26 48,29"/></g>
+<g id="hound-sitting"><polygon fill="#a49a8d" points="17,32 8,31 2,21 5,23 12,26 20,26"/><polygon fill="#817b75" points="14,39 21,31 30,36 23,45 13,45"/><polygon fill="#817b75" points="32,35 37,32 41,43 37,45"/><polygon fill="#dcd2c2" points="12,37 14,26 27,22 40,26 43,32 33,40 22,44"/><polygon fill="#b5aba0" points="15,30 22,24 30,25 25,30 19,32"/><polygon fill="#e7e2d7" points="36,29 39,19 45,23 50,23 57,29 55,34 42,36"/><polygon fill="#303737" points="46,26 49,26 48,29"/></g>
+<g id="hound-belly"><polygon fill="#a49a8d" points="17,32 8,31 2,21 5,23 12,26 20,26"/><polygon fill="#817b75" points="19,29 14,18 20,20 25,29"/><polygon fill="#817b75" points="31,28 34,17 38,19 37,29"/><polygon fill="#817b75" points="18,36 15,47 20,45 24,36"/><polygon fill="#817b75" points="32,36 36,46 41,46 37,35"/><polygon fill="#dcd2c2" points="12,30 20,25 36,26 44,32 37,38 20,40 12,36"/><polygon fill="#b5aba0" points="15,30 22,24 30,25 25,30 19,32"/><polygon fill="#e7e2d7" points="36,29 39,19 45,23 50,23 57,29 55,34 42,36"/><polygon fill="#fff1d6" points="18,32 25,28 35,30 39,33 29,37 21,36"/><polygon fill="#303737" points="46,26 49,26 48,29"/></g>
+<g id="hound-feeding"><polygon fill="#a49a8d" points="17,32 8,31 2,21 5,23 12,26 20,26"/><polygon fill="#817b75" points="17,34 22,37 15,49 10,48"/><polygon fill="#817b75" points="32,35 38,33 44,45 40,48"/><polygon fill="#817b75" points="18,28 12,18 15,16 24,27"/><polygon fill="#817b75" points="33,29 36,18 42,16 39,30"/><polygon fill="#dcd2c2" points="12,32 17,24 30,24 40,26 45,33 39,40 26,41 17,40"/><polygon fill="#b5aba0" points="15,30 22,24 30,25 25,30 19,32"/><polygon fill="#e7e2d7" points="36,28 42,24 48,29 55,39 51,42 39,36"/><polygon fill="#303737" points="46,26 49,26 48,29"/></g>
+<g id="youmark"><polygon fill="#14282e" points="31,0 63,32 31,63 0,32"/><polygon fill="#ffffff" points="31,10 52,32 31,53 10,32"/></g>
+<g id="core-bed"><polygon fill="#25495c" points="0,0 64,0 64,64 0,64"/><polygon fill="#95a8a5" points="0,29 64,29 64,34 0,34"/><polygon fill="#758787" points="30,0 34,0 34,64 30,64"/></g>
+<g id="engine-bed"><polygon fill="#4b5152" points="0,0 64,0 64,64 0,64"/><polygon fill="#95a8a5" points="0,29 64,29 64,34 0,34"/><polygon fill="#758787" points="30,0 34,0 34,64 30,64"/></g>
+<g id="drive-cone"><polygon fill="#414f55" points="18,0 46,0 60,51 4,51"/><polygon fill="#9daaa8" points="5,47 59,47 62,60 2,60"/><polygon fill="#263644" points="8,51 56,51 58,56 6,56"/></g>
+<g id="failed-cell"><polygon fill="#f84b51" points="0,0 64,0 64,64 59,64 59,5 5,5 5,59 59,59 59,64 0,64"/><polygon fill="#ff6857" points="5,5 25,5 5,25"/></g>
+<g id="part-battery"><polygon fill="#9fdfac" points="25,6 39,6 39,13 25,13"/><polygon fill="#26583d" points="16,12 48,12 48,59 16,59"/><polygon fill="#57bd69" points="20,24 44,24 44,55 20,55"/></g>
 </svg>

@@ -27,10 +27,11 @@ type DogBond struct {
 	Trust int
 }
 type Encounter struct {
-	Site  Site
-	At    Point
-	Mode  string
-	Ticks int
+	Site   Site
+	At     Point
+	Mode   string
+	Ticks  int
+	Facing int
 }
 
 func (y *Yard) TrustAt(s Site) int {
@@ -70,8 +71,48 @@ func toward(a, b Point, speed float64) Point {
 }
 func (y *Yard) patrol(s Site) Point {
 	p := s.Object(y.Seed).Point
-	t := 2 * math.Pi * float64((y.DogClock+int(Ground(y.Seed, s.X, s.Y)%720))%720) / 720
+	phase := y.dogPhase(s)
+	// Pause at the den before walking the next circuit.
+	t := 2 * math.Pi * float64(max(0, phase-160)) / 560
 	return Point{p.X + .82*math.Sin(t), p.Y + .48*math.Cos(t)}
+}
+func (y *Yard) dogPhase(s Site) int { return (y.DogClock + int(Ground(y.Seed, s.X, s.Y)%720)) % 720 }
+func direction(dx, dy float64) int  { return (int(math.Round(math.Atan2(dy, dx)/(math.Pi/4))) + 8) % 8 }
+
+// DogAppearance shares the encounter state between the yard and inspection sheet.
+func (y *Yard) DogAppearance(s Site) (pose string, facing, coat int) {
+	seed := Ground(y.Seed, s.X, s.Y)
+	phase := y.dogPhase(s)
+	pose = "walking"
+	facing = int(seed >> 16 & 7)
+	coat = int(seed >> 24 & 7)
+	if e := y.encounter(s); e != nil {
+		switch e.Mode {
+		case "attacking":
+			return "attack", e.Facing, coat
+		case "chasing":
+			if phase%96 < 18 {
+				return "bark", e.Facing, coat
+			}
+			return "aggressive", e.Facing, coat
+		case "returning":
+			dest := y.patrol(s)
+			return pose, direction(dest.X-e.At.X, dest.Y-e.At.Y), coat
+		case "eating":
+			return "feeding", e.Facing, coat
+		}
+	}
+	if phase < 160 {
+		if y.TrustAt(s) > 0 && phase < 82 {
+			return "belly", facing, coat
+		}
+		if phase < 30 {
+			return "bark", facing, coat
+		}
+		return "sitting", facing, coat
+	}
+	t := 2 * math.Pi * float64(phase-160) / 560
+	return pose, direction(.82*math.Cos(t), -.48*math.Sin(t)), coat
 }
 func (y *Yard) encounter(s Site) *Encounter {
 	for i := range y.Dogs {
@@ -109,14 +150,14 @@ func (y *Yard) dogTick() {
 				radius *= .45
 			}
 			if trust < 3 && dist(y.Player, p) < radius {
-				y.Dogs = append(y.Dogs, Encounter{s, p, "chasing", 0})
+				y.Dogs = append(y.Dogs, Encounter{Site: s, At: p, Mode: "chasing"})
 			}
 		}
 	}
 	for i := len(y.Dogs) - 1; i >= 0; i-- {
 		e := &y.Dogs[i]
 		switch e.Mode {
-		case "eating":
+		case "eating", "attacking":
 			e.Ticks--
 			if e.Ticks == 0 {
 				e.Mode = "returning"
@@ -132,11 +173,17 @@ func (y *Yard) dogTick() {
 				e.Mode = "returning"
 				continue
 			}
-			e.At = toward(e.At, y.Player, .032)
+			if e.At != y.Player {
+				e.Facing = direction(y.Player.X-e.At.X, y.Player.Y-e.At.Y)
+			}
+			if dist(e.At, y.Player) < .42 || y.dogPhase(e.Site)%96 >= 18 {
+				e.At = toward(e.At, y.Player, .032)
+			}
 			if y.SafeTicks == 0 && dist(y.Player, e.At) < .38 {
 				y.Wounds++
 				y.SafeTicks = 120
-				e.Mode = "returning"
+				e.Mode = "attacking"
+				e.Ticks = 18
 				if y.Wounds == 3 {
 					y.Wounds = 0
 					y.SafeTicks = 240
@@ -159,7 +206,7 @@ func (y *Yard) validDogs() bool {
 	}
 	active := map[Site]bool{}
 	for _, e := range y.Dogs {
-		if active[e.Site] {
+		if active[e.Site] || e.Facing < 0 || e.Facing > 7 {
 			return false
 		}
 		active[e.Site] = true
@@ -167,6 +214,10 @@ func (y *Yard) validDogs() bool {
 			return false
 		}
 		switch e.Mode {
+		case "attacking":
+			if e.Ticks < 1 || e.Ticks > 18 {
+				return false
+			}
 		case "chasing", "returning":
 			if e.Ticks != 0 {
 				return false

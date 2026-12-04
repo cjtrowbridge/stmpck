@@ -60,7 +60,7 @@ func TestHullDecks(t *testing.T) {
 				for j := 0; j < f.h; j++ {
 					for i := 0; i < f.w; i++ {
 						p := image.Pt(x0+i, y0+j)
-						if prior := occupied[p]; prior != "" {
+						if prior := occupied[p]; prior != "" && o.Kind != "Service drone" && prior != "Service drone" {
 							t.Errorf("%s overlaps %s at %v", o.Kind, prior, p)
 						}
 						occupied[p] = o.Kind
@@ -166,8 +166,8 @@ func TestSternDrivesAndLandedExits(t *testing.T) {
 			case "Cloaking device":
 				cloaks++
 			case engine:
-				p := tile(o.Point)
-				r := image.Rect(p.X-1, p.Y-1, p.X+2, p.Y+2)
+				x, y := int(o.Point.X-.5), int(o.Point.Y-1.5)
+				r := image.Rect(x, y, x+2, y+4)
 				if r.Max.Y != hull.Max.Y {
 					t.Fatal("engine ahead of stern", slot, r, hull)
 				}
@@ -182,7 +182,7 @@ func TestSternDrivesAndLandedExits(t *testing.T) {
 				t.Fatal("twin drives must occupy opposite stern corners", slot, engines, hull)
 			}
 		} else {
-			if len(engines) != 1 || engines[0].Min.X+engines[0].Max.X != 1 {
+			if len(engines) != 1 || math.Abs(float64(engines[0].Min.X+engines[0].Max.X-1)) > 1 {
 				t.Fatal("single engine off centerline", slot, engines)
 			}
 			engineRoom := d.floor[engines[0].Min]

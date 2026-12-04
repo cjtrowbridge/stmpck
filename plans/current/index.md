@@ -28,3 +28,5 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
+
+- [Working ship systems](../../salvagecorps/plans/current/working-systems.md)

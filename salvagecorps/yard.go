@@ -12,6 +12,7 @@ type Object struct {
 	Site
 	Point
 	Kind string
+	Unit int
 }
 
 const (
@@ -61,7 +62,7 @@ func (s Site) Object(seed uint64) Object {
 	jitter := noise(h + uint64(s.Slot))
 	p.X += float64(s.X)*12 + float64(int(jitter&15)-7)/35
 	p.Y += float64(s.Y)*10 + float64(int((jitter>>4)&15)-7)/35
-	return Object{s, p, kinds[s.Slot]}
+	return Object{Site: s, Point: p, Kind: kinds[s.Slot]}
 }
 
 // Ground varies the scatter of inert salvage without storing explored terrain.
@@ -70,6 +71,8 @@ func Ground(seed uint64, x, y int) uint64 {
 }
 
 type Yard struct {
+	SystemClock, ExtraCPU, ExtraRAM      int
+	Power, CleanWater                    float64
 	DeckVersion                          int
 	Dogs                                 []Encounter
 	Bonds                                []DogBond
@@ -92,12 +95,23 @@ type Yard struct {
 	Trust                                 int
 }
 
-func New(seed uint64) Yard { return Yard{DeckVersion: 2, Seed: seed, Rations: 3} }
+func New(seed uint64) Yard { return Yard{DeckVersion: 3, Seed: seed, Rations: 3} }
 func (y *Yard) Objects(visit func(Object)) {
 	if y.Interior != nil {
 		ship := *y.Interior
 		for _, o := range decks[ship.Slot].fixtures {
 			o.Site = ship
+			if o.Kind == "Service drone" {
+				core := decks[ship.Slot].core
+				core.Site = ship
+				count, _ := y.CoreLimits(core)
+				for i := 0; i < count; i++ {
+					o.Unit = i
+					o.Point, _, _ = decks[ship.Slot].routes[i].state(y.SystemClock)
+					visit(o)
+				}
+				continue
+			}
 			visit(o)
 		}
 		return
@@ -152,7 +166,7 @@ func (y *Yard) crater(x, z int) (Object, bool) {
 		} else {
 			at.Y += 1.47
 		}
-		return Object{Site{x, z, Pond}, at, "pond"}, true
+		return Object{Site: Site{x, z, Pond}, Point: at, Kind: "pond"}, true
 	}
 	return Object{}, false
 }
@@ -206,6 +220,18 @@ func (y *Yard) SortedAt(s Site) bool { return same(y.ScrapSite, s) && y.Sorted =
 
 // Exterior motion pauses aboard ship. Batch processing works in either location.
 func (y *Yard) Tick() bool {
+	y.SystemClock = (y.SystemClock + 1) % 1000000000
+	if y.Home != nil && y.SystemClock%60 == 0 {
+		for _, o := range decks[y.Home.Slot].fixtures {
+			o.Site = *y.Home
+			switch o.Kind {
+			case "Electrical generator":
+				y.Power = min(100, y.Power+y.Output(o))
+			case "pump":
+				y.CleanWater = min(100, y.CleanWater+y.Output(o))
+			}
+		}
+	}
 	oldWounds := y.Wounds
 	if y.Interior == nil {
 		y.dogTick()
@@ -217,13 +243,28 @@ func (y *Yard) Tick() bool {
 		}
 		return true
 	}
-	return y.Wounds != oldWounds || y.Interior == nil && y.DogClock%30 == 0
+	return y.SystemClock%60 == 0 || y.Wounds != oldWounds || y.Interior == nil && y.DogClock%30 == 0
 }
 func (y *Yard) Actions(o Object) []string {
 	switch o.Kind {
 	case "hatch":
 		return []string{"Return to yard"}
+	case "Ship AI core":
+		if !y.Owned() {
+			return nil
+		}
+		var options []string
+		if y.ExtraCPU < 1 {
+			options = append(options, "Install CPU")
+		}
+		if y.ExtraRAM < 2 {
+			options = append(options, "Install RAM")
+		}
+		return options
 	case "bench":
+		if o.Slot == Donor {
+			return nil
+		}
 		if y.Home == nil {
 			return []string{"Move workbench aboard"}
 		}
@@ -307,6 +348,12 @@ func (y *Yard) Use(o Object, choice int) string {
 	}
 	a := actions[choice]
 	switch a {
+	case "Install CPU":
+		y.ExtraCPU++
+		return "CPU online. Second drone deployed."
+	case "Install RAM":
+		y.ExtraRAM++
+		return "Memory installed."
 	case "Return to yard":
 		y.Leave()
 	case "Move workbench aboard":
@@ -432,6 +479,9 @@ func (y *Yard) Hint(o Object) string {
 	return "Inspect nearby equipment."
 }
 func (y *Yard) Valid() bool {
+	if y.SystemClock < 0 || y.SystemClock >= 1000000000 || y.ExtraCPU < 0 || y.ExtraCPU > 1 || y.ExtraRAM < 0 || y.ExtraRAM > 2 || !(y.Power >= 0 && y.Power <= 100 && y.CleanWater >= 0 && y.CleanWater <= 100) {
+		return false
+	}
 	if !y.validDogs() || y.LastBerth != nil && !y.LastBerth.Boardable() {
 		return false
 	}
@@ -448,7 +498,7 @@ func (y *Yard) Valid() bool {
 			return false
 		}
 	}
-	if y.DeckVersion != 2 || (y.Interior != nil && !y.canStand(y.Cabin)) {
+	if y.DeckVersion != 3 || (y.Interior != nil && !y.canStand(y.Cabin)) {
 		return false
 	}
 	if y.FeedTicks < 0 || y.FeedTicks > 60 || (y.FeedTicks > 0 && (!y.Feeder || y.Sorted != 2)) {

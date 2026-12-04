@@ -33,7 +33,7 @@ var installedParts = map[string][]Part{
 		{"Voltage regulator board", "part-board", 32, 44},
 	},
 	"Battery bank": {
-		{"Battery cell", "part-vessel", 20, 31},
+		{"Battery cell", "part-battery", 20, 31},
 		{"Battery rack", "part-vessel", 44, 31},
 	},
 	"Power distribution board": {
@@ -174,37 +174,3 @@ func (o Object) MachineName() string {
 	return o.Kind
 }
 func (o Object) Parts() []Part { return installedParts[o.MachineName()] }
-
-// The inspection and both views of a machine read the same component condition.
-func (y *Yard) PartCondition(o Object, i int) string {
-	parts := o.Parts()
-	switch o.MachineName() {
-	case "Propulsion engine":
-		pos := tile(o.Point)
-		h := noise(Ground(y.Seed, o.Site.X, o.Site.Y) ^ Ground(uint64(o.Slot), pos.X, pos.Y))
-		if int(h%uint64(len(parts))) == i {
-			return "Broken"
-		}
-	case "Water recycler":
-		if parts[i].Name == "Water filter" {
-			if o.Kind == "Water recycler" && o.Slot == Donor {
-				if same(y.SalvagedAt, o.Site) {
-					return "Removed"
-				}
-			} else if !same(y.Home, o.Site) || !y.Repaired {
-				return "Torn"
-			}
-		}
-		if parts[i].Name == "Water pump motor" && o.Slot == Stealth && !(same(y.Home, o.Site) && y.Pump) {
-			return "Seized"
-		}
-	case "Cloaking device":
-		if parts[i].Name == "Cloak emitter" {
-			if same(y.Home, o.Site) && y.Rig == "cloak" {
-				return "On tug"
-			}
-			return "Partial"
-		}
-	}
-	return "Intact"
-}
