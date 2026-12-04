@@ -1,112 +1,195 @@
 # Ship equipment and repair
 
-- **Every hull carries the same essential capabilities.** The light shuttle can fit three fabrication heads on one bench, an autodoc under a folding berth, one drone in a charging drawer, and one engine outside the pressure hull. A hauler can have separate fabrication stations, a drone bay and engines in two nacelles. A wreck may arrive with any of these parts damaged or stripped. This is the design baseline for future interiors. The [playable level](README.md#playing-the-draft) already exercises the recycler pump and membrane repair.
-- **Read each entry as a repair decision.** A dirty, bent, loose or seized part may respond to cleaning, straightening, reseating or rebuilding. A shattered or missing part needs a replacement. **Cut** means a sheet part made on the laser cutter, **print** means a shaped part from the 3D printer, **mill** means a precision part from stock on the CNC machine, and **salvage** means finding a compatible part elsewhere. The suggested parts and recipes below are a first design pass.
+Every carryable part gets a name that tells the player what it is. The passenger wreck contains a **water filter (membrane cassette)**. The cassette is the removable housing. The membrane inside does the filtering. A scavenger can bring home a sound housing with a ruined filter inside.
 
-## Essential ship systems
+This is the equipment catalogue for the current ship design. Every hull has a place for the common systems, though a wreck may be missing entire machines. A shuttle can share a tool carriage and fold its autodoc into a bunk. A hauler can give each tool its own station and fit an engine in each nacelle. The [hull layouts](ROADMAP.md#what-a-hulls-shape-lets-you-do) give those choices a physical setting. The [playable draft](README.md#playing-the-draft) currently exercises the water pump and filter recovery.
 
-- **Water recycler.** Takes dirty water from the crater or used water from the cabin and supplies clean water to the tank, parts washer or habitat hose.
+In the list below, **cut** means laser-cut from sheet, **print** means 3D-print from feedstock, **mill** means machine from solid stock on the CNC mill, and **salvage** means recover a compatible finished part. Each bullet is a repair or inventory item in the proposed design. Smaller details belong to that item unless they have a distinct repair decision.
 
-  - **Intake and strainer.** Clear the screen, cut a replacement screen from perforated sheet, or print an intake basket. A clogged intake gives a trickle. A missing intake stops pond collection. Cabin return water can still feed the machine.
-  - **Pump.** Free a seized shaft, rewind a salvageable motor, or mill a replacement impeller. Burned motor electronics require a salvaged driver. With the pump out, the clean tank can still dispense its stored water.
-  - **Membrane cassette.** Print its retaining frame and reseat the seal. A split membrane sends water back to the dirty tank. The membrane medium must come from a compatible donor, such as a passenger utility deck. A fresh frame holds the original fault just as securely.
-  - **Outlet valve and manifold.** Mill a valve stem or print a hose coupling. A broken pond branch prevents environmental filtration. Closing that branch leaves the clean tank and washer usable.
-  - **Local panel, network port and machine controller.** These are three different parts. If the panel is smashed, a connected bridge panel can run the recycler, or an AI core can supervise a water job. If its last active control route disappears, the pump idles and the outlet shuts. Power and stored clean water remain available. A destroyed machine controller stops the recycler through every route. See [control paths](#what-happens-when-the-water-panel-breaks).
+## Common equipment on every ship
 
-- **Air recycler.** Circulates and refreshes air in occupied, sealed compartments. A shuttle serves one cabin. A large hull can restore one habitable zone at a time.
+- **Water purifier (water recycler)** turns dirty crater or cabin water into clean water for drinking, washing and pond restoration.
 
-  - **Blower and ducts.** Clean the fan, print a duct elbow, or mill a new shaft. A blocked branch cuts circulation to the room it serves. A failed blower stops circulation throughout its zone.
-  - **Scrubber cartridge.** Cut the outer case and salvage the active insert. With a spent insert the fan still moves air, but the affected zone cannot support extended sealed occupancy.
-  - **Air sensor and isolation damper.** Salvage the sensing element or cut and refit the damper blade. Unknown air quality keeps the zone marked unverified. A jammed-open damper prevents isolating that branch until repaired.
+  - **Water intake hose** draws from the crater. Patch a puncture or salvage a replacement hose. A leak starves the pond intake. The cabin return can still supply the purifier.
+  - **Debris filter (intake strainer)** catches grit before the pump. Clean the screen or cut a new one from perforated sheet. A clog reduces flow even with a good pump.
+  - **Water pump motor** drives the pump. Rewind its coils or salvage a motor. With the motor stopped, stored clean water remains available.
+  - **Water pump impeller** pushes water through the filter. Free a seized impeller or mill a replacement. A motor that spins without moving water points to this part.
+  - **Water filter (membrane cassette)** separates contaminants from the water. A split membrane sends water back to the dirty tank. Find intact filter material or a complete compatible filter on a passenger ship.
+    - **Water filter frame** holds the membrane flat. Print a replacement if the frame is cracked. Good filter material in a warped frame still allows dirty water around the edges.
+    - **Water filter seal** closes the gap between the frame and housing. Reseat it or salvage a compatible gasket. A leak here can produce the same failed flush as a torn filter.
+  - **Clean-water tank** stores the output. Patch the shell with cut plate. A leaking tank loses its reserve even when the purifier passes a flush test.
+  - **Water distribution valve (outlet manifold)** directs clean water to a chosen branch. Mill a stuck valve stem or print a hose coupling. A broken pond outlet can be isolated while the washer and tank stay usable.
+  - **Water-level window (inspection glass)** shows whether clean water holds after a flush. Salvage a clear insert. A clouded window hides that diagnostic cue even if the purifier works.
+  - **Purifier control panel, network port and pump controller** are separate replaceable control parts, described below. A broken panel can leave a fully functioning purifier. A destroyed pump controller stops it.
 
-- **Electrical supply and distribution.** Starts equipment and allocates available power between life support, the workshop and propulsion.
+- **Air purifier (air recycler)** keeps occupied, sealed compartments habitable.
 
-  - **Generator and regulator.** Rewind recoverable windings, mill a coupling, or salvage the regulator electronics. Loss of generation leaves only stored power and any connected external supply.
-  - **Battery rack and cells.** Cut the rack and salvage compatible cells. Failed cells reduce reserve capacity. A working generator can still supply a steady load.
-  - **Bus, breakers and branch leads.** Cut bus strips, splice a sound cable or salvage a breaker. An isolated fault can darken the workshop while the air circuit keeps running. A broken main bus leaves even intact machines without supply.
+  - **Ventilation fan** moves air through the purifier. Clean the blades, mill a shaft or salvage the motor. A stopped fan takes its whole air zone out of service.
+  - **Air filter (carbon-dioxide scrubber cartridge)** removes carbon dioxide from circulating air. Cut a replacement case and salvage fresh absorbent material. A spent cartridge leaves air moving but limits sealed occupancy.
+  - **Oxygen supply tank and pressure regulator** replenish breathable oxygen. Salvage a charged tank or regulator. A working scrubber alone cannot replenish a depleted oxygen supply.
+  - **Air duct and shutoff flap (isolation damper)** carry air into one compartment and let the crew seal it off. Print a duct elbow or cut a flap. A blocked branch loses airflow. A flap jammed open prevents isolating a leaking room.
+  - **Air-quality sensor** checks the compartment atmosphere. Salvage a calibrated sensor. The fan can run with a failed sensor, but the bridge cannot verify the room is safe.
 
-- **Heat rejection.** Carries heat from working machinery to an exterior radiator. It determines which equipment can run together for a sustained job.
+- **Electrical generator** supplies continuous power.
 
-  - **Coolant pump and lines.** Rebuild the pump or mill a coupling. A leak takes its loop out of service. Loads on a separate loop remain available.
-  - **Radiator and temperature sensor.** Straighten fins or cut replacement fins. Salvage the sensor. Lost radiator area limits sustained output. A missing sensor holds the affected heavy machine idle until it can verify cooling.
+  - **Generator winding** produces current. Rewind recoverable coils or salvage a replacement winding. A failed generator leaves the ship dependent on batteries or external power.
+  - **Generator shaft coupling** transfers rotation. Mill the coupling. A sheared coupling lets the drive spin while the generator produces nothing.
+  - **Voltage regulator board** stabilizes the output. Salvage a compatible board. Unstable output disconnects the generator from sensitive equipment.
 
-- **Propulsion.** Every ship has at least one engine. Each usable engine contributes thrust. Flight also depends on the hull’s load and which directions its remaining engines can control.
+- **Battery bank and power distribution board** store power and route it to individual machines.
 
-  - **Engine mount and alignment carriage.** Cut mounting plates and mill the locating pins. A cracked mount keeps that engine offline even when it passes its bench test.
-  - **Feed assembly and drive unit.** Rebuild a feed pump or mill its impeller. A ruined drive core is a wreck find. Losing the only engine grounds a shuttle. A twin-engine hauler may still reposition at low load but lack the thrust or control to depart with cargo.
-  - **Steering actuator and feedback sensor.** Mill the joint or salvage the position encoder. An engine stuck at a known angle may still push straight. An engine whose direction cannot be verified stays isolated.
+  - **Battery cells and battery rack** hold reserve energy. Salvage cells and cut a replacement rack. Bad cells shorten operating time. A broken rack limits how many good cells can be secured.
+  - **Power distribution bar (busbar)** carries the main supply. Cut a replacement conductive strip. A break disconnects everything downstream.
+  - **Circuit breaker and branch cable** protect and feed one circuit. Salvage a breaker or splice a sound cable. A disconnected workshop can leave the air recycler running on its own branch.
+  - **External power socket** accepts a cable from a neighboring wreck. Salvage the contacts and print a cover. A destroyed socket cuts off borrowed power even if the internal wiring is sound.
 
-- **Bridge, controls and ship network.** Connects people and machines. The bridge brings navigation, hull condition and equipment control together.
+- **Cooling system** carries machine heat to an exterior radiator.
 
-  - **Local or remote interface panel.** Cut a faceplate, print switch caps, or salvage a display and input board. Losing a panel removes that operating position. A sound panel connected elsewhere can take its place.
-  - **Machine controller.** Salvage a compatible controller board and fit it in a printed enclosure. This board operates the machine’s drives and interlocks. A networked panel or AI can issue commands only while that board works.
-  - **Network port, cable and switch.** Repair a lead or salvage a transceiver or switch. A severed cable disconnects the machines beyond it. Their working local panels can take control directly.
-  - **Navigation receiver and maneuvering console.** Salvage the receiver and repair the console controls. Losing a navigation fix can prevent departure while leaving dockside work and local equipment control available.
+  - **Coolant pump and coolant pipe** circulate coolant. Rebuild the pump or mill a pipe coupling. A dry or leaking loop forces its heavy machines to idle.
+  - **Heat radiator** releases heat outside. Straighten fins or cut replacements. Lost radiator area reduces the sustained load the ship can run.
+  - **Temperature sensor** reports overheating. Salvage a sensor. Its machine stays at idle when safe cooling cannot be verified.
 
-- **AI core and drone dock.** The core assigns jobs such as maintaining a water reserve, moving bins, or sending a drone to inspect a distant intake. The dock provides a place to charge and exchange tools.
+- **Propulsion engine** provides thrust. Every hull needs at least one. Larger ships may need several healthy engines to lift a full load.
 
-  - **Compute module and memory.** Salvage both. A dead core releases its supervised jobs. A person at a functioning panel can take over a machine, and manually operated workshop tools remain useful.
-  - **Core power, cooling and network link.** Refit the power lead, print a fan duct, or replace the network transceiver from salvage. An isolated but healthy core can run jobs on its own connected segment. It cannot dispatch work across the break.
-  - **Dock cradle and charging contacts.** Cut a rail, print a cradle and mill the contact mounts. Salvage the charge controller. A damaged dock can strand a healthy drone once its battery is spent.
+  - **Engine mount and alignment pins** secure the engine to the hull. Cut a mount plate or mill new pins. A loose engine stays offline even if it runs on the test stand.
+  - **Propellant tank and feed pump** store and deliver the engine’s working fluid. Salvage a compatible tank. Rebuild the pump or mill its impeller. An empty tank or failed pump leaves that engine without thrust.
+  - **Thrust generator (drive core)** converts the engine’s supply into thrust. Salvage a compatible core if it is destroyed. A one-engine shuttle is grounded. A hauler with a second working engine may still reposition unloaded.
+  - **Engine steering motor and angle sensor** aim the engine and report its direction. Rebuild the motor linkage or salvage the sensor. A known fixed angle permits limited thrust. An unknown angle keeps the engine isolated.
 
-- **Service drone.** Every hull has provision for at least one. It can inspect a cramped nacelle, carry a part, or operate a tool while the player works elsewhere.
+- **Hatch and airlock** admit cargo or people and seal occupied rooms.
 
-  - **Frame, joints and drive.** Print the frame and gripper fingers, cut link plates and mill shafts. Salvage motors and bearings as needed. A damaged gripper leaves a mobile inspection drone. A seized drive leaves a working camera at the dock.
-  - **Battery, camera and radio.** Salvage cells, optics and radio electronics. A blinded drone can still haul along a known route if positioning works. Loss of its command link parks it safely. Restoring the radio gives the core access to the same drone again.
+  - **Hatch door, frame and hinges** define the actual opening. Cut a door patch, straighten the frame or mill a hinge pin. A buckled doorway can pass a person while trapping a loaded stretcher or water filter outside.
+  - **Door motor and manual release handle** provide two ways to open the hatch. Salvage the motor or mill a handle. A working handle lets the player board after motor failure.
+  - **Airtight door seal and latch sensor** hold pressure and verify closure. Salvage a seal or sensor. A door can close in the yard and still fail its flight pressure check.
 
-- **Medical autodoc.** Diagnoses and treats injuries aboard every class. The shuttle can use a fold-out berth. A clinic can have several treatment stations sharing stores.
+- **Bridge navigation console** gives the pilot a fix and control of the working engines.
 
-  - **Berth, positioning arm and tool mount.** Cut berth rails, print supports and mill the arm joints. A damaged arm limits the station to examination until it can position a treatment tool.
-  - **Scanner, treatment head and medical supply cartridge.** Salvage the calibrated modules and compatible supplies. A working scanner can identify an injury while the player searches for a treatment head. Restoring the head makes that diagnosis actionable.
-  - **Clean-water connection and sterile delivery line.** Print a coupling and salvage the sterile insert. A broken line holds treatments requiring clean delivery. The display can still show the patient’s condition.
+  - **Navigation receiver and antenna** determine the ship’s position. Salvage the receiver or repair the antenna connection. Losing the fix prevents a plotted departure while dockside work continues.
+  - **Flight control panel** accepts steering and thrust commands. Cut a faceplate, print control grips or salvage the input board. A failed panel removes the pilot’s station. A compatible second flight console can take over.
 
-- **Hull access and pressure boundary.** Lets people, cargo and drones move between the yard and the parts of the ship that can support them.
+- **Machine controls and data network** let people and the ship AI operate equipment from different locations.
 
-  - **Hatch leaf, hinges and manual release.** Cut a patch or mill a hinge pin. A seized drive can yield to a working hand release. A buckled frame can still prevent an intact recycler or occupied stretcher from fitting through.
-  - **Pressure seal and latch sensor.** Salvage the appropriate seal and sensor. A door may open and close on the ground while still failing its pressure test. Isolating that compartment lets other sealed spaces return to use.
+  - **Local control panel** is the screen and controls mounted on a machine. Print buttons, cut the faceplate or salvage the display board. A smashed panel loses local operation.
+  - **Remote control panel** operates a connected machine from another room. Salvage a compatible panel or repair its input controls. If it fails, the machine’s own working panel still has direct control.
+  - **Machine controller board** turns commands into actions and checks the machine’s interlocks. Salvage a compatible board. If it fails, local panels, remote panels and AI commands all lose control of that machine.
+  - **Network socket and transceiver** connect one machine to the data network. Repair the socket or salvage the transceiver. That machine becomes local-only when its link fails.
+  - **Network cable and network switch** connect rooms and route commands between branches. Repair a cable or salvage a switch. A cable break isolates its branch. Working equipment on either side can still use its local controls.
 
-## The three fabrication tools
+- **Automation computer (ship AI core)** schedules filtration, hauling, inspections and other jobs.
 
-- **3D printer.** Turns suitable feedstock into shaped pieces, including duct elbows, bin dividers, cable clips, drone frames and gripper fingers.
+  - **AI processor board** runs the automation software. Salvage a compatible processor. A dead processor pauses supervised jobs. A player can take over at a working panel.
+  - **AI memory module** holds job plans. Salvage compatible memory. Lost working memory prevents the affected routines from running.
+  - **AI cooling fan and power connector** keep the core online. Repair the lead, print a fan duct or salvage the fan motor. An overheated or unpowered core suspends its jobs. A healthy core cut off by a network break can still supervise its own connected segment.
 
-  - **Feed drive and deposition head.** Clean a jam, mill a feed gear or salvage a compatible heater and sensor. A damaged feed drive can skip material and spoil the part. A destroyed head prevents printing.
-  - **Bed, carriage and axis drive.** Cut a bed plate, print a carriage bracket on another printer, or mill a guide block. A shortened working axis can still print a small fitting while a one-piece drone frame is too large.
+- **Service drone and charging dock** inspect tight spaces, carry parts and change tools. Every hull has provision for at least one drone.
 
-- **Laser cutter.** Cuts flat stock for belt sidewalls, inserter links, container panels, recycler screens, wagon beds and repair plates.
+  - **Drone chassis (body frame)** carries the equipment. Print the frame or cut reinforcement plates. A cracked chassis reduces payload or grounds the drone.
+  - **Drone drive motor and joints** move the drone. Salvage a motor or mill joint shafts. A seized drive leaves a stationary inspection camera.
+  - **Drone gripper and tool socket** pick up cargo and hold tools. Print replacement fingers or mill the socket. A broken gripper leaves a mobile scout that cannot carry the recovered part.
+  - **Drone battery, camera and command radio** supply power, vision and orders. Salvage each separately. A dead battery stops the drone. A broken camera prevents visual inspection. Loss of command link makes it park.
+  - **Drone docking cradle, charging contacts and charger board** guide the drone home and recharge it. Cut a guide rail, print the cradle, mill a contact mount or salvage the charger board. A healthy drone with a broken charger works only until its battery runs down.
 
-  - **Emitter and optics.** Clean and align sound optics. A cracked lens or burned emitter must be salvaged. A weak emitter can still cut thin sheet, leaving thicker jobs queued.
-  - **Gantry, guides and work supports.** Mill a pulley or cut replacement slats. A bent guide spoils long straight cuts. Small jobs within the undamaged area can continue.
+- **Automated medical station (autodoc)** examines and treats injuries.
 
-- **CNC machine.** Mills accurate mating surfaces and load-bearing pieces such as shafts, rollers, valve seats, axle blocks and robot joints.
+  - **Patient bed and positioning arm** support the patient and position the treatment tool. Cut bed rails, print supports or mill an arm joint. A seized arm leaves the scanner available for examination.
+  - **Diagnostic scanner** identifies the injury. Salvage a calibrated scanner. A working bed and treatment arm cannot select a treatment for an undiagnosed injury.
+  - **Medical treatment tool and supply cartridge** deliver the treatment. Salvage the calibrated tool and compatible consumables. A healthy scanner can still identify an injury while the player searches for either.
+  - **Sterile water line and fluid coupling** supply clean water for treatments that require it. Print the coupling or salvage the sterile line. A damaged connection suspends those treatments while the diagnostic display remains usable.
 
-  - **Spindle, bearings and cutting tool.** Reseat the spindle or salvage precision bearings and hardened cutters. Excess play rules out a close-fitting pump shaft before it rules out a rough support bracket.
-  - **Workholding and axis motion.** Mill replacement jaws on another machine, cut a fixture plate or salvage a drive encoder. A failed clamp prevents securing the job. A damaged axis limits the shapes the mill can reach.
+## Fabrication machines on every ship
 
-## What the workshop can build
+- **3D printer** makes shaped pieces such as bins, duct elbows, gripper fingers and drone body frames.
 
-- **Belts and inserters** move material between stations.
+  - **Material feeder and feed gear** advance printing stock. Clear a jam or mill a gear. A slipping feeder leaves gaps in the part.
+  - **Print head, nozzle and heater** deposit material. Clean or replace a clogged nozzle. Salvage a burned heater. A destroyed head prevents printing even with a working carriage.
+  - **Print bed and moving carriage** support the part and position the head. Cut a bed plate, print a bracket elsewhere or mill a guide block. Damage at one end of travel can leave enough room for a coupling but too little for a drone frame.
 
-  - A belt uses cut sidewalls, milled rollers, a salvaged motor and a usable belt loop. A seized roller backs up that lane.
-  - An inserter uses cut links, a printed gripper, milled pivots and a salvaged actuator. Broken fingers lose the pickup. A failed pivot stops transfer even if the belt still runs.
+- **Sheet-metal laser cutter** cuts flat components such as bin walls, conveyor rails, robot links and wagon beds.
 
-- **Scrap recyclers and containers** separate mixed scrap and hold sorted outputs.
+  - **Laser emitter and focusing lens** produce and focus the cutting beam. Clean and align intact optics. Salvage a cracked lens or failed emitter. A weak beam limits the machine to thin sheet.
+  - **Cutting gantry, guide rail and slat bed** position the head and support stock. Mill a guide or cut replacement slats. A bent rail spoils long cuts. Small parts may still fit on the sound side.
 
-  - A scrap recycler uses a cut hopper and sorting screen, printable chutes, milled shafts and a drive motor. A torn screen mixes two output grades. A broken drive stops feeding both. This machine processes solids; the water recycler serves the fluid loop.
-  - A container uses cut wall panels, printed dividers and a milled latch. A broken divider mixes loose parts. A damaged latch still permits stationary storage but makes the bin unsuitable for hauling.
+- **Computer-controlled milling machine (CNC mill)** cuts precise shafts, mating surfaces, valve seats and axle blocks from solid stock.
 
-- **Wagons, drone frames and robot assemblies** turn the same workshop into a vehicle shop.
+  - **Tool spindle, spindle bearings and milling bit** hold and turn the cutter. Reseat the spindle or salvage precision bearings and hardened bits. Excess play rules out a pump shaft before it rules out a rough mounting bracket.
+  - **Machine vise and clamping jaws** secure the stock. Mill replacement jaws on a donor machine. A broken clamp prevents securing the next job.
+  - **Axis drive screw and position encoder** move the table and measure its travel. Repair the screw mounting or salvage the encoder. Losing one axis limits the shapes the mill can make.
 
-  - A wagon uses a cut bed, milled axles, wheels and a coupling. A broken coupling leaves a useful stationary platform. Replacing it puts the wagon back on the tug.
-  - A printed drone frame can take interchangeable cut links and milled joints. Recovered motors, cells and control electronics turn the assembly into a working machine. A player can build and stock spare frames well before finding a second flight controller.
+## Workshop equipment the player can build
+
+- **Repair workbench** gives the player a place to clean, disassemble and reassemble recovered equipment before the powered tools come online.
+
+  - **Bench vise and tool clamps** hold a motor or filter housing steady. Mill replacement jaws or recover a complete vise. A broken vise still leaves a sorting surface, but heavy repair jobs need another bench.
+  - **Hand-tool set and coil-winding jig** free seized parts and rewind motors. Salvage hand tools or print a jig and mill its spindle. Losing the jig stops rewinding while cleaning and parts swaps remain possible.
+
+- **Electric cargo tug** hauls the level-one filter in a padded cradle and can later pull wagons.
+
+  - **Traction motor, drive axle and wheels** move the tug. Rewind the motor, mill an axle or salvage wheel bearings. A broken axle strands the load even with a charged battery.
+  - **Traction battery and motor controller** supply power and speed control. Salvage cells and a compatible controller board. Failed cells shorten range. A destroyed controller leaves the motor idle.
+  - **Cargo cradle and equipment socket** secure the filter and accept expedition equipment. Print fitted pads or cut mounting plates. A damaged cradle still permits an empty scouting run. A damaged socket prevents fitting the winch or borrowed cloak emitter.
+
+- **Gravity feeder and conveyor belt** deliver loose salvage to a station.
+
+  - **Feed hopper, chute and side rails** guide the material. Cut rails from sheet or print a chute. A bent chute jams the input even when the belt runs.
+  - **Conveyor belt loop, rollers and motor** carry the load. Salvage a belt loop and motor. Mill rollers. A seized roller backs up that lane while adjacent lanes continue.
+
+- **Loading arm (inserter robot)** moves one item between the belt, machine and storage bin.
+
+  - **Arm links and pivot shafts** carry the load. Cut the links and mill the pivots. A seized pivot stops transfer and leaves the belt running.
+  - **Gripper fingers and arm motor** grasp and move the item. Print fingers or salvage the actuator motor. Broken fingers drop parts even when the arm reaches the correct bin.
+
+- **Scrap sorting machine (scrap recycler)** separates solid salvage into reusable materials.
+
+  - **Sorting screen and output chutes** grade and route pieces. Cut the screen or print chutes. A torn screen mixes output grades. A broken chute loses one output stream.
+  - **Feed rollers, drive shaft and motor** pull material through the sorter. Mill rollers and shafts. Salvage a motor. A broken drive stops every output.
+
+- **Storage container** buffers material or carries a batch on a wagon.
+
+  - **Container walls and dividers** hold and separate parts. Cut sheet walls or print dividers. A cracked wall spills the load. A broken divider mixes two bins.
+  - **Lid latch** secures the load in transit. Mill a replacement latch. The bin remains useful for stationary storage while the latch is broken.
+
+- **Cargo wagon** carries intact machinery too large to move by hand.
+
+  - **Wagon bed, wheels and axles** support and roll the load. Cut the bed, mill the axles and salvage bearings. A broken axle leaves a stationary work platform.
+  - **Tow coupling and load cradle** attach the tug and hold fragile cargo. Mill a coupling or print fitted cradle pads. A bad coupling prevents towing. Bad pads make the trip unsuitable for an intact water filter.
+
+- **Modular robot chassis** takes interchangeable drive, tool and control assemblies. The service drone is one use for the same stock of robot parts.
+
+  - **Robot frame, joint shafts and tool brackets** support the mechanism. Print frames, mill shafts and cut brackets. An empty frame can be stocked before any electronics are found.
+  - **Robot drive motors, battery cells and controller board** turn a chassis into an operating machine. Salvage these finished components. Replacing a broken joint restores motion only if its motor and controller still work.
+
+## Class equipment and life-path fittings
+
+These fittings distinguish hulls and vocations. A ship can restore its basic life support while its specialist equipment is still damaged.
+
+- **Cloaking device** conceals part of the stealth ship or its expedition tug.
+
+  - **Cloak generator, hull emitters and removable tug emitter socket** produce and position coverage. Salvage the generator or emitter. Mill a socket mount. A broken stern emitter exposes the unloading area while another working emitter can still conceal its own sector.
+- **Survey mast and sampling station** locate wrecks and trace contamination from a pond.
+
+  - **Sensor array, folding mast hinge and sample pump** gather signals and water samples. Salvage sensors, mill the hinge or repair the pump. A jammed mast shortens survey range. A dead pump leaves remote observation available.
+- **Cargo ramp, overhead crane and deck lift** move loads through a hauler or between battleship decks.
+
+  - **Ramp hinge, crane trolley, hoist motor and lift rails** support three different movements. Mill pins and trolley wheels, cut rail mounts and salvage the motor. A jammed ramp blocks vehicle entry. A failed hoist leaves deck-level hauling possible. A jammed lift cuts off upper decks to heavy loads.
+- **Salvage winch and tow gear** recover oversized machines outside a tug.
+
+  - **Winch drum, tow cable and hull tow fitting** pull the load into position. Mill a drum shaft, salvage rated cable or cut a mounting plate. A broken cable loses pulling reach. A cracked hull fitting prevents towing even with a working winch.
+- **Perimeter defense station** protects an approach to an armored berth.
+
+  - **Lookout sensor, control console and powered mount** cover one approach in the game. Salvage the sensor or console board and repair the mount joint. A stuck mount leaves a blind approach. A surviving lookout can still warn an unloading crew.
+- **Landing beacon and yard radio** guide arriving crews to a shared berth.
+
+  - **Beacon lamp, radio transmitter and antenna mast** provide a local light and a distant signal. Salvage the lamp and transmitter or repair the mast. A dark beacon can still transmit coordinates. A dead transmitter leaves a visible local marker.
+- **Parts washer and habitat hose** put surplus clean water to work outside the purifier.
+
+  - **Wash basket, spray nozzle and distribution hose** clean seized parts or feed a crater inlet. Cut the basket, mill the nozzle or mend the hose. A blocked nozzle disables washing. A split habitat hose interrupts pond restoration. Either branch can be isolated while the ship continues making clean water.
 
 ## What happens when the water panel breaks?
 
-- **A healthy recycler needs water, power, a working pump and membrane, a machine controller, and one active way to operate it.** There are three control paths in this example.
+- **Purifier with a broken local control panel.** If power, intake, pump, water filter and machine controller work, there are two ways to keep producing clean water.
 
-  - **Local operation.** The panel on the machine talks directly to its controller. A break in the ship network leaves this path usable.
-  - **Remote manual operation.** Another functioning panel reaches the recycler through a live network path. The player can run a normal flush from the bridge while the local panel is destroyed. The AI core can be offline for this route.
-  - **Supervised operation.** A functioning AI core on the same reachable network runs the filtration job. Both human-facing displays can be dark. Losing the core pauses the job unless the player takes over at a surviving panel. Losing the recycler’s network port cuts off both remote paths. With its local panel already destroyed, it stops. The outlet closes and clean water already in storage stays clean.
-
-- **A testable repair choice.** The player on the bridge sees the inspection glass drain during a flush. That observation points to a fluid fault even though the bridge successfully issued the command. If instead the bridge loses contact and someone at the local panel can complete the flush, the next trip is for a lead or a transceiver. The same ship can need either repair, and the player has a way to tell which expedition is worth making.
-
-- **The first working tool can come from outside.** Hand cleaning, rewinding, swapping a donor module, and borrowing a working machine aboard another wreck give a stranded player ways to restore the first fabrication station. A ruined printer never requires the player to print its only possible replacement on that same printer.
+  - **Bridge control panel over the ship network.** A person can run a flush from the bridge even with the AI core offline. Losing the bridge panel leaves AI supervision available if its core and link work.
+  - **Ship AI core over the ship network.** The core runs a filtration job with both human-facing panels dark. If the core fails, the pump idles until a person takes over at a working panel.
+  - **Failed purifier network port.** Both remote routes use this port. Lose it while the local panel is broken and the pump idles, the outlet closes, and stored water stays clean. Repair the local panel to operate the purifier directly, or restore the network to operate it remotely.
+- **Purifier that accepts a command but fails its flush.** If the bridge starts the pump and the inspection glass drains, the command reached the machine. Inspect the water filter membrane, frame and seal. If a local flush succeeds but the bridge cannot reach the purifier, inspect the network lead or transceiver. Those observations send the player looking for different spare parts.
+- **Stranded workshop.** Hand cleaning, rewinding, donor modules and borrowing another wreck’s working tool give the player ways to restore a first fabrication machine. A ruined printer can get its replacement bracket from the yard.
