@@ -153,3 +153,4 @@ Completed implementation scopes and explicitly retired historical placeholders. 
 - [Roof access, pack alerts and ship defense](../../salvagecorps/plans/past/roof-and-defense.md)
 - [Deck navigation and engine ponds](../../salvagecorps/plans/past/deck-navigation.md)
 - [Deck fixture readability](../../salvagecorps/plans/past/deck-fixtures.md)
+- [Equipment diagnosis and exterior windows](../../salvagecorps/plans/past/medical-and-glazing.md)

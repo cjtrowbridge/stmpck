@@ -28,5 +28,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
-
-- [Equipment diagnosis and exterior windows](../../salvagecorps/plans/current/medical-and-glazing.md)
