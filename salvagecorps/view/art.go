@@ -19,10 +19,10 @@ type layer struct {
 	ink  color.RGBA
 }
 
-// Ship inspection sheets enlarge these three symbols beyond yard sprite size.
+// Ship inspection sheets enlarge hull symbols beyond yard sprite size.
 func atlasScale(id string) int {
 	switch id {
-	case "shuttle", "stealth", "donor":
+	case "shuttle", "stealth", "donor", "survey", "hauler", "towship", "corvette", "battleship":
 		return 4
 	}
 	return 1

@@ -16,6 +16,9 @@ func (y *Yard) hullPresent(s Site) bool {
 		return s.Slot == Donor
 	}
 	h := Ground(y.Seed, s.X, s.Y)
+	if h%24 == 1 {
+		return s.Slot == [...]int{Survey, Hauler, Tugship, Corvette, Battleship}[(h>>8)%5]
+	}
 	return h%12 == 0 && s.Slot == [...]int{Shuttle, Stealth, Donor}[(h>>8)%3]
 }
 

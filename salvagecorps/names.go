@@ -7,6 +7,11 @@ import "strings"
 var entityNames = func() map[string][]string {
 	rows := []struct{ kind, first, last string }{
 		{"shuttle", "Dawn Brisk Silver Copper Merry Amber Swift Penny Cinder Little", "Lark Wren Ferry Kite Tern Finch Comet Robin Gull Sparrow"},
+		{"survey", "North South Far High Low Faint Amber Blue Copper Polar", "Compass Sextant Star Beacon Signal Lantern Needle Map Transit Bearing"},
+		{"hauler", "Red Blue Black Iron Copper Grey Amber Long West East", "Freighter Barge Carrier Porter Wagon Dray Mule Train Road Convoy"},
+		{"towship", "Old Iron Brass Rust Dock Copper West East North South", "Hook Tackle Drum Cable Hawser Knot Crab Ox Anchor Cleat"},
+		{"corvette", "Iron Steel Brass Bronze Red Blue Gray Black White Amber", "Watch Guard Shield Patrol Ward Wing Spur Pike Lance Helm"},
+		{"battleship", "First Last Iron Steel Silent Great Grand Old Grey Night", "Bastion Fortress Keep Citadel Bulwark Tower Wall Ward Castle Crown"},
 		{"stealth", "Silent Distant Hollow Pale Veiled Still Hidden Quiet Last Faint", "Echo Signal Witness Moth Ghost Whisper Shadow Eclipse Watch Listener"},
 		{"donor", "Evening Summer Northern Southern Winter Morning Eastern Western Autumn Spring", "Passage Belle Crown Star Empress Haven Meridian Queen Pearl Jubilee"},
 		{"dog", "Soot Tin Coal Ash Rust Bolt Rag Dust Flint Mud", "ear tail paw nose foot jaw tooth patch sock coat"},
@@ -42,6 +47,11 @@ func (y *Yard) EntityName(o Object) string {
 		site = Site{}
 	}
 	words := entityNames[o.Kind]
+	if len(words) == 0 {
+		words = entityNames["bench"]
+		site.X += int(o.Point.X)
+		site.Y += int(o.Point.Y)
+	}
 	index := noise(Ground(y.Seed, site.X, site.Y) ^ noise(uint64(site.Slot)+503))
 	return words[index%uint64(len(words))]
 }

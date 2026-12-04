@@ -22,14 +22,21 @@ const (
 	Donor
 	Dog
 	Ramp
+	Survey
+	Hauler
+	Tugship
+	Corvette
+	Battleship
 )
 
-var names = [...]string{"Light shuttle", "Stealth recon", "Galley scrap", "Polluted inlet", "Passenger wreck", "Yard dog", "Collapsed ramp"}
-var kinds = [...]string{"shuttle", "stealth", "scrap", "pond", "donor", "dog", "ramp"}
+var names = [...]string{"Light shuttle", "Stealth recon", "Galley scrap", "Polluted inlet", "Passenger wreck", "Yard dog", "Collapsed ramp", "Survey cutter", "Cargo hauler", "Salvage tug", "Patrol corvette", "Small battleship"}
+var kinds = [...]string{"shuttle", "stealth", "scrap", "pond", "donor", "dog", "ramp", "survey", "hauler", "towship", "corvette", "battleship"}
 var offsets = [...]Point{{-2, -1}, {1.6, -1.5}, {-2.5, 1.5}, {1.3, 1.2}, {4.3, 1.8}, {3.2, .15}, {3.3, 3.7}}
 
-func (s Site) Name() string    { return names[s.Slot] }
-func (s Site) Ship() bool      { return s.Slot == Shuttle || s.Slot == Stealth }
+func (s Site) Name() string { return names[s.Slot] }
+func (s Site) Ship() bool {
+	return s.Slot == Shuttle || s.Slot == Stealth || (s.Slot >= Survey && s.Slot <= Battleship)
+}
 func (s Site) Boardable() bool { return s.Ship() || s.Slot == Donor }
 func noise(v uint64) uint64 {
 	v ^= v >> 30
@@ -44,7 +51,7 @@ func (s Site) Object(seed uint64) Object {
 	if s.X != 0 || s.Y != 0 {
 		slot = (slot*int(1+h%6) + int((h>>8)%7)) % 7
 	}
-	p := offsets[slot]
+	p := offsets[slot%len(offsets)]
 	if h&1 != 0 {
 		p.X = -p.X
 	}
@@ -88,13 +95,9 @@ func New(seed uint64) Yard { return Yard{Seed: seed, Rations: 3} }
 func (y *Yard) Objects(visit func(Object)) {
 	if y.Interior != nil {
 		ship := *y.Interior
-		if ship.Slot == Donor {
-			visit(Object{ship, Point{-1.6, 1.2}, "hatch"})
-			visit(Object{ship, Point{1.6, -1.2}, "cassette"})
-			return
-		}
-		for _, o := range cabin {
-			visit(Object{ship, o.Point, o.Kind})
+		for _, o := range decks[ship.Slot].fixtures {
+			o.Site = ship
+			visit(o)
 		}
 		return
 	}
@@ -133,7 +136,7 @@ func (y *Yard) Objects(visit func(Object)) {
 // Water collects in the gouge leading to the grounded hull. The shuttle and
 // recon point north in the atlas; the passenger hull points east.
 func (y *Yard) crater(x, z int) (Object, bool) {
-	for _, slot := range [...]int{Shuttle, Stealth, Donor} {
+	for _, slot := range [...]int{Shuttle, Stealth, Donor, Survey, Hauler, Tugship, Corvette, Battleship} {
 		ship := Site{x, z, slot}
 		// Older saves can preserve multiple hulls in one sector. Keep the home inlet.
 		if y.Home != nil && y.Home.X == x && y.Home.Y == z {
@@ -153,11 +156,6 @@ func (y *Yard) crater(x, z int) (Object, bool) {
 	return Object{}, false
 }
 
-var cabin = []struct {
-	Point
-	Kind string
-}{{Point{-1.6, 1.2}, "hatch"}, {Point{-1.6, -1.2}, "bench"}, {Point{1.6, -1.2}, "pump"}, {Point{1.6, 1.2}, "hose"}}
-
 func (y *Yard) Position() Point {
 	if y.Interior != nil {
 		return y.Cabin
@@ -174,25 +172,30 @@ func (y *Yard) Move(dx, dy float64) bool {
 		p = &y.Cabin
 	}
 	old := *p
-	p.X += dx / l * .045
-	p.Y += dy / l * .045
-	if y.Interior != nil {
-		p.X = max(-2.7, min(2.7, p.X))
-		p.Y = max(-1.9, min(1.9, p.Y))
+	next := Point{p.X + dx/l*.045, p.Y + dy/l*.045}
+	if y.Interior == nil {
+		*p = next
+	} else {
+		if y.RoomAt(Point{next.X, p.Y}) != "" {
+			p.X = next.X
+		}
+		if y.RoomAt(Point{p.X, next.Y}) != "" {
+			p.Y = next.Y
+		}
 	}
 	return old != *p
 }
 func (y *Yard) Enter(s Site) {
 	if s.Boardable() {
 		y.Interior = &s
-		y.Cabin = Point{0, 1}
+		y.Cabin = Point{-2, 2}
 		y.Player = s.Object(y.Seed).Point
 	}
 }
 func (y *Yard) Leave()               { y.LastBerth = y.Interior; y.Interior = nil }
 func same(a *Site, b Site) bool      { return a != nil && *a == b }
 func (y *Yard) Owned() bool          { return y.Interior != nil && same(y.Home, *y.Interior) }
-func (y *Yard) HasPump() bool        { return y.Home != nil && (y.Home.Slot == Shuttle || y.Pump) }
+func (y *Yard) HasPump() bool        { return y.Home != nil && (y.Home.Slot != Stealth || y.Pump) }
 func (y *Yard) Filtered(s Site) bool { return same(y.FilterAt, s) }
 func (y *Yard) SortedAt(s Site) bool { return same(y.ScrapSite, s) && y.Sorted == 3 }
 
@@ -440,6 +443,9 @@ func (y *Yard) Valid() bool {
 		if s != nil && s.Slot != k {
 			return false
 		}
+	}
+	if y.Interior != nil && y.RoomAt(y.Cabin) == "" {
+		return false
 	}
 	if y.FeedTicks < 0 || y.FeedTicks > 60 || (y.FeedTicks > 0 && (!y.Feeder || y.Sorted != 2)) {
 		return false

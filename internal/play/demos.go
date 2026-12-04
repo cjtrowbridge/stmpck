@@ -68,17 +68,16 @@ func (c *Collection) Demonstrate(n int) {
 		b.Serve()
 	}
 	b.Tick()
-	// Walk beside the starter shuttle while the yard dogs patrol.
-	left := (sc.Site{Slot: sc.Shuttle}).Object(c.Salvage.Seed).Point
-	right := (sc.Site{Slot: sc.Dog}).Object(c.Salvage.Seed).Point
-	c.Salvage.Tick()
-	phase := n % 96
-	if phase > 48 {
-		phase = 96 - phase
+	// Cross the cruiser's one-tile doorway, turn on the bridge and return.
+	if c.Salvage.Interior == nil {
+		c.Salvage.Enter(sc.Site{X: 1, Slot: sc.Stealth})
+		c.Salvage.Cabin = sc.Point{Y: -3}
 	}
-	fraction := .25 + .5*float64(phase)/48
-	target := sc.Point{X: left.X + (right.X-left.X)*fraction, Y: left.Y + (right.Y-left.Y)*fraction + .5}
-	c.Salvage.Move(target.X-c.Salvage.Player.X, target.Y-c.Salvage.Player.Y)
+	if n%96 < 48 {
+		c.Salvage.Move(0, -1)
+	} else {
+		c.Salvage.Move(0, 1)
+	}
 	c.demonstrateAdditions(n)
 	c.demonstrateExpansion(n)
 	if n%24 == 0 {

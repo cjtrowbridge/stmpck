@@ -4,7 +4,13 @@ Salvage Corps is an offline salvage and factory-building game for STMPCK. You li
 
 ## Level 1
 
-Walk through an infinite, procedurally generated yard. Touch anywhere in the yard and drag. Keep your finger down to walk in the direction from your first touch to your finger, steer around that point, and lift to stop. On a keyboard, hold the arrow keys to move. Tap or click a wreck to compare its capabilities and broken systems on a full-screen ship sheet. Enter and look around before claiming a home. The starter shuttle sits near your arrival point. A swept-wing recon ship lies one sector east and a passenger wreck one sector south. Farther out, roughly one sector in twelve contains a hull. Repairing either water recycler completes the level, and the player can keep exploring. All Salvage Corps graphics must be SVG. Read the [level-one plan](plans/past/level-one.md) for the opening trip and ship sheet.
+Walk through an infinite, procedurally generated yard. Touch anywhere in the yard and drag. Keep your finger down to walk in the direction from your first touch to your finger, steer around that point, and lift to stop. On a keyboard, hold the arrow keys to move. Tap or click a wreck to compare its capabilities and broken systems on a full-screen ship sheet. Enter and look around before claiming a home. The starter shuttle sits near your arrival point. A swept-wing recon ship lies one sector east and a passenger wreck one sector south. Farther out, roughly one sector in eight contains a hull. Repairing the home water recycler completes the level, and the player can keep exploring. All Salvage Corps graphics must be SVG. Read the [level-one plan](plans/past/level-one.md) for the opening trip and ship sheet.
+
+### Aboard a wreck
+
+Walk through the marked gap in a partition to enter the next room. Black space is outside the walkable deck. The room name appears below the scene. Move close to a fixture to see its label, then tap it or press Enter to inspect it. The airlock returns you to the yard.
+
+All eight hulls can be boarded. The shuttle and stealth cruiser have two rooms each. The survey cutter, cargo hauler, salvage tug, patrol corvette, passenger liner and small battleship have their own arrangements. On the hauler, follow the main hold forward to reach the bridge or turn into either cargo bay. On the passenger liner, follow the service spine to find the filter in the water plant. The level-one repair stations work aboard claimable ships. Other machinery can be inspected in place.
 
 ### Playing the draft
 

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
 	"image"
+	"image/color"
 	"math"
 	"strings"
 )
@@ -38,7 +39,12 @@ func styleFor(theme int) int {
 	}
 	return 1
 }
-func yardScale(w, h float64) float64 { return math.Min(w/9, h/6) }
+func yardScale(y *sc.Yard, w, h float64) float64 {
+	if y.Interior != nil {
+		return math.Min(w/13, h/9)
+	}
+	return math.Min(w/9, h/6)
+}
 func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64, active bool, p palette) {
 	bounds := image.Rect(int(x), int(y), int(x+w), int(y+h)).Intersect(dst.Bounds())
 	if bounds.Empty() {
@@ -46,7 +52,7 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 	}
 	dst = dst.SubImage(bounds).(*ebiten.Image)
 	style := styleFor(g.Theme)
-	scale := yardScale(w, h)
+	scale := yardScale(yard, w, h)
 	if !active {
 		scale *= 1.35
 	}
@@ -55,12 +61,20 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 	draw := func(id string, px, py, sw, sh float64) {
 		art.Draw(dst, id, cx+(px-pos.X-sw/2)*scale, cy+(py-pos.Y-sh/2)*scale, sw*scale, sh*scale, style)
 	}
-	art.Draw(dst, "floor", x, y, w, h, style)
+	if yard.Interior == nil {
+		art.Draw(dst, "floor", x, y, w, h, style)
+	} else {
+		dst.Fill(color.Black)
+	}
 	for j := int(math.Floor(pos.Y - h/scale/2)); j <= int(math.Ceil(pos.Y+h/scale/2)); j++ {
 		for i := int(math.Floor(pos.X - w/scale/2)); i <= int(math.Ceil(pos.X+w/scale/2)); i++ {
 			if yard.Interior != nil {
-				if i >= -3 && i <= 3 && j >= -2 && j <= 2 {
-					draw("plate", float64(i), float64(j), 1, .98)
+				if tile := yard.DeckTile(i, j); tile != "" {
+					symbol := "deckplate"
+					if tile == "Doorway" {
+						symbol = "threshold"
+					}
+					draw(symbol, float64(i), float64(j), 1, 1)
 				}
 			} else {
 				bits := sc.Ground(yard.Seed, i, j)
@@ -85,7 +99,7 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 			return
 		}
 		size := 1.25
-		if o.Kind == "stealth" || o.Kind == "shuttle" || o.Kind == "donor" {
+		if yard.Interior == nil && o.Site.Boardable() {
 			size = 2.2
 		}
 		if o.Kind == "dog" {
@@ -97,7 +111,7 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 		if o.Kind == "scrap" && yard.SortedAt(o.Site) {
 			size = .65
 		}
-		symbol := o.Kind
+		symbol := fixtureArt(o.Kind)
 		if o.Kind == "dog" && yard.DogMode(o.Site) == "eating" {
 			symbol = "eating"
 		}
@@ -147,7 +161,7 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 		if o.Kind == "bench" && yard.Owned() && yard.Feeder {
 			draw("ramp", o.Point.X+.5, o.Point.Y+.3, .75, .75)
 		}
-		if active && scale >= 23 {
+		if active && scale >= 23 && (yard.Interior == nil || math.Hypot(o.Point.X-pos.X, o.Point.Y-pos.Y) < 1.45) {
 			labelY := sy + size*scale*.41 + 5
 			centered(dst, yard.EntityName(o), sx, labelY, p.ink)
 			centered(dst, objectName(o, yard), sx, labelY+14, p.muted)
@@ -161,6 +175,27 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 	if active && scale >= 23 {
 		centered(dst, yard.EntityName(sc.Object{Kind: id}), cx, cy-.40*scale-5, p.ink)
 	}
+}
+func fixtureArt(kind string) string {
+	switch kind {
+	case "Bridge navigation console", "Control network", "Ship AI core", "Perimeter defense station":
+		return "console"
+	case "Cargo ramp", "Deck lift", "Lifeboat door":
+		return "hatch"
+	case "Cloaking device", "Survey mast", "Sampling station":
+		return "instrument"
+	case "Storage container", "Battery bank", "Passenger berth":
+		return "bin"
+	case "Propulsion engine", "Cooling system", "Electrical generator", "Overhead crane", "Salvage winch", "Tow fitting":
+		return "drive"
+	}
+	if kind != "" && kind[0] >= 'A' && kind[0] <= 'Z' {
+		return "station"
+	}
+	if kind == "3D printer" {
+		return "station"
+	}
+	return kind
 }
 func objectName(o sc.Object, y *sc.Yard) string {
 	if y.Interior == nil {
@@ -191,13 +226,18 @@ func objectName(o sc.Object, y *sc.Yard) string {
 		return "Water recycler"
 	case "hose":
 		return "Manifold"
+	case "hatch":
+		return "Airlock"
 	default:
-		return "Hatch"
+		return o.Kind
 	}
 }
 func (g *Game) nearestSalvage(p sc.Point, limit float64) (best sc.Object, ok bool) {
 	g.games.Salvage.Objects(func(o sc.Object) {
 		d := math.Hypot(p.X-o.Point.X, p.Y-o.Point.Y)
+		if g.games.Salvage.Interior != nil && g.games.Salvage.RoomAt(g.games.Salvage.Cabin) != g.games.Salvage.RoomAt(o.Point) {
+			return
+		}
 		if d <= limit {
 			limit = d
 			best = o
@@ -211,7 +251,7 @@ func (g *Game) salvageTap(x, y float64) {
 	if y < by || y >= by+h {
 		return
 	}
-	scale := yardScale(w, h)
+	scale := yardScale(&g.games.Salvage, w, h)
 	p := g.games.Salvage.Position()
 	p.X += (x - bx - w/2) / scale
 	p.Y += (y - by - h/2) / scale
@@ -222,6 +262,10 @@ func (g *Game) salvageTap(x, y float64) {
 func (g *Game) inspectSalvage(o sc.Object) {
 	y := &g.games.Salvage
 	p := y.Position()
+	if y.Interior != nil && (y.RoomAt(p) != y.RoomAt(o.Point) || math.Hypot(p.X-o.Point.X, p.Y-o.Point.Y) > 2.15) {
+		g.salvageUI.message = "Move closer to " + objectName(o, y)
+		return
+	}
 	if y.Interior == nil && !o.Site.Boardable() && math.Hypot(p.X-o.Point.X, p.Y-o.Point.Y) > 2.1 {
 		g.salvageUI.message = "Move closer to " + y.EntityName(o)
 		return
@@ -308,7 +352,7 @@ func (g *Game) salvageChoose(index int) {
 	y := &g.games.Salvage
 	if opts[index] == "Enter ship" {
 		y.Enter(o.Site)
-		g.salvageUI.message = "Inspect the recycler or workbench."
+		g.salvageUI.message = ""
 	} else {
 		g.salvageUI.message = y.Use(o, index)
 	}
@@ -339,6 +383,18 @@ func (g *Game) drawSalvagePanel(dst *ebiten.Image, p palette) {
 	bottom := h - 8 - 44*float64(len(opts))
 	if y.Interior == nil && o.Site.Boardable() {
 		vals := [6]int{2, 2, 5, 0, 1, 1}
+		switch o.Slot {
+		case sc.Survey:
+			vals = [6]int{2, 3, 4, 0, 2, 3}
+		case sc.Hauler:
+			vals = [6]int{5, 5, 2, 0, 1, 4}
+		case sc.Tugship:
+			vals = [6]int{3, 3, 3, 0, 1, 3}
+		case sc.Corvette:
+			vals = [6]int{3, 3, 4, 4, 2, 4}
+		case sc.Battleship:
+			vals = [6]int{5, 5, 1, 5, 1, 5}
+		}
 		if o.Slot == sc.Donor {
 			vals = [6]int{4, 2, 2, 0, 1, 5}
 		}
@@ -389,7 +445,7 @@ func (g *Game) drawSalvagePanel(dst *ebiten.Image, p palette) {
 		}
 	} else {
 		size := math.Min(128, math.Max(30, bottom*.34))
-		art.Draw(dst, o.Kind, (w-size)/2, 50, size, size, style)
+		art.Draw(dst, fixtureArt(o.Kind), (w-size)/2, 50, size, size, style)
 		msg := y.Hint(o)
 		if len(opts) > 0 {
 			msg = interactionHint(o.Kind)
@@ -465,6 +521,9 @@ func (g *Game) salvageStatus(dst *ebiten.Image, p palette) {
 		help = "Tap or Enter: " + objectName(o, y)
 	}
 	centered(dst, help, mid, top+17, p.muted)
+	if y.Interior != nil {
+		centered(dst, y.RoomAt(y.Cabin)+" / "+y.Interior.Name(), mid, top+36, p.ink)
+	}
 	if y.Interior == nil {
 		label(dst, fmt.Sprintf("Food %d   Bites %d/3", y.Rations, y.Wounds), 12, int(top+36), p.ink)
 	}

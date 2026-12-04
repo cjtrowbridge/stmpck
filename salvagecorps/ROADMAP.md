@@ -1,6 +1,6 @@
 # Salvage Corps roadmap
 
-This is the deliverable plan for [Salvage Corps on the STMPCK roadmap](../ROADMAP.md#salvage-corps). The player chooses a grounded ship and rebuilds its systems using a sorting workshop and expeditions into the yard. Repairs should give the player something they can do immediately, from washing a seized bearing to filtering a pond. Hull choice sets the scale of restoration. Life paths give those same tools purposes beyond launch. Level 1 has a playable implementation. The other classes, launch and long-term life paths remain design work.
+This is the deliverable plan for [Salvage Corps on the STMPCK roadmap](../ROADMAP.md#salvage-corps). The player chooses a grounded ship and rebuilds its systems using a sorting workshop and expeditions into the yard. Repairs should give the player something they can do immediately, from washing a seized bearing to filtering a pond. Hull choice sets the scale of restoration. Life paths give those same tools purposes beyond launch. Level 1 has a playable implementation. Eight classes have playable interiors. Flight and the long-term life paths remain design work.
 
 ## Level 1
 
@@ -8,6 +8,7 @@ This is the deliverable plan for [Salvage Corps on the STMPCK roadmap](../ROADMA
 
 - [x] **Rare hulls and yard dogs.** Discover distinct spacecraft and evade or feed roaming dogs. Plan: [salvagecorps/plans/past/yard-encounters.md](plans/past/yard-encounters.md).
 - [x] **Impact ponds and yard names.** Anchor ponds to wrecks and give yard entities persistent procedural names. Plan: [salvagecorps/plans/past/crater-names.md](plans/past/crater-names.md).
+- [ ] **Walkable hull interiors.** Board eight hull classes and walk between furnished rooms through single-block openings. Plan: [salvagecorps/plans/current/interiors.md](plans/current/interiors.md).
 
 The plan owns the opening walkthrough, drag and tap controls, ship stats modal, SVG graphics requirement and first playtests. The following sections describe how those mechanics grow across the full game.
 
@@ -26,7 +27,7 @@ Let the player inspect hulls in the yard before moving the workbench aboard. Mak
 
 ### What a hull's shape lets you do
 
-These are layout proposals for discussion. The current first level uses its original compact ship interiors. A hull supplies the fixed geometry, installed equipment supplies its current role, and the player chooses a vocation. Door width, the height of a deck above the yard, the reach of a crane, and the path from a hatch to fresh water can all matter before flight is possible.
+All eight hulls now have adjoining rooms on a continuous black background. Each shared partition has one walkable tile. The table gives the intended jobs and exterior details for those layouts. The current battleship represents its decks as adjoining sections on one plane. A hull supplies the fixed geometry, installed equipment supplies its current role, and the player chooses a vocation. Door width, the height of a deck above the yard, the reach of a crane, and the path from a hatch to fresh water can all matter before flight is possible.
 
 | Hull | Interior and exterior proposal | The first job its shape makes interesting |
 | --- | --- | --- |
@@ -52,7 +53,7 @@ The water recycler is the first playable chapter. It connects four decisions tha
 3. **Build for the recovery.** The water filter is too bulky and fragile to carry home loose. Build a light electric tug with a padded cradle. A pack nests under the direct route. Fit a defensive weapon for the crossing, take a winch and use the collapsed ramp, or prepare concealment if the chosen hull supports it. Cargo capacity should produce real decisions. A shuttle pilot might leave a good conveyor behind to get the cassette home.
 4. **Put the repair to work.** Install the water filter and watch clear water stay in the glass. Fill expedition tanks for longer trips or supply a parts washer. Recovering grit-seized bearings from the sorting line now gives the tug better wheels. This is how the tech tree should open throughout the game. A cargo lift reaches a new deck, a powered door gives access to flight controls, and each working system suggests where to look next.
 
-A useful first playtest ends when the player can diagnose the fault, choose a recovery loadout, bring the part home, use the clean water for a second job, and resume that workshop offline. Hull selection belongs at the start. The starter sector guarantees a light shuttle. The recon hull is in the adjoining eastern sector and the passenger wreck in the southern sector. Ordinary sectors have a one-in-twelve chance of containing one hull.
+A useful first playtest ends when the player can diagnose the fault, choose a recovery loadout, bring the part home, use the clean water for a second job, and resume that workshop offline. Hull selection belongs at the start. The starter sector guarantees a light shuttle. The recon hull is in the adjoining eastern sector and the passenger wreck in the southern sector. Ordinary sectors have a one-in-eight chance of containing one hull.
 
 ## Stealth and encounters
 

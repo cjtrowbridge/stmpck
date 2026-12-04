@@ -99,4 +99,70 @@
 <g id="pipes"><polygon fill="#48504a" points="3,39 51,19 61,22 11,46"/><polygon fill="#606053" points="8,35 48,18 52,20 11,38"/><polygon fill="#70695b" points="22,38 59,22 61,24 26,40"/><polygon fill="#535b52" points="15,28 34,20 37,21 18,31"/></g>
 <g id="offcuts"><polygon fill="#454c46" points="2,37 20,24 35,30 19,42"/><polygon fill="#676357" points="12,33 22,27 27,30 18,36"/><polygon fill="#695b4e" points="27,45 44,32 50,34 34,47"/><polygon fill="#555c50" points="38,23 47,17 58,19 49,25"/></g>
 <g id="seam"><polygon fill="#555548" points="1,56 16,40 35,36 47,22 62,16 61,20 49,25 38,40 18,44 6,59"/><polygon fill="#494e46" points="18,37 24,25 28,22 23,37"/></g>
+<g id="deckplate">
+<polygon fill="#303b3e" points="0,0 64,0 64,64 0,64"/>
+<polygon fill="#384549" points="2,2 62,2 62,59 59,62 2,62"/>
+</g>
+<g id="threshold">
+<polygon fill="#60746c" points="0,0 64,0 64,64 0,64"/>
+<polygon fill="#d4b474" points="4,8 23,8 19,13 4,13"/>
+<polygon fill="#d4b474" points="41,51 60,51 60,56 37,56"/>
+</g>
+<g id="console">
+<polygon fill="#252d35" points="7,16 52,11 59,18 57,48 14,54 5,44"/>
+<polygon fill="#7cbac2" points="13,20 48,16 46,32 12,36"/>
+<polygon fill="#d1b58c" points="15,42 50,37 49,42 16,47"/>
+</g>
+<g id="station">
+<polygon fill="#768582" points="10,17 43,9 56,18 55,48 19,56 8,44"/>
+<polygon fill="#263d41" points="17,23 48,16 46,35 17,41"/>
+<polygon fill="#e2b172" points="26,30 39,27 38,32 25,35"/>
+<polygon fill="#b3b9a9" points="19,46 49,39 48,44 19,51"/>
+</g>
+<g id="drive">
+<polygon fill="#444e51" points="3,26 18,14 49,12 60,22 58,40 44,50 14,52 3,43"/>
+<polygon fill="#c28768" points="9,27 19,21 19,44 10,46"/>
+<polygon fill="#90a39e" points="25,19 34,17 34,46 25,48"/>
+<polygon fill="#90a39e" points="40,16 49,16 48,42 40,46"/>
+</g>
+<g id="instrument">
+<polygon fill="#718685" points="7,16 53,11 43,34 29,41 17,32"/>
+<polygon fill="#bcdee0" points="12,17 48,14 26,24"/>
+<polygon fill="#cfad77" points="27,38 35,37 37,49 51,52 49,56 13,56 14,51 25,48"/>
+</g>
+<g id="survey">
+<polygon fill="#293b40" points="31,2 44,17 46,35 56,45 53,52 40,49 37,61 26,61 23,46 9,50 7,42 20,31 20,15"/>
+<polygon fill="#9baea1" points="24,19 32,9 39,20 39,45 25,45"/>
+<polygon fill="#80b6c2" points="27,17 34,13 38,19 35,23 26,24"/>
+<polygon fill="#586966" points="26,31 38,29 39,43 25,44"/>
+<polygon fill="#d7b880" points="26,48 39,46 38,51 26,53"/>
+</g>
+<g id="hauler">
+<polygon fill="#293b40" points="24,2 39,2 45,14 45,21 57,21 60,55 49,59 43,49 40,62 22,62 19,50 13,59 3,54 7,21 19,21 19,12"/>
+<polygon fill="#bd9564" points="21,18 42,18 43,50 21,50"/>
+<polygon fill="#80b6c2" points="27,17 34,13 38,19 35,23 26,24"/>
+<polygon fill="#586966" points="26,31 38,29 39,43 25,44"/>
+<polygon fill="#d7b880" points="26,48 39,46 38,51 26,53"/>
+</g>
+<g id="towship">
+<polygon fill="#293b40" points="27,5 38,5 46,19 44,32 55,41 52,60 38,57 33,48 25,57 12,59 9,41 22,30 20,18"/>
+<polygon fill="#c4a15e" points="20,36 43,36 47,51 18,51"/>
+<polygon fill="#80b6c2" points="27,17 34,13 38,19 35,23 26,24"/>
+<polygon fill="#586966" points="26,31 38,29 39,43 25,44"/>
+<polygon fill="#d7b880" points="26,48 39,46 38,51 26,53"/>
+</g>
+<g id="corvette">
+<polygon fill="#293b40" points="32,2 47,21 48,31 60,48 55,55 43,50 38,61 26,61 21,49 9,54 5,48 19,29 20,17"/>
+<polygon fill="#a4aab2" points="31,10 40,25 37,48 25,48 23,26"/>
+<polygon fill="#80b6c2" points="27,17 34,13 38,19 35,23 26,24"/>
+<polygon fill="#586966" points="26,31 38,29 39,43 25,44"/>
+<polygon fill="#d7b880" points="26,48 39,46 38,51 26,53"/>
+</g>
+<g id="battleship">
+<polygon fill="#293b40" points="32,1 42,9 49,23 56,23 57,35 62,41 58,58 45,54 39,63 25,63 20,55 6,58 2,41 8,34 9,23 16,23 22,10"/>
+<polygon fill="#998e82" points="31,8 41,19 44,51 36,56 24,54 19,23"/>
+<polygon fill="#80b6c2" points="27,17 34,13 38,19 35,23 26,24"/>
+<polygon fill="#586966" points="26,31 38,29 39,43 25,44"/>
+<polygon fill="#d7b880" points="26,48 39,46 38,51 26,53"/>
+</g>
 </svg>
