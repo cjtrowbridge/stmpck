@@ -240,7 +240,10 @@ func (g *Game) Update() error {
 			g.Clamp(g.height)
 		}
 	}
-	// One pointer at a time. Ignore extra fingers and synthetic mouse events.
+	if g.salvageZoomInput() {
+		return nil
+	}
+	// Single-pointer interactions resume once the pinch has fully ended.
 	if !g.pressed {
 		ids := inpututil.AppendJustPressedTouchIDs(nil)
 		if len(ids) > 0 {

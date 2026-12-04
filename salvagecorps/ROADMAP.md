@@ -14,6 +14,7 @@ This is the deliverable plan for [Salvage Corps on the STMPCK roadmap](../ROADMA
 - [x] **Working ship systems and yard dogs.** Operate health-scaled machinery, upgrade cores, observe roaming drones and read directional dog poses. Plan: [salvagecorps/plans/past/working-systems.md](plans/past/working-systems.md).
 - [x] **Roof access, pack alerts and ship defense.** Plan: [salvagecorps/plans/past/roof-and-defense.md](plans/past/roof-and-defense.md).
 - [x] **Deck navigation and engine ponds.** Plan: [salvagecorps/plans/past/deck-navigation.md](plans/past/deck-navigation.md).
+- [ ] **Magazine placement, integrated orders, impact marks and map zoom.** Plan: [salvagecorps/plans/current/magazines-orders-and-zoom.md](plans/current/magazines-orders-and-zoom.md).
 - [x] **Dog pursuit and broadside PDCs.** Plan: [salvagecorps/plans/past/pursuit-and-pdcs.md](plans/past/pursuit-and-pdcs.md).
 - [x] **Desktop deck presentation.** Plan: [salvagecorps/plans/past/desktop-deck.md](plans/past/desktop-deck.md).
 - [x] **Equipment diagnosis and exterior windows.** Plan: [salvagecorps/plans/past/medical-and-glazing.md](plans/past/medical-and-glazing.md).

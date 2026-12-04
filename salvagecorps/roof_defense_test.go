@@ -177,13 +177,19 @@ func TestPointDefense(t *testing.T) {
 		for range 150 {
 			y.defenseTick()
 		}
-		if len(y.Fleet.Splashes) != 0 {
-			t.Fatal("splash persisted")
+		if len(y.Fleet.Splashes) != 1 || !y.Fleet.Splashes[0].Settled || y.Fleet.Splashes[0].Ticks != smearTicks {
+			t.Fatal("missing settled smear")
 		}
 		raw, _ := json.Marshal(y)
 		var restored Yard
 		if json.Unmarshal(raw, &restored) != nil || !restored.Valid() || !restored.dead(dog) {
 			t.Fatal("save did not preserve removed contact")
+		}
+		for range smearTicks {
+			restored.defenseTick()
+		}
+		if len(restored.Fleet.Splashes) != 0 {
+			t.Fatal("smear failed to expire")
 		}
 		other := Site{1, 0, Stealth}
 		if restored.ShipDefense(other).Orders.Kill[0] {
@@ -298,5 +304,43 @@ func TestBroadsideBurst(t *testing.T) {
 	}
 	if arm.Magazine != 0 || y.Power != 2 || len(y.Dogs) != 1 {
 		t.Fatal("burst resource or target accounting")
+	}
+}
+
+func TestInstalledMagazineMatchesMountAndInventory(t *testing.T) {
+	for slot, d := range decks {
+		y := New(5)
+		s := Site{Slot: slot}
+		y.Enter(s)
+		count := func() int {
+			n := 0
+			y.Objects(func(o Object) {
+				if o.Kind == magazine {
+					n++
+				}
+			})
+			return n
+		}
+		if !y.HasMount(s, false) && count() != 0 {
+			t.Fatal("magazine without mount", slot)
+		}
+		arm := y.arm(s)
+		arm.Projectile = true
+		arm.Magazine = 7
+		o := s.magazineObject()
+		p := tile(o.Point)
+		if w, h := o.Footprint(); w != 1 || h != 1 || count() != 1 || y.Mounts(s)[0].Point != s.World(plus(o.Point, Point{-1, 0})) || d.floor[p] == "" {
+			t.Fatal("magazine placement", slot, o)
+		}
+		for _, fixture := range d.fixtures {
+			if p.In(fixture.cells()) {
+				t.Fatal("magazine overlaps", slot, fixture.Kind)
+			}
+		}
+		rows := y.Inventory(s)
+		if rows[len(rows)-1] != (InstalledMachine{magazine, d.floor[p]}) || y.ShipDefense(s).Magazine != 7 {
+			t.Fatal("magazine inventory", slot)
+		}
+		t.Log("magazine tile", slot, p)
 	}
 }

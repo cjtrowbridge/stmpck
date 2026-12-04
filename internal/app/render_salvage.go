@@ -7,6 +7,7 @@ import (
 	art "ebe-boilerplate/salvagecorps/view"
 	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"image"
 	"image/color"
 	"math"
@@ -15,6 +16,10 @@ import (
 )
 
 type salvagePanel struct {
+	zoom         float64
+	pinching     bool
+	pinchIDs     [2]ebiten.TouchID
+	pinchSpan    float64
 	tactical     bool
 	exceptions   int
 	draft        sc.Orders
@@ -71,13 +76,14 @@ func (g *Game) salvageCamera(y *sc.Yard, w, h float64, active bool) (sc.Point, f
 		return pos, scale * 1.35
 	}
 	if !g.wideSalvage {
-		return pos, scale
+		return pos, scale * g.salvageZoom()
 	}
 	if y.Interior == nil {
-		return pos, math.Max(28, w/44)
+		return pos, math.Max(28, w/44) * g.salvageZoom()
 	}
 	b := y.DeckBounds()
 	scale = math.Max(26, math.Min(54, math.Min(w/float64(b.Dx()+3), h/float64(b.Dy()+3))))
+	scale *= g.salvageZoom()
 	axis := func(at float64, lo, hi int, span float64) float64 {
 		center := float64(lo+hi-1) / 2
 		half := span / (2 * scale)
@@ -90,6 +96,64 @@ func (g *Game) salvageCamera(y *sc.Yard, w, h float64, active bool) (sc.Point, f
 	}
 	return sc.Point{X: axis(pos.X, b.Min.X, b.Max.X, w), Y: axis(pos.Y, b.Min.Y, b.Max.Y, h)}, scale
 }
+func (g *Game) salvageZoom() float64 {
+	if g.salvageUI.zoom == 0 {
+		return 1
+	}
+	return g.salvageUI.zoom
+}
+func (g *Game) scaleZoom(factor float64) {
+	g.salvageUI.zoom = math.Max(.65, math.Min(2.5, g.salvageZoom()*factor))
+}
+func (g *Game) salvageZoomInput() bool {
+	ui := &g.salvageUI
+	if g.Selected != play.SalvageID || g.setup || g.Settings || ui.open || g.restartConfirm {
+		ui.pinching = false
+		return false
+	}
+	bx, by, w, h := g.salvageRect()
+	inMap := func(x, y int) bool {
+		return float64(x) >= bx && float64(x) < bx+w && float64(y) >= by && float64(y) < by+h
+	}
+	if inMap(g.local(ebiten.CursorPosition())) {
+		if _, wheel := ebiten.Wheel(); wheel != 0 {
+			g.scaleZoom(math.Pow(1.2, math.Max(-1, math.Min(1, wheel))))
+		}
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyEqual) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadAdd) {
+		g.scaleZoom(1.2)
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyMinus) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadSubtract) {
+		g.scaleZoom(1 / 1.2)
+	}
+	ids := ebiten.AppendTouchIDs(nil)
+	if ui.pinching && len(ids) < 2 {
+		if len(ids) == 0 {
+			ui.pinching = false
+		}
+		return true
+	}
+	if len(ids) < 2 {
+		return false
+	}
+	a, b := ids[0], ids[1]
+	x1, y1 := g.local(ebiten.TouchPosition(a))
+	x2, y2 := g.local(ebiten.TouchPosition(b))
+	if !ui.pinching && (!inMap(x1, y1) || !inMap(x2, y2)) {
+		return false
+	}
+	span := math.Hypot(float64(x2-x1), float64(y2-y1))
+	pair := [2]ebiten.TouchID{min(a, b), max(a, b)}
+	if ui.pinching && pair == ui.pinchIDs && ui.pinchSpan >= 4 && span >= 4 {
+		g.scaleZoom(span / ui.pinchSpan)
+	}
+	ui.pinchIDs = pair
+	ui.pinchSpan = span
+	ui.pinching = true
+	g.pressed = false
+	return true
+}
+
 func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64, active bool, p palette) {
 	camera, scale := g.salvageCamera(yard, w, h, active)
 	g.salvageLayer(dst, yard, x, y, w, h, active, p, false, camera, scale)
@@ -171,7 +235,16 @@ func (g *Game) salvageLayer(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 		x, y, distance      float64
 	}
 	var captions []caption
-	yard.Objects(func(o sc.Object) {
+	groundEffectsDrawn := false
+	yard.VisibleObjects(math.Hypot(w, h)/(2*scale), func(o sc.Object) {
+		if yard.Interior == nil && !groundEffectsDrawn && o.Kind != "pond" {
+			groundEffectsDrawn = true
+			for _, mark := range yard.Fleet.Splashes {
+				if mark.Settled {
+					draw("smear", mark.At.X+.38*math.Cos(mark.Angle), mark.At.Y+.38*math.Sin(mark.Angle), 1.35, .9)
+				}
+			}
+		}
 		sx, sy := cx+(o.Point.X-pos.X)*scale, cy+(o.Point.Y-pos.Y)*scale
 		if yard.Interior == nil && o.Hull() {
 			for _, at := range o.Site.Outlets() {
@@ -283,6 +356,9 @@ func (g *Game) salvageLayer(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 	}
 	if yard.Interior == nil {
 		for _, sp := range yard.Fleet.Splashes {
+			if sp.Settled {
+				continue
+			}
 			age := float64(150-sp.Ticks) / 150
 			for i := 0; i < 13; i++ {
 				a := sp.Angle + float64((i*7)%13-6)*.1
@@ -499,7 +575,10 @@ func (g *Game) inspectSalvage(o sc.Object) {
 		g.salvageUI.message = "Move closer to " + y.EntityName(o)
 		return
 	}
-	g.salvageUI.tactical = false
+	g.salvageUI.tactical = y.HasTactical(o)
+	if g.salvageUI.tactical {
+		g.startOrders(o)
+	}
 	g.salvageUI.open = true
 	g.salvageUI.target = o
 	g.salvageUI.injectionEnd = 0
@@ -574,13 +653,13 @@ func (g *Game) salvageKeys(up, down, enter bool) bool {
 func (g *Game) salvageOptions() []string {
 	y := &g.games.Salvage
 	o := g.salvageUI.target
-	if g.salvageUI.tactical {
+	if g.salvageUI.tactical && g.salvageUI.exceptions >= 0 {
 		return g.tacticalChoices()
 	}
 	if y.Interior == nil && o.Hull() {
 		if g.salvageUI.inventory {
 			opts := []string{"Ship sheet"}
-			if len(o.Site.Inventory()) > g.inventoryRows() {
+			if len(y.Inventory(o.Site)) > g.inventoryRows() {
 				opts = append(opts, "Next page")
 			}
 			return opts
@@ -588,9 +667,13 @@ func (g *Game) salvageOptions() []string {
 		return []string{"Installed equipment", "Enter ship"}
 	}
 	actions := y.Actions(o)
-	if y.Interior != nil && len(o.Slots()) > componentRows(float64(g.height-8-44*len(actions)), g.width) {
+	if y.Interior != nil && len(o.Slots()) > componentRows(g.equipmentBottom(len(actions)), g.width) {
 		actions = append(actions, "Next components")
 	}
+	if g.salvageUI.tactical {
+		return append(g.tacticalChoices(), actions...)
+	}
+
 	return actions
 }
 func (g *Game) salvageChoose(index int) {
@@ -604,24 +687,21 @@ func (g *Game) salvageChoose(index int) {
 	}
 	o := g.salvageUI.target
 	y := &g.games.Salvage
+	actionIndex := index
 	if g.salvageUI.tactical {
-		g.chooseOrder(index)
-		return
+		n := len(g.tacticalChoices())
+		if index < n {
+			g.chooseOrder(index)
+			return
+		}
+		actionIndex -= n
 	}
 	switch opts[index] {
 	case "Treat":
-		y.Use(o, index)
+		y.Use(o, actionIndex)
 		g.salvageUI.injectionEnd = g.tick + 36
 		g.salvageUI.choice = 0
 		g.saveGames()
-		return
-	case "Tactical interface":
-		g.salvageUI.tactical = true
-		g.salvageUI.exceptions = -1
-		g.salvageUI.choice = 0
-		y.Observe(o.Site)
-		g.salvageUI.draft = y.ShipDefense(o.Site).Orders
-		g.salvageUI.draft.Except = slices.Clone(g.salvageUI.draft.Except)
 		return
 	case "Installed equipment":
 		g.salvageUI.inventory = true
@@ -634,17 +714,22 @@ func (g *Game) salvageChoose(index int) {
 		g.salvageUI.choice = 1
 		return
 	case "Next components":
-		rows := componentRows(float64(g.height-8-44*len(opts)), g.width)
+		rows := componentRows(g.equipmentBottom(len(opts)-(index-actionIndex)), g.width)
 		g.salvageUI.page = (g.salvageUI.page + 1) % ((len(o.Slots()) + rows - 1) / rows)
 		return
 	case "Next page":
-		g.salvageUI.page = (g.salvageUI.page + 1) % ((len(o.Site.Inventory()) + g.inventoryRows() - 1) / g.inventoryRows())
+		g.salvageUI.page = (g.salvageUI.page + 1) % ((len(y.Inventory(o.Site)) + g.inventoryRows() - 1) / g.inventoryRows())
 		return
 	case "Enter ship":
 		y.Enter(o.Site)
 		g.salvageUI.message = ""
 	default:
-		g.salvageUI.message = y.Use(o, index)
+		g.salvageUI.message = y.Use(o, actionIndex)
+		if g.salvageUI.tactical {
+			g.salvageUI.choice = 0
+			g.saveGames()
+			return
+		}
 	}
 	g.salvageUI.open = false
 	g.saveGames()
@@ -654,29 +739,32 @@ func (g *Game) salvagePanelTap(x, y float64) {
 		g.salvageUI.open = false
 		return
 	}
+	opts := g.salvageOptions()
+	n := 0
 	if g.salvageUI.tactical {
-		for i := range g.tacticalChoices() {
-			r := g.orderButton(i)
-			if image.Pt(int(x), int(y)).In(r) {
+		n = len(g.tacticalChoices())
+		top := int(g.equipmentBottom(len(opts)-n)) + 24
+		for i := 0; i < n; i++ {
+			if image.Pt(int(x), int(y)).In(g.orderButton(i, top)) {
 				g.salvageChoose(i)
 				return
 			}
 		}
-		return
 	}
-	opts := g.salvageOptions()
-	top := float64(g.height - 8 - 44*len(opts))
+	step := g.equipmentStep()
+	top := float64(g.height-8) - step*float64(len(opts)-n)
 	if x >= 12 && x < float64(g.width-12) && y >= top && y < float64(g.height-8) {
-		g.salvageChoose(int((y - top) / 44))
+		g.salvageChoose(n + int((y-top)/step))
 	}
+
 }
 func (g *Game) drawSalvagePanel(dst *ebiten.Image, p palette) {
 	y := &g.games.Salvage
 	o := g.salvageUI.target
-	w, h := float64(g.width), float64(g.height)
+	w := float64(g.width)
 	style := styleFor(g.Theme)
-	if g.salvageUI.tactical {
-		g.drawOrders(dst, p, style)
+	if g.salvageUI.tactical && g.salvageUI.exceptions >= 0 {
+		g.drawOrders(dst, p, style, 0)
 		return
 	}
 	label(dst, "< Close", 16, 27, p.ink)
@@ -688,9 +776,13 @@ func (g *Game) drawSalvagePanel(dst *ebiten.Image, p palette) {
 		centered(dst, objectName(o, y), w/2, 36, p.muted)
 	}
 	opts := g.salvageOptions()
-	bottom := h - 8 - 44*float64(len(opts))
+	offset := 0
+	if g.salvageUI.tactical {
+		offset = len(g.tacticalChoices())
+	}
+	bottom := g.equipmentBottom(len(opts) - offset)
 	if g.salvageUI.inventory {
-		rows := o.Site.Inventory()
+		rows := y.Inventory(o.Site)
 		n := g.inventoryRows()
 		start := g.salvageUI.page * n
 		for i, r := range rows[start:min(len(rows), start+n)] {
@@ -804,6 +896,9 @@ func (g *Game) drawSalvagePanel(dst *ebiten.Image, p palette) {
 			art.Draw(dst, symbol, (w-sw)/2, 50, sw, sh, style)
 		}
 		msg := y.Hint(o)
+		if o.Kind == "Projectile magazine" {
+			msg = fmt.Sprintf("Projectile rounds %d / 24", y.ShipDefense(o.Site).Magazine)
+		}
 		if len(opts) > 0 {
 			msg = interactionHint(o.Kind)
 		}
@@ -812,13 +907,17 @@ func (g *Game) drawSalvagePanel(dst *ebiten.Image, p palette) {
 		}
 		centered(dst, msg, w/2, math.Min(bottom-18, 64+size), p.muted)
 	}
-	for i, s := range opts {
-		yy := bottom + float64(i)*44
-		art.Draw(dst, "floor", 12, yy, w-24, 40, style)
-		if i == g.salvageUI.choice {
-			art.Draw(dst, "bar", 12, yy, 3, 40, style)
+	if g.salvageUI.tactical {
+		g.drawOrders(dst, p, style, int(bottom)+24)
+	}
+	step := g.equipmentStep()
+	for i, s := range opts[offset:] {
+		yy := float64(g.height-8) - float64(len(opts)-offset-i)*step
+		art.Draw(dst, "floor", 12, yy, w-24, step-4, style)
+		if i+offset == g.salvageUI.choice {
+			art.Draw(dst, "bar", 12, yy, 3, step-4, style)
 		}
-		centered(dst, s, w/2, yy+20, p.ink)
+		centered(dst, s, w/2, yy+(step-4)/2, p.ink)
 	}
 }
 func interactionHint(id string) string {

@@ -265,8 +265,23 @@ func (d *deck) placeBroadsides() {
 		best := -math.MaxFloat64
 		for p, name := range d.floor {
 			outside := p.Add(image.Pt(dx, 0))
-			if name == "Airlock" || name == "Doorway" || d.floor[outside] != "" {
+			if name == "Airlock" || name == "Doorway" || !d.exteriorFace(p, image.Pt(dx, 0)) {
 				continue
+			}
+			if side == 0 {
+				if _, glass := d.windows[p]; glass || d.solid[p] || point(p) == d.entry || p == tile(d.ladder).Sub(d.ladderDir) {
+					continue
+				}
+				occupied := false
+				for _, o := range d.fixtures {
+					if p.In(o.cells()) {
+						occupied = true
+						break
+					}
+				}
+				if occupied {
+					continue
+				}
 			}
 			center := float64(d.bounds.Min.Y+d.bounds.Max.Y-1) / 2
 			score := float64(dx*p.X)*100 - math.Abs(float64(p.Y)-center) - float64(p.Y)*.001

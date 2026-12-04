@@ -113,10 +113,14 @@ type Yard struct {
 	Trust                                 int
 }
 
-func New(seed uint64) Yard { return Yard{DeckVersion: 6, Seed: seed, Rations: 3} }
-func (y *Yard) Objects(visit func(Object)) {
+func New(seed uint64) Yard                 { return Yard{DeckVersion: 6, Seed: seed, Rations: 3} }
+func (y *Yard) Objects(visit func(Object)) { y.VisibleObjects(22, visit) }
+func (y *Yard) VisibleObjects(radius float64, visit func(Object)) {
 	if y.Interior != nil {
 		ship := *y.Interior
+		if y.HasMount(ship, false) {
+			visit(ship.magazineObject())
+		}
 		for _, o := range decks[ship.Slot].fixtures {
 			o.Site = ship
 			if o.Kind == "Service drone" {
@@ -135,14 +139,15 @@ func (y *Yard) Objects(visit func(Object)) {
 		return
 	}
 	rx, ry := sector(y.Player)
+	span := max(1, int(math.Ceil(radius/sectorSize)))
 	// Draw the water first, including where a hull overlaps a neighboring sector.
-	for j := ry - 1; j <= ry+1; j++ {
-		for i := rx - 1; i <= rx+1; i++ {
+	for j := ry - span; j <= ry+span; j++ {
+		for i := rx - span; i <= rx+span; i++ {
 			y.ponds(i, j, visit)
 		}
 	}
-	for j := ry - 1; j <= ry+1; j++ {
-		for i := rx - 1; i <= rx+1; i++ {
+	for j := ry - span; j <= ry+span; j++ {
+		for i := rx - span; i <= rx+span; i++ {
 			for k := range kinds {
 				if k == Pond || k == Dog {
 					continue
@@ -172,7 +177,7 @@ func (y *Yard) Objects(visit func(Object)) {
 			}
 		}
 	}
-	y.nearDogs(y.Player, 22, func(o Object) { visit(o) })
+	y.nearDogs(y.Player, radius, func(o Object) { visit(o) })
 	if y.Roof != nil {
 		visit(Object{Site: *y.Roof, Point: y.Roof.Ladder(), Kind: "Roof ladder"})
 
@@ -320,9 +325,7 @@ func (y *Yard) Actions(o Object) []string {
 	if y.Interior != nil && !y.localPanel(o) {
 		return nil
 	}
-	if o.Kind == "Energy PDC" || o.Kind == "Projectile PDC" {
-		return []string{"Tactical interface"}
-	}
+
 	if o.Kind == "Roof ladder" {
 		if y.Roof != nil {
 			return []string{"Descend to deck"}
@@ -350,13 +353,11 @@ func (y *Yard) Actions(o Object) []string {
 			if y.HasMount(o.Site, false) && y.ShipDefense(o.Site).Magazine < 24 {
 				a = append(a, "Mill and load six rounds")
 			}
-			if len(y.Mounts(o.Site)) > 0 {
-				a = append(a, "Tactical interface")
-			}
+
 			return a
 		case "Control network", "Perimeter defense station", "Bridge navigation console":
 			if len(y.Mounts(o.Site)) > 0 {
-				return []string{"Tactical interface"}
+				return nil
 			}
 		}
 	}

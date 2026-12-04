@@ -3,6 +3,7 @@ package app
 import (
 	"ebe-boilerplate/internal/play"
 	sc "ebe-boilerplate/salvagecorps"
+	"slices"
 	"testing"
 )
 
@@ -48,5 +49,49 @@ func TestDesktopDeckCameraAndControls(t *testing.T) {
 	pos, _ := g.salvageCamera(yard, 472, 580, true)
 	if g.wideSalvage || pos != yard.Cabin {
 		t.Fatal("phone camera")
+	}
+}
+
+func TestInlineOrdersAndZoomedPicking(t *testing.T) {
+	g := idleGame(t, play.SalvageID)
+	y := &g.games.Salvage
+	s := sc.Site{Slot: sc.Shuttle}
+	y.Enter(s)
+	y.Fleet.Ships = []sc.Armory{{Site: s, Projectile: true, Magazine: 3}}
+	g.Layout(1280, 800)
+	var mill sc.Object
+	y.Objects(func(o sc.Object) {
+		if o.Kind == "CNC mill" {
+			mill = o
+		}
+	})
+	y.Cabin = mill.Point
+	g.scaleZoom(100)
+	if g.salvageZoom() != 2.5 {
+		t.Fatal("zoom upper bound")
+	}
+	g.scaleZoom(.001)
+	if g.salvageZoom() != .65 {
+		t.Fatal("zoom lower bound")
+	}
+	x, top, w, h := g.salvageRect()
+	c, k := g.salvageCamera(y, w, h, true)
+	g.salvageTap(x+w/2+(mill.Point.X-c.X)*k, top+h/2+(mill.Point.Y-c.Y)*k)
+	if !g.salvageUI.open || !g.salvageUI.tactical {
+		t.Fatal("zoomed mill inspection")
+	}
+	opts := g.salvageOptions()
+	load := slices.Index(opts, "Mill and load six rounds")
+	if load < 0 || slices.Contains(opts, "Tactical interface") {
+		t.Fatal(opts)
+	}
+	g.salvageChoose(0)
+	g.salvageChoose(load)
+	if y.ShipDefense(s).Magazine != 9 || y.ShipDefense(s).Orders.Kill[0] || !g.salvageUI.open {
+		t.Fatal("inline hardware action")
+	}
+	g.salvageChoose(6)
+	if !y.ShipDefense(s).Orders.Kill[0] {
+		t.Fatal("save orders")
 	}
 }

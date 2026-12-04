@@ -504,4 +504,16 @@
 <polygon fill="#d7d7c5" points="37,44 43,41 46,45 40,49"/>
 <polygon fill="#e1e8e4" points="41,48 44,46 51,58"/>
 </g>
+<g id="magazine">
+<polygon fill="#303d40" points="2,4 57,4 62,10 62,58 4,60 2,55"/>
+<polygon fill="#7b8174" points="6,9 55,9 58,13 58,50 6,50"/>
+<polygon fill="#383b37" points="10,13 53,13 53,46 10,46"/>
+<polygon fill="#d5ad6c" points="13,22 17,16 21,22 21,40 13,40"/>
+<polygon fill="#d5ad6c" points="27,22 31,16 35,22 35,40 27,40"/>
+<polygon fill="#d5ad6c" points="41,22 45,16 49,22 49,40 41,40"/>
+<polygon fill="#bb8654" points="10,39 53,39 53,44 10,44"/>
+</g>
+<g id="smear"><polygon fill="#40383e" points="2,31 11,20 21,23 15,12 30,19 40,12 37,22 57,17 46,28 63,31 48,36 52,44 38,39 45,53 27,44 20,49 16,39 6,41"/>
+<polygon fill="#302f36" points="9,30 18,23 28,28 40,24 35,32 53,33 38,37 27,35 29,42 16,35"/>
+</g>
 </svg>

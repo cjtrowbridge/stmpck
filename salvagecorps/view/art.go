@@ -123,6 +123,9 @@ func draw(dst *ebiten.Image, id string, x, y, w, h float64, style int, angle flo
 			c := l.ink
 			if style == 0 {
 				c = color.RGBA{208, 221, 215, 255}
+				if id == "smear" {
+					c = color.RGBA{65, 70, 69, 255}
+				}
 				if id == "floor" || id == "chartback" {
 					c = color.RGBA{23, 31, 30, 255}
 				}
@@ -131,7 +134,7 @@ func draw(dst *ebiten.Image, id string, x, y, w, h float64, style int, angle flo
 				c.B = uint8(min(255, int(c.B)*5/4))
 			}
 			op.ColorScale.ScaleWithColor(c)
-			if style == 0 && id != "floor" && id != "bar" && id != "chartback" {
+			if style == 0 && id != "floor" && id != "bar" && id != "chartback" && id != "smear" {
 				vector.StrokePath(im, &l.path, &vector.StrokeOptions{Width: 1.8 * float32(atlasScale(id))}, &op)
 			} else {
 				vector.FillPath(im, &l.path, nil, &op)

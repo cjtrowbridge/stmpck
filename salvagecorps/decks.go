@@ -297,7 +297,7 @@ type deck struct {
 func tile(p Point) image.Point { return image.Pt(int(math.Round(p.X)), int(math.Round(p.Y))) }
 
 var equipment = func() map[string]fitting {
-	m := map[string]fitting{"Roof ladder": {"Roof ladder", "ladder", 1, 1, true}, "hatch": {"hatch", "airlock", 1, 1, true}}
+	m := map[string]fitting{magazine: {magazine, "magazine", 1, 1, true}, "Roof ladder": {"Roof ladder", "ladder", 1, 1, true}, "hatch": {"hatch", "airlock", 1, 1, true}}
 	for _, f := range fittings {
 		m[f.kind] = f
 	}
@@ -520,7 +520,24 @@ func (y *Yard) UpgradeDeck() {
 // InstalledMachine records a floor fixture and the room where it can be inspected.
 type InstalledMachine struct{ Name, Room string }
 
-func (s Site) Inventory() []InstalledMachine { return decks[s.Slot].inventory }
+// Inventory reports a stock hull. Yard.Inventory also includes retrofits.
+func (s Site) Inventory() []InstalledMachine { return (&Yard{}).Inventory(s) }
+
+const magazine = "Projectile magazine"
+
+func (s Site) magazineObject() Object {
+	at := decks[s.Slot].broadsides[0]
+	at.X++
+	return Object{Kind: magazine, Site: s, Point: at}
+}
+func (y *Yard) Inventory(s Site) []InstalledMachine {
+	rows := decks[s.Slot].inventory
+	if !y.HasMount(s, false) {
+		return rows
+	}
+	o := s.magazineObject()
+	return append(rows[:len(rows):len(rows)], InstalledMachine{magazine, decks[s.Slot].floor[tile(o.Point)]})
+}
 
 func (y *Yard) BoardingHatch() Point {
 	entry := roomPlans[y.Interior.Slot].hatches[0]

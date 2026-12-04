@@ -11,10 +11,14 @@ type Orders struct {
 	Kill   [3]bool
 	Except []Site
 }
+
+const smearTicks = 3 * 60 * 60
+
 type Splash struct {
-	At    Point
-	Angle float64
-	Ticks int
+	Settled bool
+	At      Point
+	Angle   float64
+	Ticks   int
 }
 type Defense struct {
 	Removed  []Site
@@ -177,7 +181,12 @@ func (y *Yard) defenseTick() {
 	for i := len(y.Fleet.Splashes) - 1; i >= 0; i-- {
 		y.Fleet.Splashes[i].Ticks--
 		if y.Fleet.Splashes[i].Ticks == 0 {
-			y.Fleet.Splashes = slices.Delete(y.Fleet.Splashes, i, i+1)
+			if y.Fleet.Splashes[i].Settled {
+				y.Fleet.Splashes = slices.Delete(y.Fleet.Splashes, i, i+1)
+			} else {
+				y.Fleet.Splashes[i].Settled = true
+				y.Fleet.Splashes[i].Ticks = smearTicks
+			}
 		}
 	}
 	if y.SystemClock%5 != 0 {
@@ -238,7 +247,7 @@ func (y *Yard) fireMounts(s Site, arm *Armory, bank *float64) {
 		y.Fleet.Removed = slices.Insert(y.Fleet.Removed, i, best.Site)
 		if best.Slot == Dog {
 			y.Dogs = slices.DeleteFunc(y.Dogs, func(e Encounter) bool { return e.Site == best.Site })
-			y.Fleet.Splashes = append(y.Fleet.Splashes, Splash{best.Point, math.Atan2(best.Point.Y-m.Y, best.Point.X-m.X), 150})
+			y.Fleet.Splashes = append(y.Fleet.Splashes, Splash{At: best.Point, Angle: math.Atan2(best.Point.Y-m.Y, best.Point.X-m.X), Ticks: 150})
 		}
 	}
 }
@@ -273,6 +282,16 @@ func (y *Yard) localPanel(o Object) bool {
 	}
 	return true
 }
+func (y *Yard) HasTactical(o Object) bool {
+	switch o.Kind {
+	case "Energy PDC", "Projectile PDC":
+		return true
+	case "CNC mill", "Control network", "Perimeter defense station", "Bridge navigation console":
+		return y.Interior != nil && y.localPanel(o) && len(y.Mounts(o.Site)) > 0
+	}
+	return false
+}
+
 func (y *Yard) Diagnostic(o Object) string {
 	if !y.localPanel(o) {
 		return "Display panel offline"
@@ -351,7 +370,11 @@ func (y *Yard) validExterior() bool {
 		}
 	}
 	for _, sp := range y.Fleet.Splashes {
-		if sp.Ticks < 1 || sp.Ticks > 150 || math.IsNaN(sp.Angle) || math.IsInf(sp.Angle, 0) || !(math.Abs(sp.At.X) <= 1e14 && math.Abs(sp.At.Y) <= 1e14) {
+		limit := 150
+		if sp.Settled {
+			limit = smearTicks
+		}
+		if sp.Ticks < 1 || sp.Ticks > limit || math.IsNaN(sp.Angle) || math.IsInf(sp.Angle, 0) || !(math.Abs(sp.At.X) <= 1e14 && math.Abs(sp.At.Y) <= 1e14) {
 			return false
 		}
 	}
