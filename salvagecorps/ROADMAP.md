@@ -7,6 +7,7 @@ This is the deliverable plan for [Salvage Corps on the STMPCK roadmap](../ROADMA
 - [x] **Level 1 — choose a wreck and restore its water recycler.** Explore the infinite, procedurally generated yard, compare and board ships, and recover a cassette for the chosen home. Plan: [salvagecorps/plans/past/level-one.md](plans/past/level-one.md).
 
 - [x] **Rare hulls and yard dogs.** Discover distinct spacecraft and evade or feed roaming dogs. Plan: [salvagecorps/plans/past/yard-encounters.md](plans/past/yard-encounters.md).
+- [x] **Impact ponds and yard names.** Anchor ponds to wrecks and give yard entities persistent procedural names. Plan: [salvagecorps/plans/past/crater-names.md](plans/past/crater-names.md).
 
 The plan owns the opening walkthrough, drag and tap controls, ship stats modal, SVG graphics requirement and first playtests. The following sections describe how those mechanics grow across the full game.
 
@@ -22,6 +23,23 @@ Let the player inspect hulls in the yard before moving the workbench aboard. Mak
 | Stealth reconnaissance ship | A state-of-the-art cloak with a surviving core offers a complete avoidance route through launch. | Repair hull emitters section by section. Coverage is partial at first, and an unseen tug can still give itself away by sound. |
 | Patrol corvette | Restored perimeter weapons cover the return route and an armored bay protects unloading. | Guns initially compete with the workshop for power. Military drive parts require dedicated expeditions. |
 | Small battleship | Each restored compartment is a useful destination. Light a workshop, open a cargo lift, restore a defensive battery, or drain a deck that has been inaccessible for months. | Full flight restoration is technically possible and could take years of actual player work. Power, pressure, controls and propulsion span many decks. Progress comes from jobs the player can take up and put down at will. |
+
+### What a hull's shape lets you do
+
+These are layout proposals for discussion. The current first level uses its original compact ship interiors. A hull supplies the fixed geometry, installed equipment supplies its current role, and the player chooses a vocation. Door width, the height of a deck above the yard, the reach of a crane, and the path from a hatch to fresh water can all matter before flight is possible.
+
+| Hull | Interior and exterior proposal | The first job its shape makes interesting |
+| --- | --- | --- |
+| Light shuttle | A stern hatch opens into one short cabin with a fold-down bench and a cockpit at the nose. The bank outside the hatch is the loading area. | Carry a patient inside and unfold the berth. An engine wider than the hatch has to come apart outside. An unarmed courier can make many small trips. |
+| Small stealth cruiser | One main room between a recessed service hatch and a separate forward bridge. An emitter socket faces the sheltered side of the hull. A second socket covers the approach across the crater. | Decide where to dock the tug so unloading stays concealed. A rescue pilot can clear the short path to a berth and wait for a pack to pass before opening the hatch. |
+| Survey cutter | A forward observation bridge overlooks the yard. A side airlock opens directly into a wet lab with an exterior sampling port. The mast folds onto a cradle outside. | Follow contaminated runoff back to a second impact basin. Bring samples straight into the lab. A naturalist can watch dogs from the bridge without crossing their route. |
+| Cargo hauler | A broad aft ramp feeds a straight main hold with a crane rail. Cargo bays open to port and starboard. Narrow service branches reach the outboard engine nacelles. The bridge sits forward and above the cargo route. | Winch a complete machine over the crater lip, lift it from the tug, and move it into a side bay. Keeping the central aisle clear lets the next load through. A trader can let visitors into one bay while the workshop keeps running. |
+| Salvage tug | A short machinery room, a forward wheelhouse with sightlines aft, and a stern winch opening onto an exposed working deck. Tow fittings take loads outside the pressure hull. | Recover something larger than the ship. A tug captain needs a clear turning approach and somewhere to put the load down. A sculptor could use the same rig to stand a walking crane upright. |
+| Patrol corvette | An armored side bay admits a tug. A protected passage connects the bay to the forward bridge. Exterior mounts cover particular approaches, leaving other sides exposed. | Choose which approach to cover while unloading or evacuating a crew. A grounded corvette can escort arrivals to a shared berth long before it can fly. |
+| Passenger liner | Public entry, cabins and an infirmary run along a promenade. A separate service spine reaches the water plant, stores and lifeboat doors. The current passenger wreck contributes its utility deck to level one. | A medic can reopen the short route from a lifeboat door to the wards. A preservationist can follow cabin and service records before deciding what to strip. |
+| Small battleship | A protected bridge, separate engineering spaces, vehicle and medical decks, and lifts between independently habitable sections. Exterior service docks give different sections their own ways into the yard. | Restore one entrance and one water loop to open a clinic. Bringing another deck online can be a whole chapter. A yard keeper can maintain a settlement here through years of optional work toward flight. |
+
+One comparison for the next design conversation is bringing home the same intact recycler aboard the shuttle, tug and hauler. Where must it turn? What can lift it? Who loses access to a doorway while it is being moved? Those answers can establish hull size and hatch placement before drawing individual rooms. Whether the big ships expose an entire deck at once or reveal adjoining sections as the player enters them is open.
 
 ## From a mixed pile to a working water recycler
 

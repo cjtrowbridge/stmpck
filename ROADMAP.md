@@ -452,6 +452,7 @@ The [game vision](salvagecorps/README.md) follows a player restoring a ship of t
 
 - [x] **Level 1 — choose a wreck and restore its water recycler.** Explore the procedural yard, inspect and board ships, and make a first recovery trip. Plan: [salvagecorps/plans/past/level-one.md](salvagecorps/plans/past/level-one.md).
 - [x] **Rare hulls and yard dogs.** Discover distinct spacecraft and evade or feed roaming dogs. Plan: [salvagecorps/plans/past/yard-encounters.md](salvagecorps/plans/past/yard-encounters.md).
+- [x] **Impact ponds and yard names.** Anchor ponds to wrecks and give yard entities persistent procedural names. Plan: [salvagecorps/plans/past/crater-names.md](salvagecorps/plans/past/crater-names.md).
 - [ ] **Wreck selection and restoration:** Inspect hulls with different capabilities and repair burdens, from an unarmed shuttle to a stealth ship or a years-long battleship restoration.
 - [ ] **Salvage and expeditions:** Sort mixed scrap, remanufacture parts, outfit vehicles for armed or evasive journeys, and recover traceable rare components to bring ship systems online.
 - [ ] **Yard ecology and dogs:** Filter polluted ponds, address contamination, restore plant habitat and build trust with individual mutant dogs through food and patience.

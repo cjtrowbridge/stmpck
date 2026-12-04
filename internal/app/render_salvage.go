@@ -92,7 +92,7 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 			size = .72
 		}
 		if o.Kind == "pond" {
-			size = 1.8
+			size = 2.35
 		}
 		if o.Kind == "scrap" && yard.SortedAt(o.Site) {
 			size = .65
@@ -107,7 +107,10 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 		if symbol == "pump" && yard.Owned() && yard.Repaired {
 			symbol = "cleanpump"
 		}
-		if yard.Interior == nil && o.Kind != "dog" {
+		if o.Kind == "pond" {
+			draw("crater", o.Point.X, o.Point.Y, size*1.25, size*1.16)
+		}
+		if yard.Interior == nil && o.Kind != "dog" && o.Kind != "pond" {
 			draw("silt", o.Point.X, o.Point.Y+.14, size*1.28, size*.86)
 		}
 		draw(symbol, o.Point.X, o.Point.Y, size, size)
@@ -145,8 +148,9 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 			draw("ramp", o.Point.X+.5, o.Point.Y+.3, .75, .75)
 		}
 		if active && scale >= 23 {
-			title := objectName(o, yard)
-			centered(dst, title, sx, sy+size*scale*.41+5, p.ink)
+			labelY := sy + size*scale*.41 + 5
+			centered(dst, yard.EntityName(o), sx, labelY, p.ink)
+			centered(dst, objectName(o, yard), sx, labelY+14, p.muted)
 		}
 	})
 	id := "player"
@@ -154,6 +158,9 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 		id = "tug"
 	}
 	draw(id, pos.X, pos.Y, .68, .68)
+	if active && scale >= 23 {
+		centered(dst, yard.EntityName(sc.Object{Kind: id}), cx, cy-.40*scale-5, p.ink)
+	}
 }
 func objectName(o sc.Object, y *sc.Yard) string {
 	if y.Interior == nil {
@@ -216,7 +223,7 @@ func (g *Game) inspectSalvage(o sc.Object) {
 	y := &g.games.Salvage
 	p := y.Position()
 	if y.Interior == nil && !o.Site.Boardable() && math.Hypot(p.X-o.Point.X, p.Y-o.Point.Y) > 2.1 {
-		g.salvageUI.message = "Move closer to " + o.Site.Name()
+		g.salvageUI.message = "Move closer to " + y.EntityName(o)
 		return
 	}
 	g.salvageUI.open = true
@@ -325,8 +332,9 @@ func (g *Game) drawSalvagePanel(dst *ebiten.Image, p palette) {
 	w, h := float64(g.width), float64(g.height)
 	style := styleFor(g.Theme)
 	label(dst, "< Close", 16, 27, p.ink)
-	name := objectName(o, y)
-	centered(dst, name, w/2, 25, p.ink)
+	name := y.EntityName(o)
+	centered(dst, name, w/2, 19, p.ink)
+	centered(dst, objectName(o, y), w/2, 36, p.muted)
 	opts := g.salvageOptions()
 	bottom := h - 8 - 44*float64(len(opts))
 	if y.Interior == nil && o.Site.Boardable() {
@@ -428,7 +436,7 @@ func (g *Game) salvageStatus(dst *ebiten.Image, p palette) {
 		case y.Repaired:
 			s = "Water recycler operational"
 		case y.Home != nil:
-			s = "Return to " + y.Home.Name() + " to work"
+			s = "Return to " + y.EntityName(y.Home.Object(y.Seed)) + " to work"
 		default:
 			s = "Recon wreck east. Passenger wreck south."
 		}

@@ -24,7 +24,7 @@ const (
 	Ramp
 )
 
-var names = [...]string{"Light shuttle", "Stealth recon", "Galley scrap", "Polluted inlet", "Passenger wreck", "Torn-ear", "Collapsed ramp"}
+var names = [...]string{"Light shuttle", "Stealth recon", "Galley scrap", "Polluted inlet", "Passenger wreck", "Yard dog", "Collapsed ramp"}
 var kinds = [...]string{"shuttle", "stealth", "scrap", "pond", "donor", "dog", "ramp"}
 var offsets = [...]Point{{-2, -1}, {1.6, -1.5}, {-2.5, 1.5}, {1.3, 1.2}, {4.3, 1.8}, {3.2, .15}, {3.3, 3.7}}
 
@@ -87,20 +87,32 @@ type Yard struct {
 func New(seed uint64) Yard { return Yard{Seed: seed, Rations: 3} }
 func (y *Yard) Objects(visit func(Object)) {
 	if y.Interior != nil {
-		if y.Interior.Slot == Donor {
-			visit(Object{*y.Interior, Point{-1.6, 1.2}, "hatch"})
-			visit(Object{*y.Interior, Point{1.6, -1.2}, "cassette"})
+		ship := *y.Interior
+		if ship.Slot == Donor {
+			visit(Object{ship, Point{-1.6, 1.2}, "hatch"})
+			visit(Object{ship, Point{1.6, -1.2}, "cassette"})
 			return
 		}
-		for i, o := range cabin {
-			visit(Object{Site{Slot: i}, o.Point, o.Kind})
+		for _, o := range cabin {
+			visit(Object{ship, o.Point, o.Kind})
 		}
 		return
 	}
 	rx, ry := int(math.Round(y.Player.X/12)), int(math.Round(y.Player.Y/10))
+	// Draw the water first, including where a hull overlaps a neighboring sector.
+	for j := ry - 1; j <= ry+1; j++ {
+		for i := rx - 1; i <= rx+1; i++ {
+			if pond, ok := y.crater(i, j); ok {
+				visit(pond)
+			}
+		}
+	}
 	for j := ry - 1; j <= ry+1; j++ {
 		for i := rx - 1; i <= rx+1; i++ {
 			for k := range kinds {
+				if k == Pond {
+					continue
+				}
 				site := Site{i, j, k}
 				if site.Boardable() && !y.hullPresent(site) || k == Ramp && !y.hullPresent(Site{i, j, Donor}) {
 					continue
@@ -116,6 +128,29 @@ func (y *Yard) Objects(visit func(Object)) {
 			}
 		}
 	}
+}
+
+// Water collects in the gouge leading to the grounded hull. The shuttle and
+// recon point north in the atlas; the passenger hull points east.
+func (y *Yard) crater(x, z int) (Object, bool) {
+	for _, slot := range [...]int{Shuttle, Stealth, Donor} {
+		ship := Site{x, z, slot}
+		// Older saves can preserve multiple hulls in one sector. Keep the home inlet.
+		if y.Home != nil && y.Home.X == x && y.Home.Y == z {
+			ship = *y.Home
+		}
+		if !y.hullPresent(ship) {
+			continue
+		}
+		at := ship.Object(y.Seed).Point
+		if ship.Slot == Donor {
+			at.X -= 1.47
+		} else {
+			at.Y += 1.47
+		}
+		return Object{Site{x, z, Pond}, at, "pond"}, true
+	}
+	return Object{}, false
 }
 
 var cabin = []struct {
@@ -300,7 +335,7 @@ func (y *Yard) Use(o Object, choice int) string {
 	case "Cut motor and coast":
 		s := o.Site
 		y.QuietAt = &s
-		return "Torn-ear searches the rattle. Route clear."
+		return "The dog searches the rattle. Route clear."
 	case "Drive off dog and load", "Load membrane cassette":
 		s := o.Site
 		y.SalvagedAt = &s
@@ -377,7 +412,7 @@ func (y *Yard) Hint(o Object) string {
 		return "Repair the recycler to supply clean water."
 	case "dog":
 		if y.TrustAt(o.Site) == 3 {
-			return "Torn-ear rests while you unload."
+			return y.EntityName(o) + " rests while you unload."
 		}
 		if y.DogMode(o.Site) == "eating" {
 			return "Eating the ration."

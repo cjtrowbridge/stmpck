@@ -1,0 +1,5 @@
+# Impact ponds and yard names
+
+The [Salvage Corps requirement](../../../ROADMAP.md#salvage-corps) “Impact ponds and yard names” makes the water read as part of a crash site and gives the player recognizable names for things they revisit. Place water beyond the stern, under the hull layer, with an exposed bank for tapping. Preserve site identity, saved filtration and plant growth. Name each interactive kind from stable yard and site data, keep the class or current behavior visible, and check at least 100 distinct reachable names per kind. Review the captured styles and verify the release. Ship floor plans are a separate design discussion.
+
+The tests reached 100 distinct names for every interactive kind over 4,096 seeds, verified stern placement and drawing order, and completed both home ships’ repair and filtration paths. The regenerated gallery stills and representative loop frames show the crater lip and exposed water. See the [game journal](../../journal/2026-12-03.md#impact-ponds-and-yard-names).
