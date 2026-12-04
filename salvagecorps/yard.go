@@ -70,6 +70,7 @@ func Ground(seed uint64, x, y int) uint64 {
 }
 
 type Yard struct {
+	DeckVersion                          int
 	Dogs                                 []Encounter
 	Bonds                                []DogBond
 	DogClock, SafeTicks, Wounds, Rations int
@@ -91,7 +92,7 @@ type Yard struct {
 	Trust                                 int
 }
 
-func New(seed uint64) Yard { return Yard{Seed: seed, Rations: 3} }
+func New(seed uint64) Yard { return Yard{DeckVersion: 1, Seed: seed, Rations: 3} }
 func (y *Yard) Objects(visit func(Object)) {
 	if y.Interior != nil {
 		ship := *y.Interior
@@ -176,10 +177,10 @@ func (y *Yard) Move(dx, dy float64) bool {
 	if y.Interior == nil {
 		*p = next
 	} else {
-		if y.RoomAt(Point{next.X, p.Y}) != "" {
+		if y.canStand(Point{next.X, p.Y}) {
 			p.X = next.X
 		}
-		if y.RoomAt(Point{p.X, next.Y}) != "" {
+		if y.canStand(Point{p.X, next.Y}) {
 			p.Y = next.Y
 		}
 	}
@@ -188,7 +189,7 @@ func (y *Yard) Move(dx, dy float64) bool {
 func (y *Yard) Enter(s Site) {
 	if s.Boardable() {
 		y.Interior = &s
-		y.Cabin = Point{-2, 2}
+		y.Cabin = decks[s.Slot].entry
 		y.Player = s.Object(y.Seed).Point
 	}
 }
@@ -444,7 +445,7 @@ func (y *Yard) Valid() bool {
 			return false
 		}
 	}
-	if y.Interior != nil && y.RoomAt(y.Cabin) == "" {
+	if y.DeckVersion != 1 || (y.Interior != nil && !y.canStand(y.Cabin)) {
 		return false
 	}
 	if y.FeedTicks < 0 || y.FeedTicks > 60 || (y.FeedTicks > 0 && (!y.Feeder || y.Sorted != 2)) {

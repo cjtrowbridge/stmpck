@@ -14,11 +14,12 @@ import (
 )
 
 type salvagePanel struct {
-	walking bool
-	open    bool
-	target  sc.Object
-	choice  int
-	message string
+	overviewTicks int
+	walking       bool
+	open          bool
+	target        sc.Object
+	choice        int
+	message       string
 }
 
 func (g *Game) salvagePanelOpen() bool {
@@ -71,6 +72,14 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 			if yard.Interior != nil {
 				if tile := yard.DeckTile(i, j); tile != "" {
 					symbol := "deckplate"
+					switch yard.DeckAccent(i, j) {
+					case '^':
+						symbol = "glazing"
+					case '|':
+						symbol = "rail"
+					case ':':
+						symbol = "passage"
+					}
 					if tile == "Doorway" {
 						symbol = "threshold"
 					}
@@ -93,13 +102,25 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 			}
 		}
 	}
+	if active && yard.Interior != nil {
+		for _, r := range yard.DeckRooms() {
+			right := cx + (float64(r.Bounds.Max.X)-.5-pos.X)*scale
+			top := cy + (float64(r.Bounds.Min.Y)-.5-pos.Y)*scale
+			tx := int(math.Min(right, x+w)) - 7*len(r.Name) - 2
+			ty := int(top) - 3
+			if right > x && cx+(float64(r.Bounds.Min.X)-.5-pos.X)*scale < x+w && top > y && top < y+h+14 {
+				label(dst, r.Name, tx+1, ty+1, color.Black)
+				label(dst, r.Name, tx, ty, p.ink)
+			}
+		}
+	}
 	var nearby sc.Object
 	if active && yard.Interior != nil {
 		nearby, _ = g.nearestSalvage(pos, 2.15)
 	}
 	yard.Objects(func(o sc.Object) {
 		sx, sy := cx+(o.Point.X-pos.X)*scale, cy+(o.Point.Y-pos.Y)*scale
-		if sx < x-scale || sx > x+w+scale || sy < y-scale || sy > y+h+scale {
+		if sx < x-3*scale || sx > x+w+3*scale || sy < y-3*scale || sy > y+h+3*scale {
 			return
 		}
 		size := 1.25
@@ -115,7 +136,12 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 		if o.Kind == "scrap" && yard.SortedAt(o.Site) {
 			size = .65
 		}
-		symbol := fixtureArt(o.Kind)
+		sw, sh := size, size
+		symbol := o.Kind
+		if yard.Interior != nil {
+			sw, sh = o.Footprint()
+			symbol = o.DeckArt()
+		}
 		if o.Kind == "dog" && yard.DogMode(o.Site) == "eating" {
 			symbol = "eating"
 		}
@@ -131,7 +157,7 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 		if yard.Interior == nil && o.Kind != "dog" && o.Kind != "pond" {
 			draw("silt", o.Point.X, o.Point.Y+.14, size*1.28, size*.86)
 		}
-		draw(symbol, o.Point.X, o.Point.Y, size, size)
+		draw(symbol, o.Point.X, o.Point.Y, sw, sh)
 		if o.Kind == "scrap" && yard.Feeder && yard.ScrapSite != nil && *yard.ScrapSite == o.Site {
 			draw("ramp", o.Point.X+.3, o.Point.Y+.15, .9, .9)
 			draw("bin", o.Point.X+.74, o.Point.Y-.12, .48, .48)
@@ -166,7 +192,7 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 			draw("ramp", o.Point.X+.5, o.Point.Y+.3, .75, .75)
 		}
 		if active && scale >= 23 && (yard.Interior == nil || o == nearby) {
-			labelY := sy + size*scale*.41 + 5
+			labelY := sy + sh*scale*.41 + 5
 			centered(dst, yard.EntityName(o), sx, labelY, p.ink)
 			centered(dst, objectName(o, yard), sx, labelY+14, p.muted)
 		}
@@ -179,27 +205,36 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 	if active && scale >= 23 {
 		centered(dst, yard.EntityName(sc.Object{Kind: id}), cx, cy-.40*scale-5, p.ink)
 	}
+	if active && yard.Interior != nil && g.salvageUI.overviewTicks > 0 {
+		drawDeckOverview(dst, yard, x+4, y+4, w, h, p, style)
+	}
 }
-func fixtureArt(kind string) string {
-	switch kind {
-	case "Bridge navigation console", "Control network", "Ship AI core", "Perimeter defense station":
-		return "console"
-	case "Cargo ramp", "Deck lift", "Lifeboat door":
-		return "hatch"
-	case "Cloaking device", "Survey mast", "Sampling station":
-		return "instrument"
-	case "Storage container", "Battery bank", "Passenger berth":
-		return "bin"
-	case "Propulsion engine", "Cooling system", "Electrical generator", "Overhead crane", "Salvage winch", "Tow fitting":
-		return "drive"
+
+// Boarding schematic uses the floor plan itself, including the marked entrance.
+func drawDeckOverview(dst *ebiten.Image, y *sc.Yard, left, top, w, h float64, p palette, style int) {
+	b := y.DeckBounds()
+	scale := math.Min(4, math.Min(w*.29/float64(b.Dx()), h*.22/float64(b.Dy())))
+	width, height := float64(b.Dx())*scale, float64(b.Dy())*scale
+	art.Draw(dst, "chartback", left, top, width+12, height+35, style)
+	centered(dst, "Bow", left+width/2+6, top+9, p.ink)
+	for j := b.Min.Y; j < b.Max.Y; j++ {
+		for i := b.Min.X; i < b.Max.X; {
+			t := y.DeckTile(i, j)
+			if t == "" {
+				i++
+				continue
+			}
+			end := i + 1
+			for end < b.Max.X && y.DeckTile(end, j) == t {
+				end++
+			}
+			art.Draw(dst, "deckplate", left+6+float64(i-b.Min.X)*scale, top+19+float64(j-b.Min.Y)*scale, float64(end-i)*scale, scale, style)
+			i = end
+		}
 	}
-	if kind != "" && kind[0] >= 'A' && kind[0] <= 'Z' {
-		return "station"
-	}
-	if kind == "3D printer" {
-		return "station"
-	}
-	return kind
+	at := y.Position()
+	art.Draw(dst, "entrymark", left+6+(at.X-float64(b.Min.X)-.75)*scale, top+19+(at.Y-float64(b.Min.Y)-.75)*scale, 2.5*scale, 2.5*scale, style)
+	centered(dst, "Entry", left+width/2+6, top+height+28, p.ink)
 }
 func objectName(o sc.Object, y *sc.Yard) string {
 	if y.Interior == nil {
@@ -231,7 +266,7 @@ func objectName(o sc.Object, y *sc.Yard) string {
 	case "hose":
 		return "Manifold"
 	case "hatch":
-		return "Airlock"
+		return "Exit hatch"
 	default:
 		return o.Kind
 	}
@@ -239,8 +274,12 @@ func objectName(o sc.Object, y *sc.Yard) string {
 func (g *Game) nearestSalvage(p sc.Point, limit float64) (best sc.Object, ok bool) {
 	g.games.Salvage.Objects(func(o sc.Object) {
 		d := math.Hypot(p.X-o.Point.X, p.Y-o.Point.Y)
-		if g.games.Salvage.Interior != nil && g.games.Salvage.RoomAt(g.games.Salvage.Cabin) != g.games.Salvage.RoomAt(o.Point) {
-			return
+		if g.games.Salvage.Interior != nil {
+			if !g.games.Salvage.InReachableRoom(o) {
+				return
+			}
+			d = o.Distance(p)
+			limit = min(limit, 1.05)
 		}
 		if d <= limit {
 			limit = d
@@ -266,7 +305,7 @@ func (g *Game) salvageTap(x, y float64) {
 func (g *Game) inspectSalvage(o sc.Object) {
 	y := &g.games.Salvage
 	p := y.Position()
-	if y.Interior != nil && (y.RoomAt(p) != y.RoomAt(o.Point) || math.Hypot(p.X-o.Point.X, p.Y-o.Point.Y) > 2.15) {
+	if y.Interior != nil && (!y.InReachableRoom(o) || o.Distance(p) > 1.05) {
 		g.salvageUI.message = "Move closer to " + objectName(o, y)
 		return
 	}
@@ -281,6 +320,7 @@ func (g *Game) inspectSalvage(o sc.Object) {
 func (g *Game) salvageWalk(dx, dy float64) {
 	if g.games.Salvage.Move(dx, dy) {
 		g.salvageUI.walking = true
+		g.salvageUI.overviewTicks = 0
 		g.snapshot()
 		g.saveClock++
 		if g.saveClock >= 90 {
@@ -305,6 +345,9 @@ func (g *Game) salvageKeys(up, down, enter bool) bool {
 	}
 	if !g.salvageWalking() {
 		return false
+	}
+	if g.salvageUI.overviewTicks > 0 {
+		g.salvageUI.overviewTicks--
 	}
 	left, right, heldUp, heldDown := heldDirection()
 	var dx, dy float64
@@ -356,6 +399,7 @@ func (g *Game) salvageChoose(index int) {
 	y := &g.games.Salvage
 	if opts[index] == "Enter ship" {
 		y.Enter(o.Site)
+		g.salvageUI.overviewTicks = 240
 		g.salvageUI.message = ""
 	} else {
 		g.salvageUI.message = y.Use(o, index)
@@ -449,7 +493,15 @@ func (g *Game) drawSalvagePanel(dst *ebiten.Image, p palette) {
 		}
 	} else {
 		size := math.Min(128, math.Max(30, bottom*.34))
-		art.Draw(dst, fixtureArt(o.Kind), (w-size)/2, 50, size, size, style)
+		symbol := o.Kind
+		sw, sh := size, size
+		if y.Interior != nil {
+			symbol = o.DeckArt()
+			fw, fh := o.Footprint()
+			sw = size * fw / max(fw, fh)
+			sh = size * fh / max(fw, fh)
+		}
+		art.Draw(dst, symbol, (w-sw)/2, 50, sw, sh, style)
 		msg := y.Hint(o)
 		if len(opts) > 0 {
 			msg = interactionHint(o.Kind)

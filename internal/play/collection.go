@@ -104,6 +104,9 @@ func Decode(data []byte) (Collection, error) {
 	if c.Ready[RobinsonID] && !c.Robinson.UpgradeLayout() {
 		return Collection{}, errors.New("invalid shore camp layout")
 	}
+	if c.Ready[SalvageID] {
+		c.Salvage.UpgradeDeck()
+	}
 	if err := c.Validate(); err != nil {
 		return Collection{}, err
 	}

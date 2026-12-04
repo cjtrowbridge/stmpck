@@ -2,6 +2,7 @@ package salvagecorps
 
 import (
 	"image"
+	"math"
 	"testing"
 )
 
@@ -19,7 +20,6 @@ func TestHullDecks(t *testing.T) {
 			start := image.Pt(int(y.Cabin.X), int(y.Cabin.Y))
 			queue := []image.Point{start}
 			seen := map[image.Point]bool{start: true}
-			exits := map[[2]string]int{}
 			for len(queue) > 0 {
 				p := queue[0]
 				queue = queue[1:]
@@ -27,7 +27,7 @@ func TestHullDecks(t *testing.T) {
 				for _, step := range []image.Point{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
 					q := p.Add(step)
 					name := d.floor[q]
-					if name == "" {
+					if name == "" || d.solid[q] {
 						continue
 					}
 					neighbors = append(neighbors, name)
@@ -40,28 +40,45 @@ func TestHullDecks(t *testing.T) {
 					if len(neighbors) != 2 || neighbors[0] == neighbors[1] {
 						t.Fatal("doorway must join exactly two rooms", p, neighbors)
 					}
-					a, b := neighbors[0], neighbors[1]
-					if a > b {
-						a, b = b, a
-					}
-					exits[[2]string{a, b}]++
+				}
+				if d.floor[p] == "Airlock" && len(neighbors) != 1 {
+					t.Errorf("hatch %v should project one square outside its room, got %v", p, neighbors)
 				}
 			}
-			if len(seen) != len(d.floor) {
-				t.Fatal("unreachable floor")
-			}
-			for pair, count := range exits {
-				if count != 1 {
-					t.Fatal("expected one tile between", pair)
+			for p, name := range d.floor {
+				if !d.solid[p] && !seen[p] {
+					t.Errorf("unreachable %s at %v", name, p)
+					break
 				}
 			}
 			fitted := map[string]bool{}
-			mounts := map[Point]bool{}
+			occupied := map[image.Point]string{}
 			y.Objects(func(o Object) {
-				if !seen[image.Pt(int(o.Point.X), int(o.Point.Y))] || mounts[o.Point] {
-					t.Fatal("unreachable or overlapping fixture", o)
+				f := equipment[o.Kind]
+				service := false
+				x0, y0 := int(math.Round(o.Point.X-float64(f.w-1)/2)), int(math.Round(o.Point.Y-float64(f.h-1)/2))
+				for j := 0; j < f.h; j++ {
+					for i := 0; i < f.w; i++ {
+						p := image.Pt(x0+i, y0+j)
+						if prior := occupied[p]; prior != "" {
+							t.Errorf("%s overlaps %s at %v", o.Kind, prior, p)
+						}
+						occupied[p] = o.Kind
+						if d.floor[p] == "" || d.floor[p] != y.RoomAt(o.Point) {
+							t.Errorf("%s outside room at %v", o.Kind, p)
+						}
+						for _, step := range []image.Point{{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+							q := p.Add(step)
+							y.Cabin = Point{float64(q.X), float64(q.Y)}
+							if seen[q] && y.InReachableRoom(o) && o.Distance(y.Cabin) <= 1 {
+								service = true
+							}
+						}
+					}
 				}
-				mounts[o.Point] = true
+				if !service {
+					t.Errorf("%s lacks accessible service face", o.Kind)
+				}
 				fitted[o.Kind] = true
 			})
 			for _, kind := range []string{"hatch", "Air recycler", "Electrical generator", "Battery bank", "Power distribution board", "Cooling system", engine, "Bridge navigation console", "Control network", "Ship AI core", "Service drone", "Charging dock", medical, "3D printer", "Laser cutter", "CNC mill"} {
@@ -92,14 +109,18 @@ func TestCrossPartition(t *testing.T) {
 	if y.RoomAt(y.Cabin) != "Bridge" {
 		t.Fatal("blocked doorway")
 	}
-	for _, slot := range []int{Shuttle, Stealth, Donor} {
-		y.Enter(Site{Slot: slot})
-		for _, corner := range []Point{{-2.7, -1.9}, {2.7, 1.9}, {-2.7, 1.9}, {2.7, -1.9}} {
-			y.Cabin = corner
-			if !y.Valid() {
-				t.Fatal("old cabin position lost", slot, corner)
-			}
-		}
+	y.Cabin = Point{-3, 3}
+	for range 90 {
+		y.Move(-1, 0)
+	}
+	if y.Cabin.X < -3.32 {
+		t.Fatal("walked into engine", y.Cabin)
+	}
+	y.DeckVersion = 0
+	y.Cabin = Point{-5, 3}
+	y.UpgradeDeck()
+	if !y.Valid() || y.Cabin != decks[Stealth].entry {
+		t.Fatal("old save inside engine did not recover")
 	}
 }
 func TestDiscoverEveryDeck(t *testing.T) {

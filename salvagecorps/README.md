@@ -8,7 +8,7 @@ Walk through an infinite, procedurally generated yard. Touch anywhere in the yar
 
 ### Aboard a wreck
 
-Walk through the marked gap in a partition to enter the next room. Black space is outside the walkable deck. The room name appears below the scene. Move close to a fixture to see its label, then tap it or press Enter to inspect it. The airlock returns you to the yard.
+Board through the single hatch tile projecting from the hull. A brief deck diagram marks your entrance and shows the bow at the top. Look for the room names above the upper-right edges and the glazed windows ahead of the helm. Walk through the marked openings in partitions. Most machinery occupies solid floor space. Walk up to its edge and tap it or press Enter to inspect it. Return to the hatch and choose **Return to yard** to leave.
 
 All eight hulls can be boarded. The shuttle and stealth cruiser have two rooms each. The survey cutter, cargo hauler, salvage tug, patrol corvette, passenger liner and small battleship have their own arrangements. On the hauler, follow the main hold forward to reach the bridge or turn into either cargo bay. On the passenger liner, follow the service spine to find the filter in the water plant. The level-one repair stations work aboard claimable ships. Other machinery can be inspected in place.
 

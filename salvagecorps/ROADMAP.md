@@ -9,6 +9,7 @@ This is the deliverable plan for [Salvage Corps on the STMPCK roadmap](../ROADMA
 - [x] **Rare hulls and yard dogs.** Discover distinct spacecraft and evade or feed roaming dogs. Plan: [salvagecorps/plans/past/yard-encounters.md](plans/past/yard-encounters.md).
 - [x] **Impact ponds and yard names.** Anchor ponds to wrecks and give yard entities persistent procedural names. Plan: [salvagecorps/plans/past/crater-names.md](plans/past/crater-names.md).
 - [x] **Walkable hull interiors.** Board eight hull classes and walk between furnished rooms through single-block openings. Plan: [salvagecorps/plans/past/interiors.md](plans/past/interiors.md).
+- [ ] **Oriented ship decks.** Label rooms, place solid illustrated machines and connect hull-specific routes to exterior hatches. Plan: [salvagecorps/plans/current/oriented-decks.md](plans/current/oriented-decks.md).
 
 The plan owns the opening walkthrough, drag and tap controls, ship stats modal, SVG graphics requirement and first playtests. The following sections describe how those mechanics grow across the full game.
 
@@ -27,7 +28,7 @@ Let the player inspect hulls in the yard before moving the workbench aboard. Mak
 
 ### What a hull's shape lets you do
 
-All eight hulls now have adjoining rooms on a continuous black background. Each shared partition has one walkable tile. The table gives the intended jobs and exterior details for those layouts. The current battleship represents its decks as adjoining sections on one plane. A hull supplies the fixed geometry, installed equipment supplies its current role, and the player chooses a vocation. Door width, the height of a deck above the yard, the reach of a crane, and the path from a hatch to fresh water can all matter before flight is possible.
+All eight hulls now have adjoining rooms on a continuous black background. Rooms connect at authored one-tile openings. Machinery occupies its illustrated footprint. The recon ship’s 2×3 engine sits aft in its main room and the cloak station faces the side hatch. The forward helm, stern cargo rail, wet-lab entrance and lift landings give different hulls recognizable routes. The table gives the intended jobs and exterior details for those layouts. The current battleship represents its decks as adjoining sections on one plane. A hull supplies the fixed geometry, installed equipment supplies its current role, and the player chooses a vocation. Door width, the height of a deck above the yard, the reach of a crane, and the path from a hatch to fresh water can all matter before flight is possible.
 
 | Hull | Interior and exterior proposal | The first job its shape makes interesting |
 | --- | --- | --- |

@@ -6,72 +6,231 @@ import (
 	"strings"
 )
 
-// Room dimensions are in bays. Each bay adds eight tiles including its partition.
-type roomSpec struct {
-	name       string
-	x, y, w, h int
-	fittings   string
+const engine = "Propulsion engine"
+const medical = "Autodoc"
+
+// A letter locates the top-left tile of a machine. Width and height describe
+// both its illustrated footprint and its obstruction. Ramps and lifts are flush.
+type fitting struct {
+	kind, art string
+	w, h      int
+	passable  bool
 }
 
-const utilities = "Air recycler|Electrical generator|Battery bank|Power distribution board|Cooling system|"
-const workshop = "3D printer|Laser cutter|CNC mill|Service drone|Charging dock|"
-const bridge = "Bridge navigation console|Control network|Ship AI core"
-const medical = "Autodoc"
-const engine = "Propulsion engine"
-const water = "pump|hose"
+var fittings = map[byte]fitting{
+	'E': {engine, "engine", 2, 3, false}, 'W': {"pump", "pump", 2, 1, false}, 'H': {"hose", "hose", 1, 1, false},
+	'A': {"Air recycler", "blower", 1, 1, false}, 'G': {"Electrical generator", "dynamo", 2, 1, false},
+	'B': {"Battery bank", "cells", 2, 1, false}, 'P': {"Power distribution board", "breaker", 1, 1, false},
+	'K': {"Cooling system", "radiator", 1, 2, false}, 'N': {"Bridge navigation console", "helm", 2, 1, false},
+	'n': {"Control network", "switchboard", 1, 1, false}, 'I': {"Ship AI core", "core", 1, 2, false},
+	'D': {"Service drone", "drone", 1, 1, false}, 'd': {"Charging dock", "dock", 1, 1, false}, 'M': {medical, "autodoc", 1, 2, false},
+	'p': {"3D printer", "printer", 1, 1, false}, 'l': {"Laser cutter", "laser", 2, 1, false}, 'm': {"CNC mill", "mill", 2, 1, false},
+	'b': {"bench", "bench", 2, 1, false}, 'C': {"Cloaking device", "cloak", 1, 2, false}, 'S': {"Sampling station", "sampler", 2, 1, false},
+	's': {"Survey mast", "instrument", 1, 1, false}, 'r': {"Cargo ramp", "ramp", 3, 1, true}, 'c': {"Overhead crane", "crane", 2, 1, false},
+	'o': {"Storage container", "bin", 2, 1, false}, 'w': {"Salvage winch", "winch", 2, 2, false}, 't': {"Tow fitting", "bollard", 1, 1, false},
+	'F': {"Perimeter defense station", "lookout", 1, 2, false}, 'u': {"Passenger berth", "berth", 1, 2, false},
+	'L': {"Lifeboat door", "hatch", 1, 1, true}, 'f': {"cassette", "cassette", 1, 1, false}, 'v': {"Deck lift", "lift", 2, 2, true},
+	'a': {"Water recycler", "pump", 2, 1, false}, 'h': {"Manifold", "hose", 1, 1, false},
+}
 
-var roomPlans = map[int][]roomSpec{
-	Shuttle: {
-		{"Cabin", 0, 0, 1, 1, "hatch|bench|" + water + "|" + workshop + medical},
-		{"Cockpit", 0, -1, 1, 1, bridge + "|" + utilities + engine},
-	},
-	Stealth: {
-		{"Main room", 0, 0, 1, 1, "hatch|bench|" + water + "|" + workshop + medical + "|Cloaking device"},
-		{"Bridge", 0, -1, 1, 1, bridge + "|" + utilities + engine},
-	},
-	Survey: {
-		{"Wet lab", 0, 0, 1, 1, "hatch|Sampling station|" + water + "|" + medical},
-		{"Observation bridge", 0, -1, 1, 1, bridge + "|Survey mast"},
-		{"Workshop", 1, 0, 1, 1, "bench|" + workshop + utilities + engine},
-	},
-	Hauler: {
-		{"Main hold", 0, -1, 1, 2, "hatch|Cargo ramp|Overhead crane|bench|" + workshop + "Storage container"},
-		{"Port cargo bay", -1, 0, 1, 1, water + "|" + medical},
-		{"Starboard cargo bay", 1, 0, 1, 1, utilities + "Storage container"},
-		{"Port nacelle", -1, -1, 1, 1, engine}, {"Starboard nacelle", 1, -1, 1, 1, engine},
-		{"Bridge", 0, -2, 1, 1, bridge},
-	},
-	Tugship: {
-		{"Working deck", 0, 0, 1, 1, "hatch|Salvage winch|Tow fitting"},
-		{"Machinery room", 0, -1, 1, 1, "bench|" + workshop + utilities + engine + "|" + water + "|" + medical},
-		{"Wheelhouse", 0, -2, 1, 1, bridge},
-	},
-	Corvette: {
-		{"Armored bay", 0, 0, 1, 1, "hatch|bench|" + workshop + medical},
-		{"Protected passage", 0, -1, 1, 1, "Perimeter defense station"},
-		{"Engineering", 1, -1, 1, 1, utilities + engine + "|" + water},
-		{"Bridge", 0, -2, 1, 1, bridge},
-	},
-	Donor: {
-		{"Promenade", 0, 0, 1, 1, "hatch|Air recycler"},
-		{"Cabins", -1, 0, 1, 1, "Passenger berth"},
-		{"Infirmary", -1, -1, 1, 1, medical},
-		{"Service spine", 1, 0, 1, 1, workshop + "Lifeboat door"},
-		{"Stores", 1, 1, 1, 1, "Storage container"},
-		{"Water plant", 1, -1, 1, 1, "cassette|Water recycler|Manifold"},
-		{"Engineering", 2, 0, 1, 1, "Electrical generator|Battery bank|Power distribution board|Cooling system|" + engine},
-		{"Bridge", 0, -1, 1, 1, bridge},
-	},
-	Battleship: {
-		{"Vehicle deck", 0, 0, 1, 1, "hatch|Cargo ramp|Deck lift"},
-		{"Machine shop", -1, 0, 1, 1, "bench|" + workshop + "Overhead crane"},
-		{"Medical deck", 1, 0, 1, 1, medical + "|Air recycler|" + water},
-		{"Service dock", 1, 1, 1, 1, "hatch|Cargo ramp"},
-		{"Engineering", 0, -1, 1, 1, utilities + engine},
-		{"Drive room", -1, -1, 1, 1, engine},
-		{"Defense station", 1, -1, 1, 1, "Perimeter defense station"},
-		{"Protected bridge", 0, -2, 1, 1, bridge},
-	},
+type space struct {
+	name string
+	x, y int
+	plan string
+}
+type hullPlan struct {
+	rooms          []space
+	doors, hatches []image.Point
+}
+
+// North is the bow. Underscores cut away the hull, ^ marks glazing, | the
+// cargo rail and : the protected passage or lift landing. Dots are deck tiles.
+const cockpit = `__^^^__
+_.N..._
+n.....I
+.......
+.......`
+const shop = `b..p.l.
+.......
+m....Dd
+.......
+.......`
+const plant = `G..B..P
+.......
+A.....K
+E......
+.......
+.......
+W..H..M
+.......`
+const sickbay = `M...M
+.....
+.....
+W..H.
+A....`
+
+var roomPlans = map[int]hullPlan{
+	Shuttle: {[]space{
+		{"Cabin", -4, -3, `M.W..H..A
+.........
+b......p.
+.........
+l.....m..
+.........
+E.....D.d
+....K....
+..G...B.P`}, {"Cockpit", -3, -9, cockpit},
+	}, []image.Point{{0, -4}}, []image.Point{{1, 6}}},
+	Stealth: {[]space{
+		{"Main room", -5, -3, `M.W...H..A.
+...........
+C.......b..
+...........
+........p.d
+E...B...l..
+....P......
+...KG...m.D
+...........`}, {"Bridge", -3, -9, cockpit},
+	}, []image.Point{{0, -4}}, []image.Point{{-6, 1}}},
+	Survey: {[]space{
+		{"Wet lab", -3, -3, `S....W.
+.......
+H.....M
+.......
+.......`}, {"Observation bridge", -3, -9, `__^^^__
+_.N..._
+s.....I
+n......
+.......`}, {"Machine shop", 5, -3, shop}, {"Engineering", 5, 3, plant},
+	}, []image.Point{{0, -4}, {4, -2}, {7, 2}}, []image.Point{{-4, -2}}},
+	Hauler: {[]space{
+		{"Main hold", -3, -8, `c..|...
+...|...
+...|...
+...|...
+...|...
+...|...
+...|...
+...|...
+...|...
+...|...
+...|...
+...|...
+..r....`}, {"Bridge", -3, -14, cockpit},
+		{"Port cargo bay", -11, -8, shop}, {"Starboard cargo bay", 5, -8, `o....o.
+.......
+W.....M
+.......
+H.....A`},
+		{"Port nacelle", -11, -2, `K...G..
+.......
+E......
+.......
+.......`}, {"Starboard nacelle", 5, -2, `B.....P
+.......
+.....E.
+.......
+.......`},
+	}, []image.Point{{0, -9}, {-4, -7}, {4, -7}, {-4, 1}, {4, 1}}, []image.Point{{0, 5}}},
+	Tugship: {[]space{
+		{"Working deck", -3, 0, `^^...^^
+.......
+t.....t
+.......
+.w.....
+.......`}, {"Machinery room", -4, -10, `p.l...m.P
+.........
+b.....Dd.
+.....W..H
+E........
+....A...M
+...K.....
+......G..
+B........`}, {"Wheelhouse", -3, -16, `__^^^__
+_.N..._
+n.....I
+.......
+^^...^^`},
+	}, []image.Point{{0, -1}, {0, -11}}, []image.Point{{0, 6}}},
+	Corvette: {[]space{
+		{"Armored bay", -3, -3, `b....p.
+.......
+l....m.
+.......
+D.d.r..`}, {"Protected passage", -1, -10, `.:.
+.:.
+.:.
+.:.
+.:.
+.:.`}, {"Bridge", -3, -16, cockpit}, {"Lookout", 3, -10, `..^..
+....F
+.....
+.....`}, {"Engineering", -11, -5, plant},
+	}, []image.Point{{0, -4}, {0, -11}, {2, -8}, {-4, 0}}, []image.Point{{4, 0}}},
+	Donor: {[]space{
+		{"Promenade", -2, -7, `..:..
+..:..
+..:..
+..:..
+..:..
+..:..
+..:..
+..:..
+..:..
+..:..
+..:..`}, {"Bridge", -3, -13, cockpit}, {"Cabins", -8, -7, `u...u
+.....
+.....
+u...u
+.....`}, {"Infirmary", -8, -1, sickbay},
+		{"Service spine", 4, -7, `..L
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...`}, {"Water plant", 8, -7, `a...h
+.....
+f...A`}, {"Stores", 8, -3, shop}, {"Engineering", 8, 3, plant},
+	}, []image.Point{{0, -8}, {-3, -5}, {-3, 1}, {3, -6}, {3, 2}, {7, -6}, {7, -2}, {10, 2}}, []image.Point{{0, 4}}},
+	Battleship: {[]space{
+		{"Vehicle deck", -3, 0, `..:....
+..v....
+.......
+..:....
+..r....`}, {"Armored passage", -2, -9, `..:..
+..:..
+..:..
+..:..
+..:..
+..:..
+..:..
+..:..`}, {"Protected bridge", -3, -15, cockpit},
+		{"Machine shop", -11, 0, shop}, {"Medical deck", 5, 0, sickbay},
+		{"Engineering", -7, 6, `K..G...
+.......
+E.....A
+.......
+.......
+B.....P
+.......
+.......`}, {"Aft drive room", 1, 10, `....
+....
+..E.
+....
+....`}, {"Defense station", 4, -9, `..^^.
+....F
+.....
+..v..
+.....`}, {"Service dock", 5, 6, `..v..
+.....
+.....
+.r...`},
+	}, []image.Point{{0, -1}, {0, -10}, {-4, 3}, {4, 2}, {-2, 5}, {0, 12}, {3, -6}, {7, 5}}, []image.Point{{0, 5}, {10, 8}}},
 }
 
 type DeckRoom struct {
@@ -81,52 +240,115 @@ type DeckRoom struct {
 type deck struct {
 	rooms    []DeckRoom
 	floor    map[image.Point]string
+	accents  map[image.Point]byte
+	solid    map[image.Point]bool
 	fixtures []Object
+	entry    Point
+	bounds   image.Rectangle
+}
+
+func tile(p Point) image.Point { return image.Pt(int(math.Round(p.X)), int(math.Round(p.Y))) }
+
+var equipment = func() map[string]fitting {
+	m := map[string]fitting{"hatch": {"hatch", "airlock", 1, 1, true}}
+	for _, f := range fittings {
+		m[f.kind] = f
+	}
+	return m
+}()
+
+func (o Object) Footprint() (float64, float64) {
+	f := equipment[o.Kind]
+	return float64(f.w), float64(f.h)
+}
+func (o Object) DeckArt() string { return equipment[o.Kind].art }
+func (o Object) Distance(p Point) float64 {
+	w, h := o.Footprint()
+	return math.Hypot(max(0, math.Abs(p.X-o.Point.X)-w/2), max(0, math.Abs(p.Y-o.Point.Y)-h/2))
 }
 
 var decks = func() map[int]deck {
 	all := map[int]deck{}
-	for slot, specs := range roomPlans {
-		d := deck{floor: map[image.Point]string{}}
-		for _, s := range specs {
-			r := image.Rect(s.x*8-3, s.y*8-3, (s.x+s.w)*8-4, (s.y+s.h)*8-4)
-			d.rooms = append(d.rooms, DeckRoom{s.name, r})
-			for y := r.Min.Y; y < r.Max.Y; y++ {
-				for x := r.Min.X; x < r.Max.X; x++ {
-					d.floor[image.Pt(x, y)] = s.name
-				}
-			}
-			// Leave the central aisles free. Stations sit along the four walls.
-			var mounts []image.Point
-			for x := r.Min.X; x < r.Max.X; x += 2 {
-				mounts = append(mounts, image.Pt(x, r.Max.Y-1), image.Pt(x, r.Min.Y))
-			}
-			for y := r.Min.Y + 2; y < r.Max.Y-1; y += 2 {
-				mounts = append(mounts, image.Pt(r.Min.X, y), image.Pt(r.Max.X-1, y))
-			}
-			mounts = append(mounts, image.Pt(r.Min.X+2, r.Min.Y+2), image.Pt(r.Max.X-3, r.Min.Y+2), image.Pt(r.Min.X+2, r.Max.Y-3), image.Pt(r.Max.X-3, r.Max.Y-3))
-			for i, kind := range strings.Split(s.fittings, "|") {
-				p := mounts[i]
-				d.fixtures = append(d.fixtures, Object{Point: Point{float64(p.X), float64(p.Y)}, Kind: kind})
-			}
-		}
-		for i, a := range d.rooms {
-			for _, b := range d.rooms[i+1:] {
-				a, b := a.Bounds, b.Bounds
-				x0, x1 := max(a.Min.X, b.Min.X), min(a.Max.X, b.Max.X)
-				y0, y1 := max(a.Min.Y, b.Min.Y), min(a.Max.Y, b.Max.Y)
-				if x0 < x1 && (a.Max.Y+1 == b.Min.Y || b.Max.Y+1 == a.Min.Y) {
-					d.floor[image.Pt((x0+x1-1)/2, min(a.Max.Y, b.Max.Y))] = "Doorway"
-				}
-				if y0 < y1 && (a.Max.X+1 == b.Min.X || b.Max.X+1 == a.Min.X) {
-					d.floor[image.Pt(min(a.Max.X, b.Max.X), (y0+y1-1)/2)] = "Doorway"
+	for slot, plan := range roomPlans {
+		d := deck{floor: map[image.Point]string{}, accents: map[image.Point]byte{}, solid: map[image.Point]bool{}}
+		for _, room := range plan.rooms {
+			lines := strings.Split(room.plan, "\n")
+			r := image.Rect(room.x, room.y, room.x+len(lines[0]), room.y+len(lines))
+			d.rooms = append(d.rooms, DeckRoom{room.name, r})
+			d.bounds = d.bounds.Union(r)
+			for j, line := range lines {
+				for i := 0; i < len(line); i++ {
+					ch := line[i]
+					if ch == '_' {
+						continue
+					}
+					at := image.Pt(room.x+i, room.y+j)
+					d.floor[at] = room.name
+					f, ok := fittings[ch]
+					if !ok {
+						if ch != '.' {
+							d.accents[at] = ch
+						}
+						continue
+					}
+					center := Point{float64(at.X) + float64(f.w-1)/2, float64(at.Y) + float64(f.h-1)/2}
+					d.fixtures = append(d.fixtures, Object{Point: center, Kind: f.kind})
+					if !f.passable {
+						for dy := 0; dy < f.h; dy++ {
+							for dx := 0; dx < f.w; dx++ {
+								d.solid[at.Add(image.Pt(dx, dy))] = true
+							}
+						}
+					}
 				}
 			}
 		}
+		for _, p := range plan.doors {
+			d.floor[p] = "Doorway"
+		}
+		for _, p := range plan.hatches {
+			d.floor[p] = "Airlock"
+			d.fixtures = append(d.fixtures, Object{Kind: "hatch", Point: Point{float64(p.X), float64(p.Y)}})
+			d.bounds = d.bounds.Union(image.Rectangle{Min: p, Max: p.Add(image.Pt(1, 1))})
+		}
+		entry := plan.hatches[0]
+		d.entry = Point{float64(entry.X), float64(entry.Y)}
 		all[slot] = d
 	}
 	return all
 }()
 
-func (y *Yard) DeckTile(x, yPos int) string { return decks[y.Interior.Slot].floor[image.Pt(x, yPos)] }
-func (y *Yard) RoomAt(p Point) string       { return y.DeckTile(int(math.Round(p.X)), int(math.Round(p.Y))) }
+func (y *Yard) DeckRooms() []DeckRoom       { return decks[y.Interior.Slot].rooms }
+func (y *Yard) DeckBounds() image.Rectangle { return decks[y.Interior.Slot].bounds }
+func (y *Yard) DeckTile(x, z int) string    { return decks[y.Interior.Slot].floor[image.Pt(x, z)] }
+func (y *Yard) DeckAccent(x, z int) byte    { return decks[y.Interior.Slot].accents[image.Pt(x, z)] }
+func (y *Yard) RoomAt(p Point) string       { return decks[y.Interior.Slot].floor[tile(p)] }
+func (y *Yard) canStand(p Point) bool {
+	d := decks[y.Interior.Slot]
+	for _, dx := range [...]float64{-.19, .19} {
+		for _, dy := range [...]float64{-.19, .19} {
+			t := tile(Point{p.X + dx, p.Y + dy})
+			if d.floor[t] == "" || d.solid[t] {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// A hatch can also be operated from its adjoining room.
+func (y *Yard) InReachableRoom(o Object) bool {
+	if o.Kind == "hatch" {
+		return dist(o.Point, y.Cabin) <= 1.5
+	}
+	return y.RoomAt(y.Cabin) == y.RoomAt(o.Point)
+}
+func (y *Yard) UpgradeDeck() {
+	if y.DeckVersion != 0 {
+		return
+	}
+	if y.Interior != nil && y.Interior.Boardable() && !math.IsNaN(y.Cabin.X) && !math.IsNaN(y.Cabin.Y) && math.Abs(y.Cabin.X) < 64 && math.Abs(y.Cabin.Y) < 64 && !y.canStand(y.Cabin) {
+		y.Cabin = decks[y.Interior.Slot].entry
+	}
+	y.DeckVersion = 1
+}
