@@ -54,6 +54,8 @@ Build and verify every locally feasible target:
 python scripts/build.py --verify
 ```
 
+To release from main after preview review, commit the source and increased Android version code, then run `python3 scripts/build.py --publish`. It checks upgrade eligibility against the previous published APK, pushes the verified artifacts and downloads each public file for byte verification.
+
 On Unix, `make build` is the no-flag convenience entrypoint. The build reports every target, its intended output, whether it can be built locally, and why. Canonical app binaries under `releases/{goos}/{goarch}/app/` can be tracked after verification. Auxiliary build files are ignored by Git.
 
 On Windows, run `python scripts/build.py` (or add `--verify` to check outputs). A Windows/amd64 host produces `releases/windows/amd64/app/latest.exe` alongside WebAssembly, using the pinned Go toolchain without a C compiler. Both artifacts pass build verification; native interactive and accessibility checks remain pending. Run the executable directly or use `python scripts/run_artifact.py`. Other native platforms and architectures are reported as unsupported on that host; Android packaging currently requires Linux/amd64. Build reports are saved in `reports/build/`; a failed attempted build returns a nonzero exit code even without `--verify`.

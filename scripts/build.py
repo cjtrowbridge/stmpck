@@ -417,7 +417,18 @@ def main() -> int:
         help=argparse.SUPPRESS,  # hidden: we reject it
     )
     parser.add_argument("--generate-previews", action="store_true", help="Regenerate bundled gallery sprites using the real renderer and local Firefox.")
+    parser.add_argument("--publish", action="store_true", help="Build, verify, push to public main and verify served artifacts.")
     args = parser.parse_args()
+    if args.publish:
+        if args.launch_android or args.generate_previews or args.target:
+            parser.error("--publish runs the verified release build after preview review")
+        import release
+        args.verify = True
+        try:
+            revisions = release.prepare()
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            print(f"Publication stopped: {error}", file=sys.stderr)
+            return 1
 
     if args.target:
         print("✗ --target is not supported. This driver builds ALL possible targets.", file=sys.stderr)
@@ -480,7 +491,15 @@ def main() -> int:
             [sys.executable, str(Path(__file__).resolve().parent / "deploy_android.py")],
         ).returncode
 
-    return 0 if all(t.build_ok for t in feasible) and verify_ok is not False else 1
+    if not all(t.build_ok for t in feasible) or verify_ok is False:
+        return 1
+    if args.publish:
+        try:
+            release.publish(revisions, [t.output_path for t in feasible])
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            print(f"Publication incomplete: {error}", file=sys.stderr)
+            return 1
+    return 0
 
 
 if __name__ == "__main__":
