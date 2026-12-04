@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"image"
 	"math"
 	"math/rand/v2"
 
@@ -438,6 +439,18 @@ func (g *Game) playTap(x, y float64) {
 	}
 	if g.setup && !g.resumeMenu && g.Selected == play.TerritoryID {
 		g.territorySetupTap(x, y)
+		return
+	}
+	if g.wideSalvage {
+		for i := 0; i < 2; i++ {
+			if (i == 0 || g.paused || g.restartConfirm) && image.Pt(int(x), int(y)).In(g.salvageFooterButton(i)) {
+				g.gameAction(i)
+				return
+			}
+		}
+		if g.salvageWalking() {
+			g.salvageTap(x, y)
+		}
 		return
 	}
 	if g.salvageWalking() && y < float64(g.height-62) {

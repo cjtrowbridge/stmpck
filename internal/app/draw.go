@@ -74,10 +74,14 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		return
 	}
 	// Header is fixed while the gallery scrolls.
-	rect(screen, 0, 0, float64(g.width), menu.Header, p.background)
+	header, titleY, intensityY, size := float64(menu.Header), 26., 67., 28.
+	if g.wideSalvage {
+		header, titleY, intensityY, size = 64, 16, 47, 21
+	}
+	rect(screen, 0, 0, float64(g.width), header, p.background)
 	if g.Selected >= 0 {
-		chevron(screen, 28, 26, -1, p.ink)
-		centered(screen, menu.Names[g.Selected], float64(g.width)/2, 26, p.ink)
+		chevron(screen, 28, titleY, -1, p.ink)
+		centered(screen, menu.Names[g.Selected], float64(g.width)/2, titleY, p.ink)
 	} else {
 		if g.Tab == menu.Worldwide && !g.HasGlobalRanking {
 			label(screen, "Popularity estimate", 16, 31, p.muted)
@@ -85,7 +89,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			label(screen, "STMPCK", 20, 31, p.ink)
 		}
 	}
-	emoji(screen, "2699", float64(g.width-28), 26, 26)
+	emoji(screen, "2699", float64(g.width-28), titleY, math.Min(size, 26))
 	cx := float64(g.width) / 2
 	if g.Selected < 0 {
 		for i, name := range []string{"2b50", "1f465", "2728"} {
@@ -96,8 +100,8 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			}
 		}
 	}
-	emoji(screen, "1f642", 60, 67, 28)
-	emoji(screen, "1f929", float64(g.width-60), 67, 28)
+	emoji(screen, "1f642", 60, intensityY, size)
+	emoji(screen, "1f929", float64(g.width-60), intensityY, size)
 	for _, d := range []int{-1, 1} {
 		x := 28.0
 		if d > 0 {
@@ -107,10 +111,14 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		if g.Theme+d < 0 || g.Theme+d >= len(menu.IntensityLabels) {
 			ink = p.muted
 		}
-		chevron(screen, x, 67, float64(d), ink)
-		line(screen, x-float64(d)*9, 67, x+float64(d)*3, 67, 2, ink)
+		chevron(screen, x, intensityY, float64(d), ink)
+		line(screen, x-float64(d)*9, intensityY, x+float64(d)*3, intensityY, 2, ink)
 	}
-	line(screen, 16, menu.Header-9, float64(g.width-16), menu.Header-9, 1, p.edge)
+	border := header - 9
+	if g.wideSalvage {
+		border = header - 2
+	}
+	line(screen, 16, border, float64(g.width-16), border, 1, p.edge)
 	if !g.Settings {
 		g.drawSparkles(screen, p)
 	}

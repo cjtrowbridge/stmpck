@@ -61,14 +61,13 @@ func (y *Yard) Bank(s Site) float64 {
 func (y *Yard) SaveOrders(s Site, orders Orders) { y.arm(s).Orders = orders }
 func (y *Yard) Observe(s Site) {
 	arm := y.arm(s)
-	y.contacts(s, func(o Object) {
-		for _, m := range y.Mounts(s) {
+	for _, m := range y.Mounts(s) {
+		y.contacts(s, m, func(o Object) {
 			if y.clearShot(s, m, o.Point) {
 				arm.recent(o.Site)
-				break
 			}
-		}
-	})
+		})
+	}
 }
 
 var ContactKinds = [3]int{Dog, Person, YardDrone}
@@ -114,19 +113,10 @@ func (y *Yard) Mounts(s Site) []Mount {
 	var mounts []Mount
 	if energy || projectile {
 		d := decks[s.Slot]
-		row := tile(d.entry).Y
-		left, right := d.bounds.Min.X, d.bounds.Max.X-1
-		for d.floor[tile(Point{float64(left), float64(row)})] == "" {
-			left++
-		}
-		for d.floor[tile(Point{float64(right), float64(row)})] == "" {
-			right--
-		}
-		if projectile {
-			mounts = append(mounts, Mount{s.World(Point{float64(left), float64(row)}), false})
-		}
-		if energy {
-			mounts = append(mounts, Mount{s.World(Point{float64(right), float64(row)}), true})
+		for side, enabled := range []bool{projectile, energy} {
+			if enabled {
+				mounts = append(mounts, Mount{s.World(d.broadsides[side]), side == 1})
+			}
 		}
 	}
 	return mounts
@@ -139,8 +129,8 @@ func (y *Yard) HasMount(s Site, energy bool) bool {
 	}
 	return false
 }
-func (y *Yard) contacts(s Site, visit func(Object)) {
-	y.nearDogs(s.Origin(), 32, visit)
+func (y *Yard) contacts(s Site, m Mount, visit func(Object)) {
+	y.nearDogs(m.Point, 10, visit)
 	for j := s.Y - 1; j <= s.Y+1; j++ {
 		for i := s.X - 1; i <= s.X+1; i++ {
 			for _, kind := range []int{Person, YardDrone} {
@@ -156,14 +146,12 @@ func (y *Yard) contacts(s Site, visit func(Object)) {
 	}
 }
 
-// A ray samples the same tiles as walking. A mount may see along its own roof
-// when aiming at a roof contact. Yard scrap blocks fire into the yard.
+// Each outboard mount covers its outward half of the yard.
 func (y *Yard) clearShot(s Site, m Mount, target Point) bool {
 	length := dist(m.Point, target)
-	if length > 10 {
+	if length > 10 || m.Energy && target.X < m.X || !m.Energy && target.X > m.X {
 		return false
 	}
-	end, onRoof := y.hullAt(target)
 	steps := int(math.Ceil(length * 5))
 	pile := y.landmark(Site{s.X, s.Y, Pile}).Point
 	var ramp Point
@@ -176,7 +164,7 @@ func (y *Yard) clearShot(s Site, m Mount, target Point) bool {
 		if tile(p) == tile(m.Point) {
 			continue
 		}
-		if hull, solid := y.hullAt(p); solid && !(onRoof && end == s && hull == s) {
+		if _, solid := y.hullAt(p); solid {
 			return false
 		}
 		if (tile(pile) == tile(p) || s.Slot == Donor && tile(ramp) == tile(p)) && tile(target) != tile(p) {
@@ -192,7 +180,7 @@ func (y *Yard) defenseTick() {
 			y.Fleet.Splashes = slices.Delete(y.Fleet.Splashes, i, i+1)
 		}
 	}
-	if y.SystemClock%30 != 0 {
+	if y.SystemClock%5 != 0 {
 		return
 	}
 	for i := range y.Fleet.Ships {
@@ -215,15 +203,20 @@ func (y *Yard) defenseTick() {
 		if dist(y.Player, s.Origin()) > 60 {
 			continue
 		}
-		y.fireMounts(s, arm, bank)
+		if *bank >= 1 && arm.Orders.Kill != [3]bool{} {
+			y.fireMounts(s, arm, bank)
+		}
 	}
 }
 func (y *Yard) fireMounts(s Site, arm *Armory, bank *float64) {
 	mounts := y.Mounts(s)
 	for _, m := range mounts {
+		if *bank < 1 || !m.Energy && arm.Magazine == 0 {
+			continue
+		}
 		var best Object
 		distance := math.Inf(1)
-		y.contacts(s, func(o Object) {
+		y.contacts(s, m, func(o Object) {
 			d := dist(m.Point, o.Point)
 			if d > 10 || !y.clearShot(s, m, o.Point) {
 				return
@@ -234,7 +227,7 @@ func (y *Yard) fireMounts(s Site, arm *Armory, bank *float64) {
 				distance = d
 			}
 		})
-		if math.IsInf(distance, 1) || *bank < 1 || !m.Energy && arm.Magazine == 0 {
+		if math.IsInf(distance, 1) {
 			continue
 		}
 		*bank--

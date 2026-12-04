@@ -160,19 +160,22 @@ func (y *Yard) Objects(visit func(Object)) {
 				}
 
 				visit(o)
+				if site.Boardable() {
+					for _, m := range y.Mounts(site) {
+						name := "Projectile PDC"
+						if m.Energy {
+							name = "Energy PDC"
+						}
+						visit(Object{Site: site, Point: m.Point, Kind: name})
+					}
+				}
 			}
 		}
 	}
 	y.nearDogs(y.Player, 22, func(o Object) { visit(o) })
 	if y.Roof != nil {
 		visit(Object{Site: *y.Roof, Point: y.Roof.Ladder(), Kind: "Roof ladder"})
-		for _, m := range y.Mounts(*y.Roof) {
-			name := "Projectile PDC"
-			if m.Energy {
-				name = "Energy PDC"
-			}
-			visit(Object{Site: *y.Roof, Point: m.Point, Kind: name})
-		}
+
 	}
 
 }

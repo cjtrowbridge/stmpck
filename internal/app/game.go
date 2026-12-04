@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"math"
 	"math/rand/v2"
+	"runtime"
 	"sync"
 	"sync/atomic"
 
@@ -21,6 +22,7 @@ import (
 
 type Game struct {
 	salvageUI                                                       salvagePanel
+	wideSalvage                                                     bool
 	shoreMenu                                                       bool
 	shoreChoice                                                     int
 	updateMu                                                        sync.Mutex
@@ -286,9 +288,10 @@ func (g *Game) Update() error {
 			g.games.Bounce.Move(g.games.Bounce.Player + delta/bh)
 		}
 
-		if held && g.salvageWalking() && g.sy >= menu.Header && g.sy < float64(g.height-95) && g.travel >= 12 {
+		if held && g.salvageWalking() && g.travel >= 12 {
+			_, top, _, height := g.salvageRect()
 			dx, dy := fx-g.sx, fy-g.sy
-			if math.Hypot(dx, dy) > 5 {
+			if g.sy >= top && g.sy < top+height && math.Hypot(dx, dy) > 5 {
 				g.salvageWalk(dx, dy)
 			}
 		}
@@ -409,8 +412,12 @@ func (g *Game) activate(x, y float64) {
 		}
 		return
 	}
-	if y < float64(g.HeaderHeight()) {
-		if y < 44 {
+	header, divider := g.HeaderHeight(), 44
+	if g.wideSalvage {
+		header, divider = 64, 32
+	}
+	if y < float64(header) {
+		if y < float64(divider) {
 			switch {
 			case x >= float64(g.width-56):
 				g.Settings = true
@@ -453,6 +460,10 @@ func (g *Game) Layout(w, h int) (int, int) {
 		return g.width, g.height
 	}
 	scale := math.Max(1, float64(w)/800)
+	g.wideSalvage = g.Selected == play.SalvageID && !g.setup && !g.Settings && runtime.GOOS != "android" && runtime.GOOS != "ios" && w >= 900 && w > h && h >= 450
+	if g.wideSalvage {
+		scale = math.Min(scale, 1.5)
+	}
 	g.width = int(float64(w) / scale)
 	g.height = int(float64(h) / scale)
 	g.RowHeight = int(math.Ceil(menu.TileWidth(g.width))) + 14

@@ -38,6 +38,10 @@ type DogBond struct {
 	Site  Site
 	Trust int
 }
+
+const chaseLimit = 300 // five seconds of pursuit at 60 ticks per second
+const disengageTicks = 240
+
 type Encounter struct {
 	Water   Point
 	Site    Site
@@ -208,12 +212,16 @@ func (y *Yard) dogTick() {
 		case "drinking", "eating", "attacking":
 			e.Ticks--
 			if e.Ticks == 0 {
+				if e.Mode == "attacking" {
+					e.Ticks = disengageTicks
+				}
 				e.Mode = "returning"
 			}
 		case "returning":
+			e.Ticks = max(0, e.Ticks-1)
 			dest := y.patrol(e.Site)
 			y.dogWalk(e, dest, .035)
-			if e.At == dest {
+			if e.At == dest && e.Ticks == 0 {
 				y.Dogs = append(y.Dogs[:i], y.Dogs[i+1:]...)
 			}
 		case "chasing":
@@ -221,9 +229,12 @@ func (y *Yard) dogTick() {
 			if e.Alerted {
 				reach, leash = 14, 18
 			}
-			if y.Interior != nil || dist(y.Player, e.At) > reach || dist(e.At, y.patrol(e.Site)) > leash {
+			e.Ticks++
+			if e.Ticks >= chaseLimit || y.Interior != nil || dist(y.Player, e.At) > reach || dist(e.At, y.patrol(e.Site)) > leash {
 				e.route = nil
 				e.Mode = "returning"
+				e.Ticks = disengageTicks
+				e.Alerted = false
 				continue
 			}
 			if e.At != y.Player {
@@ -273,8 +284,12 @@ func (y *Yard) validDogs() bool {
 			if e.Ticks < 1 || e.Ticks > 18 {
 				return false
 			}
-		case "chasing", "returning":
-			if e.Ticks != 0 {
+		case "chasing":
+			if e.Ticks < 0 || e.Ticks >= chaseLimit {
+				return false
+			}
+		case "returning":
+			if e.Ticks < 0 || e.Ticks > disengageTicks {
 				return false
 			}
 		case "thirsty":
@@ -307,7 +322,7 @@ func (y *Yard) broadcast(s Site, at Point) {
 		f := y.encounter(o.Site)
 		if f == nil {
 			y.Dogs = append(y.Dogs, Encounter{Site: o.Site, At: o.Point, Mode: "chasing", Alerted: true})
-		} else if f.Mode == "returning" || f.Mode == "thirsty" || f.Mode == "drinking" {
+		} else if f.Mode == "returning" && f.Ticks == 0 || f.Mode == "thirsty" || f.Mode == "drinking" {
 			f.Ticks = 0
 			f.Mode = "chasing"
 			f.Alerted = true

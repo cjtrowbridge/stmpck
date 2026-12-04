@@ -142,7 +142,7 @@ func TestPointDefense(t *testing.T) {
 		}
 		var orders Orders
 		orders.Kill[0] = true
-		y.contacts(s, func(o Object) {
+		y.contacts(s, m, func(o Object) {
 			if o.Slot == Dog {
 				orders.Except = append(orders.Except, o.Site)
 			}
@@ -223,5 +223,80 @@ func TestLegacyWorldMigration(t *testing.T) {
 	y.UpgradeDeck()
 	if !y.Valid() || y.Dogs[0].Ticks != 100 || y.TrustAt(friend) != 2 || y.Wounds != 1 || y.Player != s.Object(y.Seed).Point {
 		t.Fatal("lost legacy state")
+	}
+}
+
+func TestPursuitExpiresThroughPackAlerts(t *testing.T) {
+	for _, alerted := range []bool{false, true} {
+		y := New(4)
+		dog := Site{-8, 8, Dog}
+		at := y.patrol(dog)
+		y.Dogs = []Encounter{{Site: dog, At: at, Mode: "chasing", Alerted: alerted}}
+		for tick := 1; tick <= chaseLimit; tick++ {
+			e := y.encounter(dog)
+			// Keep the player and the den in range while simulating a blocked route.
+			e.At = at
+			y.Player = plus(at, Point{0, 1})
+			y.dogTick()
+			if tick < chaseLimit && y.DogMode(dog) != "chasing" {
+				t.Fatal("early disengagement", tick)
+			}
+		}
+		if e := y.encounter(dog); e.Mode != "returning" || e.Ticks != disengageTicks {
+			t.Fatal("unbounded pursuit", e)
+		}
+		for range disengageTicks - 1 {
+			y.broadcast(Site{-7, 8, Dog}, y.encounter(dog).At)
+			y.dogTick()
+			if y.DogMode(dog) != "returning" {
+				t.Fatal("immediate reacquisition")
+			}
+		}
+	}
+}
+func TestBroadsideBurst(t *testing.T) {
+	for slot := range decks {
+		y := New(500)
+		s := Site{Slot: slot}
+		arm := y.arm(s)
+		arm.Projectile = true
+		arm.Energy = true
+		for _, m := range y.Mounts(s) {
+			dx := -1.
+			if m.Energy {
+				dx = 1
+			}
+			if s.RoofTile(m.Point) != "" || s.RoofTile(plus(m.Point, Point{-dx, 0})) == "" {
+				t.Fatalf("mount off wall: %v %v", s, m)
+			}
+		}
+	}
+	y := New(500)
+	s := Site{Slot: Shuttle}
+	y.Home = &s
+	arm := y.arm(s)
+	arm.Projectile = true
+	arm.Magazine = 3
+	arm.Orders.Kill[0] = true
+	y.Power = 5
+	m := y.Mounts(s)[0]
+	y.contacts(s, m, func(o Object) {
+		if o.Slot == Dog {
+			arm.Orders.Except = append(arm.Orders.Except, o.Site)
+		}
+	})
+	for i := range 4 {
+		site := Site{900 + i, 0, Dog}
+		y.Dogs = append(y.Dogs, Encounter{Site: site, Mode: "returning", At: plus(m.Point, Point{-2, float64(i) - 1})})
+	}
+	for tick := 1; tick <= 25; tick++ {
+		y.SystemClock = tick
+		y.defenseTick()
+		if got := len(y.Fleet.Splashes); got != min(3, tick/5) {
+			t.Fatalf("tick %d hit count %d", tick, got)
+		}
+	}
+	if arm.Magazine != 0 || y.Power != 2 || len(y.Dogs) != 1 {
+		t.Fatal("burst resource or target accounting")
 	}
 }

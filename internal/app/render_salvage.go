@@ -34,7 +34,17 @@ func (g *Game) salvagePanelOpen() bool {
 func (g *Game) salvageWalking() bool {
 	return g.Selected == play.SalvageID && !g.setup && !g.Settings && !g.paused && !g.restartConfirm && !g.salvageUI.open
 }
+func (g *Game) salvageFooterButton(i int) image.Rectangle {
+	right := g.width - 8
+	if (g.paused || g.restartConfirm) && i == 0 {
+		right -= 98
+	}
+	return image.Rect(right-92, g.height-40, right, g.height-5)
+}
 func (g *Game) salvageRect() (float64, float64, float64, float64) {
+	if g.wideSalvage {
+		return 4, 64, float64(g.width - 8), float64(g.height - 110)
+	}
 	return 4, menu.Header, float64(g.width - 8), math.Max(55, float64(g.height-menu.Header-120))
 }
 func styleFor(theme int) int {
@@ -52,24 +62,45 @@ func yardScale(y *sc.Yard, w, h float64) float64 {
 	}
 	return math.Min(w/18, h/12)
 }
-func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64, active bool, p palette) {
-	g.salvageLayer(dst, yard, x, y, w, h, active, p, false)
+
+// Use the same projection for deck drawing, window views and picking.
+func (g *Game) salvageCamera(y *sc.Yard, w, h float64, active bool) (sc.Point, float64) {
+	pos := y.Position()
+	scale := yardScale(y, w, h)
+	if !active {
+		return pos, scale * 1.35
+	}
+	if !g.wideSalvage {
+		return pos, scale
+	}
+	if y.Interior == nil {
+		return pos, math.Max(28, w/44)
+	}
+	b := y.DeckBounds()
+	scale = math.Max(26, math.Min(54, math.Min(w/float64(b.Dx()+3), h/float64(b.Dy()+3))))
+	axis := func(at float64, lo, hi int, span float64) float64 {
+		center := float64(lo+hi-1) / 2
+		half := span / (2 * scale)
+		if float64(hi-lo+2) <= 2*half {
+			return center
+		}
+		// The middle half of the view allows walking without camera motion.
+		follow := math.Min(at+half*.5, math.Max(at-half*.5, center))
+		return math.Max(float64(lo)-1.5+half, math.Min(float64(hi)+.5-half, follow))
+	}
+	return sc.Point{X: axis(pos.X, b.Min.X, b.Max.X, w), Y: axis(pos.Y, b.Min.Y, b.Max.Y, h)}, scale
 }
-func (g *Game) salvageLayer(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64, active bool, p palette, throughGlass bool) {
+func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64, active bool, p palette) {
+	camera, scale := g.salvageCamera(yard, w, h, active)
+	g.salvageLayer(dst, yard, x, y, w, h, active, p, false, camera, scale)
+}
+func (g *Game) salvageLayer(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64, active bool, p palette, throughGlass bool, pos sc.Point, scale float64) {
 	bounds := image.Rect(int(x), int(y), int(x+w), int(y+h)).Intersect(dst.Bounds())
 	if bounds.Empty() {
 		return
 	}
 	dst = dst.SubImage(bounds).(*ebiten.Image)
 	style := styleFor(g.Theme)
-	scale := yardScale(yard, w, h)
-	if throughGlass {
-		scale = math.Min(w/13, h/9)
-	}
-	if !active {
-		scale *= 1.35
-	}
-	pos := yard.Position()
 	cx, cy := x+w/2, y+h/2
 	draw := func(id string, px, py, sw, sh float64) {
 		art.Draw(dst, id, cx+(px-pos.X-sw/2)*scale, cy+(py-pos.Y-sh/2)*scale, sw*scale, sh*scale, style)
@@ -131,7 +162,7 @@ func (g *Game) salvageLayer(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 	}
 	var nearby sc.Object
 	if active && yard.Interior != nil {
-		nearby, _ = g.nearestSalvage(pos, 2.15)
+		nearby, _ = g.nearestSalvage(yard.Position(), 2.15)
 	}
 	// A full-size wreck can bring a hatch, scrap pile and several actors together.
 	// Reserve the player's label and show the nearest unobstructed names first.
@@ -147,13 +178,7 @@ func (g *Game) salvageLayer(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 				p := o.World(at)
 				draw("drive-cone", p.X, p.Y, 2, 1)
 			}
-			for _, m := range yard.Mounts(o.Site) {
-				id := "projectile-pdc"
-				if m.Energy {
-					id = "energy-pdc"
-				}
-				draw(id, m.X, m.Y, 1, 1)
-			}
+
 		}
 		if sx < x-3*scale || sx > x+w+3*scale || sy < y-3*scale || sy > y+h+3*scale {
 			return
@@ -173,11 +198,13 @@ func (g *Game) salvageLayer(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 		}
 		sw, sh := size, size
 		symbol := o.Kind
-		if o.Kind == "Energy PDC" {
-			symbol = "energy-pdc"
-		}
-		if o.Kind == "Projectile PDC" {
-			symbol = "projectile-pdc"
+		if o.Kind == "Energy PDC" || o.Kind == "Projectile PDC" {
+			turn, id := 3, "projectile-pdc"
+			if o.Kind == "Energy PDC" {
+				turn, id = 1, "energy-pdc"
+			}
+			art.DrawTurn(dst, id, sx-.75*scale, sy-.38*scale, 1.5*scale, .76*scale, style, turn)
+			return
 		}
 		if o.Hull() {
 			symbol = "entrymark"
@@ -232,7 +259,7 @@ func (g *Game) salvageLayer(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 				draw("reed", o.Point.X+.25, o.Point.Y-.2, .7, .7)
 			}
 		}
-		if active && scale >= 23 && (yard.Interior == nil || o == nearby) {
+		if active && scale >= 23 && (yard.Interior == nil || o == nearby && (!g.wideSalvage || yard.RepairAdvice(o) != "")) {
 			labelY := sy + sh*scale*.41 + 5
 			name, state := yard.EntityName(o), ""
 			if yard.Interior == nil && objectName(o, yard) != name {
@@ -270,15 +297,19 @@ func (g *Game) salvageLayer(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 		id = "tug"
 	}
 	if !throughGlass {
-		draw(id, pos.X, pos.Y, .68, .68)
+		player := yard.Position()
+		draw(id, player.X, player.Y, .68, .68)
 	}
 	if active && scale >= 23 {
 		name := yard.EntityName(sc.Object{Kind: id})
-		playerY := cy - .40*scale - 5
+		player := yard.Position()
+		playerX := cx + (player.X-pos.X)*scale
+		playerCenterY := cy + (player.Y-pos.Y)*scale
+		playerY := playerCenterY - .40*scale - 5
 		if !throughGlass {
-			centered(dst, name, cx, playerY, p.ink)
+			centered(dst, name, playerX, playerY, p.ink)
 		}
-		taken := []image.Rectangle{image.Rect(int(cx)-len(name)*4, int(playerY)-9, int(cx)+len(name)*4, int(cy+.35*scale))}
+		taken := []image.Rectangle{image.Rect(int(playerX)-len(name)*4, int(playerY)-9, int(playerX)+len(name)*4, int(playerCenterY+.35*scale))}
 		slices.SortStableFunc(captions, func(a, b caption) int {
 			if a.distance < b.distance {
 				return -1
@@ -315,7 +346,7 @@ func (g *Game) salvageLayer(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 	if world, dir, ok := yard.Window(); ok {
 		// The glass clips the existing yard renderer to the outward side of this wall.
 		clip := bounds
-		edge := yard.Interior.World(yard.Cabin)
+		edge := yard.Interior.World(pos)
 		xx := int(cx + (world.X-edge.X+.5*dir.X)*scale)
 		yy := int(cy + (world.Y-edge.Y+.5*dir.Y)*scale)
 		switch {
@@ -333,8 +364,8 @@ func (g *Game) salvageLayer(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 			outside := *yard
 			outside.LastBerth = outside.Interior
 			outside.Interior = nil
-			outside.Player = edge
-			g.salvageLayer(dst.SubImage(clip).(*ebiten.Image), &outside, x, y, w, h, active, p, true)
+			outside.Player = yard.Interior.World(yard.Cabin)
+			g.salvageLayer(dst.SubImage(clip).(*ebiten.Image), &outside, x, y, w, h, active, p, true, edge, scale)
 		}
 	}
 	if active && yard.Interior != nil {
@@ -450,8 +481,7 @@ func (g *Game) salvageTap(x, y float64) {
 	if y < by || y >= by+h {
 		return
 	}
-	scale := yardScale(&g.games.Salvage, w, h)
-	p := g.games.Salvage.Position()
+	p, scale := g.salvageCamera(&g.games.Salvage, w, h, true)
 	p.X += (x - bx - w/2) / scale
 	p.Y += (y - by - h/2) / scale
 	if o, ok := g.nearestSalvage(p, .95); ok {
@@ -846,11 +876,37 @@ func (g *Game) salvageStatus(dst *ebiten.Image, p palette) {
 			s = "Back at shelter. Your cargo is safe."
 		}
 	}
-	centered(dst, s, mid, top, p.ink)
 	help := "Drag, WASD or arrows to walk"
 	if o, ok := g.nearestSalvage(y.Position(), 2.15); ok {
 		help = "Tap or Enter: " + objectName(o, y)
 	}
+	if g.wideSalvage {
+		baseline := g.height - 18
+		if y.Interior != nil && g.salvageUI.message == "" && !g.paused && !g.restartConfirm {
+			s = y.RoomAt(y.Cabin) + " / " + y.Interior.Name()
+		}
+		if y.Interior == nil && !g.restartConfirm {
+			s += fmt.Sprintf("   Food %d   Bites %d/3", y.Rations, y.Wounds)
+		}
+		label(dst, s, 12, baseline, p.ink)
+		if !g.paused && !g.restartConfirm {
+			avail := g.width - 116
+			if y.Home != nil && y.Interior == nil {
+				dest := y.Home.Object(y.Seed).Point
+				dx, dy := dest.X-y.Player.X, dest.Y-y.Player.Y
+				dir := [8]string{"E", "SE", "S", "SW", "W", "NW", "N", "NE"}[(int(math.Round(math.Atan2(dy, dx)*4/math.Pi))+8)%8]
+				help = fmt.Sprintf("Home %s %.0f m   ", dir, math.Hypot(dx, dy)*4) + help
+			}
+			// Fit both prompts on shallow laptop windows.
+			if avail-len(help)*7 < 20+len(s)*7 {
+				label(dst, help, 12, baseline+13, p.muted)
+			} else {
+				label(dst, help, avail-len(help)*7, baseline, p.muted)
+			}
+		}
+		return
+	}
+	centered(dst, s, mid, top, p.ink)
 	centered(dst, help, mid, top+17, p.muted)
 	if y.Interior != nil {
 		centered(dst, y.RoomAt(y.Cabin)+" / "+y.Interior.Name(), mid, top+36, p.ink)

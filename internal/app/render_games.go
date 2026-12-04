@@ -330,12 +330,27 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 	if g.restartConfirm {
 		names = []string{"Confirm", "Cancel", "", ""}
 	}
+	if g.wideSalvage {
+		if !g.restartConfirm {
+			names[1] = ""
+			if g.paused {
+				names[0] = "Resume"
+				names[1] = "New game"
+			}
+		}
+	}
 	for i, name := range names {
 		if name == "" {
 			continue
 		}
 		x := float64(i*g.width) / 4
 		w := float64(g.width) / 4
+		if g.wideSalvage {
+			r := g.salvageFooterButton(i)
+			rect(dst, float64(r.Min.X), float64(r.Min.Y), float64(r.Dx()), float64(r.Dy()), p.panel)
+			centered(dst, name, float64(r.Min.X+r.Max.X)/2, float64(r.Min.Y+r.Max.Y)/2, p.ink)
+			continue
+		}
 		rect(dst, x+4, y, w-8, 48, p.panel)
 		centered(dst, name, x+w/2, y+24, p.ink)
 	}

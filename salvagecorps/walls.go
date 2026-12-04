@@ -257,3 +257,23 @@ func (d *deck) connectedRoom(room string, old, next image.Rectangle) bool {
 	}
 	return len(queue) == count
 }
+
+// Choose an exposed room plate at the widest part of each side, near midships.
+// Airlocks project from the hull and need a clear approach.
+func (d *deck) placeBroadsides() {
+	for side, dx := range []int{-1, 1} {
+		best := -math.MaxFloat64
+		for p, name := range d.floor {
+			outside := p.Add(image.Pt(dx, 0))
+			if name == "Airlock" || name == "Doorway" || d.floor[outside] != "" {
+				continue
+			}
+			center := float64(d.bounds.Min.Y+d.bounds.Max.Y-1) / 2
+			score := float64(dx*p.X)*100 - math.Abs(float64(p.Y)-center) - float64(p.Y)*.001
+			if score > best {
+				best = score
+				d.broadsides[side] = point(outside)
+			}
+		}
+	}
+}

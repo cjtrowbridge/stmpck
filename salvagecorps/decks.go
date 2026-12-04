@@ -276,21 +276,22 @@ type DeckRoom struct {
 	Bounds image.Rectangle
 }
 type deck struct {
-	ladder    Point
-	ladderDir image.Point
-	outlets   []Point
-	core      Object
-	routes    [2]droneRoute
-	inventory []InstalledMachine
-	rooms     []DeckRoom
-	floor     map[image.Point]string
-	accents   map[image.Point]byte
-	views     map[image.Point]image.Point
-	windows   map[image.Point]int // clockwise quarter turns from the bow
-	solid     map[image.Point]bool
-	fixtures  []Object
-	entry     Point
-	bounds    image.Rectangle
+	broadsides [2]Point
+	ladder     Point
+	ladderDir  image.Point
+	outlets    []Point
+	core       Object
+	routes     [2]droneRoute
+	inventory  []InstalledMachine
+	rooms      []DeckRoom
+	floor      map[image.Point]string
+	accents    map[image.Point]byte
+	views      map[image.Point]image.Point
+	windows    map[image.Point]int // clockwise quarter turns from the bow
+	solid      map[image.Point]bool
+	fixtures   []Object
+	entry      Point
+	bounds     image.Rectangle
 }
 
 func tile(p Point) image.Point { return image.Pt(int(math.Round(p.X)), int(math.Round(p.Y))) }
@@ -432,6 +433,7 @@ var decks = func() map[int]deck {
 			d.inventory = append(d.inventory, InstalledMachine{o.MachineName(), room})
 		}
 		d.placeWindows()
+		d.placeBroadsides()
 		for i := range d.routes {
 			d.routes[i] = buildRoute(d, slot, i)
 		}

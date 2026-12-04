@@ -28,3 +28,7 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
+
+- [Dog pursuit and broadside PDCs](../../salvagecorps/plans/current/pursuit-and-pdcs.md)
+
+- [Desktop deck presentation](../../salvagecorps/plans/current/desktop-deck.md)
