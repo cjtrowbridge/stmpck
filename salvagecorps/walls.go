@@ -67,11 +67,21 @@ func (d *deck) alignFittings() {
 	}
 	for i, o := range d.fixtures {
 		f := equipment[o.Kind]
-		if f.w == f.h || o.Kind == engine || d.wallFit(o.cells()) {
+		helm := o.Kind == "Bridge navigation console"
+		if f.w == f.h || o.Kind == engine || !helm && d.wallFit(o.cells()) {
 			continue
 		}
 		old := o.cells()
 		room := d.floor[tile(o.Point)]
+		target := o.Point
+		if helm {
+			for _, r := range d.rooms {
+				if r.Name == room {
+					target = Point{float64(r.Bounds.Min.X+r.Bounds.Max.X-1) / 2, float64(r.Bounds.Min.Y+r.Bounds.Max.Y-1) / 2}
+					break
+				}
+			}
+		}
 		best := math.Inf(1)
 		chosen := o
 		for z := d.bounds.Min.Y; z < d.bounds.Max.Y; z++ {
@@ -82,22 +92,22 @@ func (d *deck) alignFittings() {
 				for rot := 0; rot < 2; rot++ {
 					w, h := f.w, f.h
 					if rot == 1 {
-						if o.Kind == "Ship AI core" {
+						if helm || o.Kind == "Ship AI core" {
 							continue
 						}
 						w, h = h, w
 					}
 					r := image.Rect(x, z, x+w, z+h)
 					center := Point{float64(x) + float64(w-1)/2, float64(z) + float64(h-1)/2}
-					score := dist(o.Point, center) + float64(rot)*.01
-					if score >= best || !d.wallFit(r) {
+					score := dist(target, center) + float64(rot)*.01
+					if score >= best || !helm && !d.wallFit(r) {
 						continue
 					}
 					valid := true
 					for yy := z; yy < z+h; yy++ {
 						for xx := x; xx < x+w; xx++ {
 							p := image.Pt(xx, yy)
-							if d.floor[p] != room || reserved[p] && !(d.accents[p] == '^' && o.Kind == "Bridge navigation console") || occupied[p] && !p.In(old) {
+							if d.floor[p] != room || reserved[p] || occupied[p] && !p.In(old) {
 								valid = false
 							}
 						}

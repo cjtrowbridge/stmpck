@@ -78,7 +78,19 @@
 </g>
 <g id="player"><polygon fill="#4b575a" points="16,47 16,28 24,19 42,19 50,33 47,48 40,48 40,58 33,58 30,47 27,57 20,56 22,46"/><polygon fill="#d5985d" points="21,30 29,24 41,26 45,38 38,45 22,40"/><polygon fill="#ead6a4" points="21,21 24,11 37,7 45,14 43,26 29,29"/><polygon fill="#45646c" points="24,17 40,14 41,20 27,23"/></g>
 <g id="tug"><polygon fill="#485459" points="5,24 46,15 58,23 58,41 18,53 5,43"/><polygon fill="#d6945e" points="7,24 45,17 55,23 19,33"/><polygon fill="#ab7b63" points="20,35 55,26 53,37 21,46"/><polygon fill="#a8c3bf" points="10,23 19,17 31,16 34,24 20,28"/><polygon fill="#f4cf81" points="36,34 49,31 48,35 36,38"/></g>
-<g id="bench"><polygon fill="#9f8267" points="5,24 41,15 59,23 24,34"/><polygon fill="#626e6a" points="8,27 24,36 56,27 54,46 48,47 48,35 26,41 26,51 20,53 19,39 10,35 10,46 6,43"/></g>
+<g id="bench">
+<polygon fill="#263537" points="2,6 62,6 62,58 2,58"/>
+<polygon fill="#ab8762" points="4,9 60,9 60,55 4,55"/>
+<polygon fill="#385853" points="18,17 47,17 47,47 18,47"/>
+<polygon fill="#618078" points="20,19 45,19 45,21 20,21"/>
+<polygon fill="#4e6066" points="2,22 12,22 12,38 2,38"/>
+<polygon fill="#cfdbd2" points="4,21 12,21 12,25 4,25"/>
+<polygon fill="#cfdbd2" points="4,34 12,34 12,38 4,38"/>
+<polygon fill="#d5c7a8" points="24,38 34,26 34,21 38,19 37,24 40,25 42,21 43,26 39,30 36,30 26,42"/>
+<polygon fill="#67513e" points="51,14 58,14 58,45 51,45"/>
+<polygon fill="#e0bd72" points="52,16 57,16 57,23 52,23"/>
+<polygon fill="#a6b9b9" points="52,27 57,27 57,32 52,32"/>
+</g>
 <g id="pump"><polygon fill="#788e8d" points="11,20 24,12 49,17 55,27 52,48 34,55 12,46"/><polygon fill="#bfd0b9" points="17,22 26,17 43,21 32,28"/><polygon fill="#3a4f53" points="31,32 47,26 46,41 32,47"/><polygon fill="#ddac65" points="15,30 25,34 25,40 15,36"/></g>
 <g id="hose"><polygon fill="#bda66f" points="7,37 13,21 29,15 47,20 54,30 49,41 35,44 25,38 26,28 36,24 44,31 39,35 34,31 31,35 36,38 45,36 46,29 39,24 28,22 18,26 13,40 6,46 2,42"/></g>
 <g id="hatch"><polygon fill="#89938b" points="8,46 13,22 35,11 54,19 49,44 27,55"/><polygon fill="#36494c" points="16,41 20,26 36,18 46,23 42,39 27,47"/></g>

@@ -72,21 +72,23 @@ var art = func() map[string][]layer {
 var cache [3]map[string]*ebiten.Image
 
 func Draw(dst *ebiten.Image, id string, x, y, w, h float64, style int) {
-	turn := 0
-	switch id {
-	case "ladder-east", "roof-ladder-east":
-		turn = 1
-	case "ladder-south", "roof-ladder-south":
-		turn = 2
-	case "ladder-west", "roof-ladder-west":
-		turn = 3
-	}
-	if turn != 0 {
-		id = id[:strings.LastIndexByte(id, '-')]
-	}
-	DrawTurn(dst, id, x, y, w, h, style, turn)
+	DrawTurn(dst, id, x, y, w, h, style, 0)
 }
 func DrawTurn(dst *ebiten.Image, id string, x, y, w, h float64, style, turn int) {
+	orientation := 0
+	switch id {
+	case "ladder-east", "roof-ladder-east":
+		orientation = 1
+	case "ladder-south", "roof-ladder-south":
+		orientation = 2
+	case "ladder-west", "roof-ladder-west":
+		orientation = 3
+	}
+	if orientation != 0 {
+		turn += orientation
+		id = id[:strings.LastIndexByte(id, '-')]
+	}
+
 	if turn%2 != 0 {
 		x += (w - h) / 2
 		y += (h - w) / 2

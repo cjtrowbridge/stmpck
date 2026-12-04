@@ -14,6 +14,7 @@ This is the deliverable plan for [Salvage Corps on the STMPCK roadmap](../ROADMA
 - [x] **Working ship systems and yard dogs.** Operate health-scaled machinery, upgrade cores, observe roaming drones and read directional dog poses. Plan: [salvagecorps/plans/past/working-systems.md](plans/past/working-systems.md).
 - [x] **Roof access, pack alerts and ship defense.** Plan: [salvagecorps/plans/past/roof-and-defense.md](plans/past/roof-and-defense.md).
 - [x] **Deck navigation and engine ponds.** Plan: [salvagecorps/plans/past/deck-navigation.md](plans/past/deck-navigation.md).
+- [ ] **Deck fixture readability.** Plan: [salvagecorps/plans/current/deck-fixtures.md](plans/current/deck-fixtures.md).
 
 The plan owns the opening walkthrough, drag and tap controls, ship stats modal, SVG graphics requirement and first playtests. The following sections describe how those mechanics grow across the full game.
 

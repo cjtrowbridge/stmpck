@@ -463,7 +463,7 @@ func (y *Yard) InReachableRoom(o Object) bool {
 	return y.RoomAt(y.Cabin) == y.RoomAt(o.Point)
 }
 func (y *Yard) UpgradeDeck() {
-	if y.DeckVersion >= 5 {
+	if y.DeckVersion >= 6 {
 		return
 	}
 	if y.Interior != nil && y.Interior.Boardable() && !math.IsNaN(y.Cabin.X) && !math.IsNaN(y.Cabin.Y) && math.Abs(y.Cabin.X) < 64 && math.Abs(y.Cabin.Y) < 64 && !y.canStand(y.Cabin) {
@@ -509,7 +509,7 @@ func (y *Yard) UpgradeDeck() {
 			e.At = y.patrol(e.Site)
 		}
 	}
-	y.DeckVersion = 5
+	y.DeckVersion = 6
 }
 
 // InstalledMachine records a floor fixture and the room where it can be inspected.

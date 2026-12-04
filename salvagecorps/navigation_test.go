@@ -9,6 +9,19 @@ func TestWallMountsAndLadderMovement(t *testing.T) {
 		y.Enter(s)
 		for _, o := range d.fixtures {
 			w, h := o.Footprint()
+			if o.Kind == "Bridge navigation console" {
+				for _, room := range d.rooms {
+					if room.Name != d.floor[tile(o.Point)] {
+						continue
+					}
+					b := room.Bounds
+					center := Point{float64(b.Min.X+b.Max.X-1) / 2, float64(b.Min.Y+b.Max.Y-1) / 2}
+					if dist(o.Point, center) > .51 || d.wallFit(o.cells()) {
+						t.Fatal("helm off center", slot, o.Point, center)
+					}
+				}
+				continue
+			}
 			if w != h && o.Kind != engine && !d.wallFit(o.cells()) {
 				t.Fatal("long side away from wall", slot, o)
 			}
@@ -127,5 +140,22 @@ func TestCloserHullsAndRoofMigration(t *testing.T) {
 	y.UpgradeDeck()
 	if !y.Valid() || y.Player != east.World(decks[Stealth].entry) {
 		t.Fatal("old roof position lost")
+	}
+}
+
+func TestOldSaveAtCenterConsole(t *testing.T) {
+	y := New(12)
+	s := Site{Slot: Stealth}
+	y.Enter(s)
+	y.Home = &s
+	y.DeckVersion = 5
+	for _, o := range decks[s.Slot].fixtures {
+		if o.Kind == "Bridge navigation console" {
+			y.Cabin = o.Point
+		}
+	}
+	y.UpgradeDeck()
+	if !y.Valid() || !same(y.Home, s) || !same(y.Interior, s) || !y.canStand(y.Cabin) {
+		t.Fatal("could not resume old bridge save")
 	}
 }

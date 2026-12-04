@@ -113,7 +113,7 @@ type Yard struct {
 	Trust                                 int
 }
 
-func New(seed uint64) Yard { return Yard{DeckVersion: 5, Seed: seed, Rations: 3} }
+func New(seed uint64) Yard { return Yard{DeckVersion: 6, Seed: seed, Rations: 3} }
 func (y *Yard) Objects(visit func(Object)) {
 	if y.Interior != nil {
 		ship := *y.Interior
@@ -654,7 +654,7 @@ func (y *Yard) Valid() bool {
 			return false
 		}
 	}
-	if y.DeckVersion != 5 || (y.Interior != nil && !y.canStand(y.Cabin)) {
+	if y.DeckVersion != 6 || (y.Interior != nil && !y.canStand(y.Cabin)) {
 		return false
 	}
 	if y.FeedTicks < 0 || y.FeedTicks > 60 || (y.FeedTicks > 0 && (!y.Feeder || y.Sorted != 2)) {

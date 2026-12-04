@@ -328,8 +328,11 @@ func drawDeckOverview(dst *ebiten.Image, y *sc.Yard, left, top, w, h float64, p 
 	b := y.DeckBounds()
 	scale := math.Min(4, math.Min(w*.29/float64(b.Dx()), h*.22/float64(b.Dy())))
 	width, height := float64(b.Dx())*scale, float64(b.Dy())*scale
-	art.Draw(dst, "chartback", left, top, width+12, height+35, style)
-	centered(dst, "Bow", left+width/2+6, top+9, p.ink)
+	panelWidth := math.Max(width+12, 106)
+	art.Draw(dst, "chartback", left, top, panelWidth, height+35, style)
+	center := left + panelWidth/2
+	centered(dst, "Bow", center, top+9, p.ink)
+	mapLeft := center - width/2
 	for j := b.Min.Y; j < b.Max.Y; j++ {
 		for i := b.Min.X; i < b.Max.X; {
 			t := y.DeckTile(i, j)
@@ -341,15 +344,22 @@ func drawDeckOverview(dst *ebiten.Image, y *sc.Yard, left, top, w, h float64, p 
 			for end < b.Max.X && y.DeckTile(end, j) == t {
 				end++
 			}
-			art.Draw(dst, "deckplate", left+6+float64(i-b.Min.X)*scale, top+19+float64(j-b.Min.Y)*scale, float64(end-i)*scale, scale, style)
+			art.Draw(dst, "deckplate", mapLeft+float64(i-b.Min.X)*scale, top+19+float64(j-b.Min.Y)*scale, float64(end-i)*scale, scale, style)
 			i = end
 		}
 	}
 	at := y.BoardingHatch()
-	art.Draw(dst, "entrymark", left+6+(at.X-float64(b.Min.X)-.75)*scale, top+19+(at.Y-float64(b.Min.Y)-.75)*scale, 2.5*scale, 2.5*scale, style)
+	art.Draw(dst, "entrymark", mapLeft+(at.X-float64(b.Min.X)-.75)*scale, top+19+(at.Y-float64(b.Min.Y)-.75)*scale, 2.5*scale, 2.5*scale, style)
+	ladder := y.Interior.Ladder()
+	origin := y.Interior.Origin()
+	art.Draw(dst, "ladder", mapLeft+(ladder.X-origin.X-float64(b.Min.X)-.5)*scale, top+19+(ladder.Y-origin.Y-float64(b.Min.Y)-.5)*scale, 2*scale, 2*scale, style)
 	pos := y.Position()
-	art.Draw(dst, "youmark", left+6+(pos.X-float64(b.Min.X)-.65)*scale, top+19+(pos.Y-float64(b.Min.Y)-.65)*scale, 2.3*scale, 2.3*scale, style)
-	centered(dst, "You / Exit", left+width/2+6, top+height+28, p.ink)
+	art.Draw(dst, "youmark", mapLeft+(pos.X-float64(b.Min.X)-.65)*scale, top+19+(pos.Y-float64(b.Min.Y)-.65)*scale, 2.3*scale, 2.3*scale, style)
+	for i, key := range [...]struct{ art, name string }{{"youmark", "You"}, {"entrymark", "Exit"}, {"ladder", "Roof"}} {
+		x := left + 3 + float64(i)*34
+		art.Draw(dst, key.art, x, top+height+21, 7, 9, style)
+		label(dst, key.name, int(x+8), int(top+height+30), p.ink)
+	}
 }
 func objectName(o sc.Object, y *sc.Yard) string {
 	if o.Kind == "Roof ladder" || o.Kind == "Energy PDC" || o.Kind == "Projectile PDC" {
