@@ -76,7 +76,7 @@ func TestRecovery(t *testing.T) {
 			y.Leave()
 			if route.rig == "Fit winch" {
 				y.Enter(donor)
-				if len(y.Actions(Object{Site: donor, Kind: "cassette"})) != 0 {
+				if len(y.Actions(Object{Site: donor, Kind: "Water recycler"})) != 0 {
 					t.Fatal("winch skipped ramp")
 				}
 				y.Leave()
@@ -85,18 +85,18 @@ func TestRecovery(t *testing.T) {
 			y.Enter(donor)
 			switch route.rig {
 			case "Borrow stern emitter":
-				use("cassette", "Cut motor and coast")
+				use("Water recycler", "Cut motor and coast")
 				fallthrough
 			case "Fit winch":
-				use("cassette", "Load membrane cassette")
+				use("Water recycler", "Load water filter")
 			case "Fit defender":
-				use("cassette", "Drive off dog and load")
+				use("Water recycler", "Drive off dog and load")
 			}
 			y.Leave()
 			y.Enter(home)
-			use("pump", "Install membrane cassette")
-			use("hose", "Supply parts washer")
-			use("hose", "Filter nearby pond")
+			use("pump", "Install water filter")
+			use("pump", "Supply parts washer")
+			use("pump", "Filter nearby pond")
 			y.Leave()
 			use("pond", "Tend clear inlet")
 			for range 3 {

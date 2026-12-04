@@ -3,7 +3,7 @@ package salvagecorps
 import "testing"
 
 func TestReachableNames(t *testing.T) {
-	for _, kind := range []string{"shuttle", "stealth", "donor", "dog", "scrap", "pond", "ramp", "bench", "pump", "hose", "hatch", "cassette", "player", "tug"} {
+	for _, kind := range []string{"shuttle", "stealth", "donor", "dog", "scrap", "pond", "player", "survey", "hauler", "towship", "corvette", "battleship"} {
 		seen := map[string]bool{}
 		for seed := uint64(0); seed < 4096; seed++ {
 			y := New(seed)

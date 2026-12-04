@@ -71,7 +71,7 @@ func (c *Collection) Demonstrate(n int) {
 	// Walk the cruiser's engine service aisle beside its recessed hatch.
 	if c.Salvage.Interior == nil {
 		c.Salvage.Enter(sc.Site{X: 1, Slot: sc.Stealth})
-		c.Salvage.Cabin = sc.Point{X: -2.5, Y: 3}
+		c.Salvage.Cabin = sc.Point{X: -2, Y: 4}
 	}
 	if n%96 < 48 {
 		c.Salvage.Move(0, -1)

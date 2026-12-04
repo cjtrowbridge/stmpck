@@ -92,7 +92,7 @@ type Yard struct {
 	Trust                                 int
 }
 
-func New(seed uint64) Yard { return Yard{DeckVersion: 1, Seed: seed, Rations: 3} }
+func New(seed uint64) Yard { return Yard{DeckVersion: 2, Seed: seed, Rations: 3} }
 func (y *Yard) Objects(visit func(Object)) {
 	if y.Interior != nil {
 		ship := *y.Interior
@@ -183,6 +183,10 @@ func (y *Yard) Move(dx, dy float64) bool {
 		if y.canStand(Point{p.X, next.Y}) {
 			p.Y = next.Y
 		}
+		// All boardable wrecks in the yard are landed.
+		if tile(old) != tile(*p) && y.RoomAt(*p) == "Airlock" {
+			y.Leave()
+		}
 	}
 	return old != *p
 }
@@ -243,32 +247,7 @@ func (y *Yard) Actions(o Object) []string {
 			a = append(a, "Borrow stern emitter")
 		}
 		return a
-	case "pump":
-		if y.Owned() && !y.HasPump() && y.Sorted == 3 {
-			return []string{"Rewind pump motor"}
-		}
-		if y.Owned() && y.HasPump() && y.Cassette && !y.Repaired {
-			return []string{"Install membrane cassette"}
-		}
-		return []string{"Test flush"}
-	case "hose":
-		if y.Owned() && y.Repaired {
-			return []string{"Supply parts washer", "Filter nearby pond"}
-		}
-	case "scrap":
-		var a []string
-		if y.Home != nil && (y.ScrapSite == nil || same(y.ScrapSite, o.Site)) && (y.Sorted < 2 || y.Sorted == 2 && y.Feeder && y.FeedTicks == 0) {
-			a = append(a, "Sort galley scrap")
-		}
-		if y.Rations < 3 {
-			a = append(a, "Gather rations")
-		}
-		return a
-	case "ramp":
-		if y.Tug && y.Rig == "winch" {
-			return []string{"Winch over ramp"}
-		}
-	case "cassette":
+	case "Water recycler":
 		if y.Tug && !y.Cassette && !y.Repaired {
 			switch y.Rig {
 			case "defender":
@@ -284,7 +263,31 @@ func (y *Yard) Actions(o Object) []string {
 			default:
 				return nil
 			}
-			return []string{"Load membrane cassette"}
+			return []string{"Load water filter"}
+		}
+	case "pump":
+		if y.Owned() && !y.HasPump() && y.Sorted == 3 {
+			return []string{"Rewind pump motor"}
+		}
+		if y.Owned() && y.HasPump() && y.Cassette && !y.Repaired {
+			return []string{"Install water filter"}
+		}
+		if y.Owned() && y.Repaired {
+			return []string{"Test flush", "Supply parts washer", "Filter nearby pond"}
+		}
+		return []string{"Test flush"}
+	case "scrap":
+		var a []string
+		if y.Home != nil && (y.ScrapSite == nil || same(y.ScrapSite, o.Site)) && (y.Sorted < 2 || y.Sorted == 2 && y.Feeder && y.FeedTicks == 0) {
+			a = append(a, "Sort galley scrap")
+		}
+		if y.Rations < 3 {
+			a = append(a, "Gather rations")
+		}
+		return a
+	case "ramp":
+		if y.Tug && y.Rig == "winch" {
+			return []string{"Winch over ramp"}
 		}
 	case "pond":
 		if y.Filtered(o.Site) && !y.Shoot {
@@ -340,13 +343,13 @@ func (y *Yard) Use(o Object, choice int) string {
 		s := o.Site
 		y.QuietAt = &s
 		return "The dog searches the rattle. Route clear."
-	case "Drive off dog and load", "Load membrane cassette":
+	case "Drive off dog and load", "Load water filter":
 		s := o.Site
 		y.SalvagedAt = &s
 		y.Cassette = true
 	case "Rewind pump motor":
 		y.Pump = true
-	case "Install membrane cassette":
+	case "Install water filter":
 		y.Cassette = false
 		y.Repaired = true
 		return "Clear water holds. Level 1 complete."
@@ -357,7 +360,7 @@ func (y *Yard) Use(o Object, choice int) string {
 		if y.Interior.Slot == Stealth && !(y.Owned() && y.Pump) {
 			return "Silent pump. Rewind a salvaged motor."
 		}
-		return "Glass drains. Match the passenger cassette."
+		return "Glass drains. Recover a passenger water filter."
 	case "Supply parts washer":
 		y.Hose = "washer"
 		y.Bearing = true
@@ -399,9 +402,9 @@ func (y *Yard) Hint(o Object) string {
 			return "Assemble the feeder at your bench."
 		}
 		return "Use the motors at your workbench."
-	case "cassette":
+	case "Water recycler":
 		if y.Cassette || y.Repaired {
-			return "Cassette recovered."
+			return "Water filter recovered."
 		}
 		if y.Rig == "winch" {
 			return "Winch across the nearby ramp first."
@@ -445,7 +448,7 @@ func (y *Yard) Valid() bool {
 			return false
 		}
 	}
-	if y.DeckVersion != 1 || (y.Interior != nil && !y.canStand(y.Cabin)) {
+	if y.DeckVersion != 2 || (y.Interior != nil && !y.canStand(y.Cabin)) {
 		return false
 	}
 	if y.FeedTicks < 0 || y.FeedTicks > 60 || (y.FeedTicks > 0 && (!y.Feeder || y.Sorted != 2)) {

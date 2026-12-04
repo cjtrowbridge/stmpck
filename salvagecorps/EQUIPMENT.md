@@ -2,7 +2,7 @@
 
 Every carryable part gets a name that tells the player what it is. The passenger wreck contains a **water filter** marked “membrane cassette”. The player checks the condition of the whole filter, carries it home and fits it into the water recycler.
 
-This is the equipment catalogue for the current ship design. Every hull has a place for the common systems, though a wreck may be missing entire machines. A shuttle can share a tool gantry and fold its autodoc into a bunk. A hauler can give each tool its own station and fit an engine in each nacelle. The [hull layouts](ROADMAP.md#what-a-hulls-shape-lets-you-do) give those choices a physical setting. The [playable draft](README.md#playing-the-draft) currently exercises the water pump and filter recovery.
+This is the equipment catalogue for the current ship design. Every hull contains the common machines, including the three fabrication tools. Wreck damage appears on their installed components. A shuttle can share a tool gantry and fold its autodoc into a bunk. A hauler can give each tool its own station and fit an engine in each nacelle. The [hull layouts](ROADMAP.md#what-a-hulls-shape-lets-you-do) give those choices a physical setting. The [playable draft](README.md#playing-the-draft) currently exercises the water pump and filter recovery.
 
 In the list below, **cut** means laser-cut from sheet, **print** means 3D-print from feedstock, **mill** means machine from solid stock on the CNC mill, and **salvage** means recover a compatible finished part. Each machine lists its components. Each named component has one condition and is the smallest item the player can diagnose, repair, fabricate or replace. Each entry names one item. Repeated parts, such as wheels, use the same name at every mounting point.
 
@@ -207,6 +207,11 @@ These fittings distinguish hulls and vocations. A ship can restore its basic lif
   - **Cloak generator** supplies every active emitter. Salvage a working generator. Its loss takes the entire cloak offline.
   - **Cloak emitter** conceals the area around its mount. Salvage an emitter or move one from another mount. Losing the stern emitter exposes the unloading area while the bow can remain concealed.
   - **Tug emitter socket** accepts a borrowed hull emitter for a concealed expedition. Salvage a compatible socket. A broken socket leaves the tug exposed while emitters aboard the ship retain their coverage.
+
+- **Recon scanner** surveys approaches from the reconnaissance bridge.
+
+  - **Sensor array** picks up nearby movement. Salvage an array if contacts disappear.
+  - **Signal processor** resolves contacts. Salvage a processor if the scan display loses its tracks.
 
 - **Survey mast** locates wrecks across the yard.
 

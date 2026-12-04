@@ -17,14 +17,7 @@ var entityNames = func() map[string][]string {
 		{"dog", "Soot Tin Coal Ash Rust Bolt Rag Dust Flint Mud", "ear tail paw nose foot jaw tooth patch sock coat"},
 		{"scrap", "Boiler Spindle Copper Lantern Axle Galley Stoker Rivet Cable Piston", "Heap Stack Tip Lot Drift Row Bank Cache Bed Mound"},
 		{"pond", "Brass Ochre Cobalt Sable Glass Chalk Iron Shale Jade Slate", "Basin Wash Mere Hollow Reach Pool Scar Sink Bowl Tarn"},
-		{"ramp", "Crane Barge Bunker Mill Hoist Forge Ballast Foundry Derrick Gantry", "Rise Slip Grade Bridge Skid Incline Span Run Spur Approach"},
-		{"hatch", "Bastion Lockwell Haven Anchor Beacon Quay Bastille Sentry Port Crown", "Gate Seal Iris Latch Door Ring Lock Guard Clasp Bolt"},
-		{"bench", "Turner Joiner Planer Welder Caster Fitter Cooper Smith Mason Tinker", "Block Rest Vice Table Rack Plate Stand Frame Station Bed"},
-		{"pump", "Reed Rush Cotton Aspen Willow Hazel Alder Cedar Holly Rowan", "Spring Filter Vessel Turbine Impeller Rotor Mill Loop Sieve Press"},
-		{"hose", "Delta Vale Marsh Fen Rill River Creek Flood Tide Brook", "Branch Fork Union Valve Cross Tee Saddle Collar Elbow Coupler"},
-		{"cassette", "Opal Coral Onyx Flint Mica Agate Pearl Ruby Jet Garnet", "Screen Mesh Veil Cloth Leaf Pleat Coil Disc Stack Weave"},
 		{"player", "Old Red Blue Green Grey Black White Copper Gold Silver", "Jack Pip Kit Lou Nell Val Ren Syd Beck Rue"},
-		{"tug", "Yard Dock Pier Wharf Moor Bay Sump Pit Rail Wharfside", "Ox Mule Pony Beetle Badger Ram Bull Crab Terrier Gnat"},
 	}
 	m := make(map[string][]string, len(rows))
 	for _, r := range rows {
@@ -48,9 +41,7 @@ func (y *Yard) EntityName(o Object) string {
 	}
 	words := entityNames[o.Kind]
 	if len(words) == 0 {
-		words = entityNames["bench"]
-		site.X += int(o.Point.X)
-		site.Y += int(o.Point.Y)
+		return o.MachineName()
 	}
 	index := noise(Ground(y.Seed, site.X, site.Y) ^ noise(uint64(site.Slot)+503))
 	return words[index%uint64(len(words))]

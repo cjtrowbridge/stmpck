@@ -109,15 +109,15 @@ func TestCrossPartition(t *testing.T) {
 	if y.RoomAt(y.Cabin) != "Bridge" {
 		t.Fatal("blocked doorway")
 	}
-	y.Cabin = Point{-3, 3}
+	y.Cabin = Point{-2, 3}
 	for range 90 {
-		y.Move(-1, 0)
+		y.Move(1, 0)
 	}
-	if y.Cabin.X < -3.32 {
+	if y.Cabin.X > -1.68 {
 		t.Fatal("walked into engine", y.Cabin)
 	}
 	y.DeckVersion = 0
-	y.Cabin = Point{-5, 3}
+	y.Cabin = Point{0, 4}
 	y.UpgradeDeck()
 	if !y.Valid() || y.Cabin != decks[Stealth].entry {
 		t.Fatal("old save inside engine did not recover")
@@ -142,5 +142,78 @@ func TestDiscoverEveryDeck(t *testing.T) {
 	}
 	if len(found) != len(decks) {
 		t.Fatal("unreachable classes", found)
+	}
+}
+
+func TestSternDrivesAndLandedExits(t *testing.T) {
+	for slot, d := range decks {
+		y := New(15)
+		site := Site{X: 2, Y: 3, Slot: slot}
+		y.Enter(site)
+		if y.RoomAt(y.Cabin) == "Airlock" {
+			t.Fatal("spawn on threshold", slot)
+		}
+		var hull image.Rectangle
+		for _, r := range d.rooms {
+			hull = hull.Union(r.Bounds)
+		}
+		var engines []image.Rectangle
+		scanners, cloaks := 0, 0
+		for _, o := range d.fixtures {
+			switch o.Kind {
+			case "Recon scanner":
+				scanners++
+			case "Cloaking device":
+				cloaks++
+			case engine:
+				p := tile(o.Point)
+				r := image.Rect(p.X-1, p.Y-1, p.X+2, p.Y+2)
+				if r.Max.Y != hull.Max.Y {
+					t.Fatal("engine ahead of stern", slot, r, hull)
+				}
+				engines = append(engines, r)
+			}
+		}
+		if slot == Stealth && (scanners != 1 || cloaks != 1) {
+			t.Fatal("missing recon or cloak system")
+		}
+		if slot == Hauler || slot == Battleship {
+			if len(engines) != 2 || engines[0].Min.X != hull.Min.X || engines[1].Max.X != hull.Max.X {
+				t.Fatal("twin drives must occupy opposite stern corners", slot, engines, hull)
+			}
+		} else {
+			if len(engines) != 1 || engines[0].Min.X+engines[0].Max.X != 1 {
+				t.Fatal("single engine off centerline", slot, engines)
+			}
+			engineRoom := d.floor[engines[0].Min]
+			side := false
+			for _, h := range roomPlans[slot].hatches {
+				for _, dx := range []int{-1, 1} {
+					if d.floor[h.Add(image.Pt(dx, 0))] == engineRoom {
+						side = true
+					}
+				}
+			}
+			if !side {
+				t.Fatal("engine room missing side hatch", slot)
+			}
+		}
+		for _, h := range roomPlans[slot].hatches {
+			y.Enter(site)
+			for _, step := range []image.Point{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+				inside := h.Add(step)
+				if d.floor[inside] == "" {
+					continue
+				}
+				y.Cabin = Point{float64(inside.X), float64(inside.Y)}
+				for i := 0; i < 30 && y.Interior != nil; i++ {
+					y.Move(-float64(step.X), -float64(step.Y))
+				}
+				if y.Interior != nil || !same(y.LastBerth, site) || y.Player != site.Object(y.Seed).Point {
+					t.Fatal("movement did not exit landed ship", slot, h)
+				}
+				break
+			}
+		}
 	}
 }

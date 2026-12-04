@@ -455,6 +455,7 @@ The [game vision](salvagecorps/README.md) follows a player restoring a ship of t
 - [x] **Impact ponds and yard names.** Anchor ponds to wrecks and give yard entities persistent procedural names. Plan: [salvagecorps/plans/past/crater-names.md](salvagecorps/plans/past/crater-names.md).
 - [x] **Walkable hull interiors.** Board eight hull classes and walk between furnished rooms through single-block openings. Plan: [salvagecorps/plans/past/interiors.md](salvagecorps/plans/past/interiors.md).
 - [x] **Oriented ship decks.** Label rooms, place solid illustrated machines and connect hull-specific routes to exterior hatches. Plan: [salvagecorps/plans/past/oriented-decks.md](salvagecorps/plans/past/oriented-decks.md).
+- [ ] **Installed ship equipment.** Place common and class machines, inspect their mounted components and walk out of landed hulls. Plan: [salvagecorps/plans/current/installed-equipment.md](salvagecorps/plans/current/installed-equipment.md).
 - [ ] **Wreck selection and restoration:** Inspect hulls with different capabilities and repair burdens, from an unarmed shuttle to a stealth ship or a years-long battleship restoration.
 - [ ] **Salvage and expeditions:** Sort mixed scrap, remanufacture parts, outfit vehicles for armed or evasive journeys, and recover traceable rare components to bring ship systems online.
 - [ ] **Yard ecology and dogs:** Filter polluted ponds, address contamination, restore plant habitat and build trust with individual mutant dogs through food and patience.

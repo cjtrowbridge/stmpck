@@ -14,6 +14,8 @@ import (
 )
 
 type salvagePanel struct {
+	inventory     bool
+	page          int
 	overviewTicks int
 	walking       bool
 	open          bool
@@ -148,16 +150,17 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 		if symbol == "pond" && yard.Filtered(o.Site) {
 			symbol = "clear"
 		}
-		if symbol == "pump" && yard.Owned() && yard.Repaired {
-			symbol = "cleanpump"
-		}
 		if o.Kind == "pond" {
 			draw("crater", o.Point.X, o.Point.Y, size*1.25, size*1.16)
 		}
 		if yard.Interior == nil && o.Kind != "dog" && o.Kind != "pond" {
 			draw("silt", o.Point.X, o.Point.Y+.14, size*1.28, size*.86)
 		}
-		draw(symbol, o.Point.X, o.Point.Y, sw, sh)
+		if yard.Interior != nil {
+			drawMachine(dst, yard, o, sx-sw*scale/2, sy-sh*scale/2, sw*scale, sh*scale, style)
+		} else {
+			draw(symbol, o.Point.X, o.Point.Y, sw, sh)
+		}
 		if o.Kind == "scrap" && yard.Feeder && yard.ScrapSite != nil && *yard.ScrapSite == o.Site {
 			draw("ramp", o.Point.X+.3, o.Point.Y+.15, .9, .9)
 			draw("bin", o.Point.X+.74, o.Point.Y-.12, .48, .48)
@@ -165,16 +168,6 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 				t := float64(60-yard.FeedTicks) / 60
 				draw("pump", o.Point.X+.65*t, o.Point.Y+.3-.45*t, .3, .3)
 			}
-		}
-		if o.Kind == "hose" && yard.Owned() && yard.Bearing {
-			draw("bearing", o.Point.X+.45, o.Point.Y+.2, .45, .45)
-		}
-		if o.Kind == "cassette" && yard.SalvagedAt != nil && *yard.SalvagedAt == o.Site {
-			draw("bin", o.Point.X, o.Point.Y, size, size)
-		}
-
-		if o.Kind == "bench" && yard.Owned() && yard.Feeder {
-			draw("bin", o.Point.X-.55, o.Point.Y+.35, .56, .56)
 		}
 		if o.Kind == "dog" && yard.DogMode(o.Site) == "chasing" {
 			draw("alert", o.Point.X, o.Point.Y-.48, .36, .36)
@@ -188,13 +181,12 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 				draw("reed", o.Point.X+.25, o.Point.Y-.2, .7, .7)
 			}
 		}
-		if o.Kind == "bench" && yard.Owned() && yard.Feeder {
-			draw("ramp", o.Point.X+.5, o.Point.Y+.3, .75, .75)
-		}
 		if active && scale >= 23 && (yard.Interior == nil || o == nearby) {
 			labelY := sy + sh*scale*.41 + 5
 			centered(dst, yard.EntityName(o), sx, labelY, p.ink)
-			centered(dst, objectName(o, yard), sx, labelY+14, p.muted)
+			if yard.Interior == nil && yard.EntityName(o) != objectName(o, yard) {
+				centered(dst, objectName(o, yard), sx, labelY+14, p.muted)
+			}
 		}
 	})
 	id := "player"
@@ -232,7 +224,7 @@ func drawDeckOverview(dst *ebiten.Image, y *sc.Yard, left, top, w, h float64, p 
 			i = end
 		}
 	}
-	at := y.Position()
+	at := y.BoardingHatch()
 	art.Draw(dst, "entrymark", left+6+(at.X-float64(b.Min.X)-.75)*scale, top+19+(at.Y-float64(b.Min.Y)-.75)*scale, 2.5*scale, 2.5*scale, style)
 	centered(dst, "Entry", left+width/2+6, top+height+28, p.ink)
 }
@@ -256,20 +248,7 @@ func objectName(o sc.Object, y *sc.Yard) string {
 
 		return o.Site.Name()
 	}
-	switch o.Kind {
-	case "cassette":
-		return "Membrane cassette"
-	case "bench":
-		return "Workbench"
-	case "pump":
-		return "Water recycler"
-	case "hose":
-		return "Manifold"
-	case "hatch":
-		return "Exit hatch"
-	default:
-		return o.Kind
-	}
+	return o.MachineName()
 }
 func (g *Game) nearestSalvage(p sc.Point, limit float64) (best sc.Object, ok bool) {
 	g.games.Salvage.Objects(func(o sc.Object) {
@@ -315,7 +294,12 @@ func (g *Game) inspectSalvage(o sc.Object) {
 	}
 	g.salvageUI.open = true
 	g.salvageUI.target = o
+	g.salvageUI.inventory = false
+	g.salvageUI.page = 0
 	g.salvageUI.choice = 0
+	if y.Interior == nil && o.Site.Boardable() {
+		g.salvageUI.choice = 1
+	}
 }
 func (g *Game) salvageWalk(dx, dy float64) {
 	if g.games.Salvage.Move(dx, dy) {
@@ -382,9 +366,20 @@ func (g *Game) salvageOptions() []string {
 	y := &g.games.Salvage
 	o := g.salvageUI.target
 	if y.Interior == nil && o.Site.Boardable() {
-		return []string{"Enter ship"}
+		if g.salvageUI.inventory {
+			opts := []string{"Ship sheet"}
+			if len(o.Site.Inventory()) > g.inventoryRows() {
+				opts = append(opts, "Next page")
+			}
+			return opts
+		}
+		return []string{"Installed equipment", "Enter ship"}
 	}
-	return y.Actions(o)
+	actions := y.Actions(o)
+	if y.Interior != nil && len(o.Parts()) > componentRows(float64(g.height-8-44*len(actions)), g.width >= 560) {
+		actions = append(actions, "Next components")
+	}
+	return actions
 }
 func (g *Game) salvageChoose(index int) {
 	opts := g.salvageOptions()
@@ -397,11 +392,29 @@ func (g *Game) salvageChoose(index int) {
 	}
 	o := g.salvageUI.target
 	y := &g.games.Salvage
-	if opts[index] == "Enter ship" {
+	switch opts[index] {
+	case "Installed equipment":
+		g.salvageUI.inventory = true
+		g.salvageUI.page = 0
+		g.salvageUI.choice = 0
+		return
+	case "Ship sheet":
+		g.salvageUI.inventory = false
+		g.salvageUI.page = 0
+		g.salvageUI.choice = 1
+		return
+	case "Next components":
+		rows := componentRows(float64(g.height-8-44*len(opts)), g.width >= 560)
+		g.salvageUI.page = (g.salvageUI.page + 1) % ((len(o.Parts()) + rows - 1) / rows)
+		return
+	case "Next page":
+		g.salvageUI.page = (g.salvageUI.page + 1) % ((len(o.Site.Inventory()) + g.inventoryRows() - 1) / g.inventoryRows())
+		return
+	case "Enter ship":
 		y.Enter(o.Site)
 		g.salvageUI.overviewTicks = 240
 		g.salvageUI.message = ""
-	} else {
+	default:
 		g.salvageUI.message = y.Use(o, index)
 	}
 	g.salvageUI.open = false
@@ -426,10 +439,24 @@ func (g *Game) drawSalvagePanel(dst *ebiten.Image, p palette) {
 	label(dst, "< Close", 16, 27, p.ink)
 	name := y.EntityName(o)
 	centered(dst, name, w/2, 19, p.ink)
-	centered(dst, objectName(o, y), w/2, 36, p.muted)
+	if g.salvageUI.inventory {
+		centered(dst, "Installed equipment", w/2, 36, p.muted)
+	} else if name != objectName(o, y) {
+		centered(dst, objectName(o, y), w/2, 36, p.muted)
+	}
 	opts := g.salvageOptions()
 	bottom := h - 8 - 44*float64(len(opts))
-	if y.Interior == nil && o.Site.Boardable() {
+	if g.salvageUI.inventory {
+		rows := o.Site.Inventory()
+		n := g.inventoryRows()
+		start := g.salvageUI.page * n
+		for i, r := range rows[start:min(len(rows), start+n)] {
+			yy := 68 + i*33
+			label(dst, r.Name, 16, yy, p.ink)
+			label(dst, r.Room, 24, yy+14, p.muted)
+		}
+		centered(dst, fmt.Sprintf("%d / %d", g.salvageUI.page+1, (len(rows)+n-1)/n), w/2, bottom-14, p.muted)
+	} else if y.Interior == nil && o.Site.Boardable() {
 		vals := [6]int{2, 2, 5, 0, 1, 1}
 		switch o.Slot {
 		case sc.Survey:
@@ -464,16 +491,16 @@ func (g *Game) drawSalvagePanel(dst *ebiten.Image, p palette) {
 			label(dst, fmt.Sprint(vals[i], "/5"), g.width-36, int(yy+row*.63), p.ink)
 		}
 		own := y.Home != nil && *y.Home == o.Site
-		systems := []string{"Cargo hatch / operational", "Recycler / broken membrane", "Flight drive / broken, undiagnosed"}
+		systems := []string{"Airlock / operational", "Water recycler / torn filter", "Propulsion engine / broken"}
 		if o.Slot == sc.Donor {
-			systems[1] = "Utility deck / cassette intact"
+			systems[1] = "Water recycler / filter intact"
 			if y.SalvagedAt != nil && *y.SalvagedAt == o.Site {
-				systems[1] = "Utility deck / cassette salvaged"
+				systems[1] = "Water recycler / filter removed"
 			}
 		}
 		if o.Slot == sc.Stealth {
 			if !own || !y.Pump {
-				systems[1] = "Recycler / broken pump + membrane"
+				systems[1] = "Water recycler / seized motor + torn filter"
 			}
 			cloak := "Cloak / stern live, dorsal broken"
 			if own && y.Rig == "cloak" {
@@ -482,15 +509,17 @@ func (g *Game) drawSalvagePanel(dst *ebiten.Image, p palette) {
 			systems = append(systems, cloak)
 		}
 		if own && y.Repaired {
-			systems[1] = "Recycler / operational"
+			systems[1] = "Water recycler / operational"
 		}
 		for i, s := range systems {
 			yy := start + float64(6+i)*row
-			if strings.Contains(s, "broken") {
+			if strings.Contains(s, "broken") || strings.Contains(s, "torn") {
 				art.Draw(dst, "broken", 14, yy, row*.8, row*.8, style)
 			}
 			label(dst, s, 40, int(yy+row*.65), p.ink)
 		}
+	} else if y.Interior != nil && len(o.Parts()) > 0 {
+		g.drawMachineSheet(dst, y, o, bottom, p, style)
 	} else {
 		size := math.Min(128, math.Max(30, bottom*.34))
 		symbol := o.Kind
@@ -590,5 +619,70 @@ func (g *Game) salvageStatus(dst *ebiten.Image, p palette) {
 		dx, dy := dest.X-y.Player.X, dest.Y-y.Player.Y
 		dir := [8]string{"E", "SE", "S", "SW", "W", "NW", "N", "NE"}[(int(math.Round(math.Atan2(dy, dx)*4/math.Pi))+8)%8]
 		centered(dst, fmt.Sprintf("Home %s  %.0f m", dir, math.Hypot(dx, dy)*4), mid, top+34, p.muted)
+	}
+}
+
+func (g *Game) inventoryRows() int { return max(1, (g.height-175)/33) }
+
+func drawMachine(dst *ebiten.Image, y *sc.Yard, o sc.Object, x, top, w, h float64, style int) {
+	art.Draw(dst, o.DeckArt(), x, top, w, h, style)
+	for i, part := range o.Parts() {
+		px, py := x+part.X*w/64, top+part.Y*h/64
+		pw, ph := w*.21, h*.21
+		state := y.PartCondition(o, i)
+		if state == "Removed" || state == "On tug" {
+			art.Draw(dst, "part-empty", px-pw/2, py-ph/2, pw, ph, style)
+			continue
+		}
+		art.Draw(dst, part.Art, px-pw/2, py-ph/2, pw, ph, style)
+		if state != "Intact" {
+			art.Draw(dst, "part-fracture", px-pw/2, py-ph/2, pw, ph, style)
+		}
+	}
+}
+func componentRows(bottom float64, beside bool) int {
+	overhead := 96.
+	if beside {
+		overhead = 48
+	}
+	return max(1, int((bottom-overhead)/17))
+}
+func (g *Game) drawMachineSheet(dst *ebiten.Image, y *sc.Yard, o sc.Object, bottom float64, p palette, style int) {
+	w := float64(g.width)
+	parts := o.Parts()
+	// Put the diagram beside the list in landscape and above it on a phone.
+	beside := w >= 560
+	n := componentRows(bottom, beside)
+	start := min(g.salvageUI.page, (len(parts)-1)/n) * n
+	end := min(len(parts), start+n)
+	visible := parts[start:end]
+	left := 18.
+	available := bottom - 44
+	row := math.Min(25, math.Max(14, (available-28)/float64(len(visible)+2)))
+	size := math.Min(170, math.Max(20, available-row*float64(len(visible))-20))
+	top := 42.
+	if beside {
+		size = math.Min(w*.33, available-12)
+		left = w * .43
+	}
+	fw, fh := o.Footprint()
+	sw, sh := size*fw/max(fw, fh), size*fh/max(fw, fh)
+	cx := w / 2
+	if beside {
+		cx = w * .21
+	}
+	drawMachine(dst, y, o, cx-sw/2, top, sw, sh, style)
+	if !beside {
+		top += sh + 6
+	}
+	for i, part := range visible {
+		yy := top + float64(i)*row
+		state := y.PartCondition(o, start+i)
+		art.Draw(dst, part.Art, left, yy, row*.8, row*.8, style)
+		if state != "Intact" {
+			art.Draw(dst, "part-fracture", left, yy, row*.8, row*.8, style)
+		}
+		label(dst, part.Name, int(left+row), int(yy+row*.68), p.ink)
+		label(dst, state, g.width-12-len(state)*7, int(yy+row*.68), p.muted)
 	}
 }
