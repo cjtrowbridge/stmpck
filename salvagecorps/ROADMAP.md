@@ -10,7 +10,7 @@ This is the deliverable plan for [Salvage Corps on the STMPCK roadmap](../ROADMA
 - [x] **Impact ponds and yard names.** Anchor ponds to wrecks and give yard entities persistent procedural names. Plan: [salvagecorps/plans/past/crater-names.md](plans/past/crater-names.md).
 - [x] **Walkable hull interiors.** Board eight hull classes and walk between furnished rooms through single-block openings. Plan: [salvagecorps/plans/past/interiors.md](plans/past/interiors.md).
 - [x] **Oriented ship decks.** Label rooms, place solid illustrated machines and connect hull-specific routes to exterior hatches. Plan: [salvagecorps/plans/past/oriented-decks.md](plans/past/oriented-decks.md).
-- [ ] **Installed ship equipment.** Place common and class machines, inspect their mounted components and walk out of landed hulls. Plan: [salvagecorps/plans/current/installed-equipment.md](plans/current/installed-equipment.md).
+- [x] **Installed ship equipment.** Place common and class machines, inspect their mounted components and walk out of landed hulls. Plan: [salvagecorps/plans/past/installed-equipment.md](plans/past/installed-equipment.md).
 
 The plan owns the opening walkthrough, drag and tap controls, ship stats modal, SVG graphics requirement and first playtests. The following sections describe how those mechanics grow across the full game.
 

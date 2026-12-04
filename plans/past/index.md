@@ -147,3 +147,5 @@ Completed implementation scopes and explicitly retired historical placeholders. 
 - [Salvage Corps hull interiors](../../salvagecorps/plans/past/interiors.md)
 
 - [Oriented ship decks](../../salvagecorps/plans/past/oriented-decks.md)
+
+- [Installed ship equipment](../../salvagecorps/plans/past/installed-equipment.md)
