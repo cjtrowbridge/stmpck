@@ -42,6 +42,8 @@ Global popularity needs an honest source compatible with no gameplay surveillanc
 
 Plan coherent deliverables, implement the direct path with clear state ownership, and review complete behavior for opportunities to remove unnecessary work. Selected improvements follow measure → simplify → verify → compare, with explicit finding dispositions and a stopping condition. The [shared guidance](agentic-pipelines/references/deliverable_driven_simplicity.md) defines the method; [Foundation 4](ROADMAP.md#4-simplification-and-demoscenization) tracks its application. Local improvement does not depend on future telemetry services, and measured results remain specific to the tested revision and environment.
 
+Games intended for ongoing development keep their vision, roadmap and game-specific plans beside their code. Start with the game README for the design or its entry in the main roadmap for active work. One-shot games can use the shared layout. See the [working-directory convention](AGENTS.md#working-directories-for-evolving-games).
+
 ## Local development
 
 The application uses Go 1.26.4 and Ebitengine v2.9.9, pinned in `go.mod`. Build tooling requires Python 3.10+ and the native prerequisites for the target platform.

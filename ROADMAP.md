@@ -12,6 +12,8 @@ The [README's foundational principles and promises](README.md#foundational-princ
 
 **Plan lifecycle:** create plans only for entries actually being planned or executed; unstarted roadmap entries need no plan. Archive each plan when its own scope is complete, preserving evidence and updating references. Previously active work may move to `plans/future/` when explicitly deferred. See [the planning rules](AGENTS.md#roadmap-and-plan-correspondence).
 
+For evolving games, each deliverable links to the detailed roadmap in the game’s working directory. This roadmap records the collection-level scope and links to the plans for active work. See the [working-directory convention](AGENTS.md#working-directories-for-evolving-games).
+
 ## Foundation
 
 Define these requirements before expanding the collection. Implement the shared experience, presentation, and persistence alongside Merge so each piece serves a real game. Share additional code as concrete needs emerge in later games.
