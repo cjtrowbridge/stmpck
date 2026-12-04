@@ -26,4 +26,6 @@ Becky Chambers’s *A Closed and Common Orbit* supplies another touchstone. A de
 
 A light shuttle offers a credible early departure and little help defending your berth. A stealth hull offers a damaged state-of-the-art cloak and a way through the yard without fighting. A small battleship offers years of hands-on restoration for someone who wants to know a single hull that well. What you do aboard any of them is yours to discover. A battleship with a working hospital deck and cold engines could be a clinic. Two excavator arms and a pair of mismatched feet could become a walking crane. A repaired water plant could bring reeds back to a pond.
 
+The [hull layout proposals](ROADMAP.md#what-a-hulls-shape-lets-you-do) describe what each class can carry through its hatches and what jobs the layout makes possible. The [ship equipment and repair tree](EQUIPMENT.md) follows the machinery inside, down to the parts a player can repair, fabricate or recover from another wreck.
+
 The [game roadmap](ROADMAP.md) records the hulls, first repair, proposed life paths and open choices. The [design journal](journal/2026-12-03.md) records implementation and verification for this draft.
