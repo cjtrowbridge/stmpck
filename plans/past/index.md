@@ -154,3 +154,5 @@ Completed implementation scopes and explicitly retired historical placeholders. 
 - [Deck navigation and engine ponds](../../salvagecorps/plans/past/deck-navigation.md)
 - [Deck fixture readability](../../salvagecorps/plans/past/deck-fixtures.md)
 - [Equipment diagnosis and exterior windows](../../salvagecorps/plans/past/medical-and-glazing.md)
+- [Dog pursuit and broadside PDCs](../../salvagecorps/plans/past/pursuit-and-pdcs.md)
+- [Desktop deck presentation](../../salvagecorps/plans/past/desktop-deck.md)
