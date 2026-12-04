@@ -93,6 +93,7 @@ var installedParts = map[string][]Part{
 		{"Drone docking cradle", "part-bracket", 32, 32},
 	},
 	"Autodoc": {
+		{"Display panel", "part-board", 32, 9},
 		{"Robot arm", "part-bracket", 18, 20},
 		{"Diagnostic scanner", "part-board", 44, 20},
 		{"Treatment tool", "part-fitting", 18, 44},
@@ -152,6 +153,7 @@ var installedParts = map[string][]Part{
 		{"Lid latch", "part-bracket", 32, 44},
 	},
 	"Perimeter defense station": {
+		{"Display panel", "part-board", 32, 9},
 		{"Lookout sensor", "part-eye", 18, 23},
 		{"Control panel", "part-board", 45, 23},
 		{"Powered mount", "part-bracket", 32, 44},

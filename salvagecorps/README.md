@@ -18,6 +18,16 @@ Open a machine to see its component health, average condition and available outp
 
 The ship AI has two CPU sockets, three RAM sockets and a cooling pump. One CPU and one RAM module come installed. At your home AI, fit the spare CPU to put a second drone in service or add RAM to increase the automation budget. Empty sockets do not count toward wear. Each drone explores connected rooms, returns to its charging dock at 28% battery and recharges before setting out again. Assigning jobs and running player-authored automations are future work.
 
+### Roofs, clinics and point defense
+
+Each plate on the roof covers the same tile as the room or passage below. Inspect the ladder near the main hatch to climb onto the roof. Return to the marked hatch to descend. A dog can reach you up there if it finds a scrap pile or ramp that touches the hull. A pursuing dog's bark calls other wild dogs within nine tiles toward you. A dog eating a ration stays put, and a fully tame dog stays friendly.
+
+Inspect an autodoc for a diagnosis. A working scanner counts injuries. A working arm and treatment tool can heal one injury using one of the clinic's three prepared doses. A failed local display blocks its controls. Other machines offer actions for their installed equipment, including restoring a drive, connecting solar power at a battery bank and fitting a cannon at the CNC mill.
+
+Corvettes carry a projectile point-defense cannon (PDC). Battleships also carry an energy PDC. On other hulls the CNC mill can fit either mount. Use the mill to load six abstract game rounds at a time, up to 24. Repair an engine to drive its attached generator, or connect the hull's solar coating to the battery bank. Survey cutters already have solar coating.
+
+Open **Tactical interface** from a mount on the roof, the CNC mill, or a connected bridge or defense console. Dogs, people and yard drones each have a kill toggle, initially off. **Exceptions** shows recently observed individuals by name and yard coordinates. Mark an individual **Protected**, then choose **Save orders**. Leaving the screen without saving discards the draft. Each ship remembers its own orders. Cannons cover ten tiles and need a clear view past the hull and scrap. Both draw stored power and the projectile mount also spends one round. A dog hit leaves a short-lived spray of pink and orange paint and stays gone when you revisit.
+
 ### Playing the draft
 
 Open either starting ship’s sheet and select **Enter ship**. The workbench lets you claim a home. Try the recycler and use the hatch to get back outside. Two hand-sorted loads of galley scrap supply the slides for a gravity feeder. Build it at the bench, then feed the remaining batch at the pile. Its motors supply a padded cargo tug and, aboard the stealth ship, a pump rewind. Equip the tug at the workbench and inspect the passenger wreck’s water recycler to recover its water filter. The winch route uses the collapsed ramp first. A defender or borrowed cloak lets you resolve the dog encounter at the filter.

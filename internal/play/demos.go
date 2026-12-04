@@ -68,15 +68,23 @@ func (c *Collection) Demonstrate(n int) {
 		b.Serve()
 	}
 	b.Tick()
-	// Walk the cruiser's engine service aisle beside its recessed hatch.
-	if c.Salvage.Interior == nil {
-		c.Salvage.Enter(sc.Site{X: 1, Slot: sc.Stealth})
-		c.Salvage.Cabin = sc.Point{X: -2, Y: 4}
+	// Climb the recon wreck's ladder, walk along the roof and return below.
+	ship := sc.Site{X: 1, Slot: sc.Stealth}
+	if c.Salvage.Interior == nil && c.Salvage.Roof == nil {
+		c.Salvage.Enter(ship)
 	}
-	if n%96 < 48 {
-		c.Salvage.Move(0, -1)
-	} else {
-		c.Salvage.Move(0, 1)
+	phase := n % 96
+	if phase == 16 && c.Salvage.Interior != nil {
+		c.Salvage.Use(sc.Object{Site: ship, Kind: "Roof ladder"}, 0)
+	}
+	if c.Salvage.Roof != nil {
+		if phase < 48 {
+			c.Salvage.Move(1, 0)
+		} else if phase < 80 {
+			c.Salvage.Move(-1, 0)
+		} else {
+			c.Salvage.Use(sc.Object{Site: ship, Kind: "Roof ladder"}, 0)
+		}
 	}
 	c.demonstrateAdditions(n)
 	c.demonstrateExpansion(n)

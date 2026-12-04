@@ -100,9 +100,13 @@ func TestRecovery(t *testing.T) {
 			y.Leave()
 			use("pond", "Tend clear inlet")
 			for range 3 {
-				y.Player = y.patrol(Site{home.X, home.Y, Dog})
+				site := Site{home.X, home.Y, Dog}
+				y.Player = y.patrol(site)
+				if e := y.encounter(site); e != nil {
+					y.Player = e.At
+				}
 				use("dog", "Leave food and back away")
-				y.Player = home.Object(y.Seed).Point
+				y.Player = plus(home.Object(y.Seed).Point, Point{-24, -24})
 				for range 300 {
 					y.Tick()
 				}
@@ -183,7 +187,7 @@ func TestHullsAndLegacyBerth(t *testing.T) {
 }
 func TestDogEscapeFoodAndBite(t *testing.T) {
 	y := New(42)
-	site := Site{Slot: Dog}
+	site := Site{X: -6, Y: 3, Slot: Dog}
 	p := y.patrol(site)
 	y.Tick()
 	if y.patrol(site) == p {
@@ -198,10 +202,20 @@ func TestDogEscapeFoodAndBite(t *testing.T) {
 		y.Move(1, 0)
 		y.Tick()
 	}
-	if y.DogMode(site) == "chasing" || y.Wounds != 0 {
+	if dist(y.Player, y.encounterPosition(site)) < 3 || y.Wounds != 0 {
 		t.Fatal("could not outrun dog", y.Dogs, y.Wounds)
 	}
 	y = New(42)
+	// Isolate this dog's feeding and trust from packmates tested separately.
+	for x := site.X - 2; x <= site.X+2; x++ {
+		for z := site.Y - 2; z <= site.Y+2; z++ {
+			other := Site{x, z, Dog}
+			if other != site {
+				y.Bonds = append(y.Bonds, DogBond{other, 3})
+			}
+		}
+	}
+
 	y.Player = y.patrol(site)
 	y.Tick()
 	if y.Wounds != 1 || y.SafeTicks == 0 {
@@ -231,7 +245,7 @@ func TestDogEscapeFoodAndBite(t *testing.T) {
 		if json.Unmarshal(data, &loaded) != nil || !loaded.Valid() || loaded.TrustAt(site) != meal || loaded.DogMode(site) != "eating" {
 			t.Fatal("lost dog on resume")
 		}
-		y.Player = Point{}
+		y.Player = plus(y.patrol(site), Point{-5, 0})
 		for range 160 {
 			y.Tick()
 		}
@@ -244,7 +258,7 @@ func TestDogEscapeFoodAndBite(t *testing.T) {
 		y.Tick()
 	}
 	if y.DogMode(site) != "tame" || y.Wounds != 1 {
-		t.Fatal("tame dog attacked")
+		t.Fatal("tame dog attacked", y.Wounds, y.Dogs, y.DogMode(site))
 	}
 	y = New(42)
 	y.Wounds = 2

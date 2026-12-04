@@ -276,6 +276,7 @@ type DeckRoom struct {
 	Bounds image.Rectangle
 }
 type deck struct {
+	ladder    Point
 	core      Object
 	routes    [2]droneRoute
 	inventory []InstalledMachine
@@ -291,7 +292,7 @@ type deck struct {
 func tile(p Point) image.Point { return image.Pt(int(math.Round(p.X)), int(math.Round(p.Y))) }
 
 var equipment = func() map[string]fitting {
-	m := map[string]fitting{"hatch": {"hatch", "airlock", 1, 1, true}}
+	m := map[string]fitting{"Roof ladder": {"Roof ladder", "ladder", 1, 1, true}, "hatch": {"hatch", "airlock", 1, 1, true}}
 	for _, f := range fittings {
 		m[f.kind] = f
 	}
@@ -360,6 +361,29 @@ var decks = func() map[int]deck {
 				break
 			}
 		}
+		// Use a clear service tile near the entrance. Leave the boarding tile free.
+		best := math.Inf(1)
+		for z := d.bounds.Min.Y; z < d.bounds.Max.Y; z++ {
+			for x := d.bounds.Min.X; x < d.bounds.Max.X; x++ {
+				at := image.Pt(x, z)
+				q := point(at)
+				if d.floor[at] != d.floor[tile(d.entry)] || d.solid[at] || q == d.entry {
+					continue
+				}
+				occupied := false
+				for _, o := range d.fixtures {
+					if o.Distance(q) == 0 {
+						occupied = true
+						break
+					}
+				}
+				if !occupied && dist(q, d.entry) < best {
+					best = dist(q, d.entry)
+					d.ladder = q
+				}
+			}
+		}
+		d.fixtures = append(d.fixtures, Object{Kind: "Roof ladder", Point: d.ladder})
 		for _, o := range d.fixtures {
 			if o.Kind == "Ship AI core" {
 				d.core = o
@@ -404,13 +428,30 @@ func (y *Yard) InReachableRoom(o Object) bool {
 	return y.RoomAt(y.Cabin) == y.RoomAt(o.Point)
 }
 func (y *Yard) UpgradeDeck() {
-	if y.DeckVersion >= 3 {
+	if y.DeckVersion >= 4 {
 		return
 	}
 	if y.Interior != nil && y.Interior.Boardable() && !math.IsNaN(y.Cabin.X) && !math.IsNaN(y.Cabin.Y) && math.Abs(y.Cabin.X) < 64 && math.Abs(y.Cabin.Y) < 64 && !y.canStand(y.Cabin) {
 		y.Cabin = decks[y.Interior.Slot].entry
 	}
-	y.DeckVersion = 3
+	if y.DeckVersion < 4 {
+		x, z := math.Round(y.Player.X/12), math.Round(y.Player.Y/10)
+		y.Player = Point{y.Player.X + x*(sectorSize-12), y.Player.Y + z*(sectorSize-10)}
+		if y.Interior != nil && y.Interior.Boardable() {
+			y.Player = y.Interior.Object(y.Seed).Point
+		} else if s, ok := y.hullAt(y.Player); ok {
+			y.Player = s.Object(y.Seed).Point
+		}
+		for i := range y.Dogs {
+			e := &y.Dogs[i]
+			if e.Site.Slot != Dog {
+				continue
+			}
+			old := e.Site.Object(y.Seed).Point
+			e.At = y.groundPoint(plus(e.At, minus(y.groundPoint(old), old)))
+		}
+	}
+	y.DeckVersion = 4
 }
 
 // InstalledMachine records a floor fixture and the room where it can be inspected.

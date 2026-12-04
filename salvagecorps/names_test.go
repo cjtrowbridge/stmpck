@@ -38,12 +38,10 @@ func TestPondAtStern(t *testing.T) {
 				return
 			}
 			found = true
-			if dist(o.Point, ship.Point) < 1 || dist(o.Point, ship.Point) > 2 {
-				t.Fatal("bank unreachable")
+			if o.Point.Y != float64(site.RoofBounds().Max.Y)+1 || site.RoofTile(o.Point) != "" {
+				t.Fatal("inlet must meet the stern", site, o.Point)
 			}
-			if site.Slot == Donor && o.Point.X >= ship.Point.X || site.Slot != Donor && o.Point.Y <= ship.Point.Y {
-				t.Fatal("pond ahead of ship")
-			}
+
 		})
 		if !found {
 			t.Fatal("missing pond")

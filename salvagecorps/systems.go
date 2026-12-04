@@ -3,6 +3,7 @@ package salvagecorps
 import (
 	"image"
 	"math"
+	"slices"
 )
 
 // Two CPU sockets, three memory sockets, and a permanently installed cooling pump.
@@ -38,9 +39,18 @@ func (y *Yard) PartHealth(o Object, i int) int {
 	}
 	h := noise(Ground(y.Seed, o.Site.X, o.Site.Y) ^ Ground(uint64(o.Slot), pos.X, pos.Y))
 	part := o.Slots()[i]
+	if (part.Name == "Display panel" || (part.Name == "Control panel" && o.Kind != "pump")) && o.Slot != Shuttle && h%9 == 0 {
+		return 24
+	}
+	if o.Kind == medical && part.Name == "Treatment tool" && o.Slot != Shuttle && h%11 == 0 {
+		return 38
+	}
 	switch o.MachineName() {
 	case engine:
 		if int(h%uint64(len(o.Parts()))) == i {
+			if slices.Contains(y.ShipDefense(o.Site).Drives, o.Point) {
+				return 93
+			}
 			return 25
 		}
 	case "Water recycler":
@@ -85,6 +95,9 @@ func (y *Yard) Efficiency(o Object) float64 {
 // A failed filter or pump motor interrupts water production; an unusable drive
 // cannot deliver thrust. The remaining installed parts still contribute to condition.
 func (y *Yard) Output(o Object) float64 {
+	if o.Kind == "Electrical generator" {
+		return y.generatorRate(o)
+	}
 	for i, p := range o.Slots() {
 		if y.PartHealth(o, i) < 50 && (o.Kind == engine || p.Name == "Water filter" || p.Name == "Water pump motor" || p.Name == "Cloak emitter") {
 			return 0

@@ -209,7 +209,7 @@ func TestSternDrivesAndLandedExits(t *testing.T) {
 				for i := 0; i < 30 && y.Interior != nil; i++ {
 					y.Move(-float64(step.X), -float64(step.Y))
 				}
-				if y.Interior != nil || !same(y.LastBerth, site) || y.Player != site.Object(y.Seed).Point {
+				if y.Interior != nil || !same(y.LastBerth, site) || y.Player != site.outsideAt(point(h)) {
 					t.Fatal("movement did not exit landed ship", slot, h)
 				}
 				break

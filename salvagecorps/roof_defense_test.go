@@ -1,0 +1,219 @@
+package salvagecorps
+
+import (
+	"encoding/json"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func perform(t *testing.T, y *Yard, o Object, a string) {
+	t.Helper()
+	i := slices.Index(y.Actions(o), a)
+	if i < 0 {
+		t.Fatalf("missing %s on %s: %v", a, o.Kind, y.Actions(o))
+	}
+	y.Use(o, i)
+}
+func TestRoofFootprintAndAccess(t *testing.T) {
+	for k, d := range decks {
+		y := New(7)
+		site := Site{Slot: k}
+		y.Enter(site)
+		ladder := Object{Site: site, Point: d.ladder, Kind: "Roof ladder"}
+		perform(t, &y, ladder, "Climb to roof")
+		if !same(y.Roof, site) || y.Interior != nil || y.Player != site.Ladder() || !y.Valid() {
+			t.Fatal("boarding roof", k)
+		}
+		for p, name := range d.floor {
+			world := site.World(point(p))
+			if site.RoofTile(world) != name || y.RoofArt(world) == "" {
+				t.Fatal("roof footprint", k, p)
+			}
+		}
+		b := site.RoofBounds()
+		if y.roofMove(Point{float64(b.Max.X), float64(b.Max.Y)}) {
+			t.Fatal("walked off roof")
+		}
+		perform(t, &y, ladder, "Descend to deck")
+		if y.Roof != nil || y.Cabin != d.ladder {
+			t.Fatal("ladder mismatch")
+		}
+	}
+	y := New(42)
+	s := Site{0, 1, Donor}
+	r := y.landmark(Site{0, 1, Ramp}).Point
+	pass := false
+	for _, v := range steps {
+		q := plus(r, point(v))
+		if s.RoofTile(q) != "" && y.dogStep(r, q) {
+			pass = true
+		}
+	}
+	if !pass {
+		t.Fatal("liner ramp does not connect")
+	}
+	other := Site{Slot: Shuttle}
+	edge := other.World(Point{4, 3})
+	if other.RoofTile(edge) == "" || y.dogStep(plus(edge, Point{1, 0}), edge) {
+		t.Fatal("dog climbed bare hull")
+	}
+}
+func TestBarkRadius(t *testing.T) {
+	y := New(4)
+	s := Site{-8, 8, Dog}
+	source := y.patrol(s)
+	y.Player = source
+	close := Site{-7, 8, Dog}
+	far := Site{-8, 9, Dog}
+	y.Dogs = []Encounter{{Site: s, At: source, Mode: "chasing"}, {Site: close, At: plus(source, Point{8.9, 0}), Mode: "returning"}, {Site: far, At: plus(source, Point{0, 9.1}), Mode: "returning"}}
+	for y.dogPhase(s)%96 != 95 {
+		y.DogClock = (y.DogClock + 1) % 720
+	}
+	y.dogTick()
+	if y.DogMode(close) != "chasing" || !y.encounter(close).Alerted || y.DogMode(far) == "chasing" {
+		t.Fatal("bark distance", y.Dogs)
+	}
+}
+func TestMedicalControls(t *testing.T) {
+	y := New(3)
+	s := Site{Slot: Shuttle}
+	y.Enter(s)
+	o := Object{Site: s, Kind: medical}
+	if !strings.Contains(y.Diagnostic(o), "0 injuries") {
+		t.Fatal("missing diagnosis")
+	}
+	for i := 0; i < 3; i++ {
+		y.Wounds = 1
+		perform(t, &y, o, "Treat one injury")
+		if y.Wounds != 0 {
+			t.Fatal("untreated")
+		}
+	}
+	y.Wounds = 1
+	if slices.Contains(y.Actions(o), "Treat one injury") {
+		t.Fatal("used empty cartridge")
+	}
+	o.Site = Site{Slot: Survey}
+	y.Enter(o.Site)
+	for i := 0; i < 100; i++ {
+		y.Seed = uint64(i)
+		if !y.localPanel(o) {
+			if len(y.Actions(o)) != 0 {
+				t.Fatal("dead display accepts commands")
+			}
+			return
+		}
+	}
+	t.Fatal("no damaged display")
+}
+func TestPointDefense(t *testing.T) {
+	for _, energy := range []bool{false, true} {
+		y := New(500)
+		s := Site{Slot: Shuttle}
+		y.Enter(s)
+		y.Home = &s
+		mill := Object{Site: s, Kind: "CNC mill"}
+		if energy {
+			perform(t, &y, mill, "Fit energy PDC")
+		} else {
+			perform(t, &y, mill, "Fit projectile PDC")
+			perform(t, &y, mill, "Mill and load six rounds")
+		}
+		arm := y.arm(s)
+		m := y.Mounts(s)[0]
+		sign := -1.
+		if energy {
+			sign = 1
+		}
+		pos := plus(m.Point, Point{2 * sign, -1})
+		dog := Site{Slot: Dog}
+		y.Dogs = []Encounter{{Site: dog, At: pos, Mode: "returning"}}
+		if !y.clearShot(s, m, pos) || y.clearShot(s, m, plus(m.Point, Point{11 * sign, 0})) || y.clearShot(s, m, plus(m.Point, Point{-10 * sign, 0})) {
+			t.Fatal("mount visibility", m, pos)
+		}
+		var orders Orders
+		orders.Kill[0] = true
+		y.contacts(s, func(o Object) {
+			if o.Slot == Dog {
+				orders.Except = append(orders.Except, o.Site)
+			}
+		})
+		y.SaveOrders(s, orders)
+		y.Power = 3
+		y.defenseTick()
+		if y.dead(dog) || y.Power != 3 {
+			t.Fatal("exception ignored")
+		}
+		orders.Except = slices.DeleteFunc(slices.Clone(orders.Except), func(v Site) bool { return v == dog })
+		y.SaveOrders(s, orders)
+		y.Power = 0
+		y.defenseTick()
+		if y.dead(dog) {
+			t.Fatal("fired without power")
+		}
+		y.Power = 2
+		if !energy {
+			arm.Magazine = 0
+			y.defenseTick()
+			if y.dead(dog) {
+				t.Fatal("empty magazine fired")
+			}
+			arm.Magazine = 1
+		}
+		y.defenseTick()
+		if !y.dead(dog) || arm.Magazine != 0 || y.Power != 1 || len(y.Fleet.Splashes) != 1 || y.encounter(dog) != nil {
+			t.Fatal("did not resolve hit", y.Fleet, y.Power)
+		}
+		y.SystemClock = 1
+		for range 150 {
+			y.defenseTick()
+		}
+		if len(y.Fleet.Splashes) != 0 {
+			t.Fatal("splash persisted")
+		}
+		raw, _ := json.Marshal(y)
+		var restored Yard
+		if json.Unmarshal(raw, &restored) != nil || !restored.Valid() || !restored.dead(dog) {
+			t.Fatal("save did not preserve removed contact")
+		}
+		other := Site{1, 0, Stealth}
+		if restored.ShipDefense(other).Orders.Kill[0] {
+			t.Fatal("orders leaked between ships")
+		}
+	}
+}
+
+func TestDogFollowsRampOntoRoof(t *testing.T) {
+	y := New(22)
+	s := Site{0, 1, Donor}
+	r := y.landmark(Site{0, 1, Ramp}).Point
+	target, ok := y.access(s)
+	if !ok {
+		t.Fatal("missing ramp")
+	}
+	e := Encounter{At: r}
+	for range 90 {
+		y.DogClock = (y.DogClock + 1) % 720
+		y.dogWalk(&e, target, .035)
+	}
+	if e.At != target || s.RoofTile(e.At) == "" {
+		t.Fatal("dog stuck below ramp", e.At, target)
+	}
+}
+func TestLegacyWorldMigration(t *testing.T) {
+	y := New(16)
+	s := Site{1, 0, Stealth}
+	y.Enter(s)
+	y.Home = &s
+	y.DeckVersion = 3
+	y.Wounds = 1
+	y.Trust = 2
+	friend := Site{1, 0, Dog}
+	y.FriendAt = &friend
+	y.Dogs = []Encounter{{Site: friend, At: friend.Object(y.Seed).Point, Mode: "eating", Ticks: 100}}
+	y.UpgradeDeck()
+	if !y.Valid() || y.Dogs[0].Ticks != 100 || y.TrustAt(friend) != 2 || y.Wounds != 1 || y.Player != s.Object(y.Seed).Point {
+		t.Fatal("lost legacy state")
+	}
+}

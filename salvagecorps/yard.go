@@ -1,7 +1,10 @@
 // Package salvagecorps owns the yard and its offline progress.
 package salvagecorps
 
-import "math"
+import (
+	"fmt"
+	"math"
+)
 
 type Point struct{ X, Y float64 }
 type Site struct {
@@ -28,10 +31,12 @@ const (
 	Tugship
 	Corvette
 	Battleship
+	Person
+	YardDrone
 )
 
-var names = [...]string{"Light shuttle", "Stealth recon", "Galley scrap", "Polluted inlet", "Passenger wreck", "Yard dog", "Collapsed ramp", "Survey cutter", "Cargo hauler", "Salvage tug", "Patrol corvette", "Small battleship"}
-var kinds = [...]string{"shuttle", "stealth", "scrap", "pond", "donor", "dog", "ramp", "survey", "hauler", "towship", "corvette", "battleship"}
+var names = [...]string{"Light shuttle", "Stealth recon", "Galley scrap", "Polluted inlet", "Passenger wreck", "Yard dog", "Collapsed ramp", "Survey cutter", "Cargo hauler", "Salvage tug", "Patrol corvette", "Small battleship", "Salvager", "Yard drone"}
+var kinds = [...]string{"shuttle", "stealth", "scrap", "pond", "donor", "dog", "ramp", "survey", "hauler", "towship", "corvette", "battleship", "person", "yard-drone"}
 var offsets = [...]Point{{-2, -1}, {1.6, -1.5}, {-2.5, 1.5}, {1.3, 1.2}, {4.3, 1.8}, {3.2, .15}, {3.3, 3.7}}
 
 func (s Site) Name() string { return names[s.Slot] }
@@ -62,6 +67,13 @@ func (s Site) Object(seed uint64) Object {
 	jitter := noise(h + uint64(s.Slot))
 	p.X += float64(s.X)*12 + float64(int(jitter&15)-7)/35
 	p.Y += float64(s.Y)*10 + float64(int((jitter>>4)&15)-7)/35
+	if s.Slot != Dog {
+		p.X += float64(s.X) * (sectorSize - 12)
+		p.Y += float64(s.Y) * (sectorSize - 10)
+	}
+	if s.Boardable() {
+		p = s.outsideAt(point(roomPlans[s.Slot].hatches[0]))
+	}
 	return Object{Site: s, Point: p, Kind: kinds[s.Slot]}
 }
 
@@ -71,6 +83,9 @@ func Ground(seed uint64, x, y int) uint64 {
 }
 
 type Yard struct {
+	Roof                                 *Site
+	Fleet                                Defense
+	Clinics                              []Clinic
 	SystemClock, ExtraCPU, ExtraRAM      int
 	Power, CleanWater                    float64
 	DeckVersion                          int
@@ -95,7 +110,7 @@ type Yard struct {
 	Trust                                 int
 }
 
-func New(seed uint64) Yard { return Yard{DeckVersion: 3, Seed: seed, Rations: 3} }
+func New(seed uint64) Yard { return Yard{DeckVersion: 4, Seed: seed, Rations: 3} }
 func (y *Yard) Objects(visit func(Object)) {
 	if y.Interior != nil {
 		ship := *y.Interior
@@ -116,7 +131,7 @@ func (y *Yard) Objects(visit func(Object)) {
 		}
 		return
 	}
-	rx, ry := int(math.Round(y.Player.X/12)), int(math.Round(y.Player.Y/10))
+	rx, ry := sector(y.Player)
 	// Draw the water first, including where a hull overlaps a neighboring sector.
 	for j := ry - 1; j <= ry+1; j++ {
 		for i := rx - 1; i <= rx+1; i++ {
@@ -128,24 +143,37 @@ func (y *Yard) Objects(visit func(Object)) {
 	for j := ry - 1; j <= ry+1; j++ {
 		for i := rx - 1; i <= rx+1; i++ {
 			for k := range kinds {
-				if k == Pond {
+				if k == Pond || k == Dog {
 					continue
 				}
 				site := Site{i, j, k}
 				if site.Boardable() && !y.hullPresent(site) || k == Ramp && !y.hullPresent(Site{i, j, Donor}) {
 					continue
 				}
-				o := site.Object(y.Seed)
-				if k == Dog {
-					o.Point = y.patrol(site)
-					if e := y.encounter(site); e != nil {
-						o.Point = e.At
+				o := y.landmark(site)
+				if k == Person || k == YardDrone {
+					if y.dead(site) {
+						continue
 					}
+					o.Point = y.groundPoint(o.Point)
 				}
+
 				visit(o)
 			}
 		}
 	}
+	y.nearDogs(y.Player, 22, func(o Object) { visit(o) })
+	if y.Roof != nil {
+		visit(Object{Site: *y.Roof, Point: y.Roof.Ladder(), Kind: "Roof ladder"})
+		for _, m := range y.Mounts(*y.Roof) {
+			name := "Projectile PDC"
+			if m.Energy {
+				name = "Energy PDC"
+			}
+			visit(Object{Site: *y.Roof, Point: m.Point, Kind: name})
+		}
+	}
+
 }
 
 // Water collects in the gouge leading to the grounded hull. The shuttle and
@@ -160,12 +188,7 @@ func (y *Yard) crater(x, z int) (Object, bool) {
 		if !y.hullPresent(ship) {
 			continue
 		}
-		at := ship.Object(y.Seed).Point
-		if ship.Slot == Donor {
-			at.X -= 1.47
-		} else {
-			at.Y += 1.47
-		}
+		at := ship.World(Point{0, float64(decks[slot].bounds.Max.Y) + 1})
 		return Object{Site: Site{x, z, Pond}, Point: at, Kind: "pond"}, true
 	}
 	return Object{}, false
@@ -189,7 +212,12 @@ func (y *Yard) Move(dx, dy float64) bool {
 	old := *p
 	next := Point{p.X + dx/l*.045, p.Y + dy/l*.045}
 	if y.Interior == nil {
-		*p = next
+		if y.roofMove(Point{next.X, p.Y}) {
+			p.X = next.X
+		}
+		if y.roofMove(Point{p.X, next.Y}) {
+			p.Y = next.Y
+		}
 	} else {
 		if y.canStand(Point{next.X, p.Y}) {
 			p.X = next.X
@@ -206,12 +234,24 @@ func (y *Yard) Move(dx, dy float64) bool {
 }
 func (y *Yard) Enter(s Site) {
 	if s.Boardable() {
+		y.Roof = nil
 		y.Interior = &s
 		y.Cabin = decks[s.Slot].entry
 		y.Player = s.Object(y.Seed).Point
 	}
 }
-func (y *Yard) Leave()               { y.LastBerth = y.Interior; y.Interior = nil }
+func (y *Yard) Leave() {
+	if y.Interior == nil {
+		return
+	}
+	s := *y.Interior
+	y.LastBerth = &s
+	y.Player = s.Object(y.Seed).Point
+	if y.RoomAt(y.Cabin) == "Airlock" {
+		y.Player = s.outsideAt(point(tile(y.Cabin)))
+	}
+	y.Interior = nil
+}
 func same(a *Site, b Site) bool      { return a != nil && *a == b }
 func (y *Yard) Owned() bool          { return y.Interior != nil && same(y.Home, *y.Interior) }
 func (y *Yard) HasPump() bool        { return y.Home != nil && (y.Home.Slot != Stealth || y.Pump) }
@@ -222,11 +262,14 @@ func (y *Yard) SortedAt(s Site) bool { return same(y.ScrapSite, s) && y.Sorted =
 func (y *Yard) Tick() bool {
 	y.SystemClock = (y.SystemClock + 1) % 1000000000
 	if y.Home != nil && y.SystemClock%60 == 0 {
+		if y.Solar(*y.Home) {
+			y.Power = min(100, y.Power+.75)
+		}
 		for _, o := range decks[y.Home.Slot].fixtures {
 			o.Site = *y.Home
 			switch o.Kind {
 			case "Electrical generator":
-				y.Power = min(100, y.Power+y.Output(o))
+				y.Power = min(100, y.Power+y.generatorRate(o))
 			case "pump":
 				y.CleanWater = min(100, y.CleanWater+y.Output(o))
 			}
@@ -236,6 +279,7 @@ func (y *Yard) Tick() bool {
 	if y.Interior == nil {
 		y.dogTick()
 	}
+	y.defenseTick()
 	if y.FeedTicks > 0 {
 		y.FeedTicks--
 		if y.FeedTicks == 0 {
@@ -246,6 +290,59 @@ func (y *Yard) Tick() bool {
 	return y.SystemClock%60 == 0 || y.Wounds != oldWounds || y.Interior == nil && y.DogClock%30 == 0
 }
 func (y *Yard) Actions(o Object) []string {
+	if y.Interior != nil && !y.localPanel(o) {
+		return nil
+	}
+	if o.Kind == "Energy PDC" || o.Kind == "Projectile PDC" {
+		return []string{"Tactical interface"}
+	}
+	if o.Kind == "Roof ladder" {
+		if y.Roof != nil {
+			return []string{"Descend to deck"}
+		}
+		return []string{"Climb to roof"}
+	}
+	if y.Interior != nil {
+		switch o.Kind {
+		case engine:
+			if y.Output(o) == 0 {
+				return []string{"Restore drive component"}
+			}
+		case "Battery bank":
+			if !y.Solar(o.Site) {
+				return []string{"Connect solar hull coating"}
+			}
+		case "CNC mill":
+			a := []string{}
+			if !y.HasMount(o.Site, false) {
+				a = append(a, "Fit projectile PDC")
+			}
+			if !y.HasMount(o.Site, true) {
+				a = append(a, "Fit energy PDC")
+			}
+			if y.HasMount(o.Site, false) && y.ShipDefense(o.Site).Magazine < 24 {
+				a = append(a, "Mill and load six rounds")
+			}
+			if len(y.Mounts(o.Site)) > 0 {
+				a = append(a, "Tactical interface")
+			}
+			return a
+		case "Control network", "Perimeter defense station", "Bridge navigation console":
+			if len(y.Mounts(o.Site)) > 0 {
+				return []string{"Tactical interface"}
+			}
+		}
+	}
+	if o.Kind == medical && y.Interior != nil {
+		if !y.partWorks(o, "Diagnostic scanner") {
+			return nil
+		}
+		a := []string{"Run diagnosis"}
+		if y.Wounds > 0 && y.doses(o.Site) > 0 && y.partWorks(o, "Medical cartridge") && y.partWorks(o, "Robot arm") && y.partWorks(o, "Treatment tool") {
+			a = append(a, "Treat one injury")
+		}
+		return a
+	}
 	switch o.Kind {
 	case "hatch":
 		return []string{"Return to yard"}
@@ -339,6 +436,9 @@ func (y *Yard) Actions(o Object) []string {
 			return []string{"Leave food and back away"}
 		}
 	}
+	if y.Interior != nil && len(o.Slots()) > 0 {
+		return []string{"Check operating status"}
+	}
 	return nil
 }
 func (y *Yard) Use(o Object, choice int) string {
@@ -348,6 +448,35 @@ func (y *Yard) Use(o Object, choice int) string {
 	}
 	a := actions[choice]
 	switch a {
+	case "Check operating status":
+		return fmt.Sprintf("%s: %.0f%% output", o.MachineName(), 100*y.Output(o))
+	case "Climb to roof":
+		s := o.Site
+		y.Roof = &s
+		y.LastBerth = &s
+		y.Interior = nil
+		y.Player = s.Ladder()
+	case "Descend to deck":
+		y.Enter(o.Site)
+		y.Cabin = decks[o.Slot].ladder
+	case "Restore drive component":
+		arm := y.arm(o.Site)
+		arm.Drives = append(arm.Drives, o.Point)
+	case "Fit projectile PDC":
+		y.arm(o.Site).Projectile = true
+	case "Fit energy PDC":
+		y.arm(o.Site).Energy = true
+	case "Connect solar hull coating":
+		y.arm(o.Site).Solar = true
+	case "Mill and load six rounds":
+		arm := y.arm(o.Site)
+		arm.Magazine = min(24, arm.Magazine+6)
+	case "Run diagnosis":
+		return y.Diagnostic(o)
+	case "Treat one injury":
+		y.useDose(o.Site)
+		y.Wounds--
+		return y.Diagnostic(o)
 	case "Install CPU":
 		y.ExtraCPU++
 		return "CPU online. Second drone deployed."
@@ -358,6 +487,7 @@ func (y *Yard) Use(o Object, choice int) string {
 		y.Leave()
 	case "Move workbench aboard":
 		s := *y.Interior
+		y.Power = y.Bank(s)
 		y.Home = &s
 	case "Gather rations":
 		y.Rations = 3
@@ -482,7 +612,7 @@ func (y *Yard) Valid() bool {
 	if y.SystemClock < 0 || y.SystemClock >= 1000000000 || y.ExtraCPU < 0 || y.ExtraCPU > 1 || y.ExtraRAM < 0 || y.ExtraRAM > 2 || !(y.Power >= 0 && y.Power <= 100 && y.CleanWater >= 0 && y.CleanWater <= 100) {
 		return false
 	}
-	if !y.validDogs() || y.LastBerth != nil && !y.LastBerth.Boardable() {
+	if !y.validExterior() || !y.validDogs() || y.LastBerth != nil && !y.LastBerth.Boardable() {
 		return false
 	}
 	for _, p := range []Point{y.Player, y.Cabin} {
@@ -498,7 +628,7 @@ func (y *Yard) Valid() bool {
 			return false
 		}
 	}
-	if y.DeckVersion != 3 || (y.Interior != nil && !y.canStand(y.Cabin)) {
+	if y.DeckVersion != 4 || (y.Interior != nil && !y.canStand(y.Cabin)) {
 		return false
 	}
 	if y.FeedTicks < 0 || y.FeedTicks > 60 || (y.FeedTicks > 0 && (!y.Feeder || y.Sorted != 2)) {

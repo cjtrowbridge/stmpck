@@ -14,6 +14,8 @@ var entityNames = func() map[string][]string {
 		{"battleship", "First Last Iron Steel Silent Great Grand Old Grey Night", "Bastion Fortress Keep Citadel Bulwark Tower Wall Ward Castle Crown"},
 		{"stealth", "Silent Distant Hollow Pale Veiled Still Hidden Quiet Last Faint", "Echo Signal Witness Moth Ghost Whisper Shadow Eclipse Watch Listener"},
 		{"donor", "Evening Summer Northern Southern Winter Morning Eastern Western Autumn Spring", "Passage Belle Crown Star Empress Haven Meridian Queen Pearl Jubilee"},
+		{"person", "Rust Copper Blue Silver North Silt Storm Indigo Moss Ash", "Pip Ray Ro Gray Ash Wren Kai Vale Kit Finn"},
+		{"yard-drone", "Tin Spare Hull Port Gate Coil Solar Brass Rust Yard", "Scout Wisp Wing Light Beetle Bee Kite Relay Rover Finch"},
 		{"dog", "Soot Tin Coal Ash Rust Bolt Rag Dust Flint Mud", "ear tail paw nose foot jaw tooth patch sock coat"},
 		{"scrap", "Boiler Spindle Copper Lantern Axle Galley Stoker Rivet Cable Piston", "Heap Stack Tip Lot Drift Row Bank Cache Bed Mound"},
 		{"pond", "Brass Ochre Cobalt Sable Glass Chalk Iron Shale Jade Slate", "Basin Wash Mere Hollow Reach Pool Scar Sink Bowl Tarn"},

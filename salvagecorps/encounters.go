@@ -1,11 +1,20 @@
 package salvagecorps
 
-import "math"
+import (
+	"image"
+	"math"
+)
 
 // One hull at most in each ordinary sector, with three guaranteed early finds.
 func (y *Yard) hullPresent(s Site) bool {
-	if same(y.LastBerth, s) || same(y.Home, s) || same(y.Interior, s) || same(y.SalvagedAt, s) || same(y.QuietAt, s) || s.Slot == Donor && same(y.RampAt, Site{s.X, s.Y, Ramp}) {
-		return true
+	// A saved berth from an older yard takes precedence over a generated hull at this site.
+	for _, p := range [...]*Site{y.Interior, y.Roof, y.Home, y.LastBerth, y.SalvagedAt, y.QuietAt} {
+		if p != nil && p.X == s.X && p.Y == s.Y && p.Boardable() {
+			return *p == s
+		}
+	}
+	if y.RampAt != nil && y.RampAt.X == s.X && y.RampAt.Y == s.Y {
+		return s.Slot == Donor
 	}
 	switch {
 	case s.X == 0 && s.Y == 0:
@@ -27,11 +36,14 @@ type DogBond struct {
 	Trust int
 }
 type Encounter struct {
-	Site   Site
-	At     Point
-	Mode   string
-	Ticks  int
-	Facing int
+	Site    Site
+	At      Point
+	Mode    string
+	Ticks   int
+	Facing  int
+	Alerted bool
+	Barking bool
+	route   []image.Point
 }
 
 func (y *Yard) TrustAt(s Site) int {
@@ -70,11 +82,15 @@ func toward(a, b Point, speed float64) Point {
 	return Point{a.X + (b.X-a.X)*speed/d, a.Y + (b.Y-a.Y)*speed/d}
 }
 func (y *Yard) patrol(s Site) Point {
-	p := s.Object(y.Seed).Point
+	p := y.groundPoint(s.Object(y.Seed).Point)
 	phase := y.dogPhase(s)
 	// Pause at the den before walking the next circuit.
 	t := 2 * math.Pi * float64(max(0, phase-160)) / 560
-	return Point{p.X + .82*math.Sin(t), p.Y + .48*math.Cos(t)}
+	q := Point{p.X + .82*math.Sin(t), p.Y + .48*math.Cos(t)}
+	if _, onRoof := y.hullAt(q); onRoof {
+		return p
+	}
+	return q
 }
 func (y *Yard) dogPhase(s Site) int { return (y.DogClock + int(Ground(y.Seed, s.X, s.Y)%720)) % 720 }
 func direction(dx, dy float64) int  { return (int(math.Round(math.Atan2(dy, dx)/(math.Pi/4))) + 8) % 8 }
@@ -136,22 +152,28 @@ func (y *Yard) dogTick() {
 	if y.SafeTicks > 0 {
 		y.SafeTicks--
 	}
-	rx, ry := int(math.Round(y.Player.X/12)), int(math.Round(y.Player.Y/10))
-	for j := ry - 1; j <= ry+1; j++ {
-		for i := rx - 1; i <= rx+1; i++ {
-			s := Site{i, j, Dog}
-			if y.SafeTicks > 0 || y.encounter(s) != nil {
-				continue
+	if y.SafeTicks == 0 {
+		y.nearDogs(y.Player, 2.35, func(o Object) {
+			if y.encounter(o.Site) != nil || y.TrustAt(o.Site) == 3 {
+				return
 			}
-			p := y.patrol(s)
-			trust := y.TrustAt(s)
-			radius := 2.35 - .45*float64(trust)
+			radius := 2.35 - .45*float64(y.TrustAt(o.Site))
 			if y.Rig == "cloak" {
 				radius *= .45
 			}
-			if trust < 3 && dist(y.Player, p) < radius {
-				y.Dogs = append(y.Dogs, Encounter{Site: s, At: p, Mode: "chasing"})
+			if dist(y.Player, o.Point) < radius {
+				y.Dogs = append(y.Dogs, Encounter{Site: o.Site, At: o.Point, Mode: "chasing"})
 			}
+		})
+	}
+	sources := len(y.Dogs)
+	for i := 0; i < sources; i++ {
+		e := &y.Dogs[i]
+		barking := e.Mode == "chasing" && y.dogPhase(e.Site)%96 < 18
+		onset := barking && !e.Barking
+		e.Barking = barking
+		if onset {
+			y.broadcast(e.Site, e.At)
 		}
 	}
 	for i := len(y.Dogs) - 1; i >= 0; i-- {
@@ -164,12 +186,17 @@ func (y *Yard) dogTick() {
 			}
 		case "returning":
 			dest := y.patrol(e.Site)
-			e.At = toward(e.At, dest, .035)
+			y.dogWalk(e, dest, .035)
 			if e.At == dest {
 				y.Dogs = append(y.Dogs[:i], y.Dogs[i+1:]...)
 			}
 		case "chasing":
-			if dist(y.Player, e.At) > 3.6 || dist(e.At, e.Site.Object(y.Seed).Point) > 5.5 {
+			reach, leash := 3.6, 5.5
+			if e.Alerted {
+				reach, leash = 14, 18
+			}
+			if dist(y.Player, e.At) > reach || dist(e.At, y.patrol(e.Site)) > leash {
+				e.route = nil
 				e.Mode = "returning"
 				continue
 			}
@@ -177,9 +204,10 @@ func (y *Yard) dogTick() {
 				e.Facing = direction(y.Player.X-e.At.X, y.Player.Y-e.At.Y)
 			}
 			if dist(e.At, y.Player) < .42 || y.dogPhase(e.Site)%96 >= 18 {
-				e.At = toward(e.At, y.Player, .032)
+				y.dogWalk(e, y.Player, .032)
 			}
-			if y.SafeTicks == 0 && dist(y.Player, e.At) < .38 {
+			_, dogRoof := y.hullAt(e.At)
+			if y.SafeTicks == 0 && dogRoof == (y.Roof != nil) && dist(y.Player, e.At) < .38 {
 				y.Wounds++
 				y.SafeTicks = 120
 				e.Mode = "attacking"
@@ -190,6 +218,7 @@ func (y *Yard) dogTick() {
 					if y.Home != nil {
 						y.Enter(*y.Home)
 					} else {
+						y.Roof = nil
 						y.Player = Point{}
 					}
 					y.Dogs = nil
@@ -210,7 +239,7 @@ func (y *Yard) validDogs() bool {
 			return false
 		}
 		active[e.Site] = true
-		if e.Site.Slot != Dog || !(dist(e.At, e.Site.Object(y.Seed).Point) < 10) {
+		if e.Site.Slot != Dog || !(dist(e.At, y.patrol(e.Site)) < 22) {
 			return false
 		}
 		switch e.Mode {
@@ -238,4 +267,27 @@ func (y *Yard) validDogs() bool {
 		seen[b.Site] = true
 	}
 	return true
+}
+
+func (y *Yard) broadcast(s Site, at Point) {
+	y.nearDogs(at, 9, func(o Object) {
+		if o.Site == s || y.TrustAt(o.Site) == 3 || dist(y.Player, y.patrol(o.Site)) >= 18 {
+			return
+		}
+		f := y.encounter(o.Site)
+		if f == nil {
+			y.Dogs = append(y.Dogs, Encounter{Site: o.Site, At: o.Point, Mode: "chasing", Alerted: true})
+		} else if f.Mode == "returning" {
+			f.Mode = "chasing"
+			f.Alerted = true
+			f.route = nil
+		}
+	})
+}
+
+func (y *Yard) encounterPosition(s Site) Point {
+	if e := y.encounter(s); e != nil {
+		return e.At
+	}
+	return y.patrol(s)
 }

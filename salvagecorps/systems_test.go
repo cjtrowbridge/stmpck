@@ -85,9 +85,11 @@ func TestCoreExpansionAndProduction(t *testing.T) {
 	if d != 2 || n != 2 || c <= base || len(y.Actions(core)) != 0 {
 		t.Fatal("expansion limits", d, c, n)
 	}
-	var gen, pump Object
+	var gen, pump, drive Object
 	y.Objects(func(o Object) {
 		switch o.Kind {
+		case engine:
+			drive = o
 		case "Electrical generator":
 			gen = o
 		case "pump":
@@ -97,9 +99,10 @@ func TestCoreExpansionAndProduction(t *testing.T) {
 	for i := 0; i < 60; i++ {
 		y.Tick()
 	}
-	if y.CleanWater != 0 || y.Power != y.Efficiency(gen) {
+	if y.CleanWater != 0 || y.Power != 0 {
 		t.Fatal("failed water filter or generator rate")
 	}
+	y.Use(drive, 0)
 	y.Repaired = true
 	total := 0
 	for i := range pump.Slots() {
@@ -107,6 +110,9 @@ func TestCoreExpansionAndProduction(t *testing.T) {
 	}
 	for i := 0; i < 60; i++ {
 		y.Tick()
+	}
+	if y.Power != y.generatorRate(gen) || y.Power <= 0 {
+		t.Fatal("drive coupling")
 	}
 	if math.Abs(y.CleanWater-float64(total)/float64(100*len(pump.Slots()))) > 1e-9 {
 		t.Fatal("water rate", y.CleanWater)

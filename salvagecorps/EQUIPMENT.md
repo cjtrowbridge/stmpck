@@ -108,6 +108,7 @@ In the list below, **cut** means laser-cut from sheet, **print** means 3D-print 
 
 - **Autodoc** examines and treats injuries.
 
+  - **Display panel** shows local status and accepts commands. A failed display prevents local operation.
   - **Robot arm** positions the treatment tool. Salvage an arm or borrow the same arm from a loading station. A seized arm leaves the scanner available for examination.
   - **Diagnostic scanner** identifies the injury. Salvage a scanner. A robot arm cannot select a treatment for an undiagnosed injury.
   - **Treatment tool** treats a diagnosed injury. Salvage a working tool. The scanner can still examine a patient while the tool is broken.
@@ -243,6 +244,7 @@ These fittings distinguish hulls and vocations. A ship can restore its basic lif
 
 - **Perimeter defense station** protects an approach to an armored berth.
 
+  - **Display panel** shows local status and accepts commands. A failed display prevents local operation.
   - **Lookout sensor** spots movement near the berth. Salvage a sensor to restore warnings to the unloading crew.
   - **Control panel** operates the station. Salvage a panel to restore local control.
   - **Powered mount** turns the station toward an approach. Free a stuck mount to cover its blind side.
