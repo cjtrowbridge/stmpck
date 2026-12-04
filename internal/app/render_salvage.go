@@ -15,16 +15,17 @@ import (
 )
 
 type salvagePanel struct {
-	tactical   bool
-	exceptions int
-	draft      sc.Orders
-	inventory  bool
-	page       int
-	walking    bool
-	open       bool
-	target     sc.Object
-	choice     int
-	message    string
+	tactical     bool
+	exceptions   int
+	draft        sc.Orders
+	inventory    bool
+	page         int
+	walking      bool
+	open         bool
+	target       sc.Object
+	choice       int
+	message      string
+	injectionEnd float64
 }
 
 func (g *Game) salvagePanelOpen() bool {
@@ -84,8 +85,7 @@ func (g *Game) salvageLayer(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 				if tile := yard.DeckTile(i, j); tile != "" {
 					symbol := "deckplate"
 					switch yard.DeckAccent(i, j) {
-					case '^':
-						symbol = "glazing"
+
 					case '|':
 						symbol = "rail"
 					case ':':
@@ -136,8 +136,8 @@ func (g *Game) salvageLayer(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 	// A full-size wreck can bring a hatch, scrap pile and several actors together.
 	// Reserve the player's label and show the nearest unobstructed names first.
 	type caption struct {
-		name, state    string
-		x, y, distance float64
+		name, state, advice string
+		x, y, distance      float64
 	}
 	var captions []caption
 	yard.Objects(func(o sc.Object) {
@@ -238,10 +238,22 @@ func (g *Game) salvageLayer(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 			if yard.Interior == nil && objectName(o, yard) != name {
 				state = objectName(o, yard)
 			}
-			captions = append(captions, caption{name, state, sx, labelY, math.Hypot(sx-cx, sy-cy)})
+			advice := ""
+			if yard.Interior != nil {
+				advice = yard.RepairAdvice(o)
+				if advice != "" {
+					state = fmt.Sprintf("%.0f%%", 100*yard.Efficiency(o))
+				}
+			}
+			captions = append(captions, caption{name, state, advice, sx, labelY, math.Hypot(sx-cx, sy-cy)})
 
 		}
 	})
+	if yard.Interior != nil {
+		yard.DeckWindows(func(x, z, turn int) {
+			art.DrawTurn(dst, "glazing", cx+(float64(x)-pos.X-.5)*scale, cy+(float64(z)-pos.Y-.5)*scale, scale, scale, style, turn)
+		})
+	}
 	if yard.Interior == nil {
 		for _, sp := range yard.Fleet.Splashes {
 			age := float64(150-sp.Ticks) / 150
@@ -277,8 +289,11 @@ func (g *Game) salvageLayer(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 			return 0
 		})
 		for _, c := range captions {
-			half := 4 * max(len(c.name), len(c.state))
+			half := 4 * max(len(c.name), len(c.state), len(c.advice))
 			bottom := int(c.y) + 5
+			if c.advice != "" {
+				bottom += 14
+			}
 			if c.state != "" {
 				bottom += 14
 			}
@@ -287,6 +302,10 @@ func (g *Game) salvageLayer(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 				continue
 			}
 			centered(dst, c.name, c.x, c.y, p.ink)
+			if c.advice != "" {
+				centered(dst, c.advice, c.x, c.y+14, repairInk)
+				c.y += 14
+			}
 			if c.state != "" {
 				centered(dst, c.state, c.x, c.y+14, p.muted)
 			}
@@ -453,6 +472,7 @@ func (g *Game) inspectSalvage(o sc.Object) {
 	g.salvageUI.tactical = false
 	g.salvageUI.open = true
 	g.salvageUI.target = o
+	g.salvageUI.injectionEnd = 0
 	g.salvageUI.inventory = false
 	g.salvageUI.page = 0
 	g.salvageUI.choice = 0
@@ -538,7 +558,7 @@ func (g *Game) salvageOptions() []string {
 		return []string{"Installed equipment", "Enter ship"}
 	}
 	actions := y.Actions(o)
-	if y.Interior != nil && len(o.Slots()) > componentRows(float64(g.height-8-44*len(actions)), g.width >= 560) {
+	if y.Interior != nil && len(o.Slots()) > componentRows(float64(g.height-8-44*len(actions)), g.width) {
 		actions = append(actions, "Next components")
 	}
 	return actions
@@ -559,6 +579,12 @@ func (g *Game) salvageChoose(index int) {
 		return
 	}
 	switch opts[index] {
+	case "Treat":
+		y.Use(o, index)
+		g.salvageUI.injectionEnd = g.tick + 36
+		g.salvageUI.choice = 0
+		g.saveGames()
+		return
 	case "Tactical interface":
 		g.salvageUI.tactical = true
 		g.salvageUI.exceptions = -1
@@ -578,7 +604,7 @@ func (g *Game) salvageChoose(index int) {
 		g.salvageUI.choice = 1
 		return
 	case "Next components":
-		rows := componentRows(float64(g.height-8-44*len(opts)), g.width >= 560)
+		rows := componentRows(float64(g.height-8-44*len(opts)), g.width)
 		g.salvageUI.page = (g.salvageUI.page + 1) % ((len(o.Slots()) + rows - 1) / rows)
 		return
 	case "Next page":
@@ -882,28 +908,40 @@ func drawMachine(dst *ebiten.Image, y *sc.Yard, o sc.Object, x, top, w, h float6
 		art.Draw(dst, "drive-cone", x, top+h-w/2, w, w/2, style)
 	}
 }
-func componentRows(bottom float64, beside bool) int {
-	overhead := 123.
-	if beside {
-		overhead = 68
+
+var repairInk = color.RGBA{255, 116, 112, 255}
+
+func componentRows(bottom float64, width int) int {
+	overhead := 160.
+	if width >= 560 {
+		overhead = 82
 	}
-	return max(1, int((bottom-overhead)/17))
+	return max(1, int((bottom-overhead)/componentRowHeight(width)))
+}
+func componentRowHeight(width int) float64 {
+	if width < 390 || width >= 560 && width < 690 {
+		return 32
+	}
+	return 18
 }
 func (g *Game) drawMachineSheet(dst *ebiten.Image, y *sc.Yard, o sc.Object, bottom float64, p palette, style int) {
 	w := float64(g.width)
 	parts := o.Slots()
 	// Put the diagram beside the list in landscape and above it on a phone.
 	beside := w >= 560
-	n := componentRows(bottom, beside)
+	n := componentRows(bottom, g.width)
 	start := min(g.salvageUI.page, (len(parts)-1)/n) * n
 	end := min(len(parts), start+n)
 	visible := parts[start:end]
 	left := 18.
-	available := bottom - 66
-	row := math.Min(25, math.Max(14, (available-28)/float64(len(visible)+2)))
-	size := math.Min(170, math.Max(20, available-row*float64(len(visible))-20))
+	row := componentRowHeight(g.width)
 	info := fmt.Sprintf("Condition %.0f%%   Output %.0f%%", 100*y.Efficiency(o), 100*y.Output(o))
-	centered(dst, info, w/2, 42, p.muted)
+	infoY := 42.
+	if advice := y.RepairAdvice(o); advice != "" {
+		centered(dst, advice, w/2, 36, repairInk)
+		infoY = 50
+	}
+	centered(dst, info, w/2, infoY, p.muted)
 	detail := y.Diagnostic(o)
 	if o.Kind == "Ship AI core" {
 		d, c := y.CoreLimits(o)
@@ -919,22 +957,33 @@ func (g *Game) drawMachineSheet(dst *ebiten.Image, y *sc.Yard, o sc.Object, bott
 	if y.Owned() && o.Kind == "Electrical generator" {
 		detail = fmt.Sprintf("Stored power %.0f/100", y.Power)
 	}
-	top := 53.
+	top := infoY + 12
 	if detail != "" {
-		centered(dst, detail, w/2, 58, p.muted)
-		top += 16
+		centered(dst, detail, w/2, top+2, p.muted)
+		top += 18
 	}
+	size := math.Min(170, math.Max(20, bottom-top-row*float64(len(visible))-8))
+	cx := w / 2
 	if beside {
-		size = math.Min(w*.33, available-12)
-		left = w * .43
+		size = math.Min(w*.33, bottom-top-4)
+		left = w * .42
+		cx = w * .21
 	}
 	fw, fh := o.Footprint()
 	sw, sh := size*fw/max(fw, fh), size*fh/max(fw, fh)
-	cx := w / 2
-	if beside {
-		cx = w * .21
+	if o.Kind == "Autodoc" {
+		sh = size
+		sw = size
+		art.Draw(dst, "autodoc-front", cx-sw/2, top, sw, sh, style)
+		reach := 0.
+		if remaining := g.salvageUI.injectionEnd - g.tick; g.Autoplay() && remaining > 0 && remaining <= 36 {
+			reach = math.Sin(math.Pi * remaining / 36)
+		}
+		armSize := size * (.67 + .16*reach)
+		art.Draw(dst, "autodoc-injector", cx-armSize/2, top+size*.21+size*.08*reach, armSize, armSize, style)
+	} else {
+		drawMachine(dst, y, o, cx-sw/2, top, sw, sh, style)
 	}
-	drawMachine(dst, y, o, cx-sw/2, top, sw, sh, style)
 	if !beside {
 		top += sh + 6
 	}
@@ -945,11 +994,21 @@ func (g *Game) drawMachineSheet(dst *ebiten.Image, y *sc.Yard, o sc.Object, bott
 		if hp < 0 {
 			state = "Empty"
 		}
-		art.Draw(dst, part.Art, left, yy, row*.8, row*.8, style)
+		icon := 14.
+		art.Draw(dst, part.Art, left, yy, icon, icon, style)
 		if hp >= 0 && hp < 50 {
-			art.Draw(dst, "failed-cell", left, yy, row*.8, row*.8, style)
+			art.Draw(dst, "failed-cell", left, yy, icon, icon, style)
 		}
-		label(dst, part.Name, int(left+row), int(yy+row*.68), p.ink)
-		label(dst, state, g.width-12-len(state)*7, int(yy+row*.68), p.muted)
+		label(dst, part.Name, int(left+18), int(yy+11), p.ink)
+		valueX := g.width - 12 - len(state)*7
+		if advice := part.RepairAdvice(hp); advice != "" {
+			if row == 32 {
+				yy += 14
+				label(dst, advice, int(left+18), int(yy+11), repairInk)
+			} else {
+				label(dst, advice, valueX-9-len(advice)*7, int(yy+11), repairInk)
+			}
+		}
+		label(dst, state, valueX, int(yy+11), p.muted)
 	}
 }

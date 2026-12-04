@@ -147,23 +147,85 @@ func (d *deck) alignFittings() {
 	}
 }
 func (s Site) LadderDirection() Point { return point(decks[s.Slot].ladderDir) }
+
+var windowNormals = [...]image.Point{{0, -1}, {1, 0}, {0, 1}, {-1, 0}}
+
+// Adjacent rooms share a single-tile doorway gap. A pane must face past it into the yard.
+func (d *deck) exteriorFace(p, v image.Point) bool {
+	return d.floor[p.Add(v)] == "" && d.floor[p.Add(v).Add(v)] == ""
+}
+
+func (d *deck) placeWindows() {
+	d.windows = map[image.Point]int{}
+	d.views = map[image.Point]image.Point{}
+	for _, room := range d.rooms {
+		for turn, v := range windowNormals {
+			best := math.Inf(1)
+			var pane, approach image.Point
+			for y := room.Bounds.Min.Y; y < room.Bounds.Max.Y; y++ {
+				for x := room.Bounds.Min.X; x < room.Bounds.Max.X; x++ {
+					p := image.Pt(x, y)
+					if d.floor[p] != room.Name || !d.exteriorFace(p, v) || point(p) == d.entry || point(p) == d.ladder {
+						continue
+					}
+					if _, used := d.windows[p]; used {
+						continue
+					}
+					score := math.Abs(float64(2*x-room.Bounds.Min.X-room.Bounds.Max.X+1)*float64(v.Y)) + math.Abs(float64(2*y-room.Bounds.Min.Y-room.Bounds.Max.Y+1)*float64(v.X))
+					// A wall-mounted machine may occupy the sill. Look over it from
+					// the nearest free tile on its inboard side.
+					stand := p
+					standCost := math.MaxInt
+					for depth := 0; depth <= 2; depth++ {
+						for _, side := range []int{0, -1, 1} {
+							q := p.Sub(v.Mul(depth)).Add(image.Pt(-v.Y, v.X).Mul(side))
+							cost := depth*depth + side*side
+							if _, used := d.views[q]; used || cost >= standCost || d.floor[q] != room.Name || d.solid[q] || point(q) == d.entry || point(q) == d.ladder {
+								continue
+							}
+							stand = q
+							standCost = cost
+						}
+					}
+					if standCost == math.MaxInt {
+						continue
+					}
+					score += float64(standCost) * 100
+					if turn == 0 && d.accents[p] == '^' && stand == p {
+						d.windows[p] = turn
+						d.views[p] = p
+						best = -1
+						continue
+					}
+					if score < best {
+						pane = p
+						approach = stand
+						best = score
+					}
+				}
+			}
+			if best >= 0 && !math.IsInf(best, 1) {
+				d.windows[pane] = turn
+				d.views[approach] = pane
+			}
+		}
+	}
+}
+
+func (y *Yard) DeckWindows(visit func(x, z, turn int)) {
+	for p, turn := range decks[y.Interior.Slot].windows {
+		visit(p.X, p.Y, turn)
+	}
+}
+
 func (y *Yard) Window() (world Point, out Point, ok bool) {
 	if y.Interior == nil {
 		return
 	}
 	d := decks[y.Interior.Slot]
 	p := tile(y.Cabin)
-	for _, v := range [...]image.Point{{0, -1}, {0, 1}, {-1, 0}, {1, 0}} {
-		glass := p
-		if d.accents[glass] != '^' {
-			glass = p.Add(v)
-			if !d.solid[glass] || d.accents[glass] != '^' {
-				continue
-			}
-		}
-		if d.floor[glass.Add(v)] == "" {
-			return y.Interior.World(point(glass)), point(v), true
-		}
+	if glass, ok := d.views[p]; ok {
+		return y.Interior.World(point(glass)), point(windowNormals[d.windows[glass]]), true
 	}
 	return
 }

@@ -78,6 +78,30 @@ func (y *Yard) PartHealth(o Object, i int) int {
 	}
 	return 65 + int(noise(h^uint64(i+1))%36)
 }
+
+// RepairAdvice describes failed installed parts. The torn water filter has a
+// replacement route even when some of its material remains intact.
+func (part Part) RepairAdvice(hp int) string {
+	if hp < 0 || hp >= 50 {
+		return ""
+	}
+	if hp == 0 || part.Name == "Water filter" {
+		return "needs to be replaced"
+	}
+	return "needs maintenance"
+}
+func (y *Yard) RepairAdvice(o Object) string {
+	advice := ""
+	for i, p := range o.Slots() {
+		if s := p.RepairAdvice(y.PartHealth(o, i)); s != "" {
+			advice = s
+			if s == "needs to be replaced" {
+				break
+			}
+		}
+	}
+	return advice
+}
 func (y *Yard) Efficiency(o Object) float64 {
 	total, count := 0, 0
 	for i := range o.Slots() {

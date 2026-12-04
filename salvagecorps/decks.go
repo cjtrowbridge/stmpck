@@ -242,7 +242,7 @@ G..........
 E.....P....
 ...........
 ...........
-...........`}, {"Aft drive room", 1, 9, `_______G.
+...........`}, {"Aft drive room", 1, 9, `______.G.
 .........
 .......E.
 .........
@@ -285,6 +285,8 @@ type deck struct {
 	rooms     []DeckRoom
 	floor     map[image.Point]string
 	accents   map[image.Point]byte
+	views     map[image.Point]image.Point
+	windows   map[image.Point]int // clockwise quarter turns from the bow
 	solid     map[image.Point]bool
 	fixtures  []Object
 	entry     Point
@@ -429,6 +431,7 @@ var decks = func() map[int]deck {
 			}
 			d.inventory = append(d.inventory, InstalledMachine{o.MachineName(), room})
 		}
+		d.placeWindows()
 		for i := range d.routes {
 			d.routes[i] = buildRoute(d, slot, i)
 		}

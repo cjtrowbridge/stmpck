@@ -195,7 +195,6 @@
 <polygon fill="#e3ad61" points="22,56 42,56 42,58 22,58"/>
 </g>
 <g id="glazing">
-<polygon fill="#34474a" points="0,0 64,0 64,64 0,64"/>
 <polygon fill="#263438" points="0,0 64,0 64,22 0,22"/>
 <polygon fill="#79ced3" points="4,4 60,4 54,15 8,15"/>
 <polygon fill="#607779" points="28,1 32,1 32,19 28,19"/>
@@ -485,4 +484,24 @@
 <g id="energy-pdc"><polygon fill="#27333c" points="6,20 20,8 44,8 58,20 58,46 45,57 18,57 6,45"/><polygon fill="#6de2ff" points="17,21 25,15 45,15 48,33 33,44 17,39"/><polygon fill="#cad0c8" points="26,4 33,4 33,28 26,28"/></g>
 <g id="projectile-pdc"><polygon fill="#27333c" points="6,20 20,8 44,8 58,20 58,46 45,57 18,57 6,45"/><polygon fill="#efb079" points="17,21 25,15 45,15 48,33 33,44 17,39"/><polygon fill="#cad0c8" points="26,4 33,4 33,28 26,28"/></g>
 <g id="splat"><polygon fill="#ed69b5" points="1,37 17,29 11,8 30,21 43,1 44,25 63,22 53,40 62,54 40,51 29,63 21,46"/><polygon fill="#ffbb59" points="21,30 38,25 47,38 28,45"/></g>
+<g id="autodoc-front">
+<polygon fill="#293f44" points="3,51 6,20 14,9 49,9 58,18 61,50 54,57 9,57"/>
+<polygon fill="#d9d6af" points="6,47 10,19 17,12 47,12 54,18 57,47 49,51 14,51"/>
+<polygon fill="#385258" points="14,21 20,16 42,16 48,20 46,30 16,30"/>
+<polygon fill="#81d4d6" points="18,21 39,19 41,24 17,26"/>
+<polygon fill="#298779" points="46,34 50,34 50,37 53,37 53,41 50,41 50,44 46,44 46,41 43,41 43,37 46,37"/>
+<polygon fill="#677b79" points="9,51 55,51 56,55 8,55"/>
+</g>
+<g id="autodoc-injector">
+<polygon fill="#26393b" points="9,14 17,10 26,14 27,23 21,28 9,25 6,21"/>
+<polygon fill="#a9bcba" points="11,15 19,13 24,18 21,23 12,22"/>
+<polygon fill="#526d71" points="17,17 23,15 38,25 34,33 26,32 14,23"/>
+<polygon fill="#c9c7a8" points="19,18 23,18 33,25 30,28 20,24"/>
+<polygon fill="#334e53" points="27,26 34,23 40,27 39,34 32,38 26,33"/>
+<polygon fill="#a1b5b2" points="30,27 35,26 37,29 36,32 31,33 29,30"/>
+<polygon fill="#397d80" points="31,34 38,31 44,42 37,46"/>
+<polygon fill="#9fe4df" points="32,35 36,34 40,40 36,42"/>
+<polygon fill="#d7d7c5" points="37,44 43,41 46,45 40,49"/>
+<polygon fill="#e1e8e4" points="41,48 44,46 51,58"/>
+</g>
 </svg>

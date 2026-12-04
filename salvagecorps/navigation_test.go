@@ -53,22 +53,38 @@ func TestDirectionalWindows(t *testing.T) {
 		y := New(3)
 		s := Site{Slot: slot}
 		y.Enter(s)
-		seen := false
-		for p, v := range d.accents {
-			if v != '^' || d.solid[p] {
-				continue
-			}
-			y.Cabin = point(p)
-			world, out, ok := y.Window()
-			if ok {
-				seen = true
-				if s.RoofTile(plus(world, out)) != "" {
-					t.Fatal("looking into hull", slot)
+		for _, room := range d.rooms {
+			for turn, v := range windowNormals {
+				exposed, covered := false, false
+				for p, name := range d.floor {
+					if name != room.Name {
+						continue
+					}
+					if d.exteriorFace(p, v) {
+						exposed = true
+					}
+					if t, ok := d.windows[p]; !ok || t != turn {
+						continue
+					}
+					stand := p
+					for q, glass := range d.views {
+						if glass == p {
+							stand = q
+							break
+						}
+					}
+					y.Cabin = point(stand)
+					world, out, ok := y.Window()
+					if !ok || out != point(v) || world != s.World(point(p)) || !d.exteriorFace(p, v) || d.solid[stand] {
+						t.Errorf("unusable window %d %s %v at %v", slot, room.Name, v, p)
+						continue
+					}
+					covered = true
+				}
+				if exposed && !covered {
+					t.Errorf("missing window %d %s %v", slot, room.Name, v)
 				}
 			}
-		}
-		if !seen {
-			t.Fatal("no accessible exterior window", slot)
 		}
 		y.Cabin = d.entry
 		if _, _, ok := y.Window(); ok {

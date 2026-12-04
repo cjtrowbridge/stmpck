@@ -83,15 +83,23 @@ func TestMedicalControls(t *testing.T) {
 	if !strings.Contains(y.Diagnostic(o), "0 injuries") {
 		t.Fatal("missing diagnosis")
 	}
-	for i := 0; i < 3; i++ {
-		y.Wounds = 1
-		perform(t, &y, o, "Treat one injury")
-		if y.Wounds != 0 {
-			t.Fatal("untreated")
+	if len(y.Actions(o)) != 0 {
+		t.Fatal("healthy patient offered treatment")
+	}
+	y.Wounds = 2
+	for want := 1; want >= 0; want-- {
+		perform(t, &y, o, "Treat")
+		if y.Wounds != want || y.doses(s) != want+1 {
+			t.Fatal("treatment accounting", y.Wounds, y.doses(s))
 		}
 	}
+	if len(y.Actions(o)) != 0 {
+		t.Fatal("treatment continued after healing")
+	}
 	y.Wounds = 1
-	if slices.Contains(y.Actions(o), "Treat one injury") {
+	perform(t, &y, o, "Treat")
+	y.Wounds = 1
+	if slices.Contains(y.Actions(o), "Treat") {
 		t.Fatal("used empty cartridge")
 	}
 	o.Site = Site{Slot: Survey}

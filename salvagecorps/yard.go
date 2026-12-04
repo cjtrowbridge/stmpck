@@ -361,11 +361,11 @@ func (y *Yard) Actions(o Object) []string {
 		if !y.partWorks(o, "Diagnostic scanner") {
 			return nil
 		}
-		a := []string{"Run diagnosis"}
+
 		if y.Wounds > 0 && y.doses(o.Site) > 0 && y.partWorks(o, "Medical cartridge") && y.partWorks(o, "Robot arm") && y.partWorks(o, "Treatment tool") {
-			a = append(a, "Treat one injury")
+			return []string{"Treat"}
 		}
-		return a
+		return nil
 	}
 	switch o.Kind {
 	case "hatch":
@@ -497,9 +497,7 @@ func (y *Yard) Use(o Object, choice int) string {
 	case "Mill and load six rounds":
 		arm := y.arm(o.Site)
 		arm.Magazine = min(24, arm.Magazine+6)
-	case "Run diagnosis":
-		return y.Diagnostic(o)
-	case "Treat one injury":
+	case "Treat":
 		y.useDose(o.Site)
 		y.Wounds--
 		return y.Diagnostic(o)

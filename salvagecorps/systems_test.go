@@ -162,3 +162,17 @@ func TestDirectionalDogs(t *testing.T) {
 		}
 	}
 }
+
+func TestRepairAdvice(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		health int
+		want   string
+	}{
+		{"CPU", -1, ""}, {"Display panel", 50, ""}, {"Display panel", 49, "needs maintenance"}, {"Water filter", 22, "needs to be replaced"}, {"Cloak emitter", 0, "needs to be replaced"},
+	} {
+		if got := (Part{Name: tc.name}).RepairAdvice(tc.health); got != tc.want {
+			t.Errorf("%s at %d: %q", tc.name, tc.health, got)
+		}
+	}
+}
