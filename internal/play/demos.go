@@ -70,21 +70,17 @@ func (c *Collection) Demonstrate(n int) {
 	b.Tick()
 	// Climb the recon wreck's ladder, walk along the roof and return below.
 	ship := sc.Site{X: 1, Slot: sc.Stealth}
-	if c.Salvage.Interior == nil && c.Salvage.Roof == nil {
-		c.Salvage.Enter(ship)
-	}
+	dir := ship.LadderDirection()
 	phase := n % 96
-	if phase == 16 && c.Salvage.Interior != nil {
-		c.Salvage.Use(sc.Object{Site: ship, Kind: "Roof ladder"}, 0)
+	if c.Salvage.Interior == nil && c.Salvage.Roof == nil || phase == 0 {
+		c.Salvage.Enter(ship)
+		ladder, origin := ship.Ladder(), ship.Origin()
+		c.Salvage.Cabin = sc.Point{X: ladder.X - origin.X - dir.X, Y: ladder.Y - origin.Y - dir.Y}
 	}
-	if c.Salvage.Roof != nil {
-		if phase < 48 {
-			c.Salvage.Move(1, 0)
-		} else if phase < 80 {
-			c.Salvage.Move(-1, 0)
-		} else {
-			c.Salvage.Use(sc.Object{Site: ship, Kind: "Roof ladder"}, 0)
-		}
+	if phase < 25 || phase >= 57 {
+		c.Salvage.Move(dir.X, dir.Y)
+	} else {
+		c.Salvage.Move(-dir.X, -dir.Y)
 	}
 	c.demonstrateAdditions(n)
 	c.demonstrateExpansion(n)

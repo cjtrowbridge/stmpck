@@ -12,6 +12,8 @@ type Site struct {
 	Slot int
 }
 type Object struct {
+	Turn   int
+	Offset Point
 	Site
 	Point
 	Kind string
@@ -83,6 +85,7 @@ func Ground(seed uint64, x, y int) uint64 {
 }
 
 type Yard struct {
+	LadderArrival                        bool
 	Roof                                 *Site
 	Fleet                                Defense
 	Clinics                              []Clinic
@@ -110,7 +113,7 @@ type Yard struct {
 	Trust                                 int
 }
 
-func New(seed uint64) Yard { return Yard{DeckVersion: 4, Seed: seed, Rations: 3} }
+func New(seed uint64) Yard { return Yard{DeckVersion: 5, Seed: seed, Rations: 3} }
 func (y *Yard) Objects(visit func(Object)) {
 	if y.Interior != nil {
 		ship := *y.Interior
@@ -135,9 +138,7 @@ func (y *Yard) Objects(visit func(Object)) {
 	// Draw the water first, including where a hull overlaps a neighboring sector.
 	for j := ry - 1; j <= ry+1; j++ {
 		for i := rx - 1; i <= rx+1; i++ {
-			if pond, ok := y.crater(i, j); ok {
-				visit(pond)
-			}
+			y.ponds(i, j, visit)
 		}
 	}
 	for j := ry - 1; j <= ry+1; j++ {
@@ -176,23 +177,22 @@ func (y *Yard) Objects(visit func(Object)) {
 
 }
 
-// Water collects in the gouge leading to the grounded hull. The shuttle and
-// recon point north in the atlas; the passenger hull points east.
-func (y *Yard) crater(x, z int) (Object, bool) {
-	for _, slot := range [...]int{Shuttle, Stealth, Donor, Survey, Hauler, Tugship, Corvette, Battleship} {
-		ship := Site{x, z, slot}
-		// Older saves can preserve multiple hulls in one sector. Keep the home inlet.
-		if y.Home != nil && y.Home.X == x && y.Home.Y == z {
-			ship = *y.Home
-		}
-		if !y.hullPresent(ship) {
+// Each drive ends in its own water-filled impact hollow.
+func (y *Yard) ponds(x, z int, visit func(Object)) {
+	for _, slot := range hullClasses {
+		s := Site{x, z, slot}
+		if !y.hullPresent(s) {
 			continue
 		}
-		at := ship.World(Point{0, float64(decks[slot].bounds.Max.Y) + 1})
-		return Object{Site: Site{x, z, Pond}, Point: at, Kind: "pond"}, true
+		for i, at := range decks[slot].outlets {
+			p := s.World(at)
+			p.Y++
+			visit(Object{Site: Site{x, z, Pond}, Unit: i, Kind: "pond", Point: p})
+		}
+		return
 	}
-	return Object{}, false
 }
+func (s Site) Outlets() []Point { return decks[s.Slot].outlets }
 
 func (y *Yard) Position() Point {
 	if y.Interior != nil {
@@ -228,6 +228,29 @@ func (y *Yard) Move(dx, dy float64) bool {
 		// All boardable wrecks in the yard are landed.
 		if tile(old) != tile(*p) && y.RoomAt(*p) == "Airlock" {
 			y.Leave()
+			return true
+		}
+	}
+	ship := y.Interior
+	if ship == nil {
+		ship = y.Roof
+	}
+	if ship != nil {
+		localOld, localNext := old, *p
+		if y.Roof != nil {
+			localOld = minus(old, ship.Origin())
+			localNext = minus(*p, ship.Origin())
+		}
+		d := decks[ship.Slot]
+		at := tile(d.ladder)
+		if tile(localNext) != at {
+			y.LadderArrival = false
+		}
+		along := dx*float64(d.ladderDir.X) + dy*float64(d.ladderDir.Y)
+		if !y.LadderArrival && tile(localNext) == at && along > 0 && (tile(localOld) == at.Sub(d.ladderDir) || tile(localOld) == at) {
+			o := Object{Site: *ship, Kind: "Roof ladder"}
+			y.Use(o, 0)
+			return true
 		}
 	}
 	return old != *p
@@ -235,6 +258,7 @@ func (y *Yard) Move(dx, dy float64) bool {
 func (y *Yard) Enter(s Site) {
 	if s.Boardable() {
 		y.Roof = nil
+		y.LadderArrival = false
 		y.Interior = &s
 		y.Cabin = decks[s.Slot].entry
 		y.Player = s.Object(y.Seed).Point
@@ -276,7 +300,7 @@ func (y *Yard) Tick() bool {
 		}
 	}
 	oldWounds := y.Wounds
-	if y.Interior == nil {
+	if _, _, view := y.Window(); y.Interior == nil || view {
 		y.dogTick()
 	}
 	y.defenseTick()
@@ -451,6 +475,7 @@ func (y *Yard) Use(o Object, choice int) string {
 	case "Check operating status":
 		return fmt.Sprintf("%s: %.0f%% output", o.MachineName(), 100*y.Output(o))
 	case "Climb to roof":
+		y.LadderArrival = true
 		s := o.Site
 		y.Roof = &s
 		y.LastBerth = &s
@@ -459,6 +484,7 @@ func (y *Yard) Use(o Object, choice int) string {
 	case "Descend to deck":
 		y.Enter(o.Site)
 		y.Cabin = decks[o.Slot].ladder
+		y.LadderArrival = true
 	case "Restore drive component":
 		arm := y.arm(o.Site)
 		arm.Drives = append(arm.Drives, o.Point)
@@ -628,7 +654,7 @@ func (y *Yard) Valid() bool {
 			return false
 		}
 	}
-	if y.DeckVersion != 4 || (y.Interior != nil && !y.canStand(y.Cabin)) {
+	if y.DeckVersion != 5 || (y.Interior != nil && !y.canStand(y.Cabin)) {
 		return false
 	}
 	if y.FeedTicks < 0 || y.FeedTicks > 60 || (y.FeedTicks > 0 && (!y.Feeder || y.Sorted != 2)) {

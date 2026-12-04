@@ -55,6 +55,8 @@ func TestHullDecks(t *testing.T) {
 			occupied := map[image.Point]string{}
 			y.Objects(func(o Object) {
 				f := equipment[o.Kind]
+				w, h := o.Footprint()
+				f.w, f.h = int(w), int(h)
 				service := false
 				x0, y0 := int(math.Round(o.Point.X-float64(f.w-1)/2)), int(math.Round(o.Point.Y-float64(f.h-1)/2))
 				for j := 0; j < f.h; j++ {

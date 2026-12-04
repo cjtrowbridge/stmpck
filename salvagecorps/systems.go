@@ -33,7 +33,7 @@ func (y *Yard) PartHealth(o Object, i int) int {
 	if !y.installed(o, i) {
 		return -1
 	}
-	pos := tile(o.Point)
+	pos := tile(minus(o.Point, o.Offset))
 	if o.Kind == "Service drone" {
 		pos = image.Point{}
 	}

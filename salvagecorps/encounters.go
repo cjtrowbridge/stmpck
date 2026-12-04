@@ -28,7 +28,10 @@ func (y *Yard) hullPresent(s Site) bool {
 	if h%24 == 1 {
 		return s.Slot == [...]int{Survey, Hauler, Tugship, Corvette, Battleship}[(h>>8)%5]
 	}
-	return h%12 == 0 && s.Slot == [...]int{Shuttle, Stealth, Donor}[(h>>8)%3]
+	if h%12 == 0 {
+		return s.Slot == [...]int{Shuttle, Stealth, Donor}[(h>>8)%3]
+	}
+	return h%3 == 2 && s.Slot == hullClasses[(h>>16)%8]
 }
 
 type DogBond struct {
@@ -36,6 +39,7 @@ type DogBond struct {
 	Trust int
 }
 type Encounter struct {
+	Water   Point
 	Site    Site
 	At      Point
 	Mode    string
@@ -114,7 +118,9 @@ func (y *Yard) DogAppearance(s Site) (pose string, facing, coat int) {
 		case "returning":
 			dest := y.patrol(s)
 			return pose, direction(dest.X-e.At.X, dest.Y-e.At.Y), coat
-		case "eating":
+		case "thirsty":
+			return "walking", e.Facing, coat
+		case "drinking", "eating":
 			return "feeding", e.Facing, coat
 		}
 	}
@@ -152,9 +158,11 @@ func (y *Yard) dogTick() {
 	if y.SafeTicks > 0 {
 		y.SafeTicks--
 	}
-	if y.SafeTicks == 0 {
+	y.waterVisits()
+	if y.Interior == nil && y.SafeTicks == 0 {
 		y.nearDogs(y.Player, 2.35, func(o Object) {
-			if y.encounter(o.Site) != nil || y.TrustAt(o.Site) == 3 {
+			e := y.encounter(o.Site)
+			if e != nil && e.Mode != "thirsty" && e.Mode != "drinking" || y.TrustAt(o.Site) == 3 {
 				return
 			}
 			radius := 2.35 - .45*float64(y.TrustAt(o.Site))
@@ -162,7 +170,13 @@ func (y *Yard) dogTick() {
 				radius *= .45
 			}
 			if dist(y.Player, o.Point) < radius {
-				y.Dogs = append(y.Dogs, Encounter{Site: o.Site, At: o.Point, Mode: "chasing"})
+				if e != nil {
+					e.Mode = "chasing"
+					e.Ticks = 0
+					e.route = nil
+				} else {
+					y.Dogs = append(y.Dogs, Encounter{Site: o.Site, At: o.Point, Mode: "chasing"})
+				}
 			}
 		})
 	}
@@ -179,7 +193,19 @@ func (y *Yard) dogTick() {
 	for i := len(y.Dogs) - 1; i >= 0; i-- {
 		e := &y.Dogs[i]
 		switch e.Mode {
-		case "eating", "attacking":
+		case "thirsty":
+			e.Ticks--
+			e.Facing = direction(e.Water.X-e.At.X, e.Water.Y-e.At.Y)
+			y.dogWalk(e, e.Water, .04)
+			if dist(e.At, e.Water) < .8 {
+				e.Mode = "drinking"
+				e.Ticks = 100
+				e.route = nil
+			} else if e.Ticks == 0 {
+				e.Mode = "returning"
+				e.route = nil
+			}
+		case "drinking", "eating", "attacking":
 			e.Ticks--
 			if e.Ticks == 0 {
 				e.Mode = "returning"
@@ -195,7 +221,7 @@ func (y *Yard) dogTick() {
 			if e.Alerted {
 				reach, leash = 14, 18
 			}
-			if dist(y.Player, e.At) > reach || dist(e.At, y.patrol(e.Site)) > leash {
+			if y.Interior != nil || dist(y.Player, e.At) > reach || dist(e.At, y.patrol(e.Site)) > leash {
 				e.route = nil
 				e.Mode = "returning"
 				continue
@@ -251,7 +277,11 @@ func (y *Yard) validDogs() bool {
 			if e.Ticks != 0 {
 				return false
 			}
-		case "eating":
+		case "thirsty":
+			if e.Ticks < 1 || e.Ticks > 450 || !(dist(e.At, e.Water) < 22) {
+				return false
+			}
+		case "drinking", "eating":
 			if e.Ticks < 1 || e.Ticks > 240 {
 				return false
 			}
@@ -277,7 +307,8 @@ func (y *Yard) broadcast(s Site, at Point) {
 		f := y.encounter(o.Site)
 		if f == nil {
 			y.Dogs = append(y.Dogs, Encounter{Site: o.Site, At: o.Point, Mode: "chasing", Alerted: true})
-		} else if f.Mode == "returning" {
+		} else if f.Mode == "returning" || f.Mode == "thirsty" || f.Mode == "drinking" {
+			f.Ticks = 0
 			f.Mode = "chasing"
 			f.Alerted = true
 			f.route = nil
@@ -290,4 +321,38 @@ func (y *Yard) encounterPosition(s Site) Point {
 		return e.At
 	}
 	return y.patrol(s)
+}
+
+// Stagger visits between engine pools. A dog heads for the bank, lowers its
+// head for a drink, then returns to its own patrol.
+func (y *Yard) waterVisits() {
+	if y.DogClock%60 != 0 {
+		return
+	}
+	origin := y.Player
+	if y.Interior != nil {
+		origin = y.Interior.World(y.Cabin)
+	}
+	x, z := sector(origin)
+	for j := z - 1; j <= z+1; j++ {
+		for i := x - 1; i <= x+1; i++ {
+			y.ponds(i, j, func(pond Object) {
+				if dist(pond.Point, origin) > 24 || (int(Ground(y.Seed, i, j)%6)+pond.Unit+y.DogClock/60)%6 != 0 {
+					return
+				}
+				best := 10.
+				var dog Object
+				y.nearDogs(pond.Point, best, func(o Object) {
+					d := dist(o.Point, pond.Point)
+					if y.encounter(o.Site) == nil && d < best {
+						best = d
+						dog = o
+					}
+				})
+				if dog.Kind != "" {
+					y.Dogs = append(y.Dogs, Encounter{Site: dog.Site, At: dog.Point, Mode: "thirsty", Ticks: 450, Water: pond.Point})
+				}
+			})
+		}
+	}
 }

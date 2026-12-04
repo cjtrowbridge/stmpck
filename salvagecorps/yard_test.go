@@ -175,7 +175,7 @@ func TestHullsAndLegacyBerth(t *testing.T) {
 			n += count
 		}
 	}
-	if n < 250 || n > 600 {
+	if n < 900 || n > 1350 {
 		t.Fatal("unexpected hull density", n)
 	}
 	legacy := Site{0, 0, Stealth}

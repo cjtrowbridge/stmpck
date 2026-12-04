@@ -277,6 +277,8 @@ type DeckRoom struct {
 }
 type deck struct {
 	ladder    Point
+	ladderDir image.Point
+	outlets   []Point
 	core      Object
 	routes    [2]droneRoute
 	inventory []InstalledMachine
@@ -301,9 +303,28 @@ var equipment = func() map[string]fitting {
 
 func (o Object) Footprint() (float64, float64) {
 	f := equipment[o.Kind]
+	if o.Turn%2 != 0 {
+		return float64(f.h), float64(f.w)
+	}
 	return float64(f.w), float64(f.h)
 }
-func (o Object) DeckArt() string { return equipment[o.Kind].art }
+func (s Site) ladderArt(base string) string {
+	switch d := decks[s.Slot].ladderDir; {
+	case d.X > 0:
+		return base + "-east"
+	case d.X < 0:
+		return base + "-west"
+	case d.Y > 0:
+		return base + "-south"
+	}
+	return base
+}
+func (o Object) DeckArt() string {
+	if o.Kind == "Roof ladder" {
+		return o.Site.ladderArt("ladder")
+	}
+	return equipment[o.Kind].art
+}
 func (o Object) Distance(p Point) float64 {
 	w, h := o.Footprint()
 	return math.Hypot(max(0, math.Abs(p.X-o.Point.X)-w/2), max(0, math.Abs(p.Y-o.Point.Y)-h/2))
@@ -353,6 +374,7 @@ var decks = func() map[int]deck {
 			d.fixtures = append(d.fixtures, Object{Kind: "hatch", Point: Point{float64(p.X), float64(p.Y)}})
 			d.bounds = d.bounds.Union(image.Rectangle{Min: p, Max: p.Add(image.Pt(1, 1))})
 		}
+		d.alignFittings()
 		entry := plan.hatches[0]
 		for _, step := range []image.Point{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
 			q := entry.Add(step)
@@ -377,14 +399,27 @@ var decks = func() map[int]deck {
 						break
 					}
 				}
-				if !occupied && dist(q, d.entry) < best {
-					best = dist(q, d.entry)
-					d.ladder = q
+				if occupied || d.accents[at] == '^' {
+					continue
+				}
+				for _, v := range steps {
+					approach := at.Sub(v)
+					if d.floor[at.Add(v)] != "" || d.floor[approach] != d.floor[at] || d.solid[approach] {
+						continue
+					}
+					if dist(q, d.entry) < best {
+						d.ladderDir = v
+						best = dist(q, d.entry)
+						d.ladder = q
+					}
 				}
 			}
 		}
 		d.fixtures = append(d.fixtures, Object{Kind: "Roof ladder", Point: d.ladder})
 		for _, o := range d.fixtures {
+			if o.Kind == engine {
+				d.outlets = append(d.outlets, Point{o.Point.X, o.Point.Y + 2.5})
+			}
 			if o.Kind == "Ship AI core" {
 				d.core = o
 			}
@@ -428,7 +463,7 @@ func (y *Yard) InReachableRoom(o Object) bool {
 	return y.RoomAt(y.Cabin) == y.RoomAt(o.Point)
 }
 func (y *Yard) UpgradeDeck() {
-	if y.DeckVersion >= 4 {
+	if y.DeckVersion >= 5 {
 		return
 	}
 	if y.Interior != nil && y.Interior.Boardable() && !math.IsNaN(y.Cabin.X) && !math.IsNaN(y.Cabin.Y) && math.Abs(y.Cabin.X) < 64 && math.Abs(y.Cabin.Y) < 64 && !y.canStand(y.Cabin) {
@@ -451,7 +486,30 @@ func (y *Yard) UpgradeDeck() {
 			e.At = y.groundPoint(plus(e.At, minus(y.groundPoint(old), old)))
 		}
 	}
-	y.DeckVersion = 4
+	if y.DeckVersion == 4 {
+		x, z := int(math.Round((y.Player.X-7)/40)), int(math.Round((y.Player.Y+2)/40))
+		s := Site{X: x, Y: z}
+		if y.Roof != nil {
+			s = *y.Roof
+		}
+		old := Point{float64(s.X)*40 + 7, float64(s.Y)*40 - 2}
+		y.Player = plus(s.Origin(), minus(y.Player, old))
+		if y.Interior != nil && y.Interior.Boardable() {
+			y.Player = y.Interior.Object(y.Seed).Point
+		}
+		if y.Interior == nil && y.Roof == nil {
+			if s, ok := y.hullAt(y.Player); ok {
+				y.Player = s.Object(y.Seed).Point
+			}
+		}
+	}
+	for i := range y.Dogs {
+		e := &y.Dogs[i]
+		if e.Site.Slot == Dog && dist(e.At, y.patrol(e.Site)) >= 21 {
+			e.At = y.patrol(e.Site)
+		}
+	}
+	y.DeckVersion = 5
 }
 
 // InstalledMachine records a floor fixture and the room where it can be inspected.

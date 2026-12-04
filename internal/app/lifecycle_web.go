@@ -15,4 +15,5 @@ func installLifecycle(g *Game) {
 	closing := js.FuncOf(func(this js.Value, args []js.Value) any { g.Suspend(); return nil })
 	js.Global().Get("document").Call("addEventListener", "visibilitychange", hidden)
 	js.Global().Call("addEventListener", "pagehide", closing)
+	js.Global().Call("addEventListener", "blur", closing)
 }

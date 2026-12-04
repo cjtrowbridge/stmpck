@@ -41,6 +41,7 @@ type Game struct {
 	demoMergeAnimation                                              int
 	pendingBack                                                     atomic.Uint32
 	pendingSuspend                                                  atomic.Bool
+	focusResume                                                     bool
 	saveSnapshot                                                    atomic.Pointer[[]byte]
 	flushMu                                                         sync.Mutex
 	saveFailed                                                      atomic.Bool
@@ -95,16 +96,25 @@ func (g *Game) Update() error {
 		g.Back()
 		g.pressed = false
 	}
-	if g.pendingSuspend.Swap(false) {
-		g.pauseGame()
-		g.pressed = false
-	}
-	if !ebiten.IsFocused() {
+	suspended := g.pendingSuspend.Swap(false)
+	if suspended || !ebiten.IsFocused() {
 		if !g.paused && g.Selected >= 0 {
+			g.focusResume = g.Selected == play.SalvageID && !g.Settings && !g.setup && !g.restartConfirm
 			g.pauseGame()
 		}
 		g.pressed = false
-		return nil
+		if !ebiten.IsFocused() {
+			return nil
+		}
+	}
+	if g.focusResume {
+		if g.Selected != play.SalvageID || g.Settings || !g.paused || g.setup || g.restartConfirm {
+			g.focusResume = false
+		} else if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) || len(inpututil.AppendJustPressedTouchIDs(nil)) > 0 {
+			g.paused = false
+			g.focusResume = false
+			return nil
+		}
 	}
 	if g.Settings && !g.wasSettings && g.Selected >= 0 {
 		g.pauseGame()

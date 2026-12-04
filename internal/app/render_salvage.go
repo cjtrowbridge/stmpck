@@ -52,6 +52,9 @@ func yardScale(y *sc.Yard, w, h float64) float64 {
 	return math.Min(w/18, h/12)
 }
 func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64, active bool, p palette) {
+	g.salvageLayer(dst, yard, x, y, w, h, active, p, false)
+}
+func (g *Game) salvageLayer(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64, active bool, p palette, throughGlass bool) {
 	bounds := image.Rect(int(x), int(y), int(x+w), int(y+h)).Intersect(dst.Bounds())
 	if bounds.Empty() {
 		return
@@ -59,6 +62,9 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 	dst = dst.SubImage(bounds).(*ebiten.Image)
 	style := styleFor(g.Theme)
 	scale := yardScale(yard, w, h)
+	if throughGlass {
+		scale = math.Min(w/13, h/9)
+	}
 	if !active {
 		scale *= 1.35
 	}
@@ -115,7 +121,7 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 		for _, r := range yard.DeckRooms() {
 			right := cx + (float64(r.Bounds.Max.X)-.5-pos.X)*scale
 			top := cy + (float64(r.Bounds.Min.Y)-.5-pos.Y)*scale
-			tx := int(math.Min(right, x+w)) - 7*len(r.Name) - 2
+			tx := int(math.Max(x, cx+(float64(r.Bounds.Min.X)-.5-pos.X)*scale)) + 2
 			ty := int(top) - 3
 			if right > x && cx+(float64(r.Bounds.Min.X)-.5-pos.X)*scale < x+w && top > y && top < y+h+14 {
 				label(dst, r.Name, tx+1, ty+1, color.Black)
@@ -137,6 +143,10 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 	yard.Objects(func(o sc.Object) {
 		sx, sy := cx+(o.Point.X-pos.X)*scale, cy+(o.Point.Y-pos.Y)*scale
 		if yard.Interior == nil && o.Hull() {
+			for _, at := range o.Site.Outlets() {
+				p := o.World(at)
+				draw("drive-cone", p.X, p.Y, 2, 1)
+			}
 			for _, m := range yard.Mounts(o.Site) {
 				id := "projectile-pdc"
 				if m.Energy {
@@ -173,7 +183,7 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 			symbol = "entrymark"
 		}
 		if o.Kind == "Roof ladder" {
-			symbol = "ladder"
+			symbol = o.DeckArt()
 		}
 		if o.Kind == "person" {
 			symbol = "player"
@@ -191,7 +201,7 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 		if o.Kind == "pond" {
 			draw("crater", o.Point.X, o.Point.Y, size*1.25, size*1.16)
 		}
-		if yard.Interior == nil && o.Kind != "dog" && o.Kind != "pond" {
+		if yard.Interior == nil && o.Kind != "dog" && o.Kind != "pond" && o.Kind != "Roof ladder" {
 			draw("silt", o.Point.X, o.Point.Y+.14, size*1.28, size*.86)
 		}
 		if yard.Interior != nil {
@@ -247,11 +257,15 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 	if yard.Tug && yard.Interior == nil {
 		id = "tug"
 	}
-	draw(id, pos.X, pos.Y, .68, .68)
+	if !throughGlass {
+		draw(id, pos.X, pos.Y, .68, .68)
+	}
 	if active && scale >= 23 {
 		name := yard.EntityName(sc.Object{Kind: id})
 		playerY := cy - .40*scale - 5
-		centered(dst, name, cx, playerY, p.ink)
+		if !throughGlass {
+			centered(dst, name, cx, playerY, p.ink)
+		}
 		taken := []image.Rectangle{image.Rect(int(cx)-len(name)*4, int(playerY)-9, int(cx)+len(name)*4, int(cy+.35*scale))}
 		slices.SortStableFunc(captions, func(a, b caption) int {
 			if a.distance < b.distance {
@@ -277,6 +291,31 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 				centered(dst, c.state, c.x, c.y+14, p.muted)
 			}
 			taken = append(taken, rect)
+		}
+	}
+	if world, dir, ok := yard.Window(); ok {
+		// The glass clips the existing yard renderer to the outward side of this wall.
+		clip := bounds
+		edge := yard.Interior.World(yard.Cabin)
+		xx := int(cx + (world.X-edge.X+.5*dir.X)*scale)
+		yy := int(cy + (world.Y-edge.Y+.5*dir.Y)*scale)
+		switch {
+		case dir.X > 0:
+			clip.Min.X = xx
+		case dir.X < 0:
+			clip.Max.X = xx
+		case dir.Y > 0:
+			clip.Min.Y = yy
+		case dir.Y < 0:
+			clip.Max.Y = yy
+		}
+		clip = clip.Intersect(bounds)
+		if !clip.Empty() {
+			outside := *yard
+			outside.LastBerth = outside.Interior
+			outside.Interior = nil
+			outside.Player = edge
+			g.salvageLayer(dst.SubImage(clip).(*ebiten.Image), &outside, x, y, w, h, active, p, true)
 		}
 	}
 	if active && yard.Interior != nil {
@@ -333,6 +372,10 @@ func objectName(o sc.Object, y *sc.Yard) string {
 				return "Sitting"
 			}
 			switch y.DogMode(o.Site) {
+			case "drinking":
+				return "Drinking"
+			case "thirsty":
+				return "Going to water"
 			case "chasing":
 				return "Charging!"
 			case "returning":
@@ -436,6 +479,10 @@ func (g *Game) salvageKeys(up, down, enter bool) bool {
 		return false
 	}
 	left, right, heldUp, heldDown := heldDirection()
+	left = left || ebiten.IsKeyPressed(ebiten.KeyA)
+	right = right || ebiten.IsKeyPressed(ebiten.KeyD)
+	heldUp = heldUp || ebiten.IsKeyPressed(ebiten.KeyW)
+	heldDown = heldDown || ebiten.IsKeyPressed(ebiten.KeyS)
 	var dx, dy float64
 	if left {
 		dx--
@@ -676,7 +723,7 @@ func (g *Game) drawSalvagePanel(dst *ebiten.Image, p palette) {
 			sh = size * fh / max(fw, fh)
 		}
 		if o.Kind == "Roof ladder" {
-			symbol = "ladder"
+			symbol = o.DeckArt()
 		}
 		if o.Kind == "person" {
 			symbol = "player"
@@ -764,7 +811,7 @@ func (g *Game) salvageStatus(dst *ebiten.Image, p palette) {
 		}
 	}
 	centered(dst, s, mid, top, p.ink)
-	help := "Drag or hold arrows to walk"
+	help := "Drag, WASD or arrows to walk"
 	if o, ok := g.nearestSalvage(y.Position(), 2.15); ok {
 		help = "Tap or Enter: " + objectName(o, y)
 	}
@@ -789,7 +836,7 @@ func drawMachine(dst *ebiten.Image, y *sc.Yard, o sc.Object, x, top, w, h float6
 	parts := o.Slots()
 	modular := o.Kind == "Propulsion engine" || o.Kind == "Ship AI core"
 	if !modular {
-		art.Draw(dst, o.DeckArt(), x, top, w, h, style)
+		art.DrawTurn(dst, o.DeckArt(), x, top, w, h, style, o.Turn)
 	}
 	if len(parts) == 0 {
 		return

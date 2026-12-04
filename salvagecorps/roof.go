@@ -5,14 +5,23 @@ import (
 	"math"
 )
 
-const sectorSize = 40
+const sectorSize = 32
 
 var hullClasses = [...]int{Shuttle, Stealth, Donor, Survey, Hauler, Tugship, Corvette, Battleship}
 
-func point(p image.Point) Point            { return Point{float64(p.X), float64(p.Y)} }
-func plus(a, b Point) Point                { return Point{a.X + b.X, a.Y + b.Y} }
-func minus(a, b Point) Point               { return Point{a.X - b.X, a.Y - b.Y} }
-func (s Site) Origin() Point               { return Point{float64(s.X)*sectorSize + 7, float64(s.Y)*sectorSize - 2} }
+func point(p image.Point) Point { return Point{float64(p.X), float64(p.Y)} }
+func plus(a, b Point) Point     { return Point{a.X + b.X, a.Y + b.Y} }
+func minus(a, b Point) Point    { return Point{a.X - b.X, a.Y - b.Y} }
+func (s Site) Origin() Point {
+	p := Point{float64(s.X)*sectorSize + 7, float64(s.Y)*sectorSize - 2}
+	if s.X == 1 && s.Y == 0 {
+		p.X -= 9
+	}
+	if s.X == 0 && s.Y == 1 {
+		p.Y -= 6
+	}
+	return p
+}
 func (s Site) World(p Point) Point         { return plus(s.Origin(), p) }
 func (s Site) RoofTile(p Point) string     { return decks[s.Slot].floor[tile(minus(p, s.Origin()))] }
 func (s Site) RoofBounds() image.Rectangle { return decks[s.Slot].bounds.Add(tile(s.Origin())) }
@@ -30,10 +39,16 @@ func (s Site) outsideAt(h Point) Point {
 var steps = [4]image.Point{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}
 
 func sector(p Point) (int, int) {
-	return int(math.Round((p.X - 7) / sectorSize)), int(math.Round((p.Y + 2) / sectorSize))
+	return int(math.Floor((p.X - 7 + 16.5) / sectorSize)), int(math.Floor((p.Y + 2 + 16.5) / sectorSize))
 }
 func (y *Yard) hullAt(p Point) (Site, bool) {
 	x, z := sector(p)
+	// The two early wrecks sit closer to the starter than a regular sector.
+	for _, s := range [...]Site{{1, 0, Stealth}, {0, 1, Donor}} {
+		if (s.X != x || s.Y != z) && tile(p).In(s.RoofBounds()) && y.hullPresent(s) && s.RoofTile(p) != "" {
+			return s, true
+		}
+	}
 	for _, slot := range hullClasses {
 		s := Site{x, z, slot}
 		if y.hullPresent(s) && s.RoofTile(p) != "" {
@@ -238,7 +253,7 @@ func (y *Yard) RoofArt(p Point) string {
 		return ""
 	}
 	if p == s.Ladder() {
-		return "roof-ladder"
+		return s.ladderArt("roof-ladder")
 	}
 	room := s.RoofTile(p)
 	switch room {
