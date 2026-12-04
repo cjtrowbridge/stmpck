@@ -149,3 +149,4 @@ Completed implementation scopes and explicitly retired historical placeholders. 
 - [Oriented ship decks](../../salvagecorps/plans/past/oriented-decks.md)
 
 - [Installed ship equipment](../../salvagecorps/plans/past/installed-equipment.md)
+- [Working ship systems](../../salvagecorps/plans/past/working-systems.md)
