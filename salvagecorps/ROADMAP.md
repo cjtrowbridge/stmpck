@@ -12,7 +12,7 @@ This is the deliverable plan for [Salvage Corps on the STMPCK roadmap](../ROADMA
 - [x] **Oriented ship decks.** Label rooms, place solid illustrated machines and connect hull-specific routes to exterior hatches. Plan: [salvagecorps/plans/past/oriented-decks.md](plans/past/oriented-decks.md).
 - [x] **Installed ship equipment.** Place common and class machines, inspect their mounted components and walk out of landed hulls. Plan: [salvagecorps/plans/past/installed-equipment.md](plans/past/installed-equipment.md).
 - [x] **Working ship systems and yard dogs.** Operate health-scaled machinery, upgrade cores, observe roaming drones and read directional dog poses. Plan: [salvagecorps/plans/past/working-systems.md](plans/past/working-systems.md).
-- [ ] **Roof access, pack alerts and ship defense.** Plan: [salvagecorps/plans/current/roof-and-defense.md](plans/current/roof-and-defense.md).
+- [x] **Roof access, pack alerts and ship defense.** Plan: [salvagecorps/plans/past/roof-and-defense.md](plans/past/roof-and-defense.md).
 
 The plan owns the opening walkthrough, drag and tap controls, ship stats modal, SVG graphics requirement and first playtests. The following sections describe how those mechanics grow across the full game.
 

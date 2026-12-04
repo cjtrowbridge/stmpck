@@ -150,3 +150,4 @@ Completed implementation scopes and explicitly retired historical placeholders. 
 
 - [Installed ship equipment](../../salvagecorps/plans/past/installed-equipment.md)
 - [Working ship systems](../../salvagecorps/plans/past/working-systems.md)
+- [Roof access, pack alerts and ship defense](../../salvagecorps/plans/past/roof-and-defense.md)
