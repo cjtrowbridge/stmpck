@@ -93,6 +93,10 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 			}
 		}
 	}
+	var nearby sc.Object
+	if active && yard.Interior != nil {
+		nearby, _ = g.nearestSalvage(pos, 2.15)
+	}
 	yard.Objects(func(o sc.Object) {
 		sx, sy := cx+(o.Point.X-pos.X)*scale, cy+(o.Point.Y-pos.Y)*scale
 		if sx < x-scale || sx > x+w+scale || sy < y-scale || sy > y+h+scale {
@@ -161,7 +165,7 @@ func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64
 		if o.Kind == "bench" && yard.Owned() && yard.Feeder {
 			draw("ramp", o.Point.X+.5, o.Point.Y+.3, .75, .75)
 		}
-		if active && scale >= 23 && (yard.Interior == nil || math.Hypot(o.Point.X-pos.X, o.Point.Y-pos.Y) < 1.45) {
+		if active && scale >= 23 && (yard.Interior == nil || o == nearby) {
 			labelY := sy + size*scale*.41 + 5
 			centered(dst, yard.EntityName(o), sx, labelY, p.ink)
 			centered(dst, objectName(o, yard), sx, labelY+14, p.muted)
@@ -489,6 +493,8 @@ func (g *Game) salvageStatus(dst *ebiten.Image, p palette) {
 	s := g.salvageUI.message
 	if s == "" {
 		switch {
+		case y.Interior != nil:
+			s = y.EntityName(y.Interior.Object(y.Seed))
 		case y.Repaired:
 			s = "Water recycler operational"
 		case y.Home != nil:

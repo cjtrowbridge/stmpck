@@ -143,3 +143,5 @@ Completed implementation scopes and explicitly retired historical placeholders. 
 
 - [Robinson centered camp and direct play](../../robinson/plans/past/direct-play.md)
 - [Salvage Corps yard encounters](../../salvagecorps/plans/past/yard-encounters.md)
+
+- [Salvage Corps hull interiors](../../salvagecorps/plans/past/interiors.md)

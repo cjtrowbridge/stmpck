@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source_sha256": "c31d62574b46f2f557b5f0dace6afd696fbfbfd1ad7f9b1bc9a63531eaeec4f4",
+  "source_sha256": "9e2a7136d1f2be0fcc776fba7e6298439d2edc98e4bca768e83b21de9da0cad8",
   "size": 96,
   "fps": 12,
   "columns": 8,
@@ -155,14 +155,6 @@
       ],
       "bytes": 4723
     },
-    "linear-1-still.png": {
-      "sha256": "9cb71e8dbbb79f7b5f3f1fee970b1739a2c28bafae0fdf16315bee72f53d22c1",
-      "size": [
-        96,
-        96
-      ],
-      "bytes": 3189
-    },
     "linear-1-sheet.png": {
       "sha256": "3d556c4836fd29a94869ffacebedd2502e181d6c3f5484246ce6048d1db4fe53",
       "size": [
@@ -171,13 +163,13 @@
       ],
       "bytes": 81491
     },
-    "linear-2-sheet.png": {
-      "sha256": "7a2b387baeb13ba2397fa393161833272bfb85379e1a31baf81e1f99ff1fb923",
+    "linear-1-still.png": {
+      "sha256": "9cb71e8dbbb79f7b5f3f1fee970b1739a2c28bafae0fdf16315bee72f53d22c1",
       "size": [
-        768,
-        1152
+        96,
+        96
       ],
-      "bytes": 81645
+      "bytes": 3189
     },
     "linear-2-still.png": {
       "sha256": "25ee4e24d05ce899d9aa343a6508382d216c767528dba6490fdcbbf32a52a262",
@@ -186,6 +178,14 @@
         96
       ],
       "bytes": 3253
+    },
+    "linear-2-sheet.png": {
+      "sha256": "7a2b387baeb13ba2397fa393161833272bfb85379e1a31baf81e1f99ff1fb923",
+      "size": [
+        768,
+        1152
+      ],
+      "bytes": 81645
     },
     "bounce-0-still.png": {
       "sha256": "1fea5fd2ecba9aadc183f7a6c9e1970a557c8c8e5689baa288127b3eb08447f5",
@@ -211,14 +211,6 @@
       ],
       "bytes": 24021
     },
-    "bounce-2-sheet.png": {
-      "sha256": "6aa6280aa603dc237857ed154bf463560f3f0ca136549b30f238c63026e79d95",
-      "size": [
-        768,
-        1152
-      ],
-      "bytes": 27356
-    },
     "bounce-2-still.png": {
       "sha256": "9b3f23d2814af8f0b4d989df1f5766711be1b02410e47831808d3007f27528bf",
       "size": [
@@ -226,6 +218,14 @@
         96
       ],
       "bytes": 719
+    },
+    "bounce-2-sheet.png": {
+      "sha256": "6aa6280aa603dc237857ed154bf463560f3f0ca136549b30f238c63026e79d95",
+      "size": [
+        768,
+        1152
+      ],
+      "bytes": 27356
     },
     "flow-0-still.png": {
       "sha256": "0e9dfa2eea7ff27b5a6d6f7256216a9a24dfea58a4aefa3eacceb32a617b9da7",
@@ -331,14 +331,6 @@
       ],
       "bytes": 10144
     },
-    "bloom-2-sheet.png": {
-      "sha256": "8f4038bf3c00e1bd6a8d00d04c302b6d390460bec31895fc76ae4843a2dcab42",
-      "size": [
-        768,
-        1728
-      ],
-      "bytes": 10145
-    },
     "bloom-2-still.png": {
       "sha256": "67c34b1f1512428f3aefa341c3d79fdd6978c816ded0aa4fc90ad72f68719c8a",
       "size": [
@@ -346,6 +338,14 @@
         96
       ],
       "bytes": 307
+    },
+    "bloom-2-sheet.png": {
+      "sha256": "8f4038bf3c00e1bd6a8d00d04c302b6d390460bec31895fc76ae4843a2dcab42",
+      "size": [
+        768,
+        1728
+      ],
+      "bytes": 10145
     },
     "echo-0-still.png": {
       "sha256": "dc96ced4f4cfd9e307c29aefff99aaca13fa21a1a3e45758f4eec475899c64fd",
@@ -371,14 +371,6 @@
       ],
       "bytes": 31892
     },
-    "echo-2-sheet.png": {
-      "sha256": "d134ed8a2988dcbbb591063b530be196528c640a3b1894004a1c7575cb529be7",
-      "size": [
-        768,
-        1152
-      ],
-      "bytes": 31793
-    },
     "echo-2-still.png": {
       "sha256": "db275e77c793ff240b64f9bf2c003ccab39440c4eb180b961bbde30fc0b5cd9d",
       "size": [
@@ -386,6 +378,14 @@
         96
       ],
       "bytes": 1224
+    },
+    "echo-2-sheet.png": {
+      "sha256": "d134ed8a2988dcbbb591063b530be196528c640a3b1894004a1c7575cb529be7",
+      "size": [
+        768,
+        1152
+      ],
+      "bytes": 31793
     },
     "brick-0-still.png": {
       "sha256": "ca12579087f17830547d4b2a9875d2ca030ac8d63f47c83b339688e7797c311e",
@@ -531,14 +531,6 @@
       ],
       "bytes": 61673
     },
-    "stack-2-sheet.png": {
-      "sha256": "7dde017d0201a4b105887ad75066bb31c3280b53b1a139415312b83ff9ac1340",
-      "size": [
-        768,
-        1152
-      ],
-      "bytes": 64313
-    },
     "stack-2-still.png": {
       "sha256": "b84dd4f8126d6b8b85fc95a5ca39f5479aeb00739c19c152cc34b814bda9ff0e",
       "size": [
@@ -546,6 +538,14 @@
         96
       ],
       "bytes": 2018
+    },
+    "stack-2-sheet.png": {
+      "sha256": "7dde017d0201a4b105887ad75066bb31c3280b53b1a139415312b83ff9ac1340",
+      "size": [
+        768,
+        1152
+      ],
+      "bytes": 64313
     },
     "deduction-0-still.png": {
       "sha256": "8f5161a5d4201ee65a3f3a41fe609562b20525aa616051810b9a016216c47da7",
@@ -675,14 +675,6 @@
       ],
       "bytes": 2489
     },
-    "crossing-1-still.png": {
-      "sha256": "96e6dcab3f8b66fce2e350011d29abd2506d62e8dd7409206cb6d4059029865a",
-      "size": [
-        96,
-        96
-      ],
-      "bytes": 1215
-    },
     "crossing-1-sheet.png": {
       "sha256": "6f68cfcde0d5b16a313d8f078a35147d5da23a49b7890f245072460007b8174f",
       "size": [
@@ -690,6 +682,14 @@
         1152
       ],
       "bytes": 43463
+    },
+    "crossing-1-still.png": {
+      "sha256": "96e6dcab3f8b66fce2e350011d29abd2506d62e8dd7409206cb6d4059029865a",
+      "size": [
+        96,
+        96
+      ],
+      "bytes": 1215
     },
     "crossing-2-still.png": {
       "sha256": "490aadff031a4ee23235b021b1b13e179141338bf155a4689b41913ba8317c84",
@@ -731,14 +731,6 @@
       ],
       "bytes": 16781
     },
-    "shift-2-still.png": {
-      "sha256": "d894bdbaecad3d5aa77629df68ed1697f5b21dcb8481370e89d0bea218b9c6ce",
-      "size": [
-        96,
-        96
-      ],
-      "bytes": 649
-    },
     "shift-2-sheet.png": {
       "sha256": "b4941a65acca16cf5778ca7b534be3ad47219966037acf5c4f1b2354cd9f49c1",
       "size": [
@@ -746,6 +738,14 @@
         1152
       ],
       "bytes": 16848
+    },
+    "shift-2-still.png": {
+      "sha256": "d894bdbaecad3d5aa77629df68ed1697f5b21dcb8481370e89d0bea218b9c6ce",
+      "size": [
+        96,
+        96
+      ],
+      "bytes": 649
     },
     "robinson-0-still.png": {
       "sha256": "bd95603b5a630016208a3588ec9448ec3d832f8f59ccc63b38273775502f2b45",
@@ -755,14 +755,6 @@
       ],
       "bytes": 797
     },
-    "robinson-1-still.png": {
-      "sha256": "87c78b706aa88527cf3f6d2cd38997f509c7e5e16d3867ca5a55639edd82712a",
-      "size": [
-        96,
-        96
-      ],
-      "bytes": 1137
-    },
     "robinson-1-sheet.png": {
       "sha256": "e2caab199fdd5c9de7cb9a0eea7fca1abb074caeffb5c7c51d03936c36d8cd51",
       "size": [
@@ -771,13 +763,13 @@
       ],
       "bytes": 34533
     },
-    "robinson-2-still.png": {
-      "sha256": "461f1a26429cf48faef31413d78ebfe40def6214c96f4855868e72053ad4e5f2",
+    "robinson-1-still.png": {
+      "sha256": "87c78b706aa88527cf3f6d2cd38997f509c7e5e16d3867ca5a55639edd82712a",
       "size": [
         96,
         96
       ],
-      "bytes": 1170
+      "bytes": 1137
     },
     "robinson-2-sheet.png": {
       "sha256": "272bf7101c65331e2e38887af1561fe05eee5d05e75f396a8f48312647e7aaa8",
@@ -786,6 +778,14 @@
         1152
       ],
       "bytes": 34556
+    },
+    "robinson-2-still.png": {
+      "sha256": "461f1a26429cf48faef31413d78ebfe40def6214c96f4855868e72053ad4e5f2",
+      "size": [
+        96,
+        96
+      ],
+      "bytes": 1170
     },
     "salvagecorps-0-still.png": {
       "sha256": "866f088a5e5c689d09335fd6c9923d35e495f8f01a4ba91ed20dcda37f5c991b",
@@ -811,14 +811,6 @@
       ],
       "bytes": 174504
     },
-    "salvagecorps-2-sheet.png": {
-      "sha256": "71b46350137f2327a46cb15a6c07cf8645197db1e25eb825006df2323444c9cc",
-      "size": [
-        768,
-        1152
-      ],
-      "bytes": 179077
-    },
     "salvagecorps-2-still.png": {
       "sha256": "1a413af826e1dfb918b9203e0fb5b5f3d23cbc4900398be3d49411f728456998",
       "size": [
@@ -826,6 +818,14 @@
         96
       ],
       "bytes": 3168
+    },
+    "salvagecorps-2-sheet.png": {
+      "sha256": "71b46350137f2327a46cb15a6c07cf8645197db1e25eb825006df2323444c9cc",
+      "size": [
+        768,
+        1152
+      ],
+      "bytes": 179077
     }
   },
   "bytes": 2653738
