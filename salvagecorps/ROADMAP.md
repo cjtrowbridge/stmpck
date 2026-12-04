@@ -9,7 +9,7 @@ This is the deliverable plan for [Salvage Corps on the STMPCK roadmap](../ROADMA
 - [x] **Rare hulls and yard dogs.** Discover distinct spacecraft and evade or feed roaming dogs. Plan: [salvagecorps/plans/past/yard-encounters.md](plans/past/yard-encounters.md).
 - [x] **Impact ponds and yard names.** Anchor ponds to wrecks and give yard entities persistent procedural names. Plan: [salvagecorps/plans/past/crater-names.md](plans/past/crater-names.md).
 - [x] **Walkable hull interiors.** Board eight hull classes and walk between furnished rooms through single-block openings. Plan: [salvagecorps/plans/past/interiors.md](plans/past/interiors.md).
-- [ ] **Oriented ship decks.** Label rooms, place solid illustrated machines and connect hull-specific routes to exterior hatches. Plan: [salvagecorps/plans/current/oriented-decks.md](plans/current/oriented-decks.md).
+- [x] **Oriented ship decks.** Label rooms, place solid illustrated machines and connect hull-specific routes to exterior hatches. Plan: [salvagecorps/plans/past/oriented-decks.md](plans/past/oriented-decks.md).
 
 The plan owns the opening walkthrough, drag and tap controls, ship stats modal, SVG graphics requirement and first playtests. The following sections describe how those mechanics grow across the full game.
 

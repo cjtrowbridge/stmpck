@@ -145,3 +145,5 @@ Completed implementation scopes and explicitly retired historical placeholders. 
 - [Salvage Corps yard encounters](../../salvagecorps/plans/past/yard-encounters.md)
 
 - [Salvage Corps hull interiors](../../salvagecorps/plans/past/interiors.md)
+
+- [Oriented ship decks](../../salvagecorps/plans/past/oriented-decks.md)
