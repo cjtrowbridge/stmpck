@@ -459,7 +459,7 @@ The [game vision](salvagecorps/README.md) follows a player restoring a ship of t
 - [x] **Working ship systems and yard dogs.** Operate health-scaled machinery, upgrade cores, observe roaming drones and read directional dog poses. Plan: [salvagecorps/plans/past/working-systems.md](salvagecorps/plans/past/working-systems.md).
 - [x] **Roof access, pack alerts and ship defense.** Plan: [salvagecorps/plans/past/roof-and-defense.md](salvagecorps/plans/past/roof-and-defense.md).
 - [x] **Deck navigation and engine ponds.** Plan: [salvagecorps/plans/past/deck-navigation.md](salvagecorps/plans/past/deck-navigation.md).
-- [ ] **Deck fixture readability.** Plan: [salvagecorps/plans/current/deck-fixtures.md](salvagecorps/plans/current/deck-fixtures.md).
+- [x] **Deck fixture readability.** Plan: [salvagecorps/plans/past/deck-fixtures.md](salvagecorps/plans/past/deck-fixtures.md).
 - [ ] **Wreck selection and restoration:** Inspect hulls with different capabilities and repair burdens, from an unarmed shuttle to a stealth ship or a years-long battleship restoration.
 - [ ] **Salvage and expeditions:** Sort mixed scrap, remanufacture parts, outfit vehicles for armed or evasive journeys, and recover traceable rare components to bring ship systems online.
 - [ ] **Yard ecology and dogs:** Filter polluted ponds, address contamination, restore plant habitat and build trust with individual mutant dogs through food and patience.
