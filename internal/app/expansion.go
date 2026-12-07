@@ -416,7 +416,7 @@ func (g *Game) deductionDigitRect(digit int) (x, y, w, h float64) {
 }
 func (g *Game) expansionFooter(names []string) {
 	if g.Selected == play.ArcologyID {
-		names[0] = fmt.Sprintf("Speed %d×", g.games.Arcology.Rate())
+		names[0] = fmt.Sprintf("Speed %dx", g.games.Arcology.Rate())
 		names[1] = ""
 		if !g.paused {
 			names[2] = g.arcVerb()

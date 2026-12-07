@@ -117,3 +117,5 @@ The Pixel 4a running code 28 offered the update and staged the byte-identical co
 ## Settlement clock and speed
 
 Arcology opens an existing settlement directly and only advances while active. The speed selector freezes the clock while open and persists the selected rate. Both simulations run the original fixed-step rules at that rate. The local calendar anchor is ten calendar years before founding, with February 29 clamped to February 28 when needed. Older saves receive an anchor on first opening and retain elapsed days. Gallery capture images remain byte-identical. Calendar, persistence, speed and race tests passed.
+
+Firefox exercised the 100x selector, calendar display, settings, tab focus and returning through the gallery. The original speed menu used symbols outside the bitmap font. The corrected labels use ordinary x suffixes and mark the current setting in parentheses.

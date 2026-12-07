@@ -57,13 +57,13 @@ func (g *Game) openArcSpeedMenu() {
 	g.arcMenu, g.arcSpeedMenu, g.arcReplacing = true, true, false
 	g.arcItems = g.arcItems[:0]
 	for i, rate := range a.Speeds {
-		label := fmt.Sprintf("%d×", rate)
+		label := fmt.Sprintf("%dx", rate)
 		if rate == 1 {
 			label += "  (default)"
 		}
 		if rate == g.games.Arcology.Rate() {
 			g.arcMenuRow = i
-			label += "  ·  current"
+			label += "  (current)"
 		}
 		g.arcItems = append(g.arcItems, arcEntry{label: label, choice: rate})
 	}
@@ -118,7 +118,7 @@ func (g *Game) openArcMenu() {
 			add("Inspect "+s.Rooms[g.cursor].Name(), a.Empty, -1)
 			add("Replace", a.Empty, -2)
 			if s.Rooms[g.cursor] == a.Lobby || s.Rooms[g.cursor] == a.LobbySeating {
-				add("Found a new settlement…", a.Empty, -4)
+				add("Found a new settlement...", a.Empty, -4)
 			}
 		}
 	} else if g.stairExtension() >= 0 {
