@@ -33,7 +33,7 @@ Falling below the [civil unrest threshold](ECONOMY.md#civil-unrest-and-the-gover
 
 - [x] Construction budget trial. [arcology/plans/past/construction-budget.md](plans/past/construction-budget.md)
 
-- [ ] Settlement view and treasury. [arcology/plans/current/settlement-view.md](plans/current/settlement-view.md)
+- [x] Settlement view and treasury. [arcology/plans/past/settlement-view.md](plans/past/settlement-view.md)
 
 ## Proposed scope
 

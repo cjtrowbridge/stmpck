@@ -27,3 +27,5 @@ The canonical pipeline published and verified Linux amd64, WebAssembly and Andro
 The portrait screenshot on the Pixel 4a exposed the fixed-width scene, unused space above the footer and a lift selected under the apartment hint. The settlement now fills the available play rectangle. The day-zero apartment bay is selected, and its project quote sits above the action row. Visual checks covered 393×812 portrait and 800×450 landscape. Reviewed the regenerated wireframe, default and vivid posters and sampled animation frames.
 
 Buildings, well drilling and operations use settlement cash. New co-ops open with $3M, partnerships with $5M. A release-28 save combines both municipal accounts on decode. A double round-trip test checks a $3.15M combined balance for the player and rival. Earlier prices and independent franchise funds are preserved.
+
+Release 2001874 published verified Linux, WebAssembly and Android 0.8.3-dev (29) artifacts. Firefox bought the initially selected apartments, confirmed $1,200,000 remaining in a new co-op, advanced a day and verified the operating transactions and cash persisted after reload.
