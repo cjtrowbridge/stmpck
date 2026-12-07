@@ -13,6 +13,9 @@ var BloomPatterns = []LifePattern{
 	{"Beacon", []string{"OO..", "OO..", "..OO", "..OO"}},
 	{"Block", []string{"OO", "OO"}},
 	{"Pulsar", []string{"..OOO...OOO..", ".............", "O....O.O....O", "O....O.O....O", "O....O.O....O", "..OOO...OOO..", ".............", "..OOO...OOO..", "O....O.O....O", "O....O.O....O", "O....O.O....O", ".............", "..OOO...OOO.."}},
+	{"Lightweight spaceship", []string{".O..O", "O....", "O...O", "OOOO."}},
+	{"Pentadecathlon", []string{"..O....O..", "OO.OOOO.OO", "..O....O.."}},
+	{"R-pentomino", []string{".OO", "OO.", ".O."}},
 }
 
 // Anchor is the pattern's center cell. The simulation and stamps both wrap.

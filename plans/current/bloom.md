@@ -14,6 +14,8 @@ Conway B3/S23 on a wrapping 24×24 board. Select 2, 6 or 12 generations per seco
 
 - [Pattern picker and placement](../past/bloom-pattern-picker.md)
 
+- [Additional insertable patterns](bloom-additional-stamps.md)
+
 ## Refinements implemented 2026-11-08
 
 A six-pattern catalog now drives gallery examples and a paused picker with wrapped additive placement, preview and cancellation. Focused rules/save/race tests, browser interactions and Android/WebAssembly builds pass. Evidence is recorded in the refinement requirement plans linked above; phone verification remains pending.

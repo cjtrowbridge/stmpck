@@ -187,10 +187,50 @@ func TestBloomPreviewUsesCatalog(t *testing.T) {
 	if c.Bloom.Cells != BloomDemonstration(0).Cells {
 		t.Fatal("first preview not glider")
 	}
-	for i := 1; i < len(BloomPatterns); i++ {
+	for i := 1; i <= bloomPreviewPatterns; i++ {
 		c.demonstrateAdditions(i * 120)
-		if c.Bloom.Cells != BloomDemonstration(i).Cells {
+		if c.Bloom.Cells != BloomDemonstration(i%bloomPreviewPatterns).Cells {
 			t.Fatal("missing preview pattern", i)
 		}
+	}
+}
+
+func TestAdditionalBloomStamps(t *testing.T) {
+	ship := BloomDemonstration(6)
+	start := ship.Cells
+	for range 4 {
+		ship.Step()
+	}
+	for i, live := range start {
+		if ship.Cells[i/BloomN*BloomN+(i%BloomN+BloomN-2)%BloomN] != live {
+			t.Fatal("lightweight spaceship did not move two cells left")
+		}
+	}
+	pulse := BloomDemonstration(7)
+	start = pulse.Cells
+	for generation := 1; generation <= 15; generation++ {
+		pulse.Step()
+		if (pulse.Cells == start) != (generation == 15) {
+			t.Fatalf("unexpected pentadecathlon shape at generation %d", generation)
+		}
+	}
+	seed := BloomDemonstration(8)
+	for range 1045 {
+		seed.Step()
+	}
+	settled := seed.Cells
+	population := 0
+	for _, live := range settled {
+		if live {
+			population++
+		}
+	}
+	seed.Step()
+	if population != 27 || seed.Cells == settled {
+		t.Fatal("R-pentomino failed to reach its expected population and oscillation")
+	}
+	seed.Step()
+	if seed.Cells != settled {
+		t.Fatal("expected period two on the wrapped board")
 	}
 }

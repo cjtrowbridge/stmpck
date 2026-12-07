@@ -1,5 +1,8 @@
 package play
 
+// Each of the original six stamps occupies two seconds of the bundled gallery loop.
+const bloomPreviewPatterns = 6
+
 func (c *Collection) demonstrateAdditions(n int) {
 	if n%12 == 0 {
 		for i := range c.Flow.Cells {
@@ -24,7 +27,7 @@ func (c *Collection) demonstrateAdditions(n int) {
 	}
 	a.Tick()
 	if n%120 == 0 {
-		c.Bloom = BloomDemonstration((n / 120) % len(BloomPatterns))
+		c.Bloom = BloomDemonstration((n / 120) % bloomPreviewPatterns)
 	}
 	c.Bloom.Tick()
 	e := &c.Echo

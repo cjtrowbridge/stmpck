@@ -6,6 +6,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"math"
+	"strings"
 )
 
 func (g *Game) toggleBloomPicker() {
@@ -21,10 +22,12 @@ func (g *Game) toggleBloomPicker() {
 	g.bloomPicker = true
 }
 func (g *Game) moveBloomChoice(d int) {
-	x, y := g.bloomChoice%2, g.bloomChoice/2
+	columns := g.bloomColumns()
+	x, y := g.bloomChoice%columns, g.bloomChoice/columns
 	x += [4]int{-1, 0, 1, 0}[d]
 	y += [4]int{0, -1, 0, 1}[d]
-	g.bloomChoice = max(0, min(2, y))*2 + max(0, min(1, x))
+	last := len(play.BloomPatterns) - 1
+	g.bloomChoice = min(last, max(0, min(last/columns, y))*columns+max(0, min(columns-1, x)))
 }
 func (g *Game) confirmBloomPattern() {
 	if g.bloomPicker {
@@ -64,12 +67,20 @@ func (g *Game) bloomPickerRect() (x, y, w, h float64) {
 	y = menu.Header + 8
 	return
 }
+func (g *Game) bloomColumns() int {
+	if g.width >= 400 || g.width > g.height {
+		return 3
+	}
+	return 2
+}
 func (g *Game) bloomChoiceRect(i int) (x, y, w, h float64) {
 	bx, by, bw, bh := g.bloomPickerRect()
-	w = (bw - 24) / 2
-	h = (bh - 32) / 3
-	x = bx + 8 + float64(i%2)*(w+8)
-	y = by + 8 + float64(i/2)*(h+8)
+	columns := g.bloomColumns()
+	rows := (len(play.BloomPatterns) + columns - 1) / columns
+	w = (bw-8)/float64(columns) - 8
+	h = (bh-8)/float64(rows) - 8
+	x = bx + 8 + float64(i%columns)*(w+8)
+	y = by + 8 + float64(i/columns)*(h+8)
 	return
 }
 func (g *Game) bloomPickerTap(x, y float64) {
@@ -116,10 +127,16 @@ func (g *Game) drawBloomPicker(dst *ebiten.Image, p palette) {
 		if i == g.bloomChoice {
 			vector.StrokeRect(dst, float32(cx), float32(cy), float32(cw), float32(ch), 2, p.a, true)
 		}
+		labelHeight := 24.0
+		first, last := "", pattern.Name
+		if len(pattern.Name)*7+4 > int(cw) && strings.Contains(pattern.Name, " ") {
+			first, last, _ = strings.Cut(pattern.Name, " ")
+			labelHeight += 14
+		}
 		cols, rows := len(pattern.Rows[0]), len(pattern.Rows)
-		cell := math.Min(10, math.Min((cw-20)/float64(cols), (ch-34)/float64(rows)))
+		cell := math.Min(10, math.Min((cw-20)/float64(cols), math.Max(1, ch-labelHeight-4)/float64(rows)))
 		left := cx + (cw-float64(cols)*cell)/2
-		top := cy + (ch-24-float64(rows)*cell)/2
+		top := cy + (ch-labelHeight-float64(rows)*cell)/2
 		for row, line := range pattern.Rows {
 			for col, v := range line {
 				if v == 'O' {
@@ -127,6 +144,9 @@ func (g *Game) drawBloomPicker(dst *ebiten.Image, p palette) {
 				}
 			}
 		}
-		centered(dst, pattern.Name, cx+cw/2, cy+ch-13, p.ink)
+		if first != "" {
+			centered(dst, first, cx+cw/2, cy+ch-27, p.ink)
+		}
+		centered(dst, last, cx+cw/2, cy+ch-13, p.ink)
 	}
 }
