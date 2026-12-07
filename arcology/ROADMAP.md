@@ -213,6 +213,8 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Order meals between deliveries. [plans/past/outlet-orders.md](plans/past/outlet-orders.md)
 
+- [ ] Show each farm’s actual input stock. [plans/current/farm-inputs.md](plans/current/farm-inputs.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

@@ -5,6 +5,7 @@ import (
 	"ebe-boilerplate/internal/play"
 	"ebe-boilerplate/internal/storage"
 	"math"
+	"strings"
 	"testing"
 	"time"
 )
@@ -709,6 +710,29 @@ func TestFoodStatementSeparatesHarvestFromTrade(t *testing.T) {
 	for _, want := range []string{"Roof gardens\t20", "Total local harvest\t90", "Consumption (meals eaten)\t-25", "Local output less consumption\t65", "Total exported\t7", "Net exports\t5", "Trade balance\t" + arcCents(1900)} {
 		if !rows[want] {
 			t.Error("missing", want)
+		}
+	}
+}
+
+func TestRecyclingFarmInspection(t *testing.T) {
+	g := idleGame(t, play.ArcologyID)
+	s := &g.games.Arcology
+	s.Recycling, s.Chemicals = 7, 99
+	g.cursor = arcology.Founding
+	for room, want := range map[arcology.Room]string{arcology.Aquaculture: "Recycling per batch: 3 (7 stored)", arcology.Mycoculture: "Recycling per batch: 1 (7 stored)", arcology.Hydroponics: "Chemicals per batch: 2 (99 stored)"} {
+		s.Rooms[g.cursor] = room
+		g.inspectArc(0)
+		found := false
+		for _, e := range g.arcInspect.lines {
+			if e.label == want {
+				found = true
+			}
+			if room != arcology.Hydroponics && strings.Contains(strings.ToLower(e.label), "chemical") {
+				t.Fatalf("%v showed %q", room, e.label)
+			}
+		}
+		if !found {
+			t.Fatal(room, want, g.arcInspect.lines)
 		}
 	}
 }

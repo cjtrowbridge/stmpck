@@ -124,3 +124,22 @@ func TestChemicalStockTradeAndDemand(t *testing.T) {
 		t.Fatal("settled", *l, *m)
 	}
 }
+
+func TestFishAndFungiRequireRecycling(t *testing.T) {
+	for room, units := range map[Room]int{Mycoculture: 1, Aquaculture: 3} {
+		s := New(true)
+		s.Rooms[0] = room
+		s.Water = room.Recipe().Water
+		s.Chemicals = 10
+		output := func(_, amount, _ int) int { return amount }
+		s.runIndustry([]int{0}, 1, output)
+		if s.Production[0].Output != 0 {
+			t.Fatal(room, "ran without recycling")
+		}
+		s.Recycling = units
+		s.runIndustry([]int{0}, 1, output)
+		if s.Production[0].Output == 0 || s.Recycling != 0 || s.Chemicals != 10 || s.ChemicalMarket || s.Last.ChemicalIn != 0 {
+			t.Fatal(room, "incorrect inputs", s.Last)
+		}
+	}
+}

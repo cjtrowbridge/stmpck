@@ -344,3 +344,7 @@ Firefox opened all four daily statements from the HUD. The canonical pipeline ve
 
 Cafeterias, franchises, cafes and pubs share a two-day order and protect food for resident service before exporting. Local workers can collect additional finished meals against that order at pickup. Model tests check both charters and all counters, including the cost basis of prepaid food. A read-only replay of the reported desktop settlement served all 4,284 meals over 14 days and cut imports from 1,782 to 522. All 522 arrived at the first restock.
 Firefox displayed pantry reservations and the wholesale delivery countdown. The canonical pipeline verified public Linux, WebAssembly and Android artifacts at 02012f7. The Pixel 4a on build 28 offered and staged the matching build 76 APK.
+
+### Farm input stocks
+
+Build 77 corrects the stock readout on intensive facilities. The model already charges aquaculture three recycling and mycoculture one recycling per batch. Native tests checked the actual deductions, blocked batches without recycling and the inspected lines for both farms and hydroponics.

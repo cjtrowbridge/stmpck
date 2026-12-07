@@ -309,14 +309,24 @@ func (g *Game) inspectArc(id int) {
 					b := s.Production[i]
 					line("%d bays wide, %d floors high", r.Width(), r.Height())
 					line("One day-shift operator per batch")
-					line("Base output: %d per batch", r.Recipe().Output)
-					power := r.Recipe().Power
+					recipe := r.Recipe()
+					line("Water per batch: %d m3 (%d stored)", recipe.Water, s.Water)
+					if recipe.Recycling > 0 {
+						line("Recycling per batch: %d (%d stored)", recipe.Recycling, s.Recycling)
+					}
+					if recipe.Chemicals > 0 {
+						line("Chemicals per batch: %d (%d stored)", recipe.Chemicals, s.Chemicals)
+					}
+					line("Base output: %d per batch", recipe.Output)
+					power := recipe.Power
 					if r == a.Hydroponics && i/a.Cols > s.LobbyRow() {
 						power += 4
 					}
 					line("Power demand per batch: %d", power)
 					line("Last batch: %d units", b.Output)
-					line("Chemicals in stock: %d", s.Chemicals)
+					if r == a.ChemicalFactory {
+						line("Finished chemicals in stock: %d", s.Chemicals)
+					}
 					if r != a.ChemicalFactory {
 						line("Ready for delivery: %d meals", b.Ready)
 					}
