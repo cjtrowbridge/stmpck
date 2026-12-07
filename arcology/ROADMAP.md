@@ -95,7 +95,7 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Rooftop solar and turbine artwork. [arcology/plans/past/renewable-art.md](plans/past/renewable-art.md)
 
-- [ ] Sacramento constellation sky and lunar phases. [arcology/plans/current/sacramento-sky.md](plans/current/sacramento-sky.md)
+- [x] Sacramento constellation sky and lunar phases. [arcology/plans/past/sacramento-sky.md](plans/past/sacramento-sky.md)
 
 ## Proposed scope
 
