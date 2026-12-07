@@ -185,7 +185,8 @@ func (s *Settlement) dispatchFreight() {
 		}
 		if best < 0 {
 			passenger := s.PassengerShaft(from, to, d.Garden%Cols)
-			if passenger >= 0 || s.Stairs(from) && s.Stairs(to) {
+			_, stairs := s.stairRoute(from, to, d.Garden%Cols)
+			if passenger >= 0 || stairs {
 				d.Freight = false
 				d.Elevator = passenger >= 0
 				d.Shaft = passenger + 1

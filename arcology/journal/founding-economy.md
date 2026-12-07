@@ -298,3 +298,7 @@ Firefox loaded a pre-migration save and persisted annual history for both settle
 The highest served landing determines lift construction height. A separate overhead bay holds the hoist. Extending the shaft moves the machinery and opens the landing below. Stair and shaft extensions use the same project prices as the build catalog. Wells now yield up to 24 cubic meters daily and can automatically commission redrilling at the normal quote. An illustrated technology map shows playable module gates for both charters and the planned agricultural branches.
 The native suite passed. Canonical capture verified 105 bundled images totaling 3,093,907 bytes. Reviewed the three Arcology posters and both animation boundaries.
 Firefox exercised the upper-end arrow, well setting, stats-grid entry, chart dragging and two-finger zoom. The canonical pipeline verified the public Linux, WebAssembly and Android artifacts at bf63fe7. The Pixel 4a on build 28 offered the matching build 67 APK.
+
+## Constructed stairwells
+
+The founding and constructed stairs share the shaft renderer. Added stairs use their own roof landing for rider positioning, reach the existing basement through clear bays, and can extend with nearby floor construction. The technology map identifies the upper-floor unlock at 50 residents.

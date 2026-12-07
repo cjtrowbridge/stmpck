@@ -88,10 +88,10 @@ func (s *Settlement) request(p *Resident, floor int) {
 		}
 		t.Destination = floor
 		t.Wait = 1
-	} else if s.Stairs(from) && s.Stairs(floor) {
+	} else if col, ok := s.stairRoute(from, floor, near); ok {
 		t.Destination = floor
 		t.StairTick = 1
-		t.StairBay = s.StairColumn(from, floor, near) + 1
+		t.StairBay = col + 1
 	}
 }
 

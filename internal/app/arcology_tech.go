@@ -20,7 +20,7 @@ var techBranches = []struct {
 	{"Harvest + tank or well + partnership", []a.Room{a.Treatment}},
 	{"15 residents", []a.Room{a.Cafe, a.Library, a.Pub}},
 	{"20 residents", []a.Room{a.Theater}},
-	{"50 residents", []a.Room{a.Lift, a.FreightShaft}},
+	{"50 residents: upper floors and elevators", []a.Room{a.Lift, a.FreightShaft}},
 	{"75 residents", []a.Room{a.ArtistStudio, a.Office}},
 }
 

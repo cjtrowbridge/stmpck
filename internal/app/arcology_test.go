@@ -634,6 +634,8 @@ func TestTopModuleRaiseActions(t *testing.T) {
 	if !s.Build(i, arcology.Stairwell) {
 		t.Fatal("new stair")
 	}
+	top, _, _ := s.StairSpan(col)
+	i = top*arcology.Cols + col
 	g.raiseTransport(i, 0)
 	if s.Rooms[i-arcology.Cols] != arcology.Stairwell {
 		t.Fatal("new stair extension")

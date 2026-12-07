@@ -60,11 +60,41 @@ func (s *Settlement) buildTransport(i int, r Room) {
 		s.Cars[col] = new(ElevatorCar)
 	}
 	s.expandTo(col, r)
-	for f := min(row, Street); f <= max(row, Street); f++ {
+	top, bottom := min(row, Street), max(row, Street)
+
+	for f := top; f <= bottom; f++ {
 		s.Rooms[f*Cols+col] = r
+	}
+	if r == Stairwell {
+		s.completeStair(col)
 	}
 	s.Paid[i] += s.Quote(r)
 	s.fillLobby()
+}
+
+// Provide the same opening landing range wherever the adjacent bays are clear.
+func (s *Settlement) completeStair(col int) {
+	top, bottom, ok := s.StairSpan(col)
+	if !ok {
+		return
+	}
+	for top > Street-2 && s.clearForStairs(top-1, col) {
+		top--
+		s.Rooms[top*Cols+col] = Stairwell
+	}
+	for bottom < s.BasementBottom(col) && s.clearForStairs(bottom+1, col) {
+		bottom++
+		s.Rooms[bottom*Cols+col] = Stairwell
+	}
+}
+func (s *Settlement) UpgradeStairs() {
+	if s.FullStairwells {
+		return
+	}
+	for col := s.West; col <= s.East; col++ {
+		s.completeStair(col)
+	}
+	s.FullStairwells = true
 }
 func (s *Settlement) HasFreight(col int) bool {
 	return s.FreightOnly(col)
@@ -110,22 +140,51 @@ func (s *Settlement) routeShaft(from, to, near int, freight bool) int {
 	}
 	return best
 }
-func (s *Settlement) StairColumn(from, to, near int) int {
-	best := -1
-	if s.foundingStairs(from) && s.foundingStairs(to) {
-		best = s.StairWest
-		if max(from, to) > s.BasementBottom(best) || (max(from, to) <= s.BasementBottom(s.StairEast) && absDistance(near, s.StairEast) < absDistance(near, best)) {
-			best = s.StairEast
-		}
+
+func (s *Settlement) clearForStairs(row, col int) bool {
+	i := row*Cols + col
+	r := s.Rooms[s.RoomAnchor(i)]
+	return (r == Empty || r == Stairwell) && !s.MachineryAt(col, row)
+}
+
+// StairSpan returns the continuous player-built stairwell connected to the lobby.
+func (s *Settlement) StairSpan(col int) (top, bottom int, ok bool) {
+	if col < 0 || col >= Cols || s.Rooms[Street*Cols+col] != Stairwell {
+		return 0, 0, false
 	}
+	top, bottom = Street, Street
+	for top > 0 && s.Rooms[(top-1)*Cols+col] == Stairwell {
+		top--
+	}
+	for bottom+1 < s.Floors() && s.Rooms[(bottom+1)*Cols+col] == Stairwell {
+		bottom++
+	}
+	return top, bottom, true
+}
+func (s *Settlement) stairRoute(from, to, near int) (int, bool) {
+	lo, hi := min(from, to), max(from, to)
+	distance := Cols + 1
 	chosen := -1
-	for c := s.West; c <= s.East; c++ {
-		if s.Rooms[from*Cols+c] == Stairwell && s.Rooms[to*Cols+c] == Stairwell && (best < 0 || absDistance(near, c) <= absDistance(near, best)) {
-			best = c
-			chosen = c
+	for side, col := range []int{s.StairWest, s.StairEast} {
+		if s.FoundingStairTop(side) <= lo && hi <= s.BasementBottom(col) {
+			distance = min(distance, absDistance(near, col))
 		}
 	}
-	return chosen
+	for col := s.West; col <= s.East; col++ {
+		if absDistance(near, col) > distance {
+			continue
+		}
+		top, bottom, ok := s.StairSpan(col)
+		if ok && top <= lo && hi <= bottom {
+			chosen = col
+			distance = absDistance(near, col)
+		}
+	}
+	return chosen, distance <= Cols
+}
+func (s *Settlement) StairColumn(from, to, near int) int {
+	col, _ := s.stairRoute(from, to, near)
+	return col
 }
 func shaftColumn(slot int) int {
 	if slot == 0 {

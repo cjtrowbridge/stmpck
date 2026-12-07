@@ -197,7 +197,7 @@ func (g *Game) inspectArc(id int) {
 				if g.arcStair == eastStair {
 					col = s.StairEast
 				}
-				line("Basement to floor %d", a.Street-arcStairTopRow(s, col)+1)
+				line("%s to floor %s", arcFloorName(s.BasementBottom(col)), arcFloorName(arcStairTopRow(s, col)))
 			} else {
 				if r.ServesPatrons() {
 					line("Lifetime patrons served: %d", s.Patrons[i])
@@ -296,6 +296,10 @@ func (g *Game) inspectArc(id int) {
 						}
 					}
 					line("This garden: %d loads, %d meals", loads, meals)
+				case a.Stairwell:
+					if top, bottom, ok := s.StairSpan(i % a.Cols); ok {
+						line("%s to floor %s", arcFloorName(bottom), arcFloorName(top))
+					}
 				case a.Tank:
 					line("Tank capacity: %d m3", a.TankUnits)
 					line("Settlement rain collected: %d m3", l.Rain)
@@ -331,6 +335,8 @@ func (g *Game) inspectArc(id int) {
 					if loc == g.arcStair {
 						role = "On stairs"
 					}
+				} else if r == a.Stairwell && p.Travel.StairTick > 0 && p.Travel.StairBay == i%a.Cols+1 {
+					role = "On stairs"
 				} else if p.Home == i {
 					role = "Lives here"
 					if loc == i {

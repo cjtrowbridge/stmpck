@@ -867,6 +867,9 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 
 			return arcModuleLabel(dst, names, x+(u+roomWidth/2)*w, y+v*h+slab+1, rw, rh, p)
 		}
+		if r == a.Stairwell {
+			continue
+		} // The complete shaft is drawn across floors below.
 		if s.IsGarage(i) {
 			if showLabels {
 				drawLabel()
@@ -1035,16 +1038,8 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		return v
 	}
 
-	for n, left := range []float64{westLeft, eastLeft} {
-		bottomRow := s.BasementBottom(s.StairWest)
-		if n == 1 {
-			bottomRow = s.BasementBottom(s.StairEast)
-		}
+	drawStair := func(left float64, landing, bottomRow int, right, selected bool, name string) {
 		bottom := arcTop + float64(bottomRow+1)*ch
-		landing := westLanding
-		if n == 1 {
-			landing = eastLanding
-		}
 		stairTop := arcTop + float64(landing)*ch
 		box(left, stairTop, arcStairWidth, bottom-stairTop, p.panel)
 		for row := max(landing, firstRow); row <= min(bottomRow, lastRow-1); row++ {
@@ -1057,13 +1052,13 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			rect(dst, x+left*w, y+v*h-slab, arcStairWidth*w, slab, ink)
 		}
 		outer := left
-		if n == 1 {
+		if right {
 			outer += arcStairWidth - wall/w
 		}
 		rect(dst, x+outer*w, y+stairTop*h, wall, (bottom-stairTop)*h, p.muted)
 		// The top story encloses the landing, with a door opening onto the roof.
 		inner := left + arcStairWidth - wall/w
-		if n == 1 {
+		if right {
 			inner = left
 		}
 		rect(dst, x+left*w, y+stairTop*h, arcStairWidth*w, slab, p.ink)
@@ -1077,33 +1072,22 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		rect(dst, doorX+doorW*.63, landingY-roofDoorH*.45, wall, wall, p.ink)
 
 		if showLabels {
-			direction := "West"
-			if n == 1 {
-				direction = "East"
+			names := []string{"Stairwell"}
+			if name != "" {
+				names = []string{name, "stairwell"}
 			}
-			arcModuleLabel(dst, []string{direction, "stairwell"}, x+(left+arcStairWidth/2)*w, y+stairTop*h+slab+1, arcStairWidth*w, ch*h, p)
+			arcModuleLabel(dst, names, x+(left+arcStairWidth/2)*w, y+stairTop*h+slab+1, arcStairWidth*w, ch*h, p)
 		}
-		if active && g.arcStair == westStair+n {
+		if active && selected {
 			vector.StrokeRect(dst, float32(x+left*w+1), float32(y+stairTop*h+1), float32(arcStairWidth*w-2), float32((bottom-stairTop)*h-2), 2, p.a, false)
 		}
-	}
-	for row := max(firstRow, min(westLanding, eastLanding)); row < min(lastRow, s.Floors()-1); row++ {
-		if !s.Stairs(row) || !s.Stairs(row+1) {
-			continue
-		}
-		for _, right := range []bool{false, true} {
-			landing := westLanding
-			if right {
-				landing = eastLanding
-			}
-			if row < landing || (!right && row >= s.BasementBottom(s.StairWest)) || (right && row >= s.BasementBottom(s.StairEast)) {
-				continue
-			}
+		for row := max(firstRow, landing); row < min(lastRow, bottomRow); row++ {
 			side := func(u float64) float64 {
+				offset := u - westLeft
 				if right {
-					return mirror - u
+					return left + arcStairWidth - offset
 				}
-				return u
+				return left + offset
 			}
 			for step := 0; step < 12; step++ {
 				k := float64(step) / 12
@@ -1117,6 +1101,16 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				}
 			}
 		}
+	}
+	drawStair(westLeft, westLanding, s.BasementBottom(s.StairWest), false, g.arcStair == westStair, "West")
+	drawStair(eastLeft, eastLanding, s.BasementBottom(s.StairEast), true, g.arcStair == eastStair, "East")
+	for col := s.West; col <= s.East; col++ {
+		top, bottom, ok := s.StairSpan(col)
+		if !ok {
+			continue
+		}
+		selected := g.arcFocus && g.arcStair == 0 && g.cursor%a.Cols == col && g.cursor/a.Cols >= top && g.cursor/a.Cols <= bottom
+		drawStair(arcBayLeft(s, col), top, bottom, false, selected, "")
 	}
 	var queue []a.Passenger
 
@@ -1137,6 +1131,11 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		landing := westLanding
 		if east {
 			landing = eastLanding
+		}
+		if tr.StairBay > 0 {
+			if top, _, ok := s.StairSpan(tr.StairBay - 1); ok {
+				landing = top
+			}
 		}
 		travelX := func(row int, f float64) float64 {
 			u := stairX(row, f)

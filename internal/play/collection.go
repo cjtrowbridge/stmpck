@@ -115,6 +115,10 @@ func Decode(data []byte) (Collection, error) {
 	if err := c.Validate(); err != nil {
 		return Collection{}, err
 	}
+	if c.Ready[ArcologyID] {
+		c.Arcology.UpgradeStairs()
+		c.Rival.UpgradeStairs()
+	}
 	c.Arcology.CompactAccounts()
 	c.Rival.CompactAccounts()
 	c.Linear.TwoPlayers = false

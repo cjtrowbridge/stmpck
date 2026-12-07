@@ -77,7 +77,8 @@ type Ledger struct {
 	Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int
 }
 type Settlement struct {
-	HarvestRemainder int `json:",omitempty"` // Fraction of a meal in units of 1/64.
+	FullStairwells   bool `json:",omitempty"`
+	HarvestRemainder int  `json:",omitempty"` // Fraction of a meal in units of 1/64.
 
 	GarageBays    uint64                `json:",omitempty"`
 	ShaftServices map[int]*ShaftService `json:",omitempty"`
@@ -130,6 +131,7 @@ func New(coop bool) Settlement {
 	if !coop {
 		s.ShopCash = 50_000
 	}
+	s.FullStairwells = true
 	s.WellYieldVersion = 1
 	s.Rooms[Founding] = Utility
 	s.fillLobby()

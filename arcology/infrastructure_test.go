@@ -78,3 +78,56 @@ func TestOldWellKeepsWaterTable(t *testing.T) {
 		}
 	}
 }
+
+func TestAddedStairServesWing(t *testing.T) {
+	s := New(true)
+	col := s.East + 1
+	if !s.Build(Street*Cols+col, Stairwell) {
+		t.Fatal("install")
+	}
+	top, bottom, ok := s.StairSpan(col)
+	if !ok || top != s.FoundingStairTop(1) || bottom != s.BasementBottom(s.StairEast) {
+		t.Fatal(top, bottom)
+	}
+	// Extend beside this core, including a roof landing above the new room.
+	s.Cash = 20_000_000
+	if !s.Build((Street-1)*Cols+col+1, Apartment) || !s.Build((Street-2)*Cols+col+1, Apartment) {
+		t.Fatal("wing")
+	}
+	if !s.Build(Rows*Cols+col+1, Apartment) {
+		t.Fatal("basement")
+	}
+	top, bottom, _ = s.StairSpan(col)
+	if top != Street-3 || bottom != Rows {
+		t.Fatal("reach", top, bottom)
+	}
+	p := Resident{Home: (Street-1)*Cols + col + 1, Travel: Passenger{Level: bottom - Street}}
+	s.request(&p, top)
+	if p.Travel.StairBay != col+1 || p.Travel.StairTick != 1 {
+		t.Fatal("did not choose added stairwell", p.Travel)
+	}
+	s.People = []Resident{p}
+	for range (bottom - top) * StairFloorTicks {
+		s.tickLift()
+	}
+	if s.People[0].Travel.Level != top-Street {
+		t.Fatal("missed roof")
+	}
+}
+
+func TestOlderStairwellKeepsOccupiedBays(t *testing.T) {
+	s := New(true)
+	col := s.East + 1
+	s.expandTo(col, Stairwell)
+	s.fillLobby()
+	s.Rooms[Street*Cols+col] = Stairwell
+	s.Rooms[(Street-1)*Cols+col] = Apartment
+	s.FullStairwells = false
+	for range 2 {
+		s.UpgradeStairs()
+		top, bottom, ok := s.StairSpan(col)
+		if !ok || top != Street || bottom != Rows-1 || s.Rooms[(Street-1)*Cols+col] != Apartment {
+			t.Fatal("occupied overhead or missing basement", top, bottom)
+		}
+	}
+}

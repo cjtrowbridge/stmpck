@@ -26,6 +26,32 @@ func (s *Settlement) extendBasement(i int, r Room) {
 	if absDistance(last, s.StairEast) < absDistance(col, stair) {
 		stair = s.StairEast
 	}
+	addedBottom := -1
+	for c := s.West; c <= s.East; c++ {
+		if c >= col && c <= last || absDistance(c, col) >= absDistance(stair, col) {
+			continue
+		}
+		_, bottom, ok := s.StairSpan(c)
+		if !ok {
+			continue
+		}
+		clear := true
+		for level := bottom + 1; level <= row; level++ {
+			if !s.clearForStairs(level, c) {
+				clear = false
+				break
+			}
+		}
+		if clear {
+			stair = c
+			addedBottom = bottom
+		}
+	}
+	if addedBottom >= 0 {
+		for level := addedBottom + 1; level <= row; level++ {
+			s.Rooms[level*Cols+stair] = Stairwell
+		}
+	}
 	for c := min(col, stair); c <= max(last, stair); c++ {
 		s.BasementDepth[c] = max(s.BasementDepth[c], row-Rows+1)
 	}
@@ -205,11 +231,10 @@ func (s *Settlement) connectRoof(i int, r Room) {
 	}
 	start, end := min(anchor, col), max(anchor+1, last+1)
 	for c := s.West; c <= s.East; c++ {
-		if s.Rooms[Street*Cols+c] == Stairwell && absDistance(c, col) < absDistance(anchor, col) {
+		if (c < col || c > last) && s.Rooms[Street*Cols+c] == Stairwell && absDistance(c, col) < absDistance(anchor, col) {
 			clear := true
-			for level := row; level < Street; level++ {
-				r := s.Rooms[s.RoomAnchor(level*Cols+c)]
-				if r != Empty && r != Stairwell {
+			for level := max(0, row-1); level < Street; level++ {
+				if !s.clearForStairs(level, c) {
 					clear = false
 					break
 				}
@@ -229,7 +254,7 @@ func (s *Settlement) connectRoof(i int, r Room) {
 		s.AccessFloors[c] = max(s.AccessFloors[c], Street-row)
 	}
 	if side < 0 {
-		for level := row; level < Street; level++ {
+		for level := max(0, row-1); level < Street; level++ {
 			s.Rooms[level*Cols+anchor] = Stairwell
 		}
 		return
