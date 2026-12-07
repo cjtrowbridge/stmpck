@@ -2,6 +2,27 @@
 
 The [founding charter](README.md#founding-charter) determines the first structure and the institutions available to the player. The rival starts under the other charter and faces the same material constraints. Both can pursue solarpunk or cyberpunk development. The figures, characters, later modules and scenarios below are design examples. The opening prototype implements a daily subset of this economy.
 
+## Construction budget trial
+
+New settlements use constant US dollars. Founders contribute the shell, street lift and both charter rooms. The partnership supplies $5 million for construction and the co-op supplies $3 million. Each also has $150,000 for operations. The franchise operator has its own $50,000 opening account. Existing saves keep their original prices and balances.
+
+| Project in the existing shell | Installed project allowance |
+| --- | ---: |
+| Twelve two-person apartments occupying 9,000 gross square feet | $1,800,000 |
+| One additional lift stop | $150,000 |
+| Franchise kitchen and counter | $480,000 |
+| Rooftop tank with 12 cubic meters of storage | $24,000 |
+| Well with casing and pump | $12,000 plus $600 per meter drilled |
+| Recycling room | $180,000 |
+| Biogas reactor treating up to 18 cubic meters of sewage per day | $380,000 |
+| Corporate sewage plant of the same capacity | $300,000 |
+
+The residential fit-out allowance is $200 per gross square foot. For scale, Seattle's 2024 low-rise model used $352 per square foot of hard construction cost for new construction. Savannah’s council agenda lists a $300,000 contract for an elevator modernization. Neither project has the exact scope of an Arcology bay or incremental lift stop. These are game allowances. Local engineering bids for the utility plants remain an open calibration question. [Seattle housing evaluation, Exhibit 17](https://www.adc.seattle.gov/documents/Departments/OPCD/SeattlePlan/MHA5YearEvaluationBERK2025.pdf) · [Savannah elevator contract](https://agenda.savannahga.gov/publishing/april-11-2024-city-council-regular-meeting/1447_10192.html)
+
+The first well reaches 11 meters and costs $18,600. Redrilling costs $6,000 for mobilization, $600 per additional meter of casing and $100 per meter of final depth. Sewage capacity assumes a daily load of 150 liters per resident. A plant can handle 120 resident loads if supplied with process water. Roof beds remain free to establish.
+
+Builds and redrilling draw from construction funds. Wages, rent and food trade pass through operating accounts. Select the boardroom or community center and tap it again to see how much cash above the $150,000 reserve can be transferred. Press **Reinvest** to commit that surplus to construction.
+
 ## The first meal and the first paycheck
 
 Follow a shipment of grain and a new resident into each settlement on opening day.
@@ -17,7 +38,7 @@ Franchise owners appear as comic old-fashioned robber barons, with businesses na
 
 ## Household budgets and pressure on the street
 
-For an illustrative month, a cashier who earns 120 credits and pays 55 in rent and 45 for food has **20 credits left**. A farmworker who earns 85, pays 40 in co-op rent and eats at the cafeteria has **45 left**. The cafeteria’s food cost still appears on the co-op’s accounts. A useful inspection screen shows both money left after essentials and time left after work and commuting.
+Over 30 fully paid days, a corporate worker earns $4,320 and spends $500 on rent and $870 on meals, leaving **$2,950**. A co-op worker earns $3,480 and spends $360 on rent, leaving **$3,120**. At two residents per apartment, monthly rent is $1,000 and $720 respectively. The cafeteria’s food cost still appears on the co-op’s accounts. A useful inspection screen shows both money left after essentials and time left after work and commuting.
 
 High rents, high meal prices or scarce affordable leisure can turn discontent into protest. A picket outside the chamber is visible from the road. A picket at a freight entrance can delay supplies, interrupt industrial work and reduce sales. Persistent hardship can lead a household to pack and leave through the right-hand exit. Residents on the same salary can respond differently if one can walk to work and attend free evening events while the other spends those hours on shift.
 

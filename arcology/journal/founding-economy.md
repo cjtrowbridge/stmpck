@@ -13,3 +13,9 @@ Firefox exercised gallery intensity navigation, co-op selection, lift and apartm
 The initial screen now explains the goal and both charters before settlement creation. Phone-sized 393×812, compact 640×320 and desktop 800×450 logical layouts were visually reviewed. The shared Go suite passed, including pointer selection, keyboard choice, explicit founding and the saved-session entry. Canonical preview regeneration verified 105 assets with the same gallery PNG bytes as the prior release.
 
 Release d017c73 published verified Linux, WebAssembly and Android builds (0.8.1-dev, code 27). Firefox selected the co-op from the new screen, founded it, built housing and a farm, and resumed the settlement after reload.
+
+## Construction budget trial
+
+The same scripted 30-day opening ran under both charters in TestConstructionBudgetTrial. Each built a lift extension, a 24-resident bay, rooftop growing beds, a tank, recycling and its sewage facility. The partnership also built a franchise. Both exported surplus beginning on day two. The co-op ended with 24 residents, $466,000 in construction funds and $111,032 operating cash. The partnership ended with 23 residents, $2,066,000 in construction funds, $155,197 operating cash and $29,345 in the shop. No surplus transfers were requested. The co-op’s operating burn and the shop’s declining cash remain balance questions. At full occupancy and full collection, the partnership bay collected $12,000 gross rent over a separate 30-day trial.
+
+Existing versionless settlement saves retain the original treasury, operating rules and construction prices on resume. Both the player and the rival adopt the revised model when starting a new game.

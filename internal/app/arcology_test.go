@@ -82,7 +82,7 @@ func TestCharterComparison(t *testing.T) {
 		}
 		g.direction(2)
 		g.playTap(float64(l.action.Min.X+20), float64(l.action.Min.Y+20))
-		if !g.games.Arcology.Coop || g.games.Arcology.Cash != 110 || g.setup {
+		if !g.games.Arcology.Coop || g.games.Arcology.Capital != 3_000_000 || g.setup {
 			t.Fatal("founding", size)
 		}
 		g.setup = true

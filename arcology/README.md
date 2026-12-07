@@ -8,7 +8,7 @@ Compare the investor-led partnership and the resident-owned co-op, select a char
 
 Build apartments for arrivals. A partnership also needs a franchise to serve meals. Advance one day to see the first food delivery, then plant roof beds and follow the next harvest to the kitchen. Select an apartment to inspect residents, jobs, wages, meal prices and rent. Select the boardroom or community center to change between storing and exporting surplus and see how many residents live in the rival settlement.
 
-Daily turns, prices and production rates are prototype values. The opening includes working wells, rain tanks, recycling centers and the charter’s sewage facility. Intensive farm construction, civil unrest and regional expansion belong to later releases. Progress saves on the device.
+New settlements use separate construction and operating budgets. The [construction budget trial](ECONOMY.md#construction-budget-trial) lists project costs, assumptions and household rates. Daily turns, prices and production rates are prototype values. The opening includes working wells, rain tanks, recycling centers and the charter’s sewage facility. Intensive farm construction, civil unrest and regional expansion belong to later releases. Progress saves on the device.
 
 ## Founding charter
 

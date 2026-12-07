@@ -32,6 +32,9 @@ func (g *Game) arcCycle() {
 	if s.Rooms[g.cursor] == a.Beds && s.Harvested {
 		n = 3
 	}
+	if (s.Rooms[g.cursor] == a.Center || s.Rooms[g.cursor] == a.Board) && s.BudgetVersion == 1 {
+		n = 2
+	}
 	if n > 0 {
 		g.arcChoice = (g.arcChoice + 1) % n
 	}
@@ -48,6 +51,9 @@ func (g *Game) arcVerb() string {
 			return "Redrill"
 		}
 	case a.Center, a.Board:
+		if s.BudgetVersion == 1 && g.arcChoice == 1 {
+			return "Reinvest"
+		}
 		return "Trade"
 	case a.Apartment:
 		return "Resident"
@@ -58,7 +64,11 @@ func (g *Game) arcUse() {
 	s := &g.games.Arcology
 	switch s.Rooms[g.cursor] {
 	case a.Center, a.Board:
-		s.Export = !s.Export
+		if s.BudgetVersion == 1 && g.arcChoice == 1 {
+			s.Reinvest()
+		} else {
+			s.Export = !s.Export
+		}
 	case a.Well:
 		s.Redrill()
 	case a.Apartment:
@@ -82,12 +92,25 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 			detail = "Extend the lift to this floor"
 		} else {
 			v := opts[g.arcChoice%len(opts)]
-			title = fmt.Sprintf("%s   $%d", v.Name(), v.Cost())
+			name := v.Name()
+			if s.BudgetVersion == 1 {
+				switch v {
+				case a.Apartment:
+					name = "12 apartments"
+				case a.Tank:
+					name = fmt.Sprintf("%d m3 rain tank", a.TankUnits)
+				case a.Well:
+					name = fmt.Sprintf("%dm well + pump", s.Table()+3)
+				case a.Biogas, a.Treatment:
+					name = fmt.Sprintf("%s %d m3/day", v.Name(), a.TreatmentLoads*a.SewageLitresPerResident/a.WaterLitresPerUnit)
+				}
+			}
+			title = fmt.Sprintf("%s   %s", name, arcDollars(s.Quote(v)))
 			detail = "Build in selected bay"
 			if len(opts) > 1 {
 				detail = "Tap bay or Enter to change blueprint"
 			}
-			if s.Cash < v.Cost() {
+			if s.ConstructionFunds() < s.Quote(v) {
 				detail = "Insufficient construction funds"
 			}
 		}
@@ -100,6 +123,10 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 		detail = "Trade policy: store surplus"
 		if s.Export {
 			detail = "Trade policy: export surplus"
+		}
+		if s.BudgetVersion == 1 && g.arcChoice == 1 {
+			title = "Transfer surplus to construction"
+			detail = fmt.Sprintf("%s available above reserve", arcDollars(max(0, s.Cash-a.OperatingReserve)))
 		}
 	case a.Apartment:
 		homes := 0
@@ -128,7 +155,7 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 		title = fmt.Sprintf("Well %dm / water table %dm", s.WellDepth, s.Table())
 		detail = fmt.Sprintf("Pumped %d today", l.Pumped)
 		if s.Table() > s.WellDepth {
-			detail = fmt.Sprintf("Redrill to %dm for $%d", s.Table()+3, s.DrillCost())
+			detail = fmt.Sprintf("Redrill to %dm for %s", s.Table()+3, arcDollars(s.DrillCost()))
 		}
 	case a.Tank:
 		detail = fmt.Sprintf("Collected %d rain / %d water stored", l.Rain, s.Water)
@@ -294,7 +321,10 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		}
 	}
 	if active {
-		centered(dst, fmt.Sprintf("Day %d   %d residents   $%d", s.Day, len(s.People), s.Cash), x+w/2, y+10, p.ink)
+		centered(dst, fmt.Sprintf("Day %d   %d residents   Cash %s", s.Day, len(s.People), arcDollars(s.Cash)), x+w/2, y+10, p.ink)
+		if s.BudgetVersion == 1 {
+			centered(dst, "Construction funds "+arcDollars(s.Capital), x+w/2, y+26, p.a)
+		}
 		hint := "Select a bay"
 		if s.Day == 0 {
 			hint = "Build apartments, then advance a day"

@@ -27,10 +27,9 @@ const Cells = Cols * Rows
 const Street = 3
 
 var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber", "Community center", "Cafeteria", "Apartments", "Roof beds", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch"}
-var costs = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10}
+var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10}
 
 func (r Room) Name() string { return names[r] }
-func (r Room) Cost() int    { return costs[r] }
 
 type Resident struct {
 	ID, Home, Cash, Wage, Rent, Meal, Hungry int
@@ -38,6 +37,7 @@ type Resident struct {
 }
 type Ledger struct{ Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power int }
 type Settlement struct {
+	Capital, BudgetVersion                                                       int
 	Motion                                                                       int
 	Coop                                                                         bool
 	Rooms                                                                        [Cells]Room
@@ -50,13 +50,13 @@ type Settlement struct {
 }
 
 func New(coop bool) Settlement {
-	s := Settlement{Coop: coop, Cash: 180}
+	s := Settlement{Coop: coop, Cash: OperatingReserve, Capital: 5_000_000, BudgetVersion: 1}
 	if !coop {
-		s.ShopCash = 80
+		s.ShopCash = 50_000
 	}
 	s.Rooms[12] = Lift
 	if coop {
-		s.Cash = 110
+		s.Capital = 3_000_000
 		s.Rooms[13] = Center
 		s.Rooms[14] = Kitchen
 	} else {
@@ -73,8 +73,15 @@ func (s *Settlement) Has(r Room) bool {
 	}
 	return false
 }
-func (s *Settlement) Table() int     { return 8 + s.Drawn/24 }
-func (s *Settlement) DrillCost() int { return 2 * (s.Table() + 3) }
+func (s *Settlement) Table() int { return 8 + s.Drawn/24 }
+func (s *Settlement) DrillCost() int {
+	depth := s.Table() + 3
+	if s.BudgetVersion == 0 {
+		return 2 * depth
+	}
+	// Mobilize the rig, then pay for added casing and the deeper lift.
+	return 6_000 + max(0, depth-s.WellDepth)*600 + depth*100
+}
 func (s *Settlement) Options(i int) []Room {
 	if i < 0 || i >= Cells || s.Rooms[i] != Empty {
 		return nil
@@ -120,8 +127,7 @@ func (s *Settlement) Options(i int) []Room {
 }
 func (s *Settlement) Build(i int, r Room) bool {
 	for _, v := range s.Options(i) {
-		if v == r && s.Cash >= r.Cost() {
-			s.Cash -= r.Cost()
+		if v == r && s.commitProject(s.Quote(r)) {
 			s.Rooms[i] = r
 			if r == Well {
 				s.WellDepth = s.Table() + 3
@@ -132,14 +138,15 @@ func (s *Settlement) Build(i int, r Room) bool {
 	return false
 }
 func (s *Settlement) Redrill() bool {
-	if !s.Has(Well) || s.Table() <= s.WellDepth || s.Cash < s.DrillCost() {
+	if !s.Has(Well) || s.Table() <= s.WellDepth || !s.commitProject(s.DrillCost()) {
 		return false
 	}
-	s.Cash -= s.DrillCost()
+
 	s.WellDepth = s.Table() + 3
 	return true
 }
 func (s *Settlement) NextDay() {
+	rates := s.dailyRates()
 	s.Day++
 	s.Last = Ledger{}
 	l := &s.Last
@@ -156,13 +163,13 @@ func (s *Settlement) NextDay() {
 		for i, r := range s.Rooms {
 			if r == Apartment && occupancy[i] < 24 {
 				s.Serial++
-				s.People = append(s.People, Resident{ID: s.Serial, Home: i, Cash: 8})
+				s.People = append(s.People, Resident{ID: s.Serial, Home: i, Cash: rates.arrival})
 				l.Arrivals++
 				break
 			}
 		}
 	}
-	space := 24 + counts[Tank]*12 - s.Water
+	space := 24 + counts[Tank]*TankUnits - s.Water
 	if s.Day%3 != 0 {
 		l.Rain = min(space, 4*counts[Tank])
 	}
@@ -185,9 +192,9 @@ func (s *Settlement) NextDay() {
 			p.Job = "Franchise crew"
 		}
 		if p.Job != "Seeking work" {
-			p.Wage = 3
+			p.Wage = rates.coopWage
 			if !s.Coop {
-				p.Wage = 5
+				p.Wage = rates.corpWage
 			}
 			payer := &s.Cash
 			if p.Job == "Franchise crew" {
@@ -215,17 +222,20 @@ func (s *Settlement) NextDay() {
 	// The shop pays the farm for the local meals it can sell today.
 	local := min(diners, s.Food)
 	if !s.Coop {
-		local = min(local, s.ShopCash)
+		local = min(local, s.ShopCash/rates.food)
 	}
-	l.Imported = min(*payer, max(0, diners-s.Food))
+	l.Imported = min(*payer/rates.food, max(0, diners-s.Food))
 	s.Food += l.Imported
-	*payer -= l.Imported
+	*payer -= l.Imported * rates.food
 	available := local + l.Imported
 	staying := s.People[:0]
 	for _, p := range s.People {
-		rent, price := 1, 0
+		rent, price := rates.coopRent, 0
 		if !s.Coop {
-			rent, price = 2, 2
+			rent, price = rates.corpRent, rates.meal
+			if s.BudgetVersion == 1 && s.Day%3 != 1 {
+				rent++
+			} // $500 per resident over 30 days.
 		}
 		p.Rent = min(rent, p.Cash)
 		p.Cash -= p.Rent
@@ -255,9 +265,9 @@ func (s *Settlement) NextDay() {
 		s.ShopCash += l.Sales
 		// Unsold local meals stay in the community pantry.
 		usedLocal := min(local, l.Served)
-		s.ShopCash -= usedLocal
-		s.Cash += usedLocal
-		duties := min(s.ShopCash, l.Imported/5)
+		s.ShopCash -= usedLocal * rates.food
+		s.Cash += usedLocal * rates.food
+		duties := min(s.ShopCash, l.Imported*rates.food/5)
 		s.ShopCash -= duties
 		s.Cash += duties
 		l.Duties = duties
@@ -267,22 +277,29 @@ func (s *Settlement) NextDay() {
 				shopWages += p.Wage
 			}
 		}
-		profit := max(0, l.Sales-l.Served-shopWages-duties)
+		profit := max(0, l.Sales-l.Served*rates.food-shopWages-duties)
 		l.Dividends = min(s.ShopCash, (profit*3)/4)
 		s.ShopCash -= l.Dividends
 	}
 	if s.Export {
 		l.Exported = s.Food
 		s.Food = 0
-		s.Cash += l.Exported
+		s.Cash += l.Exported * rates.exportPrice
 	}
 	if !s.Coop {
-		l.Duties += l.Exported / 5 // Export receipts include the board’s duty.
+		l.Duties += l.Exported * rates.exportPrice / 5 // Export receipts include the board’s duty.
 	}
 	s.Sewage += len(s.People)
 	s.Garbage += l.Served
-	l.Treated = min(s.Water, s.Sewage, (counts[Biogas]+counts[Treatment])*6)
-	s.Water -= l.Treated
+	plants := counts[Biogas] + counts[Treatment]
+	if s.BudgetVersion == 0 {
+		l.Treated = min(s.Water, s.Sewage, plants*6)
+		s.Water -= l.Treated
+	} else {
+		// One cubic meter of process water supports up to twenty resident loads.
+		l.Treated = min(s.Water*20, s.Sewage, plants*TreatmentLoads)
+		s.Water -= (l.Treated + 19) / 20
+	}
 	s.Sewage -= l.Treated
 	sorted := min(counts[Recycler]*6, s.Garbage)
 	s.Garbage -= sorted
@@ -294,7 +311,7 @@ func (s *Settlement) NextDay() {
 	s.Recycling += l.Recovered
 }
 func (s *Settlement) Valid() bool {
-	if s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.Rooms[12] != Lift {
+	if s.Capital < 0 || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.Rooms[12] != Lift {
 		return false
 	}
 	for _, r := range s.Rooms {

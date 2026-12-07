@@ -1,6 +1,10 @@
 package play
 
-import "testing"
+import (
+	"ebe-boilerplate/arcology"
+	"encoding/json"
+	"testing"
+)
 
 func TestArcologyResumeBothCharters(t *testing.T) {
 	for option := 0; option < 2; option++ {
@@ -24,6 +28,39 @@ func TestArcologyResumeBothCharters(t *testing.T) {
 		}
 		if saved.Arcology.Coop == saved.Rival.Coop {
 			t.Fatal("duplicate charters")
+		}
+	}
+}
+
+func TestResumePreBudgetSettlement(t *testing.T) {
+	c := NewCollection()
+	c.New(ArcologyID, 1, 1)
+	data, err := c.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var obj map[string]json.RawMessage
+	if err = json.Unmarshal(data, &obj); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"Arcology", "Rival"} {
+		var town map[string]json.RawMessage
+		if err = json.Unmarshal(obj[key], &town); err != nil {
+			t.Fatal(err)
+		}
+		delete(town, "BudgetVersion")
+		delete(town, "Capital")
+		town["Cash"] = json.RawMessage("89")
+		obj[key], _ = json.Marshal(town)
+	}
+	data, _ = json.Marshal(obj)
+	saved, err := Decode(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []*arcology.Settlement{&saved.Arcology, &saved.Rival} {
+		if !s.Build(15, arcology.Apartment) || s.Cash != 77 || s.Capital != 0 {
+			t.Fatal("legacy funding", s)
 		}
 	}
 }

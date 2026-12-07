@@ -11,7 +11,7 @@ The [founding charter](README.md#founding-charter) is the first decision in ever
 | Investor-led public–private partnership | Resident-owned cooperative |
 | Resident-owned cooperative | Investor-led public–private partnership |
 
-The partnership starts with more capital and investment-weighted policy votes. The cooperative starts with less capital and one vote per resident member. These rules apply to both organizations. Exact starting balances and the first competitive encounter remain open.
+The partnership starts with more capital and investment-weighted policy votes. The cooperative starts with less capital and one vote per resident member. These rules apply to both organizations. The construction-budget trial starts the partnership at $5 million and the co-op at $3 million. The first competitive encounter remains open.
 
 ## Act I design
 
@@ -21,7 +21,7 @@ The [Act I resource design](RESOURCES.md) sets the agricultural unlocks. Rain ca
 
 ## Founding economy and simulation
 
-The founding rooms, resident budgets, duties, franchise ownership, cooperative services and voting constituencies are part of the intended opening. Housing, franchises and agriculture have shared and charter-specific unlocks. The [economy design](ECONOMY.md) describes these rules, the opponent’s decisions and a candidate grain-price scenario. SQLite, regression-based voting and few-shot headline generation remain development candidates. Both charters can [fudge published statistics at a cost to public trust](ECONOMY.md#fudging-the-numbers), with much greater latitude under corporate ownership. Starting amounts, vote weights, history retention and progression thresholds are open.
+The founding rooms, resident budgets, duties, franchise ownership, cooperative services and voting constituencies are part of the intended opening. Housing, franchises and agriculture have shared and charter-specific unlocks. The [economy design](ECONOMY.md) describes these rules, the opponent’s decisions and a candidate grain-price scenario. SQLite, regression-based voting and few-shot headline generation remain development candidates. Both charters can [fudge published statistics at a cost to public trust](ECONOMY.md#fudging-the-numbers), with much greater latitude under corporate ownership. Vote weights, history retention and progression thresholds are open.
 
 Falling below the [civil unrest threshold](ECONOMY.md#civil-unrest-and-the-governance-tech-tree) unlocks a charter-specific governance tech tree for either organization. Deeper distrust raises the odds of protests, strikes and sabotage. The corporate branch invests in coercive institutions. The cooperative branch gives incumbents informal, procedural and cultural power.
 
@@ -30,6 +30,8 @@ Falling below the [civil unrest threshold](ECONOMY.md#civil-unrest-and-the-gover
 - [x] Playable founding economy. [arcology/plans/past/founding-economy.md](plans/past/founding-economy.md) covers the opening settlement, local saves and release verification.
 
 - [x] Explain the founding choice. [arcology/plans/past/charter-screen.md](plans/past/charter-screen.md)
+
+- [ ] Construction budget trial. [arcology/plans/current/construction-budget.md](plans/current/construction-budget.md)
 
 ## Proposed scope
 
