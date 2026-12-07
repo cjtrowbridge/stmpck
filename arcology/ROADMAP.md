@@ -201,7 +201,7 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Include an office in both founding layouts. [plans/past/founding-office.md](plans/past/founding-office.md)
 
-- [ ] Increase default co-op basic rent. [plans/current/coop-basic-rent.md](plans/current/coop-basic-rent.md)
+- [x] Increase default co-op basic rent. [plans/past/coop-basic-rent.md](plans/past/coop-basic-rent.md)
 
 ## Proposed scope
 

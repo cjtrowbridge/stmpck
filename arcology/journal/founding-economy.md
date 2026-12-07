@@ -325,3 +325,5 @@ Firefox verified both founding offices and purchased a $1 million hostel through
 ### Co-op basic rent
 
 The co-op defaults to $1,693 monthly per apartment to account for free meals. The partnership baseline is $1,193. The full Go suite passed, including December collections shared across three residents and independent budget resets for both charters. Reviewed all three Arcology preview styles and representative loop frames after regeneration. The checked manifest covers 105 images totaling 3,084,290 bytes.
+
+Firefox displayed $1,693 and $1,193 in the respective founding budgets. The canonical driver verified the public Linux, WebAssembly and Android artifacts at e3868b6. A Pixel 4a running build 28 offered the update and downloaded the matching build 73 APK.
