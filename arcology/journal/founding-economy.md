@@ -75,3 +75,5 @@ Release d066e6c passed public artifact verification for Linux amd64, WebAssembly
 ## Stairwell modules and roof landings
 
 West and east stairwell modules occupy separate half-bay-width columns flanking the four room bays. Both terminate at the roof slab from the founding story through the third story. Their landings, residents, pointer targets and keyboard selection use the module footprint. The basement and rooms keep their original identities in saves. The combined building remains centered in two-thirds of the scene. Native tests covered one-, two- and three-story roof heights, both side targets, and selecting either side without exposing neighboring room actions. Reviewed the actual 393×812 and 800×450 founding views.
+
+Release dbb901c passed public byte verification for Linux amd64, WebAssembly and Android arm64 (0.8.9-dev, code 35). In Firefox, clicking the west and east modules opened their respective menus. The neighboring two-bay cafeteria, utility room, apartments and lift construction remained selectable. The Pixel 4a running code 28 offered the update and staged the same APK as public main.
