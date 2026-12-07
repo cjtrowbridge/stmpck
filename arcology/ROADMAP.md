@@ -211,7 +211,7 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Add resource production and trade statements. [plans/past/resource-statements.md](plans/past/resource-statements.md)
 
-- [ ] Order meals between deliveries. [plans/current/outlet-orders.md](plans/current/outlet-orders.md)
+- [x] Order meals between deliveries. [plans/past/outlet-orders.md](plans/past/outlet-orders.md)
 
 ## Proposed scope
 
