@@ -11,7 +11,7 @@ func TestTwoFoundingEconomies(t *testing.T) {
 		if !s.Build(Street*Cols, Lift) || !s.Build(8, Lift) || !s.Build(9, Apartment) {
 			t.Fatal("housing")
 		}
-		if !coop && !s.Build(15, Franchise) {
+		if !coop && !s.Build(7, Franchise) {
 			t.Fatal("franchise")
 		}
 		s.NextDay()
@@ -44,7 +44,7 @@ func TestTwoFoundingEconomies(t *testing.T) {
 func TestWellDrawdownAndDeparture(t *testing.T) {
 	s := New(false)
 	s.Build(17, Well)
-	s.Build(15, Apartment)
+	s.Build(10, Apartment)
 	for s.Table() <= s.WellDepth {
 		s.NextDay()
 		s.Water = 0 // Drain the reservoir to keep drawing from the well.
@@ -67,7 +67,7 @@ func TestConstructionBudgetTrial(t *testing.T) {
 	for _, coop := range []bool{false, true} {
 		s := New(coop)
 		start := s.Cash
-		if !s.Build(15, Apartment) || s.Cash != start-1_800_000 {
+		if !s.Build(10, Apartment) || s.Cash != start-1_800_000 {
 			t.Fatal("first apartment funding", s)
 		}
 		s.Cash = 1
@@ -86,9 +86,9 @@ func TestConstructionBudgetTrial(t *testing.T) {
 }
 func TestMonthlyGrossRent(t *testing.T) {
 	s := New(false)
-	s.Build(15, Apartment)
+	s.Build(10, Apartment)
 	for i := 0; i < 24; i++ {
-		s.People = append(s.People, Resident{Home: 15, ID: i + 1, Cash: 5000})
+		s.People = append(s.People, Resident{Home: 10, ID: i + 1, Cash: 5000})
 	}
 	s.Build(8, Lift)
 	s.Build(9, Franchise)

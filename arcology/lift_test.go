@@ -85,7 +85,7 @@ func TestLobbyStairs(t *testing.T) {
 				t.Fatal("stair-accessible housing", home)
 			}
 			if !coop {
-				s.Build(15, Franchise)
+				s.Build(7, Franchise)
 			}
 			s.NextDay()
 			for range EntryWalk + 15 {
@@ -111,8 +111,12 @@ func TestLobbyStairs(t *testing.T) {
 			for resumed.DayTick < DayTicks*3/4 {
 				resumed.Tick()
 			}
-			if resumed.People[0].Travel.Level != 0 || resumed.CarPosition != 0 || !resumed.Valid() {
-				t.Fatal("commute missed street")
+			workLevel := 0
+			if !coop {
+				workLevel = 7/Cols - Street
+			}
+			if resumed.People[0].Travel.Level != workLevel || resumed.CarPosition != 0 || !resumed.Valid() {
+				t.Fatal("commute missed workplace")
 			}
 		}
 	}

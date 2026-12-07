@@ -94,6 +94,7 @@ func (g *Game) expansionDirection(d int) {
 		g.arcFocus = true
 		x, y := g.cursor%4, g.cursor/4
 		g.cursor = max(0, min(3, x+[4]int{-1, 0, 1, 0}[d])) + 4*max(0, min(4, y+[4]int{0, -1, 0, 1}[d]))
+		g.cursor = g.games.Arcology.RoomAnchor(g.cursor)
 		g.arcChoice = 0
 		return
 	}

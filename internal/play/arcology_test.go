@@ -59,7 +59,7 @@ func TestResumePreBudgetSettlement(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, s := range []*arcology.Settlement{&saved.Arcology, &saved.Rival} {
-		if !s.Build(15, arcology.Apartment) || s.Cash != 77 {
+		if !s.Build(9, arcology.Apartment) || s.Cash != 77 {
 			t.Fatal("legacy funding", s)
 		}
 	}

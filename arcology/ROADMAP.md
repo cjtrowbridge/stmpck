@@ -45,6 +45,10 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Founding shell and utility room. [arcology/plans/past/founding-shell.md](plans/past/founding-shell.md)
 
+- [ ] Roof, partitions and stair height. [arcology/plans/current/roof-and-walls.md](plans/current/roof-and-walls.md)
+
+- [ ] Two-bay founding rooms. [arcology/plans/current/two-bay-rooms.md](plans/current/two-bay-rooms.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

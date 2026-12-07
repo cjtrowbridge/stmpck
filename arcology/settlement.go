@@ -27,7 +27,7 @@ const Rows = 5
 const Cells = Cols * Rows
 const Street = 3
 
-var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber", "Community center", "Cafeteria", "Apartments", "Roof beds", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room"}
+var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Apartments", "Roof beds", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room"}
 var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10, 0}
 
 func (r Room) Name() string { return names[r] }
@@ -89,11 +89,21 @@ func (s *Settlement) DrillCost() int {
 	// Mobilize the rig, then pay for added casing and the deeper lift.
 	return 6_000 + max(0, depth-s.WellDepth)*600 + depth*100
 }
+
+// Founding institutions occupy the last two street bays. An older save can
+// already have a separate fit-out in the eastern bay; keep it in place.
+func (s *Settlement) RoomAnchor(i int) int {
+	const east = Street*Cols + Cols - 1
+	if i == east && s.Rooms[east] == Empty && (s.Rooms[east-1] == Kitchen || s.Rooms[east-1] == Chamber) {
+		return east - 1
+	}
+	return i
+}
 func (s *Settlement) Options(i int) []Room {
 	if i == Street*Cols && s.Rooms[i] == Utility && !s.StreetLift {
 		return []Room{Lift}
 	}
-	if i < 0 || i >= Cells || s.Rooms[i] != Empty {
+	if i < 0 || i >= Cells || s.RoomAnchor(i) != i || s.Rooms[i] != Empty {
 		return nil
 	}
 	row, col := i/Cols, i%Cols
@@ -367,7 +377,7 @@ func (s *Settlement) RivalDay() {
 	case 0:
 		s.Build(9, Apartment)
 		if !s.Coop {
-			s.Build(15, Franchise)
+			s.Build(7, Franchise)
 		}
 	case 1:
 		s.Build(0, Beds)

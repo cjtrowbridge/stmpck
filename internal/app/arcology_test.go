@@ -22,7 +22,7 @@ func TestArcologyFoundingInput(t *testing.T) {
 		tap := func(i int) {
 			g.playTap(x+w*(arcLeft+(float64(i%4)+.5)*arcWidth/4), y+h*(arcTop+(float64(i/4)+.5)*arcHeight/5))
 		}
-		if g.cursor != 15 || y+h != float64(g.height-128) {
+		if g.cursor != 9 || y+h != float64(g.height-128) {
 			t.Fatal("opening selection or unused play area")
 		}
 		tap(8)
@@ -30,8 +30,8 @@ func TestArcologyFoundingInput(t *testing.T) {
 		tap(9)
 		g.gameAction(2)
 		if charter == 0 {
-			tap(15)
-			tap(15)
+			tap(7)
+			tap(7)
 			if !g.arcMenu {
 				t.Fatal("missing double-tap menu")
 			}
@@ -153,6 +153,48 @@ func TestFoundingShellHitTargets(t *testing.T) {
 		at(.91, middle)
 		if g.arcFocus {
 			t.Fatal("ground selected bay")
+		}
+	}
+}
+
+func TestArcologyStairHeight(t *testing.T) {
+	for _, coop := range []bool{false, true} {
+		s := arcology.New(coop)
+		if arcTopLanding(&s) != arcology.Street {
+			t.Fatal("stairs above unfitted lobby")
+		}
+		s.Build(9, arcology.Apartment)
+		if arcTopLanding(&s) != 2 {
+			t.Fatal("upstairs apartment needs landing")
+		}
+		s.Build(0, arcology.Beds)
+		if arcTopLanding(&s) != 0 {
+			t.Fatal("roof growing beds need access")
+		}
+	}
+}
+
+func TestArcologyTwoBayRooms(t *testing.T) {
+	for _, coop := range []bool{false, true} {
+		g := &Game{games: play.NewCollection()}
+		g.games.Arcology = arcology.New(coop)
+		s := &g.games.Arcology
+		name := "Chamber of Commerce"
+		if coop {
+			name = "Community Cafeteria"
+		}
+		if s.Rooms[14].Name() != name || s.RoomAnchor(15) != 14 || s.Build(15, arcology.Apartment) {
+			t.Fatal("incorrect wide room", name)
+		}
+		now := time.Unix(1, 0)
+		g.tapArcCell(14, now)
+		g.tapArcCell(15, now.Add(time.Millisecond*100))
+		if !g.arcMenu || g.cursor != 14 {
+			t.Fatal("both halves should inspect the same room")
+		}
+		s.Rooms[15] = arcology.Apartment
+		if s.RoomAnchor(15) != 15 {
+			t.Fatal("covered older apartment")
 		}
 	}
 }

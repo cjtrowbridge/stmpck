@@ -16,6 +16,7 @@ type arcEntry struct {
 }
 
 func (g *Game) tapArcCell(i int, now time.Time) {
+	i = g.games.Arcology.RoomAnchor(i)
 	g.arcFocus = i >= 0
 	if i < 0 {
 		g.arcTapTime = time.Time{}

@@ -194,6 +194,17 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 	centered(dst, detail, cx, y+33, p.muted)
 	centered(dst, fmt.Sprintf("In %d   Out %d   Meals %d   Stock %d", l.Imported, l.Exported, l.Served, s.Food), cx, y+53, p.a)
 }
+
+// Empty bays are possible construction sites. Only fitted floors and their
+// supporting stories contribute to the visible building height.
+func arcTopLanding(s *a.Settlement) int {
+	for i, r := range s.Rooms[:a.Street*a.Cols] {
+		if r != a.Empty {
+			return i / a.Cols
+		}
+	}
+	return a.Street
+}
 func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, p palette, active bool) {
 	box := func(u, v, bw, bh float64, c color.Color) { rect(dst, x+u*w, y+v*h, bw*w, bh*h, c) }
 	dot := func(u, v, r float64, c color.Color) {
@@ -214,6 +225,13 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	concrete := color.RGBA{116, 119, 119, 255}
 	box(arcLeft, ground, arcWidth, ch, concrete)
 	box(arcLeft+.006, ground+.006, arcWidth-.012, ch-.013, color.RGBA{76, 79, 79, 255})
+	landing := arcTopLanding(s)
+	// Rooftop planters and tanks sit above the weatherproof slab.
+	enclosed := max(1, landing)
+	roofY := arcTop + float64(enclosed)*ch
+	box(arcLeft, roofY, arcWidth, ground-roofY, p.panel)
+	wall := max(1.25, min(3., cw*w*.045))
+	slab := max(1.5, min(4., ch*h*.055))
 	hovered := -1
 	if active && !g.touch && !g.arcMenu && !g.Settings {
 		mx, my := g.local(ebiten.CursorPosition())
@@ -221,7 +239,15 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	}
 	for i, r := range s.Rooms {
 		u, v := arcLeft+float64(i%4)*cw, arcTop+float64(i/4)*ch
-		aw, ah := cw*w, ch*h
+		if s.RoomAnchor(i) != i {
+			continue
+		}
+		spansTwo := s.RoomAnchor(i+1) == i
+		roomWidth := cw
+		if spansTwo {
+			roomWidth *= 2
+		}
+		aw, ah := roomWidth*w, ch*h
 		if active {
 			aw = math.Min(aw, ah*1.65)
 			ah = math.Min(ah, aw/1.4)
@@ -236,12 +262,12 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			if r == a.Utility && s.StreetLift {
 				inset, available = .70, .30
 			}
-			rect(dst, x+u*w+(cw*w-aw)/2+(inset+dx*available)*aw, y+v*h+(ch*h-ah)/2+dy*ah*.85, dw*available*aw, dh*.85*ah, c)
+			rect(dst, x+u*w+(roomWidth*w-aw)/2+(inset+dx*available)*aw, y+v*h+(ch*h-ah)/2+dy*ah*.85, dw*available*aw, dh*.85*ah, c)
 		}
 		if r == a.Empty {
 			if active && (hovered == i || (g.arcFocus && g.cursor == i)) {
 				left, top := x+u*w+1, y+v*h+1
-				right, bottom := x+(u+cw)*w-2, y+(v+ch)*h-2
+				right, bottom := x+(u+roomWidth)*w-2, y+(v+ch)*h-2
 				for dx := left; dx <= right; dx += 4 {
 					rect(dst, dx, top, 1, 1, p.muted)
 					rect(dst, dx, bottom, 1, 1, p.muted)
@@ -252,7 +278,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				}
 			}
 		} else {
-			g.gameBox(dst, x+u*w, y+v*h, cw*w-1, ch*h-1, p.edge)
+			g.gameBox(dst, x+u*w, y+v*h, roomWidth*w-1, ch*h-1, p.edge)
 			b(.03, .88, .94, .08, p.muted)
 			switch r {
 			case a.Beds:
@@ -347,28 +373,35 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		}
 		if active && r != a.Empty && r != a.Lift && ch*h >= 30 {
 			names := []string{r.Name()}
-			if r == a.Center && cw*w < 120 {
+			if r == a.Center && roomWidth*w < 120 {
 				names = []string{"Community", "center"}
 			}
 			if r == a.Apartment {
 				names = []string{"Homes"}
 			}
-			if r == a.Utility && cw*w < 96 {
+			if spansTwo && float64(len(r.Name())*7+8) > roomWidth*w {
+				if r == a.Kitchen {
+					names = []string{"Community", "Cafeteria"}
+				} else {
+					names = []string{"Chamber of", "Commerce"}
+				}
+			}
+			if r == a.Utility && roomWidth*w < 96 {
 				names = []string{"Utility", "room"}
 			}
-			width := cw*w - 4
+			width := roomWidth*w - 4
 			if i%a.Cols == 0 || i%a.Cols == a.Cols-1 {
 				width *= .72
 			}
-			cx := x + (u+cw/2)*w
+			cx := x + (u+roomWidth/2)*w
 			if i%a.Cols == 0 {
-				cx += .14 * cw * w
+				cx += .14 * roomWidth * w
 			} else if i%a.Cols == a.Cols-1 {
-				cx -= .14 * cw * w
+				cx -= .14 * roomWidth * w
 			}
 			for n, name := range names {
 				scale := min(1., width/float64(len(name)*7), ch*h/(float64(len(names))*45))
-				ny := y + (v+ch)*h - 2 - float64(len(names)-1-n)*12*scale
+				ny := y + (v+ch)*h - slab - 2 - float64(len(names)-1-n)*12*scale
 				left := cx - float64(len(name)*7)*scale/2
 				rect(dst, left-1, ny-11*scale, float64(len(name)*7)*scale+2, 12*scale, p.panel)
 				op := &ebiten.DrawImageOptions{}
@@ -379,9 +412,26 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			}
 		}
 		if active && r != a.Empty && i == g.cursor {
-			vector.StrokeRect(dst, float32(x+u*w+1), float32(y+v*h+1), float32(cw*w-2), float32(ch*h-2), 2, p.a, false)
+			vector.StrokeRect(dst, float32(x+u*w+1), float32(y+v*h+1), float32(roomWidth*w-2), float32(ch*h-2), 2, p.a, false)
 		}
 	}
+	for row := enclosed; row < a.Rows; row++ {
+		v := arcTop + float64(row)*ch
+		rect(dst, x+arcLeft*w, y+v*h, arcWidth*w, slab, p.muted)
+		// The lower portion of each partition is a doorway into the next bay.
+		for col := 1; col < a.Cols; col++ {
+			i := row*a.Cols + col
+			if s.RoomAnchor(i) == i && (s.Rooms[i] != a.Empty || s.Rooms[i-1] != a.Empty) {
+				rect(dst, x+(arcLeft+float64(col)*cw)*w-wall/2, y+v*h, wall, ch*h*.68, p.muted)
+			}
+		}
+	}
+	// The weather cap, street slab and perimeter frame remain visible behind the stair enclosures.
+	for _, u := range []float64{arcLeft, arcLeft + arcWidth - wall/w} {
+		rect(dst, x+u*w, y+roofY*h, wall, (ground-roofY)*h, p.muted)
+	}
+	rect(dst, x+arcLeft*w, y+roofY*h-slab, arcWidth*w, slab, p.ink)
+	rect(dst, x+arcLeft*w, y+ground*h-slab, arcWidth*w, slab, p.muted)
 	first, last := a.Street, a.Street
 	for row := 0; row < a.Rows; row++ {
 		if s.Rooms[row*a.Cols] == a.Lift {
@@ -423,11 +473,13 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	}
 	stairWidth := min(.255*cw, ch*h*.24/w)
 	for _, left := range []float64{arcLeft + .015*cw, arcLeft + arcWidth - .015*cw - stairWidth} {
-		box(left, arcTop+.76*ch, stairWidth, 4.06*ch, p.panel)
-		box(left, arcTop+.76*ch, .002, 4.06*ch, p.edge)
-		box(left+stairWidth, arcTop+.76*ch, .002, 4.06*ch, p.edge)
+		stairTop := arcTop + (float64(landing)+.76)*ch
+		stairHeight := (float64(a.Rows-1-landing) + .06) * ch
+		box(left, stairTop, stairWidth, stairHeight, p.panel)
+		box(left, stairTop, .002, stairHeight, p.edge)
+		box(left+stairWidth, stairTop, .002, stairHeight, p.edge)
 	}
-	for row := 0; row < a.Rows-1; row++ {
+	for row := landing; row < a.Rows-1; row++ {
 		if !a.LobbyStairs(row) || !a.LobbyStairs(row+1) {
 			continue
 		}

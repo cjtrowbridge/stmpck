@@ -61,3 +61,11 @@ Both charters open with two stairwells, a continuous empty concrete basement and
 The native suite passed both charter configurations, power use, lift purchase and extension, legacy migration, and phone/desktop hit testing. Reviewed live 393×812 and 800×450 layouts.
 
 Release cbd8ccf published and verified the Linux amd64, WebAssembly and Android arm64 artifacts (0.8.7-dev, Android code 33). Firefox selected the utility room, built an apartment through its cell menu, bought and extended the lift, and checked operating electricity and food figures. The Pixel 4a on code 28 displayed the update offer and staged the same APK bytes as public main.
+
+## Roof, partitions and stair height
+
+The previous renderer drew both stairs across the full range allowed by the lobby rule. It drew equipment and bay backgrounds but omitted the roof slab and wall partitions. The starting cutaway now encloses a single street story above the concrete basement. The stair enclosures and flights end at the highest fitted landing. Constructed upper floors gain supporting slabs, and the roof deck supports the designated rooftop facilities. Partitions between fitted rooms leave door openings. Checked the founding view in portrait and landscape and the stair-height transitions for apartments and rooftop facilities under both charters.
+
+## Two-bay founding rooms
+
+The Community Cafeteria and Chamber of Commerce span the eastern two street bays, with one exterior, label and inspection target. The shared edge is open. The second bay cannot host another project, and the institution contributes to the economy once. If an older save already uses the eastern bay, its occupant stays in place and the institution retains its single-bay footprint. Both charters begin with the apartment site above the community center or boardroom selected. Checked both charter labels in the live renderer and cross-bay double-tap behavior in the native suite.
