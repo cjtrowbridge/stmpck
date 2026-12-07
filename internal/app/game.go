@@ -430,6 +430,9 @@ func (g *Game) activate(x, y float64) {
 	if g.wideSalvage {
 		header, divider = 64, 32
 	}
+	if g.Selected == play.ArcologyID && !g.setup {
+		header, divider = 80, 40
+	}
 	if y < float64(header) {
 		if y < float64(divider) {
 			switch {

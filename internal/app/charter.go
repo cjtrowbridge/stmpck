@@ -147,7 +147,7 @@ func (g *Game) drawCharters(dst *ebiten.Image, p palette) {
 			dot(body, float64(x+19), float64(y+20), 3.5, p.a)
 		}
 		charterHeading(body, c.title, x+33, y+25, 1.18, p.ink)
-		label(body, fmt.Sprintf("%s construction funds", arcDollars(arcology.New(i == 1).Capital)), x+14, y+46, p.a)
+		label(body, fmt.Sprintf("%s starting cash", arcDollars(arcology.New(i == 1).Cash)), x+14, y+46, p.a)
 		baseline := y + 68
 		for _, s := range l.owners[i] {
 			label(body, s, x+14, baseline, p.ink)

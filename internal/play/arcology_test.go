@@ -59,8 +59,38 @@ func TestResumePreBudgetSettlement(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, s := range []*arcology.Settlement{&saved.Arcology, &saved.Rival} {
-		if !s.Build(15, arcology.Apartment) || s.Cash != 77 || s.Capital != 0 {
+		if !s.Build(15, arcology.Apartment) || s.Cash != 77 {
 			t.Fatal("legacy funding", s)
 		}
+	}
+}
+
+func TestResumeSplitTreasury(t *testing.T) {
+	c := NewCollection()
+	c.New(ArcologyID, 1, 1)
+	data, _ := c.Encode()
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(data, &obj); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"Arcology", "Rival"} {
+		var town map[string]json.RawMessage
+		if err := json.Unmarshal(obj[k], &town); err != nil {
+			t.Fatal(err)
+		}
+		town["Cash"] = json.RawMessage("150000")
+		town["Capital"] = json.RawMessage("3000000")
+		obj[k], _ = json.Marshal(town)
+	}
+	data, _ = json.Marshal(obj)
+	for i := 0; i < 2; i++ {
+		loaded, err := Decode(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if loaded.Arcology.Cash != 3150000 || loaded.Rival.Cash != 3150000 {
+			t.Fatal("combined cash", loaded.Arcology.Cash, loaded.Rival.Cash)
+		}
+		data, _ = loaded.Encode()
 	}
 }

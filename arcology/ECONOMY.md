@@ -4,7 +4,7 @@ The [founding charter](README.md#founding-charter) determines the first structur
 
 ## Construction budget trial
 
-New settlements use constant US dollars. Founders contribute the shell, street lift and both charter rooms. The partnership supplies $5 million for construction and the co-op supplies $3 million. Each also has $150,000 for operations. The franchise operator has its own $50,000 opening account. Existing saves keep their original prices and balances.
+New settlements use constant US dollars. Founders contribute the shell, street lift and both charter rooms. The partnership starts with $5 million in cash and the co-op starts with $3 million. Construction and daily operations draw on the same municipal treasury. The franchise operator has its own $50,000 opening account. Existing saves keep their original prices and balances.
 
 | Project in the existing shell | Installed project allowance |
 | --- | ---: |
@@ -21,7 +21,7 @@ The residential fit-out allowance is $200 per gross square foot. For scale, Seat
 
 The first well reaches 11 meters and costs $18,600. Redrilling costs $6,000 for mobilization, $600 per additional meter of casing and $100 per meter of final depth. Sewage capacity assumes a daily load of 150 liters per resident. A plant can handle 120 resident loads if supplied with process water. Roof beds remain free to establish.
 
-Builds and redrilling draw from construction funds. Wages, rent and food trade pass through operating accounts. Select the boardroom or community center and tap it again to see how much cash above the $150,000 reserve can be transferred. Press **Reinvest** to commit that surplus to construction.
+For settlements saved during the split-budget trial, loading combines the remaining construction funds and municipal operating cash exactly once. The independently owned franchise retains its own books.
 
 ## The first meal and the first paycheck
 

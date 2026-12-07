@@ -53,8 +53,8 @@ func TestWellDrawdownAndDeparture(t *testing.T) {
 	if s.Last.Pumped != 0 || s.Departure == "" {
 		t.Fatal("dry well or departures", s)
 	}
-	cash, cost := s.Capital, s.DrillCost()
-	if !s.Redrill() || s.Capital != cash-cost || s.Redrill() {
+	cash, cost := s.Cash, s.DrillCost()
+	if !s.Redrill() || s.Cash != cash-cost || s.Redrill() {
 		t.Fatal("drilling price")
 	}
 	s.NextDay()
@@ -66,25 +66,19 @@ func TestWellDrawdownAndDeparture(t *testing.T) {
 func TestConstructionBudgetTrial(t *testing.T) {
 	for _, coop := range []bool{false, true} {
 		s := New(coop)
-		start := s.Capital
-		if !s.Build(15, Apartment) || s.Capital != start-1_800_000 || s.Cash != OperatingReserve {
+		start := s.Cash
+		if !s.Build(15, Apartment) || s.Cash != start-1_800_000 {
 			t.Fatal("first apartment funding", s)
 		}
-		s.Capital = 1
-		if s.Build(8, Lift) || s.Rooms[8] != Empty || s.Cash != OperatingReserve || s.Capital != 1 {
+		s.Cash = 1
+		if s.Build(8, Lift) || s.Rooms[8] != Empty || s.Cash != 1 {
 			t.Fatal("operating cash spent on lift")
-		}
-		s.Cash += 20_000
-		s.Reinvest()
-		s.Reinvest()
-		if s.Capital != 20_001 || s.Cash != OperatingReserve {
-			t.Fatal("duplicate surplus transfer")
 		}
 		s = New(coop)
 		for d := 0; d < 30; d++ {
 			s.RivalDay()
 		}
-		t.Logf("30 days co-op=%t residents=%d capital=%d operations=%d franchise=%d", coop, len(s.People), s.Capital, s.Cash, s.ShopCash)
+		t.Logf("30 days co-op=%t residents=%d cash=%d franchise=%d", coop, len(s.People), s.Cash, s.ShopCash)
 		if len(s.People) == 0 || !s.Harvested || !s.Has(Recycler) || !s.Valid() {
 			t.Fatal("opening failed", s)
 		}

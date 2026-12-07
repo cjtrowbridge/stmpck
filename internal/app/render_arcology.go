@@ -9,7 +9,7 @@ import (
 	"math"
 )
 
-const arcLeft, arcTop, arcWidth, arcHeight = .10, .20, .80, .68
+const arcLeft, arcTop, arcWidth, arcHeight = .035, .10, .93, .82
 
 func arcCell(u, v float64) int {
 	u = (u - arcLeft) / arcWidth
@@ -32,9 +32,6 @@ func (g *Game) arcCycle() {
 	if s.Rooms[g.cursor] == a.Beds && s.Harvested {
 		n = 3
 	}
-	if (s.Rooms[g.cursor] == a.Center || s.Rooms[g.cursor] == a.Board) && s.BudgetVersion == 1 {
-		n = 2
-	}
 	if n > 0 {
 		g.arcChoice = (g.arcChoice + 1) % n
 	}
@@ -51,9 +48,6 @@ func (g *Game) arcVerb() string {
 			return "Redrill"
 		}
 	case a.Center, a.Board:
-		if s.BudgetVersion == 1 && g.arcChoice == 1 {
-			return "Reinvest"
-		}
 		return "Trade"
 	case a.Apartment:
 		return "Resident"
@@ -64,11 +58,7 @@ func (g *Game) arcUse() {
 	s := &g.games.Arcology
 	switch s.Rooms[g.cursor] {
 	case a.Center, a.Board:
-		if s.BudgetVersion == 1 && g.arcChoice == 1 {
-			s.Reinvest()
-		} else {
-			s.Export = !s.Export
-		}
+		s.Export = !s.Export
 	case a.Well:
 		s.Redrill()
 	case a.Apartment:
@@ -110,8 +100,8 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 			if len(opts) > 1 {
 				detail = "Tap bay or Enter to change blueprint"
 			}
-			if s.ConstructionFunds() < s.Quote(v) {
-				detail = "Insufficient construction funds"
+			if s.Cash < s.Quote(v) {
+				detail = "Insufficient cash"
 			}
 		}
 	case a.Center, a.Board:
@@ -123,10 +113,6 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 		detail = "Trade policy: store surplus"
 		if s.Export {
 			detail = "Trade policy: export surplus"
-		}
-		if s.BudgetVersion == 1 && g.arcChoice == 1 {
-			title = "Transfer surplus to construction"
-			detail = fmt.Sprintf("%s available above reserve", arcDollars(max(0, s.Cash-a.OperatingReserve)))
 		}
 	case a.Apartment:
 		homes := 0
@@ -217,10 +203,21 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	}
 	for i, r := range s.Rooms {
 		u, v := arcLeft+float64(i%4)*cw, arcTop+float64(i/4)*ch
-		b := func(dx, dy, dw, dh float64, c color.Color) { box(u+dx*cw, v+dy*ch, dw*cw, dh*ch, c) }
+		aw, ah := cw*w, ch*h
+		if active {
+			aw = math.Min(aw, ah*1.65)
+			ah = math.Min(ah, aw/1.4)
+		}
+		b := func(dx, dy, dw, dh float64, c color.Color) {
+			rect(dst, x+u*w+(cw*w-aw)/2+dx*aw, y+v*h+(ch*h-ah)/2+dy*ah, dw*aw, dh*ah, c)
+		}
 		if r == a.Empty {
 			if active {
-				b(.48, .47, .05, .06, p.muted)
+				if len(s.Options(i)) > 0 {
+					mx, my := x+(u+cw/2)*w, y+(v+ch/2)*h
+					line(dst, mx-4, my, mx+4, my, 1, p.muted)
+					line(dst, mx, my-4, mx, my+4, 1, p.muted)
+				}
 			}
 		} else {
 			g.gameBox(dst, x+u*w, y+v*h, cw*w-1, ch*h-1, p.edge)
@@ -273,6 +270,20 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				}
 			}
 		}
+		if active && r != a.Empty && ch*h >= 44 {
+			name := r.Name()
+			if r == a.Center {
+				name = "Commons"
+			} else if r == a.Apartment {
+				name = "Homes"
+			}
+			if float64(len(name)*7+6) <= cw*w {
+				nx := x + (u+cw/2)*w
+				ny := y + (v+ch)*h - 8
+				rect(dst, nx-float64(len(name)*7+4)/2, ny-6, float64(len(name)*7+4), 13, p.panel)
+				centered(dst, name, nx, ny, p.ink)
+			}
+		}
 		if active && i == g.cursor {
 			vector.StrokeRect(dst, float32(x+u*w+1), float32(y+v*h+1), float32(cw*w-2), float32(ch*h-2), 2, p.a, false)
 		}
@@ -322,12 +333,13 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	}
 	if active {
 		centered(dst, fmt.Sprintf("Day %d   %d residents   Cash %s", s.Day, len(s.People), arcDollars(s.Cash)), x+w/2, y+10, p.ink)
-		if s.BudgetVersion == 1 {
-			centered(dst, "Construction funds "+arcDollars(s.Capital), x+w/2, y+26, p.a)
-		}
 		hint := "Select a bay"
-		if s.Day == 0 {
-			hint = "Build apartments, then advance a day"
+		if s.Day == 0 && !s.Has(a.Apartment) {
+			hint = "Build apartments for the first arrivals"
+		} else if s.Day == 0 && (s.Coop || s.Has(a.Franchise)) {
+			hint = "Next day: welcome your first resident"
+		} else if s.Day == 0 {
+			hint = "Open a franchise to serve meals"
 		} else if s.Last.Harvest > 0 {
 			hint = fmt.Sprintf("Roof harvest  +%d meals", s.Last.Harvest)
 		} else if s.Last.Departures > 0 {

@@ -1,6 +1,11 @@
 package arcology
 
-const OperatingReserve = 150_000
+import (
+	"encoding/json"
+	"errors"
+	"math"
+)
+
 const WaterLitresPerUnit = 1_000
 const SewageLitresPerResident = 150
 const TreatmentLoads = 120
@@ -22,30 +27,31 @@ func (s *Settlement) Quote(r Room) int {
 	}
 	return projectCosts[r]
 }
-func (s *Settlement) ConstructionFunds() int {
-	if s.BudgetVersion == 0 {
-		return s.Cash
-	}
-	return s.Capital
-}
 func (s *Settlement) commitProject(cost int) bool {
-	if cost > s.ConstructionFunds() {
+	if cost > s.Cash {
 		return false
 	}
-	if s.BudgetVersion == 0 {
-		s.Cash -= cost
-	} else {
-		s.Capital -= cost
-	}
+	s.Cash -= cost
 	return true
 }
 
-// Reinvest only earnings above the founding working-capital reserve.
-func (s *Settlement) Reinvest() {
-	if s.BudgetVersion == 1 && s.Cash > OperatingReserve {
-		s.Capital += s.Cash - OperatingReserve
-		s.Cash = OperatingReserve
+// Release 28 saved municipal money in two accounts. Read the retired field
+// only during loading so subsequent saves carry the combined balance once.
+func (s *Settlement) UnmarshalJSON(data []byte) error {
+	type saved Settlement
+	var record struct {
+		saved
+		Capital int
 	}
+	if err := json.Unmarshal(data, &record); err != nil {
+		return err
+	}
+	if record.Capital < 0 || record.Cash < 0 || record.Capital > math.MaxInt-record.Cash {
+		return errors.New("invalid settlement balance")
+	}
+	*s = Settlement(record.saved)
+	s.Cash += record.Capital
+	return nil
 }
 
 type rates struct{ arrival, coopWage, corpWage, coopRent, corpRent, food, meal, exportPrice int }

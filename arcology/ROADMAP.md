@@ -33,6 +33,8 @@ Falling below the [civil unrest threshold](ECONOMY.md#civil-unrest-and-the-gover
 
 - [x] Construction budget trial. [arcology/plans/past/construction-budget.md](plans/past/construction-budget.md)
 
+- [ ] Settlement view and treasury. [arcology/plans/current/settlement-view.md](plans/current/settlement-view.md)
+
 ## Proposed scope
 
 - [ ] Build an inhabited arcology in side view, with floor space for homes, production, storage and stations. Connect floors with passenger and freight lifts.

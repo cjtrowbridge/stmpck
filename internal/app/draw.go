@@ -7,6 +7,7 @@ import (
 	"math"
 
 	"ebe-boilerplate/internal/menu"
+	"ebe-boilerplate/internal/play"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
@@ -77,6 +78,9 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	header, titleY, intensityY, size := float64(menu.Header), 26., 67., 28.
 	if g.wideSalvage {
 		header, titleY, intensityY, size = 64, 16, 47, 21
+	}
+	if g.Selected == play.ArcologyID && !g.setup {
+		header, titleY, intensityY, size = 80, 20, 60, 23
 	}
 	rect(screen, 0, 0, float64(g.width), header, p.background)
 	if g.Selected >= 0 {

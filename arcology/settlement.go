@@ -37,7 +37,7 @@ type Resident struct {
 }
 type Ledger struct{ Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power int }
 type Settlement struct {
-	Capital, BudgetVersion                                                       int
+	BudgetVersion                                                                int
 	Motion                                                                       int
 	Coop                                                                         bool
 	Rooms                                                                        [Cells]Room
@@ -50,13 +50,13 @@ type Settlement struct {
 }
 
 func New(coop bool) Settlement {
-	s := Settlement{Coop: coop, Cash: OperatingReserve, Capital: 5_000_000, BudgetVersion: 1}
+	s := Settlement{Coop: coop, Cash: 5_000_000, BudgetVersion: 1}
 	if !coop {
 		s.ShopCash = 50_000
 	}
 	s.Rooms[12] = Lift
 	if coop {
-		s.Capital = 3_000_000
+		s.Cash = 3_000_000
 		s.Rooms[13] = Center
 		s.Rooms[14] = Kitchen
 	} else {
@@ -311,7 +311,7 @@ func (s *Settlement) NextDay() {
 	s.Recycling += l.Recovered
 }
 func (s *Settlement) Valid() bool {
-	if s.Capital < 0 || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.Rooms[12] != Lift {
+	if s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.Rooms[12] != Lift {
 		return false
 	}
 	for _, r := range s.Rooms {

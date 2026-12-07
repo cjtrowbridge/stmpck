@@ -21,3 +21,9 @@ The same scripted 30-day opening ran under both charters in TestConstructionBudg
 Existing versionless settlement saves retain the original treasury, operating rules and construction prices on resume. Both the player and the rival adopt the revised model when starting a new game.
 
 The canonical pipeline published and verified Linux amd64, WebAssembly and Android arm64 release 9525ad5 (Android 0.8.2-dev, code 28). Firefox confirmed the co-op opening balances, $1,050,000 in construction funds after a lift stop and housing bay, and the same capital after daily operations and a reload.
+
+## Settlement view and treasury
+
+The portrait screenshot on the Pixel 4a exposed the fixed-width scene, unused space above the footer and a lift selected under the apartment hint. The settlement now fills the available play rectangle. The day-zero apartment bay is selected, and its project quote sits above the action row. Visual checks covered 393×812 portrait and 800×450 landscape. Reviewed the regenerated wireframe, default and vivid posters and sampled animation frames.
+
+Buildings, well drilling and operations use settlement cash. New co-ops open with $3M, partnerships with $5M. A release-28 save combines both municipal accounts on decode. A double round-trip test checks a $3.15M combined balance for the player and rival. Earlier prices and independent franchise funds are preserved.

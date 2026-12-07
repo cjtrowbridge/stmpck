@@ -21,6 +21,10 @@ func TestArcologyFoundingInput(t *testing.T) {
 		tap := func(i int) {
 			g.playTap(x+w*(arcLeft+(float64(i%4)+.5)*arcWidth/4), y+h*(arcTop+(float64(i/4)+.5)*arcHeight/5))
 		}
+		if g.cursor != 15 || y+h != float64(g.height-128) {
+			t.Fatal("opening selection or unused play area")
+		}
+		tap(8)
 		g.gameAction(2)
 		tap(9)
 		g.gameAction(2)
@@ -82,7 +86,7 @@ func TestCharterComparison(t *testing.T) {
 		}
 		g.direction(2)
 		g.playTap(float64(l.action.Min.X+20), float64(l.action.Min.Y+20))
-		if !g.games.Arcology.Coop || g.games.Arcology.Capital != 3_000_000 || g.setup {
+		if !g.games.Arcology.Coop || g.games.Arcology.Cash != 3_000_000 || g.setup {
 			t.Fatal("founding", size)
 		}
 		g.setup = true

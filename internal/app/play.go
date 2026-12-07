@@ -142,6 +142,10 @@ func (g *Game) startGame() {
 		}
 		g.resumeMenu = false
 		g.setup = false
+		if g.Selected == play.ArcologyID && g.games.Arcology.Day == 0 {
+			g.cursor = 15
+			g.arcChoice = 0
+		}
 		if g.Selected == play.RobinsonID {
 			g.cursor = g.games.Robinson.Player
 			g.shoreMenu, g.shoreChoice = false, 0
@@ -179,7 +183,7 @@ func (g *Game) startGame() {
 		g.shoreMenu, g.shoreChoice = false, 0
 	}
 	if g.Selected == play.ArcologyID {
-		g.cursor = 8
+		g.cursor = 15
 		g.arcChoice = 0
 	}
 	g.aiClock = 0
@@ -191,6 +195,11 @@ func (g *Game) shoreWide() bool {
 func (g *Game) gameRect() (x, y, w, h float64) {
 	x, w = g.cardBounds()
 	y = menu.Header + 8
+	if g.Selected == play.ArcologyID {
+		y = 82
+		h = math.Max(40, float64(g.height)-y-128)
+		return 6, y, float64(g.width - 12), h
+	}
 	if g.Selected == play.RobinsonID {
 		y = menu.Header + 26
 		_, visible := g.shoreRows()
