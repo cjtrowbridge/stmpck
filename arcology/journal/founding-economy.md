@@ -272,3 +272,5 @@ A 60-day replay of a copy of a working settlement reproduced freight congestion.
 Both car types carry eight riders per car by direction and serve individual destinations. Freight users with no available seat can take a passenger lift or stairs with their loads. The full native suite passed, including en-route passenger boarding, intermediate exits, overflow, cargo conservation and live-trip save/resume.
 
 The canonical capture verified 105 images (3,093,913 bytes). Reviewed the three Arcology posters and both loop boundaries.
+
+Firefox resumed a local copy of the settlement with roof freight enabled and retained 48 growers with zero last-day imports. The canonical pipeline verified public Linux, WebAssembly and Android artifacts on main at 37f1fbb. The Pixel 4a on build 28 offered the update and staged the matching build 63 APK.
