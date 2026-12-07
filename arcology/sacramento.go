@@ -72,10 +72,13 @@ func (s *Settlement) WageRate() int {
 	return max(s.MinimumWage(), rate)
 }
 func (s *Settlement) RentRate() int {
-	if !s.RentSet {
-		return SacramentoRent
+	if s.RentSet {
+		return s.MonthlyRent
 	}
-	return s.MonthlyRent
+	if s.Coop {
+		return SacramentoRent + 500 // Co-op meals are included.
+	}
+	return SacramentoRent
 }
 func (s *Settlement) CommercialRentRate() int { return 2 * s.RentRate() }
 func (s *Settlement) SetWage(rate int)        { s.HourlyCents = max(s.MinimumWage(), rate) }

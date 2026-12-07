@@ -201,6 +201,8 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Include an office in both founding layouts. [plans/past/founding-office.md](plans/past/founding-office.md)
 
+- [ ] Increase default co-op basic rent. [plans/current/coop-basic-rent.md](plans/current/coop-basic-rent.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

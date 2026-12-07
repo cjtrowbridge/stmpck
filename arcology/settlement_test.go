@@ -85,21 +85,28 @@ func TestConstructionBudgetTrial(t *testing.T) {
 	}
 }
 func TestMonthlyGrossRent(t *testing.T) {
-	s := New(false)
-	s.CalendarStart = "2016-11-30"
-	s.Build(Founding-1, Apartment)
-	for i := 0; i < ApartmentPlaces; i++ {
-		s.People = append(s.People, Resident{Home: Founding - 1, ID: i + 1, Cash: 5000})
-	}
-	s.Build(8, Lift)
-	s.Build(Founding+6, Franchise)
-	total := 0
-	for i := 0; i < 31; i++ {
-		s.NextDay()
-		total += s.Last.Rent
-	}
-	if total != SacramentoRent {
-		t.Fatalf("full bay monthly rent %d", total)
+	for _, tc := range []struct {
+		coop bool
+		rent int
+	}{{false, 1193}, {true, 1693}} {
+		s := New(tc.coop)
+		s.CalendarStart = "2016-11-30"
+		s.Build(Founding-1, Apartment)
+		for i := 0; i < ApartmentPlaces; i++ {
+			s.People = append(s.People, Resident{Home: Founding - 1, ID: i + 1, Cash: 5000})
+		}
+		s.Build(8, Lift)
+		if !tc.coop {
+			s.Build(Founding+6, Franchise)
+		}
+		total := 0
+		for i := 0; i < 31; i++ {
+			s.NextDay()
+			total += s.Last.Rent
+		}
+		if total != tc.rent {
+			t.Fatalf("full bay monthly rent %d", total)
+		}
 	}
 }
 
