@@ -238,3 +238,5 @@ Firefox placed separate passenger and freight shafts at the 50-resident mileston
 New partnerships start with $10 million and resident co-ops with $5 million. Both ordinary and solarpunk beds apply charter productivity to staffed harvests. Partial meals carry over between days. A co-op grower can carry the full adjusted daily harvest to the outlet.
 
 The full native suite passed. The one-grower test measured 375 co-op meals and 225 partnership meals over 32 days for each garden type and verified deliveries and a validated save/resume. The canonical capture verified 105 images totaling 3,093,022 bytes. Reviewed the Arcology posters and loop boundaries for all three styles.
+
+Firefox verified the charter screen and the saved player and rival balances after starting each charter. The canonical pipeline verified the public Linux, WebAssembly and Android artifacts at 8e3f9c2. A Pixel 4a on build 28 offered the update and staged the matching build 58 APK.

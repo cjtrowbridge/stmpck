@@ -157,7 +157,7 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Elevator height milestone. [arcology/plans/past/height-milestone.md](plans/past/height-milestone.md)
 
-- [ ] Founding cash and agricultural productivity. [arcology/plans/current/charter-farm-economy.md](plans/current/charter-farm-economy.md)
+- [x] Founding cash and agricultural productivity. [arcology/plans/past/charter-farm-economy.md](plans/past/charter-farm-economy.md)
 
 ## Proposed scope
 
