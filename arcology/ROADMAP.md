@@ -61,11 +61,11 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Unlock elevators after 150 residents. [arcology/plans/past/lift-unlock.md](plans/past/lift-unlock.md)
 
-- [ ] Lobby and second-floor expansion. [arcology/plans/current/lobby-growth.md](plans/current/lobby-growth.md)
+- [x] Lobby and second-floor expansion. [arcology/plans/past/lobby-growth.md](plans/past/lobby-growth.md)
 
-- [ ] Module replacement and purchase prices. [arcology/plans/current/module-replacement.md](plans/current/module-replacement.md)
+- [x] Module replacement and purchase prices. [arcology/plans/past/module-replacement.md](plans/past/module-replacement.md)
 
-- [ ] Employee harvest delivery. [arcology/plans/current/harvest-delivery.md](plans/current/harvest-delivery.md)
+- [x] Employee harvest delivery. [arcology/plans/past/harvest-delivery.md](plans/past/harvest-delivery.md)
 
 ## Proposed scope
 
