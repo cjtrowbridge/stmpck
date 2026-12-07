@@ -35,7 +35,7 @@ Falling below the [civil unrest threshold](ECONOMY.md#civil-unrest-and-the-gover
 
 - [x] Settlement view and treasury. [arcology/plans/past/settlement-view.md](plans/past/settlement-view.md)
 
-- [ ] Real-time settlement and cell actions. [arcology/plans/current/real-time-cells.md](plans/current/real-time-cells.md)
+- [x] Real-time settlement and cell actions. [arcology/plans/past/real-time-cells.md](plans/past/real-time-cells.md)
 
 ## Proposed scope
 

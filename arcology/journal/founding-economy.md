@@ -35,3 +35,5 @@ Release 2001874 published verified Linux, WebAssembly and Android 0.8.3-dev (29)
 The daily books now close every twelve seconds of active simulation. Both charters use the same clock, which stops when play pauses. Cell menus keep their options in place while time passes. The co-op cafeteria has a serving counter, steaming pot and dining booth. The community center has a noticeboard, framed print and gathering space. A single lift car travels along the connected shaft. Sentiment-driven exhibitions are scheduled in the game roadmap.
 
 The native suite passed. The 393×812 renderer showed the clock, distinct founding rooms, shaft and three-button toolbar. Wireframe, default and vivid gallery stills and sampled animation frames were reviewed.
+
+Release 7a27fe6 passed public byte verification for Linux amd64, WebAssembly and Android arm64 (0.8.4-dev, code 30). Firefox double-clicked a bay, built apartments from its menu, observed automatic arrivals and harvest, paused the clock and resumed the settlement after reload. A Pixel 4a running code 28 displayed the update offer and staged the same APK SHA-256 as public main. The offer was left open for the player.
