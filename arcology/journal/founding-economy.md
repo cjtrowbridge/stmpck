@@ -353,3 +353,4 @@ Firefox confirmed the correct recycling quantities and stocks on both farm scree
 ### Food and chemical HUD totals
 
 Food shows its daily production surplus and current pantry stock. The chemical row shows its daily local production surplus and stored chemical units, with the bundled test-tube emoji above population. The rows below close up when chemical demand has not yet appeared. Native tests cover stock and surplus values and report targets in both layouts.
+Firefox displayed food as -27 (518) and chemicals as +25 (74) directly above population. Tapping the test tube opened Chemicals. The canonical pipeline verified Linux, WebAssembly and Android artifacts at 8786aa0, and the Pixel 4a on build 28 offered and downloaded the matching build 78 APK.
