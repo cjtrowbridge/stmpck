@@ -31,7 +31,7 @@ Falling below the [civil unrest threshold](ECONOMY.md#civil-unrest-and-the-gover
 
 - [x] Explain the founding choice. [arcology/plans/past/charter-screen.md](plans/past/charter-screen.md)
 
-- [ ] Construction budget trial. [arcology/plans/current/construction-budget.md](plans/current/construction-budget.md)
+- [x] Construction budget trial. [arcology/plans/past/construction-budget.md](plans/past/construction-budget.md)
 
 ## Proposed scope
 
