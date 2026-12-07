@@ -105,7 +105,7 @@ func (g *Game) arcVerb() string {
 			return "Redrill"
 		}
 	case a.Center, a.Board:
-		return "Trade"
+		return "Trade policy"
 
 	}
 	return ""
@@ -117,7 +117,8 @@ func (g *Game) arcUse() {
 	s := &g.games.Arcology
 	switch s.Rooms[g.cursor] {
 	case a.Center, a.Board:
-		s.Export = !s.Export
+		g.arcInspect.month = ""
+		g.arcAccounts(arcTrade)
 	case a.Well:
 		s.Redrill()
 	case a.Apartment:
@@ -265,7 +266,11 @@ func arcRoofRow(s *a.Settlement) int {
 	return s.RoofDeckRow() + 1
 }
 func arcStairTopRow(s *a.Settlement, col int) int {
-	return max(a.Street-max(2, s.LegacyStairLevels), s.RoofDeckAt(col))
+	side := 0
+	if col == s.East {
+		side = 1
+	}
+	return max(0, min(a.Street-s.StairRise[side], max(a.Street-max(2, s.LegacyStairLevels), s.RoofDeckAt(col))))
 }
 
 func arcTarget(s *a.Settlement, u, v float64) int {
@@ -428,6 +433,18 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			rect(dst, x+u*w+(inset+dx*available)*rw, floorY-(base-dy)*ah, dw*available*rw, dh*ah, c)
 		}
 		if r == a.Empty {
+			if i/a.Cols < a.Street && i/a.Cols >= a.Street-s.AccessFloors[col] {
+				wood := color.Color(color.RGBA{95, 66, 50, 255})
+				grain := color.Color(color.RGBA{132, 95, 68, 255})
+				if g.Theme == menu.Wireframe {
+					wood = p.background
+					grain = p.edge
+				}
+				box(u, v, cw, ch, wood)
+				for k := 1; k < 5; k++ {
+					box(u+float64(k)*cw/5, v, 1/w, ch, grain)
+				}
+			}
 			if active && (hovered == i || (g.arcStair == 0 && g.arcFocus && g.cursor == i)) {
 				left, top := x+u*w+1, y+v*h+1
 				right, bottom := x+(u+roomWidth)*w-2, y+(v+ch)*h-2
@@ -524,8 +541,25 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				b(.39, .75, .055, .10, p.b)
 				b(.78, .75, .055, .10, p.b)
 			case a.Lobby, a.LobbySeating:
+				// A curtained window and two lounge chairs flank a low table.
+				b(.14, .04, .72, .40, p.muted)
+				b(.18, .08, .64, .32, p.panel)
+				b(.48, .08, .035, .32, p.muted)
+				b(.18, .24, .64, .025, p.muted)
+				for _, cx := range []float64{.13, .75} {
+					b(cx, .04, .12, .18, p.b)
+					b(cx+.025, .22, .07, .19, p.b)
+				}
+				for _, cx := range []float64{.12, .66} {
+					b(cx, .52, .20, .17, p.a)
+					b(cx-.02, .66, .24, .085, p.muted)
+					b(cx, .745, .035, .075, p.muted)
+					b(cx+.16, .745, .035, .075, p.muted)
+				}
+				b(.40, .64, .20, .055, p.b)
+				b(.485, .695, .035, .125, p.muted)
 				if r == a.LobbySeating {
-					b(.25, .7, .5, .12, p.muted)
+					b(.33, .755, .30, .065, p.a)
 				}
 			case a.Lift:
 				// Rails and car span all connected lift bays below.
@@ -715,9 +749,25 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	for _, resident := range s.People {
 		tr := resident.Travel
 		d := resident.Delivery
+		routeTop := min(tr.Level+a.Street, tr.Destination)
+		if d.Amount > 0 {
+			routeTop = min(d.Garden/a.Cols, d.Outlet/a.Cols, routeTop)
+		}
+		east := arcEastStairs(s, &resident, routeTop)
+		landing := westLanding
+		if east {
+			landing = eastLanding
+		}
+		travelX := func(row int, f float64) float64 {
+			u := stairX(row, f)
+			if east {
+				return mirror - u
+			}
+			return u
+		}
 		if d.Amount > 0 && d.Stage == a.ToGarden && d.Walk > 0 {
 			bx, by := point(d.Garden)
-			from := stairX(d.Garden/a.Cols, 0)
+			from := travelX(d.Garden/a.Cols, 0)
 			if s.LiftStop(d.Garden / a.Cols) {
 				from = shaft
 			}
@@ -732,7 +782,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				transport += .32 * cw
 			}
 			if !d.Elevator {
-				transport = stairX(d.Garden/a.Cols, 0)
+				transport = travelX(d.Garden/a.Cols, 0)
 			}
 			u, v := transport, by
 			switch d.Stage {
@@ -746,7 +796,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 						row--
 						f = 1 - f
 					}
-					u, v = stairX(row, f), stairY(westLanding, row, f)
+					u, v = travelX(row, f), stairY(landing, row, f)
 				} else if d.Freight && d.Walk > 0 {
 					v = arcTop + (float64(a.Street+1)+float64(s.FreightPosition)/a.FloorTicks)*ch
 				} else if tr.Riding {
@@ -756,7 +806,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				}
 			case a.ToOutlet:
 				if !d.Elevator {
-					transport = stairX(d.Outlet/a.Cols, 0)
+					transport = travelX(d.Outlet/a.Cols, 0)
 				}
 				u, v = lerp(transport, kx, float64(d.Walk)/a.WalkTicks), ky
 			}
@@ -772,20 +822,16 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				row--
 				progress = 1 - progress
 			}
-			stair := stairX(row, progress)
-			if d.Amount == 0 && resident.Home%a.Cols >= a.Cols/2 {
-				stair = mirror - stair
-			}
-			person(stair, stairY(westLanding, row, progress))
+			stair := travelX(row, progress)
+
+			person(stair, stairY(landing, row, progress))
 		case tr.Wait > 0:
 			queue = append(queue, tr)
 		case tr.Riding:
 			aboard++
 		case tr.EntryTicks > 0:
-			entry := stairX(a.Street, 0)
-			if resident.Home%a.Cols >= a.Cols/2 {
-				entry = mirror - entry
-			}
+			entry := travelX(a.Street, 0)
+
 			if s.LiftStop(resident.Home/a.Cols) && s.StreetLift {
 				entry = shaft
 			}

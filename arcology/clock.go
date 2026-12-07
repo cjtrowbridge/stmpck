@@ -6,11 +6,15 @@ import "time"
 // transitions cannot move the displayed date. Clamp leap day to February 28.
 func (s *Settlement) StartCalendar(now time.Time) {
 	if s.CalendarStart != "" {
+		if len(s.Months) == 0 {
+			s.accounts()
+		}
 		return
 	}
 	y, m, d := now.Date()
 	last := time.Date(y-10, m+1, 0, 0, 0, 0, 0, time.UTC).Day()
 	s.CalendarStart = time.Date(y-10, m, min(d, last), 0, 0, 0, 0, time.UTC).Format(time.DateOnly)
+	s.accounts()
 }
 
 func (s *Settlement) CalendarDate() string {

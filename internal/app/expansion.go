@@ -90,7 +90,12 @@ func (g *Game) expansionDirection(d int) {
 			if d < 2 {
 				delta = -1
 			}
-			g.arcMenuRow = max(0, min(len(g.arcItems)-1, g.arcMenuRow+delta))
+			for n := g.arcMenuRow + delta; n >= 0 && n < len(g.arcItems); n += delta {
+				if g.arcItems[n].choice != arcInfoLine {
+					g.arcMenuRow = n
+					break
+				}
+			}
 			return
 		}
 		g.arcTapTime = time.Time{}
@@ -250,6 +255,8 @@ func (g *Game) expansionTap(x, y float64) {
 			g.cursor = row * arcology.Cols
 		}
 		g.tapArcCell(target, time.Now())
+		g.arcInspect.tapX = x
+		g.arcInspect.tapY = y
 	case play.RobinsonID:
 		first, rows := g.shoreRows()
 		g.cursor = (first+int(v*float64(rows)))*robinson.Width + int(u*robinson.Width)
@@ -354,6 +361,18 @@ func (g *Game) updateExpansion() bool {
 			g.games.Arcology.Tick()
 		}
 		g.arcFrames = (g.arcFrames + 1) % 60
+		if g.arcFrames == 0 && g.arcMenu && g.arcInspect.title != "" {
+			page, selected := g.arcInspect.page, g.arcItems[g.arcMenuRow].choice
+			g.inspectArc(g.arcInspect.resident)
+			g.arcInspect.page = page
+			g.showArcInspection()
+			for n, item := range g.arcItems {
+				if item.choice == selected {
+					g.arcMenuRow = n
+					break
+				}
+			}
+		}
 		return g.arcFrames == 0
 	}
 	switch g.Selected {

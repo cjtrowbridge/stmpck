@@ -71,6 +71,14 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Charter entry and terraced construction. [arcology/plans/past/terraced-construction.md](plans/past/terraced-construction.md)
 
+- [ ] Module and resident inspection. [arcology/plans/current/module-inspection.md](plans/current/module-inspection.md)
+
+- [ ] Roof access floors. [arcology/plans/current/roof-access-floors.md](plans/current/roof-access-floors.md)
+
+- [ ] Furnished lobby. [arcology/plans/current/lobby-furnishings.md](plans/current/lobby-furnishings.md)
+
+- [ ] Monthly trade policy and budget. [arcology/plans/current/monthly-accounts.md](plans/current/monthly-accounts.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

@@ -84,3 +84,31 @@ func TestLegacyApartmentCreditAndUnaffordableReplacement(t *testing.T) {
 		t.Fatal("failed replacement changed state")
 	}
 }
+
+func TestInteriorRoofConnectsClosestStairs(t *testing.T) {
+	for _, offset := range []int{1, 2} {
+		s := New(true)
+		origin := Founding - Cols
+		edge, side := 0, 0
+		if offset == 2 {
+			edge, side = 3, 1
+		}
+		if !s.Build(origin+edge, Tank) || !s.Build(origin+offset, Beds) || s.StairRise != [2]int{} {
+			t.Fatal("outdoor equipment raised stairs")
+		}
+		if !s.Build(origin+offset, Apartment) {
+			t.Fatal("roof apartment")
+		}
+		if s.AccessFloors[FirstCol+edge] != 2 || s.StairRise[side] != 3 || s.StairRise[1-side] != 0 || !s.Stairs(1) {
+			t.Fatal("floor or stair reach", s.AccessFloors, s.StairRise)
+		}
+		if s.Rooms[origin+edge-Cols] != Tank || s.Rooms[origin+offset-Cols] != Beds || s.Rooms[origin+edge] != Empty {
+			t.Fatal("outdoor equipment or open floor lost")
+		}
+		b, _ := json.Marshal(s)
+		var resumed Settlement
+		if json.Unmarshal(b, &resumed) != nil || !resumed.Valid() || !resumed.Build(origin+edge, Apartment) {
+			t.Fatal("saved blank floor cannot be fitted")
+		}
+	}
+}

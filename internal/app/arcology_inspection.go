@@ -1,0 +1,397 @@
+package app
+
+import (
+	a "ebe-boilerplate/arcology"
+	"fmt"
+	"time"
+)
+
+type arcInspection struct {
+	month          string
+	title          string
+	lines          []arcEntry
+	page, resident int
+	tapX, tapY     float64
+	opened         time.Time
+}
+
+func arcBayName(i int) string {
+	if i/a.Cols > a.Street {
+		return fmt.Sprintf("basement, bay %d", i%a.Cols+1)
+	}
+	return fmt.Sprintf("floor %d, bay %d", a.Street-i/a.Cols+1, i%a.Cols+1)
+}
+
+// Use the same commute and delivery stages that move the residents on screen.
+// Apartment membership is listed separately even while the resident is away.
+func arcLocation(s *a.Settlement, p *a.Resident) int {
+	t, d := p.Travel, p.Delivery
+	row := t.Level + a.Street
+	if t.StairTick > 0 {
+		if arcEastStairs(s, p, min(t.Destination, row)) {
+			return eastStair
+		}
+		return westStair
+	}
+	if t.Riding || t.Wait > 0 || (d.Amount > 0 && d.Freight && d.Stage == a.InTransit && d.Walk > 0) {
+		if t.Riding {
+			row = a.Street + s.CarPosition/a.FloorTicks
+		}
+		if d.Freight && d.Walk > 0 {
+			row = a.Street + s.FreightPosition/a.FloorTicks
+		}
+		return row*a.Cols + a.FirstCol
+	}
+	if t.EntryTicks > 0 {
+		return a.Street*a.Cols + s.West
+	}
+	if d.Amount > 0 {
+		if row == d.Outlet/a.Cols && d.Stage == a.ToOutlet {
+			return d.Outlet
+		}
+		if row == d.Garden/a.Cols {
+			return d.Garden
+		}
+	}
+	job := s.Workplace(p)
+	if row == job/a.Cols && (row != p.Home/a.Cols || s.DayTick >= a.DayTicks/3 && s.DayTick < a.DayTicks*3/4) {
+		return job
+	}
+	if row == p.Home/a.Cols {
+		return p.Home
+	}
+	return -1
+}
+func arcEastStairs(s *a.Settlement, p *a.Resident, top int) bool {
+	west, east := arcStairTopRow(s, s.West), arcStairTopRow(s, s.East)
+	if top < west {
+		return true
+	}
+	if top < east {
+		return false
+	}
+	return p.Home%a.Cols-s.West > s.East-p.Home%a.Cols
+}
+func (g *Game) inspectArc(id int) {
+	if id == arcTrade || id == arcBudget {
+		g.arcAccounts(id)
+		return
+	}
+	s := &g.games.Arcology
+	i := g.cursor
+	r := s.Rooms[i]
+	q := &g.arcInspect
+	q.title = r.Name()
+	if g.arcStair != 0 {
+		q.title = g.arcStairName()
+	}
+	q.lines = q.lines[:0]
+	q.resident = id
+	q.page = 0
+	line := func(format string, args ...any) {
+		q.lines = append(q.lines, arcEntry{label: fmt.Sprintf(format, args...), choice: arcInfoLine})
+	}
+	line("As of %s  %02d:%02d", s.CalendarDate(), s.DayTick*24/a.DayTicks, s.DayTick*1440/a.DayTicks%60)
+	if id > 0 {
+		q.title = fmt.Sprintf("Resident #%d", id)
+		found := false
+		for j := range s.People {
+			p := &s.People[j]
+			if p.ID != id {
+				continue
+			}
+			found = true
+			line("Home: %s", arcBayName(p.Home))
+			line("Job: %s", p.Job)
+			if job := s.Workplace(p); job != p.Home {
+				line("Work: %s", arcBayName(job))
+			}
+			line("Account: %s", arcDollars(p.Cash))
+			line("Last wage: %s", arcDollars(p.Wage))
+			line("Rent: %s   Meal: %s", arcDollars(p.Rent), arcDollars(p.Meal))
+			line("Days without a meal: %d", p.Hungry)
+			t, d := p.Travel, p.Delivery
+			loc := arcLocation(s, p)
+			switch loc {
+			case westStair:
+				line("Location: west stairs")
+			case eastStair:
+				line("Location: east stairs")
+			case -1:
+				line("Between rooms")
+			default:
+				line("Location: %s", arcBayName(loc))
+			}
+			switch {
+			case t.EntryTicks > 0:
+				line("Entering lobby: %d ticks left", t.EntryTicks)
+			case t.Wait > 0:
+				line("Waiting for lift: %.1fs", float64(t.Wait)/60)
+			case t.StairTick > 0:
+				line("Stair flight: %d/%d ticks", t.StairTick, a.StairFloorTicks)
+			case t.Riding:
+				line("Riding passenger lift")
+			default:
+				line("No passenger trip underway")
+			}
+			if t.Wait > 0 || t.StairTick > 0 || t.Riding {
+				line("Destination: floor %d", a.Street-t.Destination+1)
+			}
+			if d.Amount > 0 {
+				line("Carrying / collecting %d meals", d.Amount)
+				line("Garden: %s", arcBayName(d.Garden))
+				line("Outlet: %s", arcBayName(d.Outlet))
+				stages := []string{"", "To garden", "To transport", "In transit", "To outlet"}
+				line("%s   Walk %d/%d", stages[d.Stage], d.Walk, a.WalkTicks)
+				mode := "Stairs"
+				if d.Freight {
+					mode = "Freight lift"
+				} else if d.Elevator {
+					mode = "Passenger lift"
+				}
+				line("Delivery route: %s", mode)
+			} else {
+				line("No delivery assigned")
+			}
+			break
+		}
+		if !found {
+			line("This resident has left the settlement.")
+		}
+	} else {
+		line("%s", arcBayName(i))
+		l := s.Last
+		if g.arcStair != 0 {
+			col := s.West
+			if g.arcStair == eastStair {
+				col = s.East
+			}
+			line("Basement to floor %d", a.Street-arcStairTopRow(s, col)+1)
+		} else {
+			line("Purchase price: %s", arcDollars(s.Paid[i]))
+			switch r {
+			case a.Empty:
+				line("Unfitted floor space")
+			case a.Apartment:
+				count, rent := 0, 0
+				for _, p := range s.People {
+					if p.Home == i {
+						count++
+						rent += p.Rent
+					}
+				}
+				line("%d of 24 places occupied", count)
+				line("Last rent collected: %s", arcDollars(rent))
+			case a.Utility:
+				line("Grid generated / used: %d / %d", l.Power, l.PowerUsed)
+				line("Grid imports / exports: %d / %d", max(0, l.PowerUsed-l.Power), max(0, l.Power-l.PowerUsed))
+				line("Water reserve: %d m3", s.Water)
+			case a.Board, a.Center, a.Chamber:
+				policy := "Store"
+				if s.Export {
+					policy = "Export"
+				}
+				line("Surplus policy: %s", policy)
+				line("Settlement cash: %s", arcDollars(s.Cash))
+				line("Food imports / exports: %d / %d", l.Imported, l.Exported)
+				line("Duties: %s", arcDollars(l.Duties))
+				line("Rival population: %d", len(g.games.Rival.People))
+			case a.Kitchen, a.Franchise:
+				line("Settlement meals served: %d", l.Served)
+				line("Pantry stock: %d meals", s.Food)
+				line("Food imports: %d", l.Imported)
+				incoming := 0
+				for _, p := range s.People {
+					if p.Delivery.Outlet == i {
+						incoming += p.Delivery.Amount
+					}
+				}
+				line("Inbound here: %d meals", incoming)
+				if r == a.Franchise {
+					line("Franchise sales: %s", arcDollars(l.Sales))
+					line("Dividends: %s", arcDollars(l.Dividends))
+				}
+			case a.Beds:
+				line("Settlement harvest: %d meals", l.Harvest)
+				line("Unassigned rooftop meals: %d", s.RoofStock)
+				loads, meals := 0, 0
+				for _, p := range s.People {
+					if p.Delivery.Amount > 0 && p.Delivery.Garden == i {
+						loads++
+						meals += p.Delivery.Amount
+					}
+				}
+				line("This garden: %d loads, %d meals", loads, meals)
+			case a.Tank:
+				line("Tank capacity: %d m3", a.TankUnits)
+				line("Settlement rain collected: %d m3", l.Rain)
+				line("Water reserve: %d m3", s.Water)
+			case a.Well:
+				line("Well depth / table: %d / %d m", s.WellDepth, s.Table())
+				line("Pumped: %d m3", l.Pumped)
+			case a.Recycler, a.Biogas, a.Treatment:
+				line("Settlement sewage treated: %d", l.Treated)
+				line("Material recovered: %d", l.Recovered)
+				line("Sewage / garbage: %d / %d", s.Sewage, s.Garbage)
+				line("Recycling stock: %d", s.Recycling)
+			case a.Lobby, a.LobbySeating:
+				line("Settlement arrivals / exits: %d / %d", l.Arrivals, l.Departures)
+			case a.Lift:
+				line("Car floor: %.1f", 1-float64(s.CarPosition)/a.FloorTicks)
+				line("Freight installed: %t", s.Freight)
+			}
+		}
+		n := 0
+		for j := range s.People {
+			p := &s.People[j]
+			loc := arcLocation(s, p)
+			role := ""
+			if g.arcStair != 0 {
+				if loc == g.arcStair {
+					role = "On stairs"
+				}
+			} else if p.Home == i {
+				role = "Lives here"
+				if loc == i {
+					role = "At home"
+				}
+			} else if loc == i {
+				role = "Here"
+			} else if s.Workplace(p) == i {
+				role = "Works here"
+			}
+			if role != "" {
+				n++
+				q.lines = append(q.lines, arcEntry{label: fmt.Sprintf("#%d  %s", p.ID, role), choice: p.ID})
+			}
+		}
+		if n == 0 {
+			line("Residents: none")
+		}
+	}
+	g.arcMenu = true
+	g.arcSpeedMenu = false
+	g.arcReplacing = false
+	g.showArcInspection()
+}
+
+const (
+	arcInfoLine = -10 - iota
+	arcPrevPage
+	arcNextPage
+	arcActions
+	arcRoster
+	arcInspectRoom
+	arcTrade
+	arcBudget
+	arcStore
+	arcExport
+	arcEarlier
+	arcLater
+)
+
+func (g *Game) showArcInspection() {
+	q := &g.arcInspect
+	size := max(1, min(16, (g.height-58)/30-4))
+	q.page = min(q.page, (len(q.lines)-1)/size)
+	g.arcItems = append(g.arcItems[:0], q.lines[q.page*size:min(len(q.lines), (q.page+1)*size)]...)
+	if q.page > 0 {
+		g.arcItems = append(g.arcItems, arcEntry{label: "Previous page", choice: arcPrevPage})
+	}
+	if (q.page+1)*size < len(q.lines) {
+		g.arcItems = append(g.arcItems, arcEntry{label: "Next page", choice: arcNextPage})
+	}
+	if q.resident > 0 {
+		g.arcItems = append(g.arcItems, arcEntry{label: "Back to module", choice: arcRoster})
+	} else {
+		g.arcItems = append(g.arcItems, arcEntry{label: "Cell actions", choice: arcActions})
+	}
+	g.arcItems = append(g.arcItems, arcEntry{label: "Close", choice: -1})
+	g.arcMenuRow = 0
+	for g.arcItems[g.arcMenuRow].choice == arcInfoLine {
+		g.arcMenuRow++
+	}
+}
+
+func arcCents(value int64) string {
+	if value < 0 {
+		return "-" + arcCents(-value)
+	}
+	return fmt.Sprintf("%s.%02d", arcDollars(int(value/100)), value%100)
+}
+
+func (g *Game) arcAccounts(kind int) {
+	q := &g.arcInspect
+	s := &g.games.Arcology
+	q.title = "Monthly budget"
+	if kind == arcTrade {
+		q.title = "Trade policy"
+	}
+	q.lines = q.lines[:0]
+	q.page = 0
+	q.resident = kind
+	add := func(label string, choice int) { q.lines = append(q.lines, arcEntry{label: label, choice: choice}) }
+	info := func(label string) { add(label, arcInfoLine) }
+	months := s.Months
+	if len(months) > 0 {
+		n := len(months) - 1
+		if q.month != "" {
+			for i := range months {
+				if months[i].Month == q.month {
+					n = i
+					break
+				}
+			}
+		}
+		m := months[n]
+		info(m.Month + "   From " + m.Since)
+		amount := func(label string, value int64) { info(label + "   " + arcCents(value)) }
+		if kind == arcTrade {
+			info(fmt.Sprintf("Food imports: %d meals", m.ImportMeals))
+			amount("Import value", m.ImportValue)
+			info(fmt.Sprintf("Food exports: %d meals", m.ExportMeals))
+			amount("Export value", m.ExportValue)
+			amount("Monthly trade balance", m.ExportValue-m.ImportValue)
+			var total int64
+			for _, entry := range months {
+				total += entry.ExportValue - entry.ImportValue
+			}
+			amount("All recorded trade", total)
+		} else {
+			amount("Monthly balance", m.Income()-m.Expenses())
+			amount("Total income", m.Income())
+			amount("Total expenses", m.Expenses())
+			amount("Rent", m.Rent)
+			amount("Food exports", m.ExportValue)
+			amount("Local food sales", m.LocalSales)
+			amount("Import duties", m.ImportDuties)
+			amount("Construction refunds", m.Refunds)
+			amount("Wages", m.Payroll)
+			amount("Food purchases", m.FoodPurchases)
+			amount("Construction", m.Construction)
+			amount("Well drilling", m.Drilling)
+		}
+		if n > 0 {
+			add("Previous month", arcEarlier)
+		}
+		if n < len(months)-1 {
+			add("Next month", arcLater)
+		}
+	} else {
+		info("No transactions recorded")
+	}
+	if kind == arcTrade {
+		store, export := "Store surplus", "Export surplus"
+		if s.Export {
+			export += " (current)"
+		} else {
+			store += " (current)"
+		}
+		add(store, arcStore)
+		add(export, arcExport)
+	}
+	g.arcMenu = true
+	g.arcSpeedMenu = false
+	g.arcReplacing = false
+	g.showArcInspection()
+}

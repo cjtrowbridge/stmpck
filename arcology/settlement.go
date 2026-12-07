@@ -45,6 +45,10 @@ type Resident struct {
 }
 type Ledger struct{ Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int }
 type Settlement struct {
+	Months []MonthAccounts `json:",omitempty"`
+	// Heights above the lobby. Zero is the original, unextended shell.
+	AccessFloors                                                                 [Cols]int
+	StairRise                                                                    [2]int
 	CalendarStart                                                                string
 	Speed                                                                        int
 	LegacyStairLevels                                                            int
@@ -119,14 +123,14 @@ func wideRoom(r Room) bool { return r == Kitchen || r == Chamber }
 func (s *Settlement) RoofDeckAt(col int) int {
 	for row := 0; row < Street; row++ {
 		r := s.Rooms[s.RoomAnchor(row*Cols+col)]
-		if r == Beds {
-			return row
+		if r == Beds || r == Tank {
+			return min(row, Street-1-s.AccessFloors[col])
 		}
 		if r != Empty {
-			return row - 1
+			return min(row-1, Street-1-s.AccessFloors[col])
 		}
 	}
-	return Street - 1
+	return Street - 1 - s.AccessFloors[col]
 }
 func (s *Settlement) RoofDeckRow() int {
 	deck := Street - 1
@@ -204,18 +208,20 @@ func (s *Settlement) Options(i int) []Room {
 func (s *Settlement) raiseGarden(i int) {
 	col := i % Cols
 	deck := s.RoofDeckAt(col)
-	if deck >= i/Cols && s.Rooms[deck*Cols+col] == Beds {
+	if deck >= i/Cols && (s.Rooms[deck*Cols+col] == Beds || s.Rooms[deck*Cols+col] == Tank) {
 		s.moveGarden(col, deck, i/Cols-1)
 	}
 }
 func (s *Settlement) Build(i int, r Room) bool {
 	for _, v := range s.Options(i) {
 		if v == r && s.commitProject(s.Quote(r)) {
+			s.accounts().Construction += cents(s.Quote(r))
 			if r == FreightLift {
 				s.Freight = true
 			} else if s.Rooms[i] == Utility && r == Lift {
 				s.StreetLift = true
 			} else {
+				s.connectRoof(i, r)
 				if r != Beds {
 					s.raiseGarden(i)
 					if wideRoom(r) {
@@ -224,11 +230,7 @@ func (s *Settlement) Build(i int, r Room) bool {
 				}
 				s.Rooms[i] = r
 				s.Paid[i] = s.Quote(r)
-				s.West = min(s.West, i%Cols)
-				s.East = max(s.East, i%Cols)
-				if wideRoom(r) {
-					s.East = max(s.East, i%Cols+1)
-				}
+				s.expandTo(i%Cols, r)
 				s.fillLobby()
 			}
 			if r == Well {
@@ -259,6 +261,7 @@ func (s *Settlement) moveGarden(col, from, to int) {
 	if to < 0 {
 		// There is no plantable bay above the top of the map.
 		s.Cash += s.Paid[src]
+		s.accounts().Refunds += cents(s.Paid[src])
 	} else {
 		s.Rooms[dst], s.Paid[dst] = s.Rooms[src], s.Paid[src]
 	}
@@ -269,6 +272,7 @@ func (s *Settlement) Redrill() bool {
 		return false
 	}
 
+	s.accounts().Drilling += cents(s.DrillCost())
 	s.WellDepth = s.Table() + 3
 	return true
 }
@@ -290,6 +294,7 @@ func (s *Settlement) Tick() bool {
 func (s *Settlement) NextDay() {
 	rates := s.dailyRates()
 	s.Day++
+	m := s.accounts()
 	s.Last = Ledger{}
 	l := &s.Last
 	counts := [LobbySeating + 1]int{}
@@ -347,6 +352,9 @@ func (s *Settlement) NextDay() {
 			}
 			p.Wage = min(*payer, p.Wage)
 			*payer -= p.Wage
+			if payer == &s.Cash {
+				m.Payroll += cents(p.Wage)
+			}
 			p.Cash += p.Wage
 			l.Payroll += p.Wage
 		}
@@ -372,6 +380,12 @@ func (s *Settlement) NextDay() {
 	l.Imported = min(*payer/rates.food, max(0, diners-s.Food))
 	s.Food += l.Imported
 	*payer -= l.Imported * rates.food
+	m.ImportMeals += l.Imported
+	imports := cents(l.Imported * rates.food)
+	m.ImportValue += imports
+	if payer == &s.Cash {
+		m.FoodPurchases += imports
+	}
 	available := local + l.Imported
 	staying := s.People[:0]
 	for _, p := range s.People {
@@ -407,15 +421,18 @@ func (s *Settlement) NextDay() {
 		}
 	}
 	s.People = staying
+	m.Rent += cents(l.Rent)
 	if !s.Coop {
 		s.ShopCash += l.Sales
 		// Unsold local meals stay in the community pantry.
 		usedLocal := min(local, l.Served)
 		s.ShopCash -= usedLocal * rates.food
 		s.Cash += usedLocal * rates.food
+		m.LocalSales += cents(usedLocal * rates.food)
 		duties := min(s.ShopCash, l.Imported*rates.food/5)
 		s.ShopCash -= duties
 		s.Cash += duties
+		m.ImportDuties += cents(duties)
 		l.Duties = duties
 		shopWages := 0
 		for _, p := range s.People {
@@ -431,6 +448,8 @@ func (s *Settlement) NextDay() {
 		l.Exported = s.Food
 		s.Food = 0
 		s.Cash += l.Exported * rates.exportPrice
+		m.ExportMeals += l.Exported
+		m.ExportValue += cents(l.Exported * rates.exportPrice)
 	}
 	if !s.Coop {
 		l.Duties += l.Exported * rates.exportPrice / 5 // Export receipts include the board’s duty.
@@ -462,6 +481,16 @@ func (s *Settlement) NextDay() {
 	}
 }
 func (s *Settlement) Valid() bool {
+	for _, h := range s.AccessFloors {
+		if h < 0 || h > Street {
+			return false
+		}
+	}
+	for _, h := range s.StairRise {
+		if h < 0 || h > Street {
+			return false
+		}
+	}
 	if s.LayoutVersion != 1 || s.Freight && !s.StreetLift || s.CreditCents < 0 || s.CreditCents >= 100 || s.RoofStock < 0 || !s.validLift() || s.DayTick < 0 || s.DayTick >= DayTicks || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.West < 0 || s.East >= Cols || s.West > FirstCol || s.East < FirstCol+3 {
 		return false
 	}

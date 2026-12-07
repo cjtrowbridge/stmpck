@@ -67,6 +67,7 @@ type Game struct {
 	arcReplacing              bool
 	arcStair                  int
 	arcFocus                  bool
+	arcInspect                arcInspection
 	arcMenuRow                int
 	arcItems                  []arcEntry
 	arcLastCell               int

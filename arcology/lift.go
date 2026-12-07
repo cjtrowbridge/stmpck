@@ -22,7 +22,7 @@ func LobbyStairs(floor int) bool {
 }
 
 func (s *Settlement) Stairs(row int) bool {
-	return LobbyStairs(row) || (row >= 0 && row < Street && Street-row <= s.LegacyStairLevels)
+	return (row >= 0 && row < Rows && row >= Street-max(s.StairRise[0], s.StairRise[1])) || LobbyStairs(row) || (row >= 0 && row < Street && Street-row <= s.LegacyStairLevels)
 }
 func (s *Settlement) LiftStop(row int) bool {
 	if row < 0 || row >= Rows || !s.StreetLift {
@@ -62,7 +62,8 @@ func (s *Settlement) request(p *Resident, floor int) {
 	}
 }
 
-func (s *Settlement) workFloor(p *Resident) int {
+func (s *Settlement) workFloor(p *Resident) int { return s.Workplace(p) / Cols }
+func (s *Settlement) Workplace(p *Resident) int {
 	var room Room
 	switch p.Job {
 	case "Cafeteria crew":
@@ -72,14 +73,14 @@ func (s *Settlement) workFloor(p *Resident) int {
 	case "Roof grower":
 		room = Beds
 	default:
-		return p.Home / Cols
+		return p.Home
 	}
 	for i, r := range s.Rooms {
 		if r == room {
-			return i / Cols
+			return i
 		}
 	}
-	return p.Home / Cols
+	return p.Home
 }
 
 func (s *Settlement) tickLift() {

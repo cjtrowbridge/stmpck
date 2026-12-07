@@ -76,6 +76,15 @@ func (g *Game) Back() {
 		return
 	}
 	if g.arcMenu {
+		if g.arcInspect.title != "" && g.arcInspect.resident < 0 {
+			g.openArcMenu()
+			return
+		}
+		if g.arcInspect.title != "" && g.arcInspect.resident > 0 {
+			g.inspectArc(0)
+			return
+		}
+		g.arcInspect.title = ""
 		g.arcSpeedMenu = false
 		g.arcMenu = false
 		return

@@ -56,7 +56,19 @@ func TestArcologyFoundingInput(t *testing.T) {
 			}
 		}
 		tap(arcology.Founding + 1)
+		if !g.arcMenu || g.arcInspect.title == "" {
+			t.Fatal("missing civic inspection")
+		}
+		g.Back()
 		g.gameAction(2)
+		for n, item := range g.arcItems {
+			if item.choice == arcExport {
+				g.chooseArcEntry(n)
+				break
+			}
+		}
+		g.Back()
+		g.Back()
 		for n := 0; n < arcology.DayTicks; n++ {
 			g.updateExpansion()
 		}
@@ -67,6 +79,7 @@ func TestArcologyFoundingInput(t *testing.T) {
 		if g.games.Arcology.Rooms[g.cursor] != arcology.Apartment {
 			t.Fatal("resident inspection")
 		}
+		g.Back()
 		g.pauseGame()
 		g.gameAction(3)
 		if g.games.Arcology.Day != 2 {
@@ -343,4 +356,40 @@ func TestArcologyResidentAndLobbyActions(t *testing.T) {
 	if action("New Game") < 0 {
 		t.Fatal("missing lobby restart")
 	}
+}
+
+func TestModuleResidentInspectionPages(t *testing.T) {
+	g := &Game{height: 360, width: 320, games: play.NewCollection()}
+	s := &g.games.Arcology
+	*s = arcology.New(true)
+	home := arcology.Founding - 1
+	s.Build(home, arcology.Apartment)
+	for id := 1; id <= 24; id++ {
+		s.People = append(s.People, arcology.Resident{ID: id, Home: home, Job: "Cafeteria crew", Cash: 100 + id})
+	}
+	g.tapArcCell(home, time.Now())
+	for n := 0; n < 20; n++ {
+		next := -1
+		for j, item := range g.arcItems {
+			if item.choice == 24 {
+				g.chooseArcEntry(j)
+				if g.arcInspect.title != "Resident #24" {
+					t.Fatal("wrong person")
+				}
+				g.Back()
+				if g.arcInspect.title != "Basic apartment" {
+					t.Fatal("roster back")
+				}
+				return
+			}
+			if item.choice == arcNextPage {
+				next = j
+			}
+		}
+		if next < 0 {
+			break
+		}
+		g.chooseArcEntry(next)
+	}
+	t.Fatal("last household member unreachable")
 }

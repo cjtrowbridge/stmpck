@@ -43,8 +43,8 @@ func (s *Settlement) Replace(i int, r Room) bool {
 			continue
 		}
 		cost := s.Quote(r)
-		cents := s.CreditCents + s.RefundCents(i)
-		credit := s.Refund(i) + cents/100
+		creditCents := s.CreditCents + s.RefundCents(i)
+		credit := s.Refund(i) + creditCents/100
 		if s.Cash+credit < cost {
 			return false
 		}
@@ -77,15 +77,19 @@ func (s *Settlement) Replace(i int, r Room) bool {
 			}
 			s.People = staying
 		}
+		m := s.accounts()
+		m.Construction += cents(cost)
+		m.Refunds += cents(s.Refund(i)) + int64(s.RefundCents(i))
 		s.Cash += credit - cost
-		s.CreditCents = cents % 100
+		s.CreditCents = creditCents % 100
 		if s.Rooms[i] == Lift {
 			s.retireShaft()
 		}
+		s.connectRoof(i, r)
 		// A replacement can change the eastern bay of a two-bay room too.
 		if wideRoom(r) {
 			s.raiseGarden(i + 1)
-			s.East = max(s.East, i%Cols+1)
+			s.expandTo(i%Cols, r)
 			s.fillLobby()
 		}
 		old := s.Rooms[i]
@@ -120,4 +124,43 @@ func (s *Settlement) retireShaft() {
 			*t = Passenger{}
 		}
 	}
+}
+
+// connectRoof runs before fitting the room, while outdoor installations still
+// identify the old deck. Ties choose west. Existing rooms stay fitted.
+func (s *Settlement) connectRoof(i int, r Room) {
+	row, col := i/Cols, i%Cols
+	if row >= Street || col < s.West || col > s.East || row > s.RoofDeckAt(col) || r == Empty || r == Tank || r == Beds || r == FreightLift {
+		return
+	}
+	last := col
+	if wideRoom(r) {
+		last++
+	}
+	side, start, end := 0, s.West, col
+	if s.East-last < col-s.West {
+		side, start, end = 1, last+1, s.East+1
+	}
+	for c := start; c < end; c++ {
+		s.raiseGarden(row*Cols + c)
+		s.AccessFloors[c] = max(s.AccessFloors[c], Street-row)
+	}
+	s.StairRise[side] = max(s.StairRise[side], min(Street, Street-row+1))
+}
+
+// Side stairwells move outward with a wider lobby. Carry their access floors
+// across the added bays so established upper corridors still meet a landing.
+func (s *Settlement) expandTo(col int, r Room) {
+	last := col
+	if wideRoom(r) {
+		last++
+	}
+	for c := s.West - 1; c >= col; c-- {
+		s.AccessFloors[c] = max(0, s.StairRise[0]-1)
+	}
+	for c := s.East + 1; c <= last; c++ {
+		s.AccessFloors[c] = max(0, s.StairRise[1]-1)
+	}
+	s.West = min(s.West, col)
+	s.East = max(s.East, last)
 }
