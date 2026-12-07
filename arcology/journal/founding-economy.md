@@ -168,3 +168,5 @@ Firefox exercised gallery presentation changes and settlement entry and return. 
 ## Map panning, fixed sky and label visibility
 
 The foreground follows a drag at every supported zoom. A short press selects a cell, and the blueprint catalog owns its placement drags. Celestial bodies and the distant ridge render in viewport coordinates. Room, stairwell, lift and queue labels disappear below the default map scale. A native rendering check compared the same night, midday and evening ticks at scales 0.75, 1 and 1.3, including a pan. The upper sky pixels matched and the foreground pixels changed. The full native suite passed. Canonical generation verified 105 preview assets totaling 3,078,815 bytes. Reviewed wireframe, default and vivid posters and animation boundaries.
+
+Firefox verified map drag at default zoom, placement of an apartment at the displaced bay, label disappearance and return, and opening the community center at its new screen position. The canonical pipeline verified the public Linux, WebAssembly and Android artifacts at d5f033b. The Pixel 4a running build 28 offered build 49 and staged the matching APK. Pointer gameplay was verified in Firefox.
