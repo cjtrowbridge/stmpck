@@ -198,8 +198,8 @@ func TestBackGoesUpOneLevel(t *testing.T) {
 func TestMosaicHitTargets(t *testing.T) {
 	s := New()
 	width := 450
-	s.RowHeight = int(TileWidth(width)) + 14
-	if s.Rows() != (Count+Columns-1)/Columns {
+	s.LayoutGallery(width, width, 800)
+	if s.Rows() != (Count+DefaultColumns-1)/DefaultColumns {
 		t.Fatal("catalog row count")
 	}
 	for i := 0; i < Count; i++ {
@@ -220,5 +220,20 @@ func TestMosaicHitTargets(t *testing.T) {
 	x, y, w, h = s.TileRect(3, width)
 	if s.TileAt(x+w/2, y+h/2, width) != 3 {
 		t.Fatal("scrolled hit test")
+	}
+}
+
+func TestResponsiveMosaic(t *testing.T) {
+	s := New()
+	for _, view := range []struct{ window, logical, height, cols int }{{393, 393, 780, 3}, {1280, 1280, 600, 5}, {1919, 959, 1044, 8}, {3840, 1920, 1080, 16}, {393, 393, 400, 3}} {
+		s.LayoutGallery(view.window, view.logical, view.height)
+		if s.GalleryColumns != view.cols {
+			t.Fatal(view, s.GalleryColumns)
+		}
+		s.Move(Count, view.height)
+		x, y, w, h := s.TileRect(s.Focus, view.logical)
+		if s.Focus != Count-1 || s.TileAt(x+w/2, y+h/2, view.logical) != s.Focus || y+h > float64(view.height) {
+			t.Fatal("last card after reflow", view, x, y)
+		}
 	}
 }

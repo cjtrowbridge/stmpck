@@ -8,12 +8,12 @@ import (
 )
 
 const (
-	Columns = 3
-	Gap     = 8
-	Count   = play.Count
-	Header  = 100
-	Row     = 214
-	Footer  = 24
+	DefaultColumns = 3
+	Gap            = 8
+	Count          = play.Count
+	Header         = 100
+	Row            = 214
+	Footer         = 24
 )
 
 // Synthetic familiarity weights, not measured market share. See menu-tabs plan.
@@ -44,6 +44,7 @@ var IntensityLabels = [...]string{"🙂", "🙂", "🙂", "🤩", "🤩", "🤩"
 
 type State struct {
 	CompactGallery   bool
+	GalleryColumns   int
 	RowHeight        int
 	Tab              int
 	Sound            bool
@@ -58,7 +59,7 @@ type State struct {
 }
 
 func New() State {
-	s := State{Selected: -1, Theme: DefaultIntensity, RowHeight: Row}
+	s := State{GalleryColumns: DefaultColumns, Selected: -1, Theme: DefaultIntensity, RowHeight: Row}
 	return s
 }
 
@@ -138,7 +139,7 @@ func (s *State) Clamp(height int) {
 
 func (s *State) Move(delta, height int) {
 	s.Focus = max(0, min(len(s.Order())-1, s.Focus+delta))
-	top := float64((s.Focus/Columns)*s.RowHeight) - s.Scroll
+	top := float64((s.Focus/s.GalleryColumns)*s.RowHeight) - s.Scroll
 	bottom := top + float64(s.RowHeight)
 	if top < 0 {
 		s.Scroll += top
@@ -177,14 +178,29 @@ func Gesture(dx, dy float64) string {
 	return "vertical"
 }
 
-// The layout preference is a mockup for now; the live gallery always uses Columns.
-func (s *State) Rows() int        { return (len(s.Order()) + Columns - 1) / Columns }
-func TileWidth(width int) float64 { return math.Max(1, float64(width-32-(Columns-1)*Gap)/Columns) }
+// Fit more previews as the available window grows. Tile geometry is expressed
+// in the same logical coordinates used by the renderer and pointer input.
+func (s *State) LayoutGallery(windowWidth, logicalWidth, height int) {
+	// Aim for 240 window units per card, including its gutter.
+	cols := min(Count, max(DefaultColumns, (windowWidth-32+Gap+120)/240))
+	changed := cols != s.GalleryColumns
+	s.GalleryColumns = cols
+	s.RowHeight = int(math.Ceil(s.tileWidth(logicalWidth))) + 14
+	if changed {
+		s.Move(0, height)
+	} else {
+		s.Clamp(height)
+	}
+}
+func (s *State) Rows() int { return (len(s.Order()) + s.GalleryColumns - 1) / s.GalleryColumns }
+func (s *State) tileWidth(width int) float64 {
+	return math.Max(1, float64(width-32-(s.GalleryColumns-1)*Gap)/float64(s.GalleryColumns))
+}
 func (s *State) TileRect(index, width int) (x, y, w, h float64) {
-	w = TileWidth(width)
+	w = s.tileWidth(width)
 	h = float64(s.RowHeight - 14)
-	x = 16 + float64(index%Columns)*(w+Gap)
-	y = float64(s.HeaderHeight()+(index/Columns)*s.RowHeight) - s.Scroll
+	x = 16 + float64(index%s.GalleryColumns)*(w+Gap)
+	y = float64(s.HeaderHeight()+(index/s.GalleryColumns)*s.RowHeight) - s.Scroll
 	return
 }
 func (s *State) TileAt(x, y float64, width int) int {

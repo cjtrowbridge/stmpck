@@ -182,7 +182,7 @@ func (g *Game) drawSettings(dst *ebiten.Image, p palette) {
 	choiceWidth := float64(g.width-52) / 8
 	for i := 1; i <= 8; i++ {
 		x := 26 + float64(i-1)*choiceWidth
-		if i == menu.Columns {
+		if i == menu.DefaultColumns {
 			vector.StrokeRect(dst, float32(x), 370, float32(choiceWidth-4), 32, 2, p.a, true)
 		}
 		centered(dst, fmt.Sprint(i), x+(choiceWidth-4)/2, 386, p.ink)

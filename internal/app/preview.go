@@ -138,6 +138,10 @@ func (g *Game) preview(dst *ebiten.Image, id int, x, y, w, h float64, _ palette)
 	op := &ebiten.DrawImageOptions{}
 	op.GeoM.Scale(size/preview.Size, size/preview.Size)
 	op.GeoM.Translate(x+(w-size)/2, y+(h-size)/2)
-	op.Filter = ebiten.FilterLinear
+	if size > preview.Size {
+		op.Filter = ebiten.FilterPixelated
+	} else {
+		op.Filter = ebiten.FilterLinear
+	}
 	dst.DrawImage(im, op)
 }

@@ -540,13 +540,22 @@ func (g *Game) Layout(w, h int) (int, int) {
 	}
 	scale := math.Max(1, float64(w)/800)
 	g.wideSalvage = g.Selected == play.SalvageID && !g.setup && !g.Settings && runtime.GOOS != "android" && runtime.GOOS != "ios" && w >= 900 && w > h && h >= 450
-	if g.wideSalvage {
+	gallery := g.Selected < 0 && !g.Settings
+	if gallery {
+		// Whole-number desktop scaling keeps the toolbar legible and avoids
+		// stretching an 800-wide intermediate gallery across a large window.
+		scale = 1
+		if w >= 1600 && h >= 900 {
+			scale = 2
+		}
+	} else if g.wideSalvage {
 		scale = math.Min(scale, 1.5)
 	}
 	g.width = int(float64(w) / scale)
 	g.height = int(float64(h) / scale)
-	g.RowHeight = int(math.Ceil(menu.TileWidth(g.width))) + 14
-	g.Clamp(g.height)
+	if gallery {
+		g.LayoutGallery(w, g.width, g.height)
+	}
 	return g.width, g.height
 }
 
