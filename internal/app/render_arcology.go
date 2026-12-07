@@ -366,8 +366,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	dot := func(u, v, r float64, c color.Color) {
 		vector.FillCircle(dst, float32(x+u*w), float32(y+v*h), float32(r*math.Min(w, h)), c, false)
 	}
-	rect(dst, viewX, viewY, viewW, viewH, p.panel)
-	dot(.86, .12, .046, p.b)
+	drawArcSky(dst, s, viewX, viewY, viewW, viewH, p, g.Theme == menu.Wireframe)
 	ground := arcTop + arcHeight*(a.Street+1)/a.Rows
 	groundY := y + ground*h
 	for i := 0; i < 48; i++ {

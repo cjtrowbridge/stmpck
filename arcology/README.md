@@ -88,3 +88,7 @@ Each connection has a capacity and a current flow. In the dam and quarry example
 The [game roadmap](ROADMAP.md) records the design scope and open decisions.
 
 Residents enter at street level and call the lift for trips between served floors. They commute to work and return home. The car parks after its last trip. Passengers line up at their landing, changing from black to brighter red as their wait grows. Selecting the lift shows the queue size and longest wait on that floor. The community center has a whiteboard and chairs around a conference table.
+
+### Sacramento sky
+
+The background is a polar star chart above the hills. Its 150 bright stars use measured equatorial positions, apparent visual magnitudes and B−V colors from the ESA Hipparcos/Tycho catalog, extracted from the KStars data distribution. Thin lines connect twelve familiar constellation figures. The renderer compresses brightness for a small screen and maps the measured colors to display tints. Twilight follows the Sun’s altitude. The Moon’s phase and illuminated edge follow its position relative to the Sun. The sky uses the settlement's continuous 24-hour days as Pacific standard time year-round. At 5× speed and above, a steady background avoids rapid day/night cycling. [ESA catalog](https://www.cosmos.esa.int/web/hipparcos/catalogues) · [Reference lunar phases](https://astropixels.com/almanac/almanac01/almanac2016gmt.html)

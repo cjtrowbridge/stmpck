@@ -158,3 +158,7 @@ New basic apartments cost $400,000 and house up to three people. Roommates share
 The native suite passed. Regression coverage includes two stocked farms, paid and unfilled shifts, shared monthly rent, relocation and a 151-resident lift milestone. The canonical generator captured both installed upgrades and verified 105 assets totaling 2,960,125 bytes. Reviewed the three Arcology posters and the ends of both animated loops.
 
 Firefox verified the $400,000 purchase and an apartment holding three residents over an accelerated multi-day run. Successive rooftop images showed the rotor changing angle beside the fixed blue panel. The canonical pipeline verified the public Linux, WebAssembly and Android artifacts at b83499b. A Pixel 4a running build 28 offered build 47 on startup and staged the matching APK. Gameplay was tested in Firefox.
+
+## Sacramento constellation sky and lunar phases
+
+The astronomical sky uses local sidereal rotation and a polar stereographic chart. Solar altitude drives twilight; lunar elongation sets the visible fraction, and the projected solar tangent orients the bright limb. The standard-time convention and star measurements are documented in the [game README](../README.md#sacramento-sky). The native suite passed, including four published December 2016 lunar phases, a waxing evening crescent, Sacramento pole altitude and winter noon. Regeneration verified 105 gallery assets totaling 3,078,780 bytes. Reviewed all three Arcology posters and the initial and final frames of both animations.

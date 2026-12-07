@@ -1,0 +1,121 @@
+package app
+
+import (
+	a "ebe-boilerplate/arcology"
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/vector"
+	"image/color"
+	"math"
+)
+
+func skyMix(from, to color.RGBA, f float64) color.RGBA {
+	mix := func(v, w uint8) uint8 { return uint8(float64(v) + (float64(w)-float64(v))*f + .5) }
+	return color.RGBA{mix(from.R, to.R), mix(from.G, to.G), mix(from.B, to.B), 255}
+}
+
+// Fixed catalog directions, display brightness and B−V color are shared by every frame.
+type skyStar struct {
+	x, y, z, brightness float64
+	tint                color.RGBA
+}
+
+var starPoints = func() [len(arcStars)]skyStar {
+	var points [len(arcStars)]skyStar
+	for i, s := range arcStars {
+		ra, dec := s.ra*math.Pi/180, s.dec*math.Pi/180
+		sinRA, cosRA := math.Sincos(ra)
+		sinDec, cosDec := math.Sincos(dec)
+		// Interpolate visual colors from blue-white through solar white to orange.
+		tint := rgb(0xfff4e6)
+		if s.bv < .6 {
+			tint = skyMix(rgb(0xb3cbff), tint, min(1., max(0., (s.bv+.35)/.95)))
+		} else {
+			tint = skyMix(tint, rgb(0xffac78), min(1., (s.bv-.6)/1.3))
+		}
+		points[i] = skyStar{cosRA * cosDec, sinRA * cosDec, sinDec, math.Pow(10, -.13*(s.mag+1.44)), tint}
+	}
+	return points
+}()
+
+func drawArcSky(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, p palette, wire bool) {
+	// At high simulation speeds even a single sunset could flash several times a second.
+	if s.Rate() >= 5 {
+		rect(dst, x, y, w, h, p.panel)
+		return
+	}
+	sky := s.Sky()
+	dark := min(1., max(0., -sky.Sun.Height()/.23))
+	night := rgb(0x101829)
+	day := skyMix(p.panel, rgb(0x6891a5), .55)
+	if wire {
+		night = p.background
+		day = p.panel
+	}
+	bg := skyMix(day, night, dark)
+	rect(dst, x, y, w, h, bg)
+	scale := math.Min(w*.38, h*.27)
+	cx, cy := x+w*.50, y+h*.15
+	project := func(v a.SkyDirection) (float64, float64) { px, py := v.Chart(); return cx + scale*px, cy + scale*py }
+	type spot struct{ x, y, light float64 }
+	var spots [len(arcStars)]spot
+	if dark > 0 {
+		for i, s := range starPoints {
+			v := sky.Rotate(s.x, s.y, s.z)
+			if v.Height() <= 0 {
+				continue
+			}
+			px, py := project(v)
+			spots[i] = spot{px, py, min(1., max(0., dark*(1.1+s.brightness)-.24))}
+		}
+		for _, edge := range arcConnections {
+			a, b := spots[edge[0]], spots[edge[1]]
+			fade := min(a.light, b.light) * max(0., (dark-.55)/.45)
+			if fade > 0 {
+				line(dst, a.x, a.y, b.x, b.y, .7, skyMix(bg, p.ink, .21*fade))
+			}
+		}
+		for i, star := range starPoints {
+			pt := spots[i]
+			if pt.light <= 0 {
+				continue
+			}
+			tint := star.tint
+			if wire {
+				tint = p.ink
+			}
+			ink := skyMix(bg, tint, pt.light*(.32+.68*star.brightness))
+			radius := (.48 + 1.55*star.brightness) * min(1., max(.55, w/320))
+			vector.FillCircle(dst, float32(pt.x), float32(pt.y), float32(radius), ink, true)
+		}
+	}
+	r := max(2., min(10., scale*.085))
+	if sky.Sun.Height() > 0 {
+		sx, sy := project(sky.Sun)
+		vector.FillCircle(dst, float32(sx), float32(sy), float32(r), p.b, true)
+	}
+	if sky.Moon.Height() > 0 && sky.Lit > .001 {
+		mx, my := project(sky.Moon)
+		drawArcMoon(dst, mx, my, r*.85, sky.Lit, sky.LimbAngle, p.ink)
+	}
+}
+
+// Trace the bright limb, then return along the projected terminator.
+func drawArcMoon(dst *ebiten.Image, x, y, r, lit, angle float64, ink color.RGBA) {
+	sn, cs := math.Sincos(angle)
+	var path vector.Path
+	for i := 0; i <= 40; i++ {
+		t := float64(i)*math.Pi/20 - math.Pi/2
+		v, u := math.Sincos(t)
+		if i > 20 {
+			u *= 2*lit - 1
+		}
+		px, py := float32(x+r*(u*cs-v*sn)), float32(y+r*(u*sn+v*cs))
+		if i == 0 {
+			path.MoveTo(px, py)
+		} else {
+			path.LineTo(px, py)
+		}
+	}
+	path.Close()
+	vector.FillPath(dst, &path, nil, &vector.DrawPathOptions{ColorScale: colorScale(ink), AntiAlias: true})
+}

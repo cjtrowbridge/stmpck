@@ -1,0 +1,59 @@
+package arcology
+
+import (
+	"math"
+	"testing"
+	"time"
+)
+
+func TestSacramentoMoonAlmanac(t *testing.T) {
+	// Fred Espenak, 2016 Sky Event Almanac. Published event times in UT.
+	for _, tc := range []struct {
+		utc    string
+		lit    float64
+		waxing bool
+	}{
+		{"2016-12-07T09:03:00Z", .5, true}, {"2016-12-14T00:06:00Z", 1, false},
+		{"2016-12-21T01:56:00Z", .5, false}, {"2016-12-29T06:53:00Z", 0, false},
+	} {
+		at, _ := time.Parse(time.RFC3339, tc.utc)
+		d := float64(at.Unix())/86400 - 10957.5
+		sky := skyAt(d)
+		if math.Abs(sky.Lit-tc.lit) > .012 {
+			t.Errorf("%s fraction %.4f", tc.utc, sky.Lit)
+		}
+		if tc.lit == .5 && (skyAt(d+.5).Lit > sky.Lit) != tc.waxing {
+			t.Error("quarter direction", tc.utc)
+		}
+	}
+}
+
+func TestSacramentoHorizonAndLimb(t *testing.T) {
+	s := New(true)
+	s.CalendarStart = "2016-12-03"
+	if s.Sky().Sun.Height() >= 0 {
+		t.Fatal("midnight sun")
+	}
+	s.DayTick = DayTicks / 2
+	if alt := math.Asin(s.Sky().Sun.Height()) / radians; alt < 27 || alt > 31 {
+		t.Fatal("winter noon", alt)
+	}
+	s.DayTick = 18 * DayTicks / 24
+	sky := s.Sky()
+	if sky.Moon.Height() <= 0 || sky.Sun.Height() >= 0 || sky.Lit < .10 || sky.Lit > .30 {
+		t.Fatal("evening crescent", sky)
+	}
+	// Compare the analytic limb direction with a projected step along the great circle.
+	m, u := sky.Moon, sky.Sun
+	v := SkyDirection{m.X + .0001*u.X, m.Y + .0001*u.Y, m.Z + .0001*u.Z}
+	norm := math.Sqrt(v.X*v.X + v.Y*v.Y + v.Z*v.Z)
+	v = SkyDirection{v.X / norm, v.Y / norm, v.Z / norm}
+	x, y := m.Chart()
+	tx, ty := v.Chart()
+	if math.Cos(sky.LimbAngle-math.Atan2(ty-y, tx-x)) < .9999 {
+		t.Fatal("bright limb faces away")
+	}
+	if h := math.Asin(sky.Rotate(0, 0, 1).Height()) / radians; math.Abs(h-38.58) > .001 {
+		t.Fatal("pole altitude", h)
+	}
+}
