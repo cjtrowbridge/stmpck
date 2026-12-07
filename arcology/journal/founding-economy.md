@@ -262,3 +262,5 @@ Firefox placed studio apartments on B2 through B5 with the hammer and verified s
 ## Resource module illustrations
 
 The shared room and blueprint renderer draws a blue three-arrow recycling loop, a brown domed digester with a side inlet and a top outlet, and a band of blue water inside the rain tank. Wireframe uses its monochrome palette. The native suite passed. The canonical preview capture verified 105 images totaling 3,093,913 bytes. Reviewed all three Arcology posters and the boundaries of both animated loops.
+
+Firefox showed all three revised illustrations in placed modules and Infrastructure blueprints. The canonical pipeline verified the public Linux, WebAssembly and Android bytes at 5abaae5. A Pixel 4a on build 28 displayed the update offer and staged the matching build 62 APK.

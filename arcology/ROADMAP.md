@@ -165,7 +165,7 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Display a readable Cafe label. [plans/past/cafe-label.md](plans/past/cafe-label.md)
 
-- [ ] Give recycling, biogas and catchment distinct module illustrations. [plans/current/resource-art.md](plans/current/resource-art.md)
+- [x] Give recycling, biogas and catchment distinct module illustrations. [plans/past/resource-art.md](plans/past/resource-art.md)
 
 ## Proposed scope
 
