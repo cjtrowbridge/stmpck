@@ -1,0 +1,337 @@
+// Package arcology models the opening settlement in daily turns.
+package arcology
+
+import "fmt"
+
+type Room uint8
+
+const (
+	Empty Room = iota
+	Lift
+	Board
+	Chamber
+	Center
+	Kitchen
+	Apartment
+	Beds
+	Tank
+	Well
+	Recycler
+	Biogas
+	Treatment
+	Franchise
+)
+const Cols = 4
+const Rows = 5
+const Cells = Cols * Rows
+const Street = 3
+
+var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber", "Community center", "Cafeteria", "Apartments", "Roof beds", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch"}
+var costs = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10}
+
+func (r Room) Name() string { return names[r] }
+func (r Room) Cost() int    { return costs[r] }
+
+type Resident struct {
+	ID, Home, Cash, Wage, Rent, Meal, Hungry int
+	Job                                      string
+}
+type Ledger struct{ Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power int }
+type Settlement struct {
+	Motion                                                                       int
+	Coop                                                                         bool
+	Rooms                                                                        [Cells]Room
+	People                                                                       []Resident
+	ShopCash                                                                     int
+	Day, Cash, Food, Water, Sewage, Garbage, Recycling, WellDepth, Drawn, Serial int
+	Harvested, Export                                                            bool
+	Last                                                                         Ledger
+	Departure                                                                    string
+}
+
+func New(coop bool) Settlement {
+	s := Settlement{Coop: coop, Cash: 180}
+	if !coop {
+		s.ShopCash = 80
+	}
+	s.Rooms[12] = Lift
+	if coop {
+		s.Cash = 110
+		s.Rooms[13] = Center
+		s.Rooms[14] = Kitchen
+	} else {
+		s.Rooms[13] = Board
+		s.Rooms[14] = Chamber
+	}
+	return s
+}
+func (s *Settlement) Has(r Room) bool {
+	for _, v := range s.Rooms {
+		if v == r {
+			return true
+		}
+	}
+	return false
+}
+func (s *Settlement) Table() int     { return 8 + s.Drawn/24 }
+func (s *Settlement) DrillCost() int { return 2 * (s.Table() + 3) }
+func (s *Settlement) Options(i int) []Room {
+	if i < 0 || i >= Cells || s.Rooms[i] != Empty {
+		return nil
+	}
+	row, col := i/Cols, i%Cols
+	if row == 0 {
+		return []Room{Beds, Tank}
+	}
+	if row == Rows-1 && col > 0 && !s.Has(Well) && s.Rooms[row*Cols] != Lift {
+		return []Room{Well}
+	}
+	if col == 0 {
+		toward := i + Cols
+		if row > Street {
+			toward = i - Cols
+		}
+		if s.Rooms[toward] == Lift {
+			return []Room{Lift}
+		}
+		return nil
+	}
+	if s.Rooms[row*Cols] != Lift {
+		return nil
+	}
+	rooms := []Room{Apartment}
+	if !s.Coop {
+		rooms = append(rooms, Franchise)
+	}
+	if row == 4 && !s.Has(Well) {
+		rooms = append(rooms, Well)
+	}
+	if s.Harvested {
+		rooms = append(rooms, Recycler)
+		if s.Has(Tank) || s.Has(Well) {
+			if s.Coop {
+				rooms = append(rooms, Biogas)
+			} else {
+				rooms = append(rooms, Treatment)
+			}
+		}
+	}
+	return rooms
+}
+func (s *Settlement) Build(i int, r Room) bool {
+	for _, v := range s.Options(i) {
+		if v == r && s.Cash >= r.Cost() {
+			s.Cash -= r.Cost()
+			s.Rooms[i] = r
+			if r == Well {
+				s.WellDepth = s.Table() + 3
+			}
+			return true
+		}
+	}
+	return false
+}
+func (s *Settlement) Redrill() bool {
+	if !s.Has(Well) || s.Table() <= s.WellDepth || s.Cash < s.DrillCost() {
+		return false
+	}
+	s.Cash -= s.DrillCost()
+	s.WellDepth = s.Table() + 3
+	return true
+}
+func (s *Settlement) NextDay() {
+	s.Day++
+	s.Last = Ledger{}
+	l := &s.Last
+	counts := [Franchise + 1]int{}
+	for _, r := range s.Rooms {
+		counts[r]++
+	}
+	// One arriving household can fill a connected apartment each day.
+	if len(s.People) < counts[Apartment]*24 {
+		occupancy := [Cells]int{}
+		for _, p := range s.People {
+			occupancy[p.Home]++
+		}
+		for i, r := range s.Rooms {
+			if r == Apartment && occupancy[i] < 24 {
+				s.Serial++
+				s.People = append(s.People, Resident{ID: s.Serial, Home: i, Cash: 8})
+				l.Arrivals++
+				break
+			}
+		}
+	}
+	space := 24 + counts[Tank]*12 - s.Water
+	if s.Day%3 != 0 {
+		l.Rain = min(space, 4*counts[Tank])
+	}
+	if counts[Well] > 0 && s.Table() <= s.WellDepth {
+		l.Pumped = min(space-l.Rain, 6)
+		s.Drawn += l.Pumped
+	}
+	s.Water += l.Rain + l.Pumped
+	growers := 0
+	for i := range s.People {
+		p := &s.People[i]
+		p.Wage = 0
+		p.Job = "Seeking work"
+		if growers < counts[Beds]*4 {
+			p.Job = "Roof grower"
+			growers++
+		} else if s.Coop {
+			p.Job = "Cafeteria crew"
+		} else if i < growers+counts[Franchise]*8 {
+			p.Job = "Franchise crew"
+		}
+		if p.Job != "Seeking work" {
+			p.Wage = 3
+			if !s.Coop {
+				p.Wage = 5
+			}
+			payer := &s.Cash
+			if p.Job == "Franchise crew" {
+				payer = &s.ShopCash
+			}
+			p.Wage = min(*payer, p.Wage)
+			*payer -= p.Wage
+			p.Cash += p.Wage
+			l.Payroll += p.Wage
+		}
+	}
+	l.Harvest = growers * 150 / 16
+	s.Food += l.Harvest
+	if l.Harvest > 0 {
+		s.Harvested = true
+	}
+	diners := 0
+	if s.Coop || counts[Franchise] > 0 {
+		diners = len(s.People)
+	}
+	payer := &s.Cash
+	if !s.Coop {
+		payer = &s.ShopCash
+	}
+	// The shop pays the farm for the local meals it can sell today.
+	local := min(diners, s.Food)
+	if !s.Coop {
+		local = min(local, s.ShopCash)
+	}
+	l.Imported = min(*payer, max(0, diners-s.Food))
+	s.Food += l.Imported
+	*payer -= l.Imported
+	available := local + l.Imported
+	staying := s.People[:0]
+	for _, p := range s.People {
+		rent, price := 1, 0
+		if !s.Coop {
+			rent, price = 2, 2
+		}
+		p.Rent = min(rent, p.Cash)
+		p.Cash -= p.Rent
+		s.Cash += p.Rent
+		l.Rent += p.Rent
+		p.Meal = 0
+		if available > 0 && p.Cash >= price {
+			available--
+			p.Cash -= price
+			p.Meal = price
+			s.Food--
+			l.Served++
+			l.Sales += price
+			p.Hungry = 0
+		} else {
+			p.Hungry++
+		}
+		if p.Hungry >= 3 {
+			s.Departure = fmt.Sprintf("Resident %d left after 3 missed meals", p.ID)
+			l.Departures++
+		} else {
+			staying = append(staying, p)
+		}
+	}
+	s.People = staying
+	if !s.Coop {
+		s.ShopCash += l.Sales
+		// Unsold local meals stay in the community pantry.
+		usedLocal := min(local, l.Served)
+		s.ShopCash -= usedLocal
+		s.Cash += usedLocal
+		duties := min(s.ShopCash, l.Imported/5)
+		s.ShopCash -= duties
+		s.Cash += duties
+		l.Duties = duties
+		shopWages := 0
+		for _, p := range s.People {
+			if p.Job == "Franchise crew" {
+				shopWages += p.Wage
+			}
+		}
+		profit := max(0, l.Sales-l.Served-shopWages-duties)
+		l.Dividends = min(s.ShopCash, (profit*3)/4)
+		s.ShopCash -= l.Dividends
+	}
+	if s.Export {
+		l.Exported = s.Food
+		s.Food = 0
+		s.Cash += l.Exported
+	}
+	if !s.Coop {
+		l.Duties += l.Exported / 5 // Export receipts include the board’s duty.
+	}
+	s.Sewage += len(s.People)
+	s.Garbage += l.Served
+	l.Treated = min(s.Water, s.Sewage, (counts[Biogas]+counts[Treatment])*6)
+	s.Water -= l.Treated
+	s.Sewage -= l.Treated
+	sorted := min(counts[Recycler]*6, s.Garbage)
+	s.Garbage -= sorted
+	l.Recovered = sorted
+	if s.Coop {
+		l.Power = l.Treated
+		l.Recovered += l.Treated
+	}
+	s.Recycling += l.Recovered
+}
+func (s *Settlement) Valid() bool {
+	if s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.Rooms[12] != Lift {
+		return false
+	}
+	for _, r := range s.Rooms {
+		if r > Franchise {
+			return false
+		}
+	}
+	for _, p := range s.People {
+		if p.Home < 0 || p.Home >= Cells || s.Rooms[p.Home] != Apartment {
+			return false
+		}
+	}
+	return true
+}
+
+// RivalDay runs the other charter’s small founding settlement through the same economy.
+func (s *Settlement) RivalDay() {
+	switch s.Day {
+	case 0:
+		s.Build(8, Lift)
+		s.Build(9, Apartment)
+		if !s.Coop {
+			s.Build(15, Franchise)
+		}
+	case 1:
+		s.Build(0, Beds)
+		s.Export = true
+	case 2:
+		s.Build(3, Tank)
+	case 3:
+		if s.Coop {
+			s.Build(10, Biogas)
+		} else {
+			s.Build(10, Treatment)
+		}
+	case 4:
+		s.Build(11, Recycler)
+	}
+	s.NextDay()
+}

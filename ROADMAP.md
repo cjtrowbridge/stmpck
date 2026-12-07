@@ -469,6 +469,12 @@ The [game vision](salvagecorps/README.md) follows a player restoring a ship of t
 - [ ] **Yard ecology and dogs:** Filter polluted ponds, address contamination, restore plant habitat and build trust with individual mutant dogs through food and patience.
 - [ ] **Life paths and departure:** Support independent vocations aboard different hulls and a meaningful choice to launch or stay in the yard.
 
+## Arcology
+
+[arcology/ROADMAP.md](arcology/ROADMAP.md)
+
+The [playable founding economy](arcology/plans/current/founding-economy.md) is in development. Build two-dimensional arcologies and exchange local resources through player-built routes and utility connections.
+
 ## Future PvP modes
 
 - [ ] Identify games that benefit from player-versus-player play, beginning with Linear; consider Territory and Bounce where their input and turn structure fit.

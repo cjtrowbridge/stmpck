@@ -55,6 +55,7 @@ type Game struct {
 	menu.State
 	mockOptions               [4]bool
 	width, height             int
+	arcChoice                 int
 	tick                      float64
 	sparkleSeed               uint64
 	pressed                   bool

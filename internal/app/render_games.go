@@ -28,6 +28,10 @@ func (g *Game) renderGame(dst *ebiten.Image, c *play.Collection, id int, x, y, w
 	if w <= 0 || h <= 0 {
 		return
 	}
+	if id == play.ArcologyID {
+		g.arcScene(dst, &c.Arcology, x, y, w, h, p, active)
+		return
+	}
 	if active && id == play.RobinsonID {
 		g.drawShore(dst, &c.Robinson, x, y, w, p, true)
 		return
@@ -228,6 +232,8 @@ func (g *Game) setupLabels() []string {
 	switch g.Selected {
 	case play.SnakeID, play.BounceID, play.StackID, play.BloomID:
 		return []string{"Slow", "Medium", "Fast"}
+	case play.ArcologyID:
+		return []string{"Partnership", "Resident co-op"}
 	case play.RobinsonID:
 		return []string{"Shore camp"}
 	case play.SalvageID:
@@ -273,7 +279,9 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 		if g.Selected == play.BloomID {
 			g.drawBloomPlacement(dst, p)
 		}
-		if g.Selected == play.RobinsonID {
+		if g.Selected == play.ArcologyID && !g.restartConfirm && !g.paused {
+			g.arcDetails(dst, y+h, p)
+		} else if g.Selected == play.RobinsonID {
 			g.shoreDetails(dst, p)
 		} else if g.Selected == play.SalvageID {
 			g.salvageStatus(dst, p)

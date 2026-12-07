@@ -110,7 +110,7 @@ func (g *Game) Open(row int) {
 	if id >= play.CalibanID {
 		g.paused = true
 	}
-	if id == play.DeductionID || id == play.ShiftID || id == play.ClusterID || id == play.RobinsonID || id == play.SalvageID {
+	if id == play.DeductionID || id == play.ShiftID || id == play.ClusterID || id == play.RobinsonID || id == play.SalvageID || id == play.ArcologyID {
 		g.paused = false
 	}
 	g.restartConfirm = false
@@ -176,6 +176,10 @@ func (g *Game) startGame() {
 	if g.Selected == play.RobinsonID {
 		g.cursor = robinson.Wreck
 		g.shoreMenu, g.shoreChoice = false, 0
+	}
+	if g.Selected == play.ArcologyID {
+		g.cursor = 8
+		g.arcChoice = 0
 	}
 	g.aiClock = 0
 	g.saveGames()

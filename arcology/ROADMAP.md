@@ -1,0 +1,38 @@
+# Arcology roadmap
+
+Arcology has an opening settlement prototype. Its proposed scope is a region of player-built arcologies whose sites shape what they produce and what they exchange. See the [game concept and candidate sites](README.md) and the [collection roadmap entry](../ROADMAP.md#arcology).
+
+## Canonical opening
+
+The [founding charter](README.md#founding-charter) is the first decision in every game. The two opening configurations are fixed.
+
+| Player organization | Competing organization |
+| --- | --- |
+| Investor-led public–private partnership | Resident-owned cooperative |
+| Resident-owned cooperative | Investor-led public–private partnership |
+
+The partnership starts with more capital and investment-weighted policy votes. The cooperative starts with less capital and one vote per resident member. These rules apply to both organizations. Exact starting balances and the first competitive encounter remain open.
+
+## Act I design
+
+The two life paths are solarpunk and cyberpunk. Either founding charter can pursue either path. Act I ends with the ability to establish and connect additional arcologies. The [Act I design](README.md#act-i) describes the ground-level passenger and cargo flows, narrow buildable footprint, residential views, underground uses and zoomable terrain cutaway. The exact site width and expansion threshold remain open.
+
+The [Act I resource design](RESOURCES.md) sets the agricultural unlocks. Rain catchment and well drilling are available at founding where the site permits. The first rooftop harvest opens mycoculture, chemical production, hydroponics and recycling centers. With either water source built and the harvest complete, co-ops unlock biogas and corporations unlock sewage treatment. Aquaculture requires the charter’s operating sewage facility, sufficient recycling capacity and water. Humidity capture is a later shared upgrade. In the near-ideal Act I biome, balance a full roof around the daily food needs of 150 residents under either charter. Later biomes have their own rooftop yields. Their exact values remain open. Per-bed yields, consumption rates, surplus handling and overflow consequences still need tuning.
+
+## Founding economy and simulation
+
+The founding rooms, resident budgets, duties, franchise ownership, cooperative services and voting constituencies are part of the intended opening. Housing, franchises and agriculture have shared and charter-specific unlocks. The [economy design](ECONOMY.md) describes these rules, the opponent’s decisions and a candidate grain-price scenario. SQLite, regression-based voting and few-shot headline generation remain development candidates. Both charters can [fudge published statistics at a cost to public trust](ECONOMY.md#fudging-the-numbers), with much greater latitude under corporate ownership. Starting amounts, vote weights, history retention and progression thresholds are open.
+
+Falling below the [civil unrest threshold](ECONOMY.md#civil-unrest-and-the-governance-tech-tree) unlocks a charter-specific governance tech tree for either organization. Deeper distrust raises the odds of protests, strikes and sabotage. The corporate branch invests in coercive institutions. The cooperative branch gives incumbents informal, procedural and cultural power.
+
+## First playable release
+
+- [ ] Playable founding economy. [arcology/plans/current/founding-economy.md](plans/current/founding-economy.md) covers the opening settlement, local saves and release verification.
+
+## Proposed scope
+
+- [ ] Build an inhabited arcology in side view, with floor space for homes, production, storage and stations. Connect floors with passenger and freight lifts.
+- [ ] Build a second arcology at a site with different resources. A river dam and a stone quarry are one candidate pairing.
+- [ ] Link the arcologies with passenger transit, freight routes, water pipes and power cables. Show the volume each connection carries alongside its capacity so the player can follow a passenger, a shipment or a supply shortage to its destination.
+
+Later sites and regional capacity units remain open design decisions.

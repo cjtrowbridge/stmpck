@@ -1,0 +1,64 @@
+package arcology
+
+import "testing"
+
+func TestTwoFoundingEconomies(t *testing.T) {
+	for _, coop := range []bool{false, true} {
+		s := New(coop)
+		if s.Build(9, Apartment) || s.Build(15, Recycler) {
+			t.Fatal("premature construction")
+		}
+		if !s.Build(8, Lift) || !s.Build(9, Apartment) {
+			t.Fatal("housing")
+		}
+		if !coop && !s.Build(15, Franchise) {
+			t.Fatal("franchise")
+		}
+		s.NextDay()
+		if s.Last.Imported != 1 || s.Last.Served != 1 || len(s.People) != 1 || s.People[0].Wage == 0 || s.People[0].Rent == 0 || (s.People[0].Meal == 0) != coop {
+			t.Fatalf("opening %+v", s)
+		}
+		s.Build(0, Beds)
+		s.Export = true
+		s.NextDay()
+		if !s.Harvested || s.Last.Exported != s.Last.Harvest-s.Last.Served || s.Last.Imported != 0 || s.Food != 0 {
+			t.Fatalf("harvest %+v", s.Last)
+		}
+		waste, wrong := Treatment, Biogas
+		if coop {
+			waste, wrong = Biogas, Treatment
+		}
+		if s.Build(10, waste) || !s.Build(11, Recycler) || !s.Build(3, Tank) || s.Build(10, wrong) || !s.Build(10, waste) {
+			t.Fatal("waste gates", coop)
+		}
+		s.NextDay()
+		if s.Last.Treated != 0 {
+			t.Fatal("treatment without water")
+		}
+		s.NextDay()
+		if s.Last.Treated == 0 || s.Recycling == 0 || (s.Last.Power > 0) != coop || !s.Valid() {
+			t.Fatal("waste operation", s)
+		}
+	}
+}
+func TestWellDrawdownAndDeparture(t *testing.T) {
+	s := New(false)
+	s.Build(17, Well)
+	s.Build(15, Apartment)
+	for s.Table() <= s.WellDepth {
+		s.NextDay()
+		s.Water = 0 // Drain the reservoir to keep drawing from the well.
+	}
+	s.NextDay()
+	if s.Last.Pumped != 0 || s.Departure == "" {
+		t.Fatal("dry well or departures", s)
+	}
+	cash, cost := s.Cash, s.DrillCost()
+	if !s.Redrill() || s.Cash != cash-cost || s.Redrill() {
+		t.Fatal("drilling price")
+	}
+	s.NextDay()
+	if s.Last.Pumped == 0 {
+		t.Fatal("deeper well still dry")
+	}
+}

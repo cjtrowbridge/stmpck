@@ -1,6 +1,7 @@
 package play
 
 import (
+	"ebe-boilerplate/arcology"
 	"ebe-boilerplate/robinson"
 	"ebe-boilerplate/salvagecorps"
 	"encoding/json"
@@ -9,6 +10,8 @@ import (
 )
 
 type Collection struct {
+	Arcology  arcology.Settlement
+	Rival     arcology.Settlement
 	Version   int
 	Ready     [Count]bool
 	Plays     [Count]uint64
@@ -75,6 +78,9 @@ func (c *Collection) New(id, option int, seed uint64) {
 		c.Wave = NewWave(seed)
 	case CrossingID:
 		c.Crossing = NewCrossing(seed)
+	case ArcologyID:
+		c.Arcology = arcology.New(option == 1)
+		c.Rival = arcology.New(option != 1)
 	case SalvageID:
 		c.Salvage = salvagecorps.New(seed)
 	case RobinsonID:
@@ -244,6 +250,9 @@ func (c *Collection) Validate() error {
 		return bad()
 	}
 	if c.Ready[SalvageID] && !c.Salvage.Valid() {
+		return bad()
+	}
+	if c.Ready[ArcologyID] && (!c.Arcology.Valid() || !c.Rival.Valid() || c.Rival.Coop == c.Arcology.Coop) {
 		return bad()
 	}
 	return c.validateAdditions()

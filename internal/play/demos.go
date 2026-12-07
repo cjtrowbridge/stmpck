@@ -1,5 +1,6 @@
 package play
 
+import "ebe-boilerplate/arcology"
 import sc "ebe-boilerplate/salvagecorps"
 
 // Demonstrations use real rules and never touch the player's saved sessions.
@@ -11,6 +12,13 @@ func NewDemonstrations() Collection {
 	c.Snake.Running = true
 	c.Bounce.Serve()
 	c.Bloom = BloomDemonstration(0)
+	c.Arcology = arcology.New(true)
+	c.Rival = arcology.New(false)
+	c.Arcology.Build(8, arcology.Lift)
+	c.Arcology.Build(9, arcology.Apartment)
+	c.Arcology.Build(0, arcology.Beds)
+	c.Arcology.Build(3, arcology.Tank)
+	c.Arcology.Export = true
 	return c
 }
 func (c *Collection) Demonstrate(n int) {
@@ -84,6 +92,16 @@ func (c *Collection) Demonstrate(n int) {
 	}
 	c.demonstrateAdditions(n)
 	c.demonstrateExpansion(n)
+	c.Arcology.Motion = n % 90
+	if n%90 == 0 {
+		c.Arcology.NextDay()
+		if n == 180 {
+			c.Arcology.Build(10, arcology.Biogas)
+		}
+		if n == 360 {
+			c.Arcology.Build(11, arcology.Recycler)
+		}
+	}
 	if n%24 == 0 {
 		c.Robinson.Demonstrate(n / 24)
 	}

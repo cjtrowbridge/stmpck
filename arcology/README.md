@@ -1,0 +1,86 @@
+# Arcology
+
+Arcology is a building game about a region of inhabited arcologies. The player builds their arcologies in a two-dimensional side view. Homes, workplaces, farms, stations and utility rooms occupy floors in the same structure. Where a lift stops matters as much as where a railway goes. A resident might ride down to a reservoir to work at a hatchery, while a crate of fish travels up to a station and on to a market in another arcology.
+
+## Play the opening
+
+Choose a partnership or resident co-op and press Start. The street lift serves the founding rooms. Select an empty bay beside the lift and press Build, or extend the lift into an adjoining floor. Tap a selected bay again or press Enter to cycle its available blueprints. Arrow keys select bays, N activates the selected action and V advances a day. The footer offers the same actions by touch.
+
+Build apartments for arrivals. A partnership also needs a franchise to serve meals. Advance one day to see the first food delivery, then plant roof beds and follow the next harvest to the kitchen. Select an apartment to inspect residents, jobs, wages, meal prices and rent. Select the boardroom or community center to change between storing and exporting surplus and see how many residents live in the rival settlement.
+
+Daily turns, prices and production rates are prototype values. The opening includes working wells, rain tanks, recycling centers and the charter’s sewage facility. Intensive farm construction, civil unrest and regional expansion belong to later releases. Progress saves on the device.
+
+## Founding charter
+
+The first player decision is who owns the first arcology. The design has exactly two founding charters. Each sets the starting financial position and determines whose consent can open or close a life path.
+
+| Founding charter | What it makes possible | What it costs |
+| --- | --- | --- |
+| Investor-led public–private partnership | Public guarantees and private capital give the organization the larger starting balance. It can fund major works earlier. | Policy votes are weighted by investment. A partner financing an expansion can gain enough influence to block a later change of direction. The player and residents have less control over life-path decisions. |
+| Resident-owned cooperative | Residents own the arcology together. Each member has one vote on major decisions, including how to use the surplus. The player can propose a new direction and win resident support without an investor veto. | The cooperative starts with less money and must prioritize, phase or defer construction. Residents can vote down the player's preferred project. |
+
+Every game includes an independently governed competing organization in the same region. Founding a partnership gives the player a resident-owned cooperative competitor. Founding a cooperative gives the player an investor-led partnership competitor. Both organizations operate under the financing and voting rules of their respective charters.
+
+For example, both organizations could bid to supply fish to a quarry arcology. The partnership might finance a hatchery and cold store together in exchange for an investor's say over exports. The cooperative might build the hatchery first and ask its members how much of the harvest to sell after supplying their own kitchens. Both can develop aquaponics. Their charters shape who decides what the farm is for.
+
+The partnership opens with a chamber of commerce and a corporate boardroom. The cooperative opens with a community cafeteria and a community center. Follow the first resident’s meal, paycheck, rent and vote in the [founding economies and civic life design](ECONOMY.md).
+
+## Act I
+
+The player establishes a settlement on a narrow site. Early dilemmas open or close opportunities along two aesthetic and literary life paths. Both are available under either founding charter.
+
+- **Solarpunk.** Residents carve out a lush human habitat in a damaged landscape. A sunlit bay could link fish tanks, planted beds and a kitchen. Residents can follow the water through the system and see what keeps their food supply alive when the sky outside fills with smoke.
+- **Cyberpunk.** Corporate control of communications, infrastructure and contracts shapes daily life. Independent repair stalls can occupy the street beneath a conglomerate’s office suites. A player following a food shipment might discover why a profitable export contract leaves the local market short.
+
+Either charter can pay residents to farm the exposed roof. The Act I biome has near-ideal growing conditions. A fully planted, fully staffed roof there feeds about 150 residents. Rooftop yields vary by biome as the region expands. A smaller settlement can send surplus food out on the road. As more people move in, the roof runs out of growing space. The [Act I resource design](RESOURCES.md) follows the first harvest into intensive agriculture, sewage treatment and water recovery.
+
+### The ground-level road
+
+Travelers keep arriving at the left edge of the screen, even when the settlement is struggling. A passerby crosses the concourse and continues right with their belongings. A new resident turns off the road and takes a lift to a home. When an established household decides to leave, its members pack, descend from their residence, join the road at the right-hand exit and walk off the right edge. Seeing several households emerge from the same lift with boxes makes an exodus recognizable at a glance.
+
+Housing, work, services and commuting conditions affect who stays. Improvements help current residents first. As word spreads, they attract more prospective residents. Repeated problems can drive people away. Inspecting a departing resident should reveal a reason the player can investigate, such as missed shifts caused by an unreliable lift.
+
+Commercial and industrial cargo follow the same screen convention. Imports enter from the left and turn into the receiving dock. Exports come out of the building and leave the screen on the right. A player can watch a delivery of groceries turn toward a shop, steel travel down to a workshop, or a pump built in that workshop ride the freight lift up and depart to the right. Each arcology shows its own end of an exchange this way, including the return shipment on a regional route.
+
+### Building above and below ground
+
+The road continues past both edges of a small, fixed buildable width. The player expands upward and excavates downward. Sixteen cells wide is a prototype value to test. Ground-level frontage gives markets, arrivals and loading docks direct access to traffic. A residence earns value from an unobstructed view, even on a low floor. Construction previews should show which existing homes would lose their view to a new wing.
+
+Underground floors suit workshops, storage and utilities. Excavation, ventilation and lift travel carry costs. A buried greenhouse draws more electricity for grow lights than one receiving daylight. Underground homes can still attract residents with short commutes, good services and access to shared gardens. A useful early dilemma is what to do with the last sunlit bay. It could hold apartments with a view, a greenhouse that saves power, or a dining room where everyone can see the river.
+
+### Illustration and animation
+
+Draw the settlement as an architectural section. Reuse room shells, furnishings, residents and window lighting so each can change independently. Give each fixture a recognizable silhouette. A few shared standing and walking poses, clothing colors and separate bags or boxes can distinguish daily traffic from households moving out. Reuse carts and pallets with distinct loads. Animate lift cars, sliding doors, machine arms and the actual cargo traveling between rooms. Planting, water channels, signs and cable runs should keep both life paths recognizable in still or monochrome views.
+
+The proposed first art pass covers a road, lift, residence, shop and workshop. With labels hidden at the widest zoom, check whether a player can recognize a passerby, a departure, incoming steel and an outgoing pump. A small reusable atlas made from vector originals is one candidate. A 256 × 256 RGBA atlas holds 256 KiB of raw pixels before renderer overhead. Measure compressed disk size and runtime memory separately. Draw visible floors from saved layout and occupant state, omit fine detail at low zoom, track offscreen shipments by destination and arrival time, and generate reusable landscape profiles from the site seed.
+
+### Viewing the settlement
+
+The player can zoom with a wheel, a pinch or visible controls. Zooming keeps the room under the pointer or between the fingers in place. The wide view should show the inhabited section and both road edges together, with routes and silhouettes distinguishing a passing traveler, a departing household and a shipment. Close up, the player can follow one journey to a particular door.
+
+Ground level stays fixed in the world. Above it, a continuous sky and distant ridge give the site a recognizable horizon. Nearer hills scroll faster as the camera pans. The landscape ends at the terrain surface, including on slopes. Below it, the cutaway shows earth and rock around excavated rooms.
+
+One proposed Act I sequence starts with an ordinary day, assigns a scarce sunlit gallery, then tests that choice when smoke reduces daylight and an evacuation train arrives. A candidate expansion threshold is the ability to feed, water and power existing residents while equipping a founding crew and preparing its departure platform. Act I leads to founding another arcology and connecting the two. A first shipment can give the player a visible return on that connection. Fish leave the dam for a quarry, then stone arrives from the quarry to extend the dam’s freight platform.
+
+## Arcology types and sites
+
+These are candidate sites. Some give an arcology a local resource, while others give it a useful position on a route.
+
+| Arcology type | Biome or terrain | What the site offers |
+| --- | --- | --- |
+| Dam arcology | River valley with a reservoir | Generate hydroelectric power at the base and farm fish at the reservoir surface. The crest can carry a station high above the downstream riverfront. |
+| Farming arcology | Freshwater wetland | Treat local water and grow food. Glass imported from another arcology can expand the greenhouse floors. |
+| Solar arcology | Dry mineral basin | Collect solar power and work local minerals into materials such as glass. Imported water, storage tanks and recycling support homes through dry periods. |
+| Coastal arcology | Windy coast | Supply wind power to neighboring arcologies. A connection inland gives coastal residents access to goods and workplaces elsewhere in the region. |
+| Quarry arcology | Terraced stone quarry | Build downward as stone is removed. Freight lifts carry blocks to the rim station, and worked ledges provide space for workshops and housing. |
+| Bridge arcology | Canyon or ravine | Meet routes from either rim at the same level. Floors beneath the crossing can house residents, passenger transfers and freight sorting. |
+
+## Connections between arcologies
+
+- **Passenger transit** connects homes, jobs and public spaces. Rail can serve distant arcologies. A footbridge can connect particular floors of neighboring buildings and shorten a commute.
+- **Shipping** moves goods between producers, storage and markets. A freight route can carry fish from a dam to a quarry and bring stone back for the dam's next expansion.
+- **Utilities** move water through pipes and electricity over cables. An arcology can supply either resource to a neighbor, with storage helping match supply to demand over time.
+
+Each connection has a capacity and a current flow. In the dam and quarry example, a train might have spare freight space while the quarry's power cable is full. The player can see which link needs an upgrade. A queue of fish crates at the lift shows a delay inside the dam, before the cargo reaches the station.
+
+The [game roadmap](ROADMAP.md) records the design scope and open decisions.

@@ -23,6 +23,18 @@ func (g *Game) expansionAction(slot int) bool {
 		}
 		return true
 	}
+	if g.Selected == play.ArcologyID && slot >= 2 {
+		if !g.paused {
+			if slot == 3 {
+				g.games.Arcology.NextDay()
+				g.games.Rival.RivalDay()
+				g.games.Arcology.Motion = 0
+			} else {
+				g.arcUse()
+			}
+		}
+		return true
+	}
 	if slot == 2 {
 		switch g.Selected {
 		case play.DriftID:
@@ -65,6 +77,12 @@ func (g *Game) expansionAction(slot int) bool {
 	return false
 }
 func (g *Game) expansionDirection(d int) {
+	if g.Selected == play.ArcologyID {
+		x, y := g.cursor%4, g.cursor/4
+		g.cursor = max(0, min(3, x+[4]int{-1, 0, 1, 0}[d])) + 4*max(0, min(4, y+[4]int{0, -1, 0, 1}[d]))
+		g.arcChoice = 0
+		return
+	}
 	if g.Selected == play.RobinsonID {
 		c := &g.games.Robinson
 		g.cursor = c.Neighbor(c.Player, d)
@@ -122,6 +140,10 @@ func (g *Game) expansionDirection(d int) {
 	}
 }
 func (g *Game) expansionConfirm() {
+	if g.Selected == play.ArcologyID {
+		g.arcCycle()
+		return
+	}
 	if g.Selected == play.RobinsonID {
 		g.shoreUse()
 		return
@@ -167,6 +189,16 @@ func (g *Game) expansionTap(x, y float64) {
 		return
 	}
 	switch g.Selected {
+	case play.ArcologyID:
+		i := arcCell(u, v)
+		if i >= 0 {
+			if g.cursor == i {
+				g.arcCycle()
+			} else {
+				g.cursor = i
+				g.arcChoice = 0
+			}
+		}
 	case play.RobinsonID:
 		first, rows := g.shoreRows()
 		g.cursor = (first+int(v*float64(rows)))*robinson.Width + int(u*robinson.Width)
@@ -262,6 +294,12 @@ func heldDirection() (left, right, up, down bool) {
 	return
 }
 func (g *Game) updateExpansion() bool {
+	if g.Selected == play.ArcologyID {
+		if g.games.Arcology.Motion < 90 {
+			g.games.Arcology.Motion++
+		}
+		return false
+	}
 	switch g.Selected {
 	case play.DriftID:
 		d := &g.games.Drift
@@ -321,6 +359,11 @@ func (g *Game) deductionDigitRect(digit int) (x, y, w, h float64) {
 	return
 }
 func (g *Game) expansionFooter(names []string) {
+	if g.Selected == play.ArcologyID {
+		names[2] = g.arcVerb()
+		names[3] = "Next day"
+		return
+	}
 	if g.Selected == play.RobinsonID {
 
 		return
