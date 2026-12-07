@@ -37,6 +37,8 @@ Falling below the [civil unrest threshold](ECONOMY.md#civil-unrest-and-the-gover
 
 - [x] Real-time settlement and cell actions. [arcology/plans/past/real-time-cells.md](plans/past/real-time-cells.md)
 
+- [ ] Passenger-driven lift service and community center layout. [arcology/plans/current/lift-service.md](plans/current/lift-service.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

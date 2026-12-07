@@ -84,3 +84,5 @@ These are candidate sites. Some give an arcology a local resource, while others 
 Each connection has a capacity and a current flow. In the dam and quarry example, a train might have spare freight space while the quarry's power cable is full. The player can see which link needs an upgrade. A queue of fish crates at the lift shows a delay inside the dam, before the cargo reaches the station.
 
 The [game roadmap](ROADMAP.md) records the design scope and open decisions.
+
+Residents enter at street level and call the lift for trips between served floors. They commute to work and return home. The car parks after its last trip. Passengers line up at their landing, changing from black to brighter red as their wait grows. Selecting the lift shows the queue size and longest wait on that floor. The community center has a whiteboard and chairs around a conference table.

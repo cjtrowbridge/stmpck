@@ -32,11 +32,13 @@ var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10}
 func (r Room) Name() string { return names[r] }
 
 type Resident struct {
+	Travel                                   Passenger
 	ID, Home, Cash, Wage, Rent, Meal, Hungry int
 	Job                                      string
 }
 type Ledger struct{ Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power int }
 type Settlement struct {
+	CarPosition                                                                  int // Distance from street level in lift ticks, positive downward.
 	BudgetVersion                                                                int
 	DayTick                                                                      int
 	Coop                                                                         bool
@@ -150,6 +152,7 @@ func (s *Settlement) Redrill() bool {
 const DayTicks = 720
 
 func (s *Settlement) Tick() bool {
+	s.tickLift()
 	s.DayTick++
 	if s.DayTick < DayTicks {
 		return false
@@ -176,7 +179,7 @@ func (s *Settlement) NextDay() {
 		for i, r := range s.Rooms {
 			if r == Apartment && occupancy[i] < 24 {
 				s.Serial++
-				s.People = append(s.People, Resident{ID: s.Serial, Home: i, Cash: rates.arrival})
+				s.People = append(s.People, Resident{Travel: Passenger{EntryTicks: EntryWalk}, ID: s.Serial, Home: i, Cash: rates.arrival})
 				l.Arrivals++
 				break
 			}
@@ -324,7 +327,7 @@ func (s *Settlement) NextDay() {
 	s.Recycling += l.Recovered
 }
 func (s *Settlement) Valid() bool {
-	if s.DayTick < 0 || s.DayTick >= DayTicks || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.Rooms[12] != Lift {
+	if !s.validLift() || s.DayTick < 0 || s.DayTick >= DayTicks || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.Rooms[12] != Lift {
 		return false
 	}
 	for _, r := range s.Rooms {

@@ -2,11 +2,13 @@ package app
 
 import (
 	a "ebe-boilerplate/arcology"
+	"ebe-boilerplate/internal/menu"
 	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"image/color"
 	"math"
+	"slices"
 )
 
 const arcLeft, arcTop, arcWidth, arcHeight = .035, .10, .93, .82
@@ -167,8 +169,16 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 		detail = fmt.Sprintf("Treated %d   Recycling %d   Power %d", l.Treated, s.Recycling, l.Power)
 	case a.Lift:
 		detail = "Select a bay beside the lift"
-		if s.Departure != "" {
-			detail = s.Departure
+		count, wait := 0, 0
+		for _, resident := range s.People {
+			tr := resident.Travel
+			if tr.Level+a.Street == g.cursor/a.Cols && tr.Wait > 0 {
+				count++
+				wait = max(wait, tr.Wait)
+			}
+		}
+		if count > 0 {
+			detail = fmt.Sprintf("%d waiting   Longest wait %ds", count, wait/60)
 		}
 	}
 	cx := float64(g.width) / 2
@@ -269,23 +279,23 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				b(.61, .51, .10, .025, p.a)
 				b(.81, .51, .10, .025, p.a)
 			case a.Center:
-				// Framed print, community noticeboard and chairs facing a speaker.
-				b(.08, .12, .31, .29, p.b)
-				b(.11, .16, .25, .21, p.panel)
-				b(.14, .27, .10, .07, p.a)
-				b(.24, .20, .09, .14, p.muted)
-				b(.55, .12, .36, .27, p.muted)
-				for j := 0; j < 3; j++ {
-					b(.58+.10*float64(j), .16+.04*float64(j%2), .07, .12, p.ink)
+				// A wall-mounted whiteboard above one shared table, with seats on all sides.
+				b(.18, .04, .64, .29, p.muted)
+				b(.20, .06, .60, .23, color.RGBA{241, 243, 230, 255})
+				b(.26, .13, .21, .025, p.edge)
+				b(.26, .19, .13, .025, p.edge)
+				b(.57, .29, .12, .025, p.a)
+				for _, cx := range []float64{.30, .51, .72} {
+					b(cx-.06, .39, .12, .11, p.a)
+					b(cx-.06, .73, .12, .11, p.a)
 				}
-				b(.13, .54, .16, .20, p.b)
-				b(.10, .50, .22, .05, p.ink)
-				b(.18, .41, .07, .08, p.a)
-				for _, seat := range []float64{.45, .65, .82} {
-					b(seat, .62, .12, .11, p.a)
-					b(seat+.08, .52, .04, .12, p.a)
-					b(seat+.02, .73, .04, .08, p.muted)
-				}
+				b(.07, .55, .10, .15, p.a)
+				b(.83, .55, .10, .15, p.a)
+				b(.16, .51, .68, .23, p.muted)
+				b(.20, .47, .60, .28, p.b)
+				b(.15, .52, .70, .18, p.b)
+				b(.31, .54, .075, .065, p.ink)
+				b(.62, .63, .075, .065, p.ink)
 			case a.Lift:
 				// Rails and car span all connected lift bays below.
 			case a.Franchise:
@@ -304,8 +314,12 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		}
 		if active && r != a.Empty && r != a.Lift && ch*h >= 44 {
 			name := r.Name()
-			if r == a.Center {
-				name = "Commons"
+			if r == a.Center && float64(len(name)*7+6) > cw*w && cw*w >= 69 {
+				nx := x + (u+cw/2)*w
+				ny := y + (v+ch)*h - 8
+				rect(dst, nx-34, ny-18, 68, 24, p.panel)
+				centered(dst, "Community", nx, ny-12, p.ink)
+				centered(dst, "center", nx, ny, p.ink)
 			} else if r == a.Apartment {
 				name = "Homes"
 			}
@@ -334,15 +348,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	for _, side := range []float64{-.23, .21} {
 		box(mid+side*cw, top, .02*cw, height, p.muted)
 	}
-	// Each floor-to-floor leg takes one second including a brief stop.
-	stops := last - first
-	floor := float64(first)
-	if stops > 0 {
-		period := 2 * stops * 60
-		tick := ((s.Day%period)*a.DayTicks + s.DayTick) % period
-		step := float64(tick/60) + min(1., max(0., float64(tick%60-9)/42))
-		floor += float64(stops) - math.Abs(float64(stops)-step)
-	}
+	floor := float64(a.Street) + float64(s.CarPosition)/a.FloorTicks
 	car := arcTop + (floor+.22)*ch
 	box(mid-.012*cw, top, .024*cw, car-top, p.muted)
 	box(mid-.19*cw, car, .38*cw, .55*ch, p.b)
@@ -353,11 +359,52 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	shaft := arcLeft + cw/2
 	point := func(i int) (float64, float64) { return arcLeft + (float64(i%4)+.5)*cw, arcTop + (float64(i/4)+.8)*ch }
 	lerp := func(from, to, f float64) float64 { return from + (to-from)*min(1., max(0., f)) }
-	if s.Last.Arrivals > 0 && len(s.People) > 0 {
-		hx, hy := point(s.People[len(s.People)-1].Home)
-		u := lerp(.015, shaft, 3*t) + lerp(0, hx-shaft, 3*t-2)
-		v := lerp(ground-.012, hy, 3*t-1)
-		person(u, v)
+	var queue []a.Passenger
+	aboard := 0
+	for _, resident := range s.People {
+		tr := resident.Travel
+		switch {
+		case tr.Wait > 0:
+			queue = append(queue, tr)
+		case tr.Riding:
+			aboard++
+		case tr.EntryTicks > 0:
+			u := lerp(.015, shaft, 1-float64(tr.EntryTicks)/a.EntryWalk)
+			person(u, ground-.012)
+		}
+	}
+	for i := 0; i < aboard; i++ {
+		dot(mid+(.08*float64(i)-.12)*cw, car+.26*ch, .005, p.ink)
+	}
+	slices.SortStableFunc(queue, func(l, r a.Passenger) int { return r.Wait - l.Wait })
+	var counts [a.Rows]int
+	for _, tr := range queue {
+		row := tr.Level + a.Street
+		n := counts[row]
+		counts[row]++
+		if n >= 12 {
+			continue
+		}
+		u := mid + (.31+.095*float64(n))*cw
+		v := arcTop + (float64(row)+.82)*ch
+		age := min(1., float64(tr.Wait-1)/240)
+		shade := color.RGBA{R: uint8(235 * age), A: 255}
+		if g.Theme == menu.Wireframe {
+			shade.G = shade.R
+			shade.B = shade.R
+		}
+		// Pale silhouettes keep freshly queued passengers visible on dark landings.
+		box(u-.028*cw, v-.18*ch, .056*cw, .18*ch, p.ink)
+		box(u-.020*cw, v-.16*ch, .04*cw, .15*ch, shade)
+		dot(u, v-.21*ch, .010, p.ink)
+		dot(u, v-.21*ch, .0075, shade)
+	}
+	if active {
+		for row, n := range counts {
+			if n > 12 {
+				label(dst, fmt.Sprintf("+%d", n-12), int(x+(mid+1.5*cw)*w), int(y+(arcTop+(float64(row)+.82)*ch)*h), p.ink)
+			}
+		}
 	}
 	if s.Last.Departures > 0 {
 		person(.25+.73*t, ground-.012)

@@ -37,3 +37,9 @@ The daily books now close every twelve seconds of active simulation. Both charte
 The native suite passed. The 393×812 renderer showed the clock, distinct founding rooms, shaft and three-button toolbar. Wireframe, default and vivid gallery stills and sampled animation frames were reviewed.
 
 Release 7a27fe6 passed public byte verification for Linux amd64, WebAssembly and Android arm64 (0.8.4-dev, code 30). Firefox double-clicked a bay, built apartments from its menu, observed automatic arrivals and harvest, paused the clock and resumed the settlement after reload. A Pixel 4a running code 28 displayed the update offer and staged the same APK SHA-256 as public main. The offer was left open for the player.
+
+## Passenger lift and community center
+
+A new arrival walks in from the street. Residents call the car for travel to an apartment or workplace on another served floor. It picks the oldest request and carries up to four people sharing that route, then parks until another trip is requested. A waiting silhouette changes from black toward red, or brighter gray in wireframe. The landing inspector gives the number waiting and the longest wait. The community center shows a whiteboard and one shared conference table with chairs on all sides.
+
+Native tests covered an empty extended shaft, first arrival, FIFO boarding, overflow across multiple trips, return to work and a saved occupied car. Reviewed the community center in portrait and a morning queue of five residents while four others were in transit.
