@@ -46,9 +46,9 @@ type Game struct {
 	away                                                            atomic.Bool
 	pendingSuspend                                                  atomic.Bool
 	focusResume                                                     bool
-	saveSnapshot                                                    atomic.Pointer[[]byte]
+	saveSnapshot                                                    atomic.Pointer[gameSnapshot]
 	flushMu                                                         sync.Mutex
-	saveFailed                                                      atomic.Bool
+	saveError                                                       atomic.Pointer[string]
 	store                                                           *storage.Store
 	games                                                           play.Collection
 	previews                                                        galleryImages
@@ -138,6 +138,10 @@ func (g *Game) Update() error {
 		if inactive {
 			return nil
 		}
+	}
+	if g.saveError.Load() != nil && inpututil.IsKeyJustPressed(ebiten.KeyF2) {
+		g.saveGames()
+		return nil
 	}
 	if g.focusResume {
 		if g.Selected != play.SalvageID || g.Settings || !g.paused || g.setup || g.restartConfirm {
@@ -414,6 +418,9 @@ func (g *Game) Update() error {
 }
 
 func (g *Game) begin(x, y float64) {
+	if g.retrySaveAt(x, y) {
+		return
+	}
 	if y < 0 || (g.embedded && (x < 0 || x >= float64(g.width) || y >= float64(g.height))) {
 		return
 	}
@@ -443,6 +450,9 @@ func (g *Game) begin(x, y float64) {
 	}
 }
 func (g *Game) activate(x, y float64) {
+	if g.retrySaveAt(x, y) {
+		return
+	}
 	if g.Settings {
 		if y < 52 && (x < 64 || x >= float64(g.width-56)) {
 			g.Back()

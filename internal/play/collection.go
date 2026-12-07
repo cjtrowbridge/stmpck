@@ -103,9 +103,6 @@ func (c *Collection) Pause() {
 func (c *Collection) Encode() ([]byte, error) { return json.Marshal(c) }
 func Decode(data []byte) (Collection, error) {
 	var c Collection
-	if len(data) > 1<<20 {
-		return c, errors.New("save too large")
-	}
 	if err := json.Unmarshal(data, &c); err != nil {
 		return c, err
 	}

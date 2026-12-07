@@ -142,6 +142,7 @@ Plan: [plans/past/local-persistence.md](plans/past/local-persistence.md)
 - [x] Remember each game's unfinished session. Sensory-preference persistence is scheduled after the first five games below. Plan: [plans/past/game-sessions.md](plans/past/game-sessions.md)
 - [x] Give games stable internal identifiers. Plan: [plans/past/game-identifiers.md](plans/past/game-identifiers.md)
 - [x] Save safely when interrupted and recover gracefully from missing or damaged saves. Plan: [plans/past/save-recovery.md](plans/past/save-recovery.md)
+- [ ] Save growing game histories and retry failures. Plan: [plans/current/large-save-retry.md](plans/current/large-save-retry.md)
 - [x] Keep everything needed for ordinary play on the device. Plan: [plans/past/offline-games.md](plans/past/offline-games.md)
 
 ### 10. Define when a game is complete

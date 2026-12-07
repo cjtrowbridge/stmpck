@@ -37,11 +37,15 @@ func (g *Game) loadGames() {
 	g.galleryOrder = g.State.Order()
 	g.snapshot()
 }
+
+type gameSnapshot struct {
+	data []byte
+	err  error
+}
+
 func (g *Game) snapshot() {
 	data, err := g.games.Encode()
-	if err == nil {
-		g.saveSnapshot.Store(&data)
-	}
+	g.saveSnapshot.Store(&gameSnapshot{data, err})
 }
 func (g *Game) saveGames() { g.snapshot(); g.Flush() }
 
@@ -50,11 +54,16 @@ func (g *Game) Flush() {
 	// Selection and persistence share one order across game/lifecycle callers.
 	g.flushMu.Lock()
 	defer g.flushMu.Unlock()
-	if data := g.saveSnapshot.Load(); data != nil {
-		if err := g.store.Save(*data); err != nil {
-			g.saveFailed.Store(true)
+	if snapshot := g.saveSnapshot.Load(); snapshot != nil {
+		err := snapshot.err
+		if err == nil {
+			err = g.store.Save(snapshot.data)
+		}
+		if err != nil {
+			message := err.Error()
+			g.saveError.Store(&message)
 		} else {
-			g.saveFailed.Store(false)
+			g.saveError.Store(nil)
 		}
 	}
 }

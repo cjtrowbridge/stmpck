@@ -954,25 +954,20 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			box(left+.30*cw, top, .02*cw, ch, rail)
 			box(left+.68*cw, top, .02*cw, ch, rail)
 		}
-		total := s.CarCount(col, false) + s.CarCount(col, true)
-		lane := 0
-		for _, freight := range []bool{false, true} {
-			for n := 0; n < s.CarCount(col, freight); n++ {
-				pos := float64(s.CarPositionAt(col, freight, n)) / a.FloorTicks
-				car := arcTop + (float64(a.Street)+pos+.45)*ch - slab/h
-				u := left + (.32+.36*float64(lane)/float64(total))*cw
-				wid := .36 * cw / float64(total)
-				if freight {
-					box(u, car, wid, .55*ch, color.White)
-					for j := 0; j < 3; j++ {
-						box(u+.12*wid, car+(.13+.10*float64(j))*ch, .76*wid, .04*ch, p.panel)
-					}
-				} else {
-					box(u, car, wid, .55*ch, p.b)
-					box(u+.12*wid, car+.08*ch, .76*wid, .35*ch, p.muted)
-					box(u+.48*wid, car+.08*ch, .05*wid, .35*ch, p.panel)
+		freight := s.FreightOnly(col)
+		u, wid := left+.32*cw, .36*cw
+		for n := 0; n < s.CarCount(col, freight); n++ {
+			pos := float64(s.CarPositionAt(col, freight, n)) / a.FloorTicks
+			car := arcTop + (float64(a.Street)+pos+.45)*ch - slab/h
+			if freight {
+				box(u, car, wid, .55*ch, color.White)
+				for j := 0; j < 3; j++ {
+					box(u+.12*wid, car+(.13+.10*float64(j))*ch, .76*wid, .04*ch, p.panel)
 				}
-				lane++
+			} else {
+				box(u, car, wid, .55*ch, p.b)
+				box(u+.12*wid, car+.08*ch, .76*wid, .35*ch, p.muted)
+				box(u+.48*wid, car+.08*ch, .05*wid, .35*ch, p.panel)
 			}
 		}
 	}
@@ -1106,14 +1101,6 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			col = d.Column()
 		}
 		shaft := arcBayLeft(s, col) + cw/2
-		total := s.CarCount(col, false) + s.CarCount(col, true)
-		lane := tr.Car
-		if d.Freight && d.Stage >= a.ToShaft {
-			lane = s.CarCount(col, false) + d.Car
-		}
-		if total > 0 {
-			shaft = arcBayLeft(s, col) + (.32+.36*(float64(lane)+.5)/float64(total))*cw
-		}
 		car := arcTop + (float64(a.Street)+float64(s.CarPositionAt(col, false, tr.Car))/a.FloorTicks+1-.55)*ch - slab/h
 		routeTop := min(tr.Level+a.Street, tr.Destination)
 		if d.Amount > 0 {

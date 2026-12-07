@@ -282,3 +282,7 @@ The food economy draws from a shared pantry. It assigns each served meal to one 
 The native suite passed, including paid and free visits, denied admission, multiple franchises, save/resume, replacement, roster navigation and compact inspection layouts. The canonical capture verified 105 images (3,093,907 bytes). Reviewed all Arcology posters and both animation boundaries.
 
 Firefox opened the community cafeteria details on one click and displayed the saved test count of 37 with Residents, Replace and Close. The canonical pipeline verified Linux, WebAssembly and Android artifacts on public main at 6195acf. The Pixel 4a on build 28 offered the update and staged the matching build 64 APK.
+
+## Shared elevator track
+
+The renderer centers each car between the shaft rails using the single-car width. Riders and carried meals use that same centerline. Car positions, boarding and dispatch still come from the existing simulation.

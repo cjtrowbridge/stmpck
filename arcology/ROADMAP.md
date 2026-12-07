@@ -175,6 +175,8 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Open module details with actions on the same screen. [plans/past/direct-module-details.md](plans/past/direct-module-details.md)
 
+- [ ] Draw full-width cars on a shared shaft track. [plans/current/shared-car-track.md](plans/current/shared-car-track.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

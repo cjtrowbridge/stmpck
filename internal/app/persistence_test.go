@@ -38,7 +38,7 @@ func TestFlushSelectsLatestSnapshotAfterSerialization(t *testing.T) {
 	if err != nil || got.Plays[0] != 2 {
 		t.Fatalf("stale flush: plays=%d err=%v", got.Plays[0], err)
 	}
-	if g.saveFailed.Load() {
+	if g.saveError.Load() != nil {
 		t.Fatal("successful flush reported failure")
 	}
 }
@@ -47,12 +47,19 @@ func TestFlushFailureAndRecovery(t *testing.T) {
 	g := &Game{store: &storage.Store{}, games: play.NewCollection()}
 	g.snapshot()
 	g.Flush()
-	if !g.saveFailed.Load() {
+	if reason := g.saveError.Load(); reason == nil || *reason != "save directory unavailable" {
 		t.Fatal("failed write not reported")
 	}
 	g.store = &storage.Store{Root: t.TempDir()}
-	g.Flush()
-	if g.saveFailed.Load() {
+	g.width = 360
+	box, _ := g.saveRetryBounds(*g.saveError.Load())
+	g.games.Plays[0] = 4
+	g.begin(180, float64(box.Max.Y-14))
+	got, err := g.store.Load()
+	if err != nil || got.Plays[0] != 4 {
+		t.Fatalf("retry lost latest state: %v", err)
+	}
+	if g.saveError.Load() != nil {
 		t.Fatal("successful recovery not reported")
 	}
 }

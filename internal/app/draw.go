@@ -28,6 +28,9 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		p = palettes[1]
 	}
 	p = g.effectPalette(p)
+	if reason := g.saveError.Load(); reason != nil {
+		defer g.drawSaveRetry(screen, p, *reason)
+	}
 	if g.Settings {
 		g.drawSettings(screen, palettes[1])
 		return
@@ -212,4 +215,36 @@ func (g *Game) drawSettings(dst *ebiten.Image, p palette) {
 	for i, text := range lines {
 		label(dst, text, 20, helpY+i*18, p.muted)
 	}
+}
+
+func (g *Game) saveRetryBounds(reason string) (image.Rectangle, []string) {
+	width := min(g.width, 420)
+	lines := charterLines(reason, width-24)
+	return image.Rect((g.width-width)/2, 0, (g.width+width)/2, 64+16*len(lines)), lines
+}
+
+func (g *Game) drawSaveRetry(screen *ebiten.Image, p palette, reason string) {
+	box, lines := g.saveRetryBounds(reason)
+	x := float64(box.Min.X)
+	rect(screen, x, 0, float64(box.Dx()), float64(box.Dy()), p.panel)
+	label(screen, "Progress not saved", box.Min.X+12, 14, p.ink)
+	for i, s := range lines {
+		label(screen, s, box.Min.X+12, 32+16*i, p.ink)
+	}
+	y := float64(box.Max.Y - 28)
+	rect(screen, x+4, y, float64(box.Dx()-8), 24, p.edge)
+	centered(screen, "Retry save (F2)", float64(g.width)/2, y+16, p.ink)
+}
+
+func (g *Game) retrySaveAt(x, y float64) bool {
+	if reason := g.saveError.Load(); reason != nil {
+		box, _ := g.saveRetryBounds(*reason)
+		if image.Pt(int(x), int(y)).In(box) {
+			if y >= float64(box.Max.Y-28) {
+				g.saveGames()
+			}
+			return true
+		}
+	}
+	return false
 }

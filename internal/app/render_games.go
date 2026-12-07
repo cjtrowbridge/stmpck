@@ -380,9 +380,6 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 		}
 	}
 
-	if g.saveFailed.Load() {
-		label(dst, "Save unavailable - keep app open", 18, menu.Header+12, p.ink)
-	}
 	if g.Selected == play.BloomID && g.bloomPicker {
 		g.drawBloomPicker(dst, p)
 	}
