@@ -145,7 +145,7 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Studios and offices. [arcology/plans/past/commercial-workplaces.md](plans/past/commercial-workplaces.md)
 
-- [ ] Player-placed vertical access. [arcology/plans/current/vertical-access.md](plans/current/vertical-access.md)
+- [x] Player-placed vertical access. [arcology/plans/past/vertical-access.md](plans/past/vertical-access.md)
 
 ## Proposed scope
 

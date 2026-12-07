@@ -216,3 +216,5 @@ Firefox placed the library, artist studios and office from the Civic catalog usi
 The Infrastructure catalog places additional stairwells and independently dispatched elevator shafts in clear columns. A selected landing connects to the lobby. Placed shafts keep their own freight upgrade, position and passenger queue. Existing sites retain the stair locations they had when saved. Both charters retain the 50-resident elevator milestone.
 
 The full native suite passed, including expansion on both sides, stair hit testing, concurrent passenger service, freight routing and save/resume. The canonical preview gate regenerated 105 images totaling 3,092,269 bytes. The wireframe, default and vivid posters and the first and last animated frames show the founding stairs and expanded structure.
+
+Firefox placed a stairwell and two passenger shafts on opposite sides using the illustrated Infrastructure tab. The founding stairwells stayed beside their original rooms. The canonical publication verified public Linux, WebAssembly and Android bytes at d2fb215. The Pixel 4a on build 28 offered the update and downloaded an APK with the same SHA-256 as public build 55.
