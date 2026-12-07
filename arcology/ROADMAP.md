@@ -171,9 +171,9 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Carry eight riders per elevator car. [plans/past/elevator-capacity.md](plans/past/elevator-capacity.md)
 
-- [ ] Track lifetime patrons per food and leisure establishment. [plans/current/patron-counts.md](plans/current/patron-counts.md)
+- [x] Track lifetime patrons per food and leisure establishment. [plans/past/patron-counts.md](plans/past/patron-counts.md)
 
-- [ ] Open module details with actions on the same screen. [plans/current/direct-module-details.md](plans/current/direct-module-details.md)
+- [x] Open module details with actions on the same screen. [plans/past/direct-module-details.md](plans/past/direct-module-details.md)
 
 ## Proposed scope
 
