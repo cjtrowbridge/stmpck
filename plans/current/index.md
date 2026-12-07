@@ -28,7 +28,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
-- [Sacramento founding economy](../../arcology/plans/current/sacramento-economy.md)
-- [Resource indicators and financial statements](../../arcology/plans/current/resource-reports.md)
-- [Rooftop renewable grid](../../arcology/plans/current/garden-grid.md)
-- [Construction catalog and saved-game entry](../../arcology/plans/current/build-catalog.md)
