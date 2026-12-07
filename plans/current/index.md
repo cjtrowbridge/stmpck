@@ -28,3 +28,8 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
+- [Lunar horizon track](../../arcology/plans/current/lunar-horizon.md)
+- [Well lifespan and module faults](../../arcology/plans/current/well-operation.md)
+- [Fifty-bay settlement footprint](../../arcology/plans/current/fifty-bays.md)
+- [Unified module controls](../../arcology/plans/current/module-controls.md)
+- [Procedural resident names](../../arcology/plans/current/resident-names.md)

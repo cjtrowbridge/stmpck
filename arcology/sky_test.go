@@ -83,3 +83,14 @@ func TestMountainSnowSeason(t *testing.T) {
 		}
 	}
 }
+
+func TestSacramentoLunarTrack(t *testing.T) {
+	// JPL Horizons, observer 38.58 N, 121.49 W, airless, 14 December 2016 UTC.
+	for i, expected := range [][2]float64{{91.396396, 31.596459}, {165.357886, 69.251931}, {261.670895, 40.136594}} {
+		d := float64(time.Date(2016, 12, 14, 4+4*i, 0, 0, 0, time.UTC).Unix())/86400 - 10957.5
+		x, y := skyAt(d).Moon.Horizon()
+		if math.Abs(180+90*x-expected[0]) > .7 || math.Abs(-90*y-expected[1]) > .4 {
+			t.Fatalf("lunar horizon %v: az %.2f alt %.2f", i, 180+90*x, -90*y)
+		}
+	}
+}

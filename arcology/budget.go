@@ -56,10 +56,53 @@ func (s *Settlement) UnmarshalJSON(data []byte) error {
 		return errors.New("invalid settlement balance")
 	}
 	*s = Settlement(record.saved)
+	if s.LayoutVersion == 1 {
+		const oldCols = 16
+		const offset = FirstCol - 6
+		index := func(i int) int {
+			if i < 0 || i >= oldCols*Rows {
+				return Cells
+			}
+			return (i/oldCols)*Cols + i%oldCols + offset
+		}
+		if s.West < 0 || s.East >= oldCols {
+			return errors.New("invalid old settlement bounds")
+		}
+		oldRooms, oldPaid, oldPower, oldAccess := s.Rooms, s.Paid, s.GardenPower, s.AccessFloors
+		s.Rooms, s.Paid, s.GardenPower, s.AccessFloors = [Cells]Room{}, [Cells]int{}, [Cells]uint8{}, [Cols]int{}
+		for i := 0; i < oldCols*Rows; i++ {
+			j := index(i)
+			s.Rooms[j], s.Paid[j], s.GardenPower[j] = oldRooms[i], oldPaid[i], oldPower[i]
+		}
+		copy(s.AccessFloors[offset:offset+oldCols], oldAccess[:oldCols])
+		for i := range s.People {
+			p := &s.People[i]
+			p.Home = index(p.Home)
+			if p.WorkBay != 0 {
+				p.WorkBay = index(p.WorkBay-1) + 1
+			}
+			if p.VisitBay != 0 {
+				p.VisitBay = index(p.VisitBay-1) + 1
+			}
+			if p.Delivery.Amount > 0 {
+				p.Delivery.Garden = index(p.Delivery.Garden)
+				p.Delivery.Outlet = index(p.Delivery.Outlet)
+			}
+		}
+		s.West += offset
+		s.East += offset
+		s.LayoutVersion = 2
+	}
+	if record.LayoutVersion < 2 {
+		if s.Drawn < 0 || s.Drawn > math.MaxInt/waterPerMeter {
+			return errors.New("invalid historical groundwater draw")
+		}
+		s.Drawn = s.Drawn * waterPerMeter / 24
+	}
 	if s.LayoutVersion == 0 && s.Rooms[12] != Empty {
 		old := s.Rooms
 		s.Rooms = [Cells]Room{}
-		s.LayoutVersion, s.West, s.East = 1, FirstCol, FirstCol+3
+		s.LayoutVersion, s.West, s.East = 2, FirstCol, FirstCol+3
 		index := func(i int) int {
 			row := i / 4
 			if row == 4 {

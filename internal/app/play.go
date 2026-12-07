@@ -84,12 +84,12 @@ func (g *Game) Back() {
 			g.arcAccounts(arcBudget)
 			return
 		}
-		if g.arcInspect.title != "" && g.arcInspect.resident < 0 {
+		if g.arcInspect.title != "" && g.arcInspect.resident <= 0 {
 			g.openArcMenu()
 			return
 		}
 		if g.arcInspect.title != "" && g.arcInspect.resident > 0 {
-			g.inspectArc(0)
+			g.inspectArc(arcRoster)
 			return
 		}
 		g.arcInspect.title = ""

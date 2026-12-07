@@ -13,7 +13,10 @@ type SkyDirection struct{ X, Y, Z float64 }
 func (v SkyDirection) Height() float64 { return v.X*math.Cos(latitude) + v.Z*math.Sin(latitude) }
 
 // Local south-facing elevation view, west to the right and altitude increasing upward.
-func (v SkyDirection) Horizon() (float64, float64) { return v.Y, -v.Height() }
+func (v SkyDirection) Horizon() (float64, float64) {
+	south := v.X*math.Sin(latitude) - v.Z*math.Cos(latitude)
+	return math.Atan2(v.Y, south) / (math.Pi / 2), -math.Asin(max(-1., min(1., v.Height()))) / (math.Pi / 2)
+}
 
 // Polar stereographic projection. The pole stays fixed as sidereal time advances.
 func (v SkyDirection) Chart() (float64, float64) { return v.Y / (1 + v.Z), v.X / (1 + v.Z) }
@@ -77,7 +80,10 @@ func skyAt(d float64) NightSky {
 	// Differentiate the projection along the tangent toward the Sun.
 	dot := moon.X*sun.X + moon.Y*sun.Y + moon.Z*sun.Z
 	tangent := SkyDirection{sun.X - dot*moon.X, sun.Y - dot*moon.Y, sun.Z - dot*moon.Z}
-	dx, dy := tangent.Horizon()
+	south := moon.X*math.Sin(latitude) - moon.Z*math.Cos(latitude)
+	ds := tangent.X*math.Sin(latitude) - tangent.Z*math.Cos(latitude)
+	horizontal := math.Hypot(south, moon.Y)
+	dx, dy := south*tangent.Y-moon.Y*ds, -horizontal*tangent.Height()
 	sky.LimbAngle = math.Atan2(dy, dx)
 	return sky
 }

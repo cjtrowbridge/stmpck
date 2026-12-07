@@ -192,7 +192,7 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 					continue
 				}
 				if pick == 0 {
-					title = fmt.Sprintf("#%d %s   $%d", r.ID, r.Job, r.Cash)
+					title = fmt.Sprintf("%s %s   $%d", s.ResidentName(r.ID), r.Job, r.Cash)
 					detail = fmt.Sprintf("Wage $%d   Rent $%d   Meal $%d", r.Wage, r.Rent, r.Meal)
 					break
 				}
@@ -211,18 +211,7 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 		detail = fmt.Sprintf("Collected %d rain / %d water stored", l.Rain, s.Water)
 	case a.Beds:
 		detail = fmt.Sprintf("Harvest %d   Pantry %d   Served %d", l.Harvest, s.Food, l.Served)
-		if s.Harvested {
-			switch g.arcChoice % 3 {
-			case 0:
-				title = "Roof garden / harvest"
-			case 1:
-				title = "Available: recycling center"
-				detail = "Add water for charter sewage works"
-			case 2:
-				title = "Unlocked farm designs"
-				detail = "Mycoculture / Chemicals / Hydroponics"
-			}
-		}
+
 	case a.Kitchen, a.Franchise:
 		detail = fmt.Sprintf("Served %d   Sales $%d   Owners $%d", l.Served, l.Sales, l.Dividends)
 	case a.Chamber:
@@ -753,6 +742,13 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				roomPalette.muted = skyMix(p.muted, p.background, .55)
 			}
 			drawArcRoomArt(dst, r, x+u*w, floorY, rw, max(1., rh-slab*2-labelHeight-2), roomPalette, s.GardenPower[i], s.DayTick, g.Theme == menu.Wireframe, s.StreetLift, false, occupants[i], s.Sleeping())
+			if s.Fault(i) != "" {
+				if active && rw >= 14 && rh >= 16 {
+					label(dst, "!", int(x+(u+roomWidth)*w)-10, int(y+v*h)+13, p.ink)
+				}
+				vector.StrokeRect(dst, float32(x+u*w+2), float32(y+v*h+2), float32(rw-4), float32(rh-4), 2, rgb(0xe95a53), false)
+			}
+
 		}
 		if active && g.arcStair == 0 && r != a.Empty && i == g.cursor {
 			vector.StrokeRect(dst, float32(x+u*w+1), float32(y+v*h+1), float32(roomWidth*w-2), float32(ch*h-2), 2, p.a, false)

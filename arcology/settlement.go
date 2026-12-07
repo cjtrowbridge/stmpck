@@ -40,11 +40,11 @@ const ApartmentPlaces = 3
 const FarmJobs = 4
 const cafeteriaJobs = 4
 const franchiseJobs = 8
-const Cols = 16
+const Cols = 50
 const Rows = 6
 const Cells = Cols * Rows
 const Street = 4
-const FirstCol = 6
+const FirstCol = (Cols - 4) / 2
 const Founding = (Street-1)*Cols + FirstCol
 
 var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Studio apt", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine", "1b apt", "2b apt", "3b apt", "Solarpunk rooftop garden", "Pub", "Movie theater"}
@@ -70,8 +70,9 @@ type Ledger struct {
 	Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int
 }
 type Settlement struct {
-	PeakResidents            int `json:",omitempty"`
-	LeisureCoopCash          int `json:",omitempty"` // Separate operator in a partnership settlement.
+	NameSeed                 uint32 `json:",omitempty"`
+	PeakResidents            int    `json:",omitempty"`
+	LeisureCoopCash          int    `json:",omitempty"` // Separate operator in a partnership settlement.
 	HourlyCents, MonthlyRent int
 	DontPause                bool `json:",omitempty"`
 	RentSet                  bool
@@ -103,7 +104,7 @@ type Settlement struct {
 }
 
 func New(coop bool) Settlement {
-	s := Settlement{LayoutVersion: 1, West: FirstCol, East: FirstCol + 3, Coop: coop, Export: true, Cash: 5_000_000, BudgetVersion: 1}
+	s := Settlement{LayoutVersion: 2, West: FirstCol, East: FirstCol + 3, Coop: coop, Export: true, Cash: 5_000_000, BudgetVersion: 1}
 	if !coop {
 		s.ShopCash = 50_000
 	}
@@ -130,7 +131,9 @@ func (s *Settlement) Has(r Room) bool {
 	}
 	return false
 }
-func (s *Settlement) Table() int { return 8 + s.Drawn/24 }
+
+const waterPerMeter = 5478       // Four meters at 6 cubic meters per day lasts 3,652 pumping days.
+func (s *Settlement) Table() int { return 8 + s.Drawn/waterPerMeter }
 func (s *Settlement) DrillCost() int {
 	depth := s.Table() + 3
 	if s.BudgetVersion == 0 {
@@ -543,7 +546,7 @@ func (s *Settlement) NextDay() {
 			p.Hungry++
 		}
 		if p.Hungry >= 3 {
-			s.Departure = fmt.Sprintf("Resident %d left after 3 missed meals", p.ID)
+			s.Departure = fmt.Sprintf("%s left after 3 missed meals", s.ResidentName(p.ID))
 			l.Departures++
 			s.RoofStock += p.Delivery.Amount
 		} else {
@@ -651,7 +654,7 @@ func (s *Settlement) Valid() bool {
 	if s.MonthlyRent < 0 || s.HourlyCents < 0 {
 		return false
 	}
-	if s.LayoutVersion != 1 || s.Freight && !s.StreetLift || s.CreditCents < 0 || s.CreditCents >= 100 || s.RoofStock < 0 || !s.validLift() || s.DayTick < 0 || s.DayTick >= DayTicks || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.West < 0 || s.East >= Cols || s.West > FirstCol || s.East < FirstCol+3 {
+	if s.LayoutVersion != 2 || s.Freight && !s.StreetLift || s.CreditCents < 0 || s.CreditCents >= 100 || s.RoofStock < 0 || !s.validLift() || s.DayTick < 0 || s.DayTick >= DayTicks || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.West < 0 || s.East >= Cols || s.West > FirstCol || s.East < FirstCol+3 {
 		return false
 	}
 	for i, r := range s.Rooms {

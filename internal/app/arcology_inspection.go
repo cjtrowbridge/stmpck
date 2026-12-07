@@ -95,7 +95,7 @@ func (g *Game) inspectArc(id int) {
 	}
 	line("As of %s  %02d:%02d", s.CalendarDate(), s.DayTick*24/a.DayTicks, s.DayTick*1440/a.DayTicks%60)
 	if id > 0 {
-		q.title = fmt.Sprintf("Resident #%d", id)
+		q.title = s.ResidentName(id)
 		found := false
 		for j := range s.People {
 			p := &s.People[j]
@@ -170,130 +170,134 @@ func (g *Game) inspectArc(id int) {
 			line("This resident has left the settlement.")
 		}
 	} else {
-		line("%s", arcBayName(i))
-		l := s.Last
-		if g.arcStair != 0 {
-			col := s.West
-			if g.arcStair == eastStair {
-				col = s.East
-			}
-			line("Basement to floor %d", a.Street-arcStairTopRow(s, col)+1)
-		} else {
-			line("Purchase price: %s", arcDollars(s.Paid[i]))
-			if flow := arcFlow(r); flow != "" {
-				line("%s", flow)
-			}
-			switch r {
-			case a.Empty:
-				line("Unfitted floor space")
-			case a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed:
-				count, rent := 0, 0
-				for _, p := range s.People {
-					if p.Home == i {
-						count++
-						rent += p.Rent
-					}
-				}
-				line("%d of %d places occupied", count, r.Places())
-				line("Last rent collected: %s", arcDollars(rent))
-			case a.Pub, a.Theater:
-				line("Co-op admission: %s", arcDollars(r.EntryFee()))
-				if !s.Coop {
-					line("Venue co-op balance: %s", arcDollars(s.LeisureCoopCash))
-				}
-			case a.Utility:
-				line("Grid generated / used: %d / %d", l.Power, l.PowerUsed)
-				line("Grid imports / exports: %d / %d", l.GridIn, l.GridOut)
-				line("Water reserve: %d m3", s.Water)
-			case a.Board, a.Center, a.Chamber:
-				policy := "Store"
-				if s.Export {
-					policy = "Export"
-				}
-				line("Surplus policy: %s", policy)
-				line("Settlement cash: %s", arcDollars(s.Cash))
-				line("Food imports / exports: %d / %d", l.Imported, l.Exported)
-				line("Duties: %s", arcDollars(l.Duties))
-				line("Rival population: %d", len(g.games.Rival.People))
-			case a.Kitchen, a.Franchise:
-				line("Settlement meals served: %d", l.Served)
-				line("Pantry stock: %d meals", s.Food)
-				line("Food imports: %d", l.Imported)
-				incoming := 0
-				for _, p := range s.People {
-					if p.Delivery.Outlet == i {
-						incoming += p.Delivery.Amount
-					}
-				}
-				line("Inbound here: %d meals", incoming)
-				if r == a.Franchise {
-					line("Franchise sales: %s", arcDollars(l.Sales))
-					line("Dividends: %s", arcDollars(l.Dividends))
-				}
-			case a.Beds:
-				workers := 0
-				for j := range s.People {
-					p := &s.People[j]
-					if p.Job == "Roof grower" && s.Workplace(p) == i {
-						workers++
-					}
-				}
-				line("Growers: %d of %d", workers, a.FarmJobs)
-				line("Settlement harvest: %d meals", l.Harvest)
-				line("Unassigned rooftop meals: %d", s.RoofStock)
-				loads, meals := 0, 0
-				for _, p := range s.People {
-					if p.Delivery.Amount > 0 && p.Delivery.Garden == i {
-						loads++
-						meals += p.Delivery.Amount
-					}
-				}
-				line("This garden: %d loads, %d meals", loads, meals)
-			case a.Tank:
-				line("Tank capacity: %d m3", a.TankUnits)
-				line("Settlement rain collected: %d m3", l.Rain)
-				line("Water reserve: %d m3", s.Water)
-			case a.Well:
-				line("Well depth / table: %d / %d m", s.WellDepth, s.Table())
-				line("Pumped: %d m3", l.Pumped)
-			case a.Recycler, a.Biogas, a.Treatment:
-				line("Settlement sewage treated: %d", l.Treated)
-				line("Material recovered: %d", l.Recovered)
-				line("Sewage / garbage: %d / %d", s.Sewage, s.Garbage)
-				line("Recycling stock: %d", s.Recycling)
-			case a.Lobby, a.LobbySeating:
-				line("Settlement arrivals / exits: %d / %d", l.Arrivals, l.Departures)
-			case a.Lift:
-				line("Car floor: %.1f", 1-float64(s.CarPosition)/a.FloorTicks)
-				line("Freight installed: %t", s.Freight)
-			}
-		}
-		n := 0
-		for j := range s.People {
-			p := &s.People[j]
-			loc := arcLocation(s, p)
-			role := ""
+		if id != arcRoster {
+			line("%s", arcBayName(i))
+			l := s.Last
 			if g.arcStair != 0 {
-				if loc == g.arcStair {
-					role = "On stairs"
+				col := s.West
+				if g.arcStair == eastStair {
+					col = s.East
 				}
-			} else if p.Home == i {
-				role = "Lives here"
-				if loc == i {
-					role = "At home"
+				line("Basement to floor %d", a.Street-arcStairTopRow(s, col)+1)
+			} else {
+				line("Purchase price: %s", arcDollars(s.Paid[i]))
+				if flow := arcFlow(r); flow != "" {
+					line("%s", flow)
 				}
-			} else if loc == i {
-				role = "Here"
-			} else if s.Workplace(p) == i {
-				role = "Works here"
+				switch r {
+				case a.Empty:
+					line("Unfitted floor space")
+				case a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed:
+					count, rent := 0, 0
+					for _, p := range s.People {
+						if p.Home == i {
+							count++
+							rent += p.Rent
+						}
+					}
+					line("%d of %d places occupied", count, r.Places())
+					line("Last rent collected: %s", arcDollars(rent))
+				case a.Pub, a.Theater:
+					line("Co-op admission: %s", arcDollars(r.EntryFee()))
+					if !s.Coop {
+						line("Venue co-op balance: %s", arcDollars(s.LeisureCoopCash))
+					}
+				case a.Utility:
+					line("Grid generated / used: %d / %d", l.Power, l.PowerUsed)
+					line("Grid imports / exports: %d / %d", l.GridIn, l.GridOut)
+					line("Water reserve: %d m3", s.Water)
+				case a.Board, a.Center, a.Chamber:
+					policy := "Store"
+					if s.Export {
+						policy = "Export"
+					}
+					line("Surplus policy: %s", policy)
+					line("Settlement cash: %s", arcDollars(s.Cash))
+					line("Food imports / exports: %d / %d", l.Imported, l.Exported)
+					line("Duties: %s", arcDollars(l.Duties))
+					line("Rival population: %d", len(g.games.Rival.People))
+				case a.Kitchen, a.Franchise:
+					line("Settlement meals served: %d", l.Served)
+					line("Pantry stock: %d meals", s.Food)
+					line("Food imports: %d", l.Imported)
+					incoming := 0
+					for _, p := range s.People {
+						if p.Delivery.Outlet == i {
+							incoming += p.Delivery.Amount
+						}
+					}
+					line("Inbound here: %d meals", incoming)
+					if r == a.Franchise {
+						line("Franchise sales: %s", arcDollars(l.Sales))
+						line("Dividends: %s", arcDollars(l.Dividends))
+					}
+				case a.Beds:
+					workers := 0
+					for j := range s.People {
+						p := &s.People[j]
+						if p.Job == "Roof grower" && s.Workplace(p) == i {
+							workers++
+						}
+					}
+					line("Growers: %d of %d", workers, a.FarmJobs)
+					line("Settlement harvest: %d meals", l.Harvest)
+					line("Unassigned rooftop meals: %d", s.RoofStock)
+					loads, meals := 0, 0
+					for _, p := range s.People {
+						if p.Delivery.Amount > 0 && p.Delivery.Garden == i {
+							loads++
+							meals += p.Delivery.Amount
+						}
+					}
+					line("This garden: %d loads, %d meals", loads, meals)
+				case a.Tank:
+					line("Tank capacity: %d m3", a.TankUnits)
+					line("Settlement rain collected: %d m3", l.Rain)
+					line("Water reserve: %d m3", s.Water)
+				case a.Well:
+					line("Well depth / table: %d / %d m", s.WellDepth, s.Table())
+					line("Pumped: %d m3", l.Pumped)
+				case a.Recycler, a.Biogas, a.Treatment:
+					line("Settlement sewage treated: %d", l.Treated)
+					line("Material recovered: %d", l.Recovered)
+					line("Sewage / garbage: %d / %d", s.Sewage, s.Garbage)
+					line("Recycling stock: %d", s.Recycling)
+				case a.Lobby, a.LobbySeating:
+					line("Settlement arrivals / exits: %d / %d", l.Arrivals, l.Departures)
+				case a.Lift:
+					line("Car floor: %.1f", 1-float64(s.CarPosition)/a.FloorTicks)
+					line("Freight installed: %t", s.Freight)
+				}
 			}
-			if role != "" {
-				n++
-				q.lines = append(q.lines, arcEntry{label: fmt.Sprintf("#%d  %s", p.ID, role), choice: p.ID})
+		} else {
+			q.title = "Residents"
+			n := 0
+			for j := range s.People {
+				p := &s.People[j]
+				loc := arcLocation(s, p)
+				role := ""
+				if g.arcStair != 0 {
+					if loc == g.arcStair {
+						role = "On stairs"
+					}
+				} else if p.Home == i {
+					role = "Lives here"
+					if loc == i {
+						role = "At home"
+					}
+				} else if loc == i {
+					role = "Here"
+				} else if s.Workplace(p) == i {
+					role = "Works here"
+				}
+				if role != "" {
+					n++
+					q.lines = append(q.lines, arcEntry{label: s.ResidentName(p.ID) + "  " + role, choice: p.ID})
+				}
 			}
-		}
-		if n == 0 {
-			line("Residents: none")
+			if n == 0 {
+				line("No residents here")
+			}
 		}
 	}
 	g.arcMenu = true
@@ -323,6 +327,8 @@ const (
 	arcMinusSmall
 	arcPlusSmall
 	arcPlusBig
+	arcModuleBack
+	arcRedrill
 )
 
 func (g *Game) showArcInspection() {
@@ -342,7 +348,10 @@ func (g *Game) showArcInspection() {
 	if q.resident == arcWages || q.resident == arcRents {
 		g.arcItems = append(g.arcItems, arcEntry{label: "Back to budget", choice: arcBudget})
 	} else if q.resident > 0 {
-		g.arcItems = append(g.arcItems, arcEntry{label: "Back to module", choice: arcRoster})
+		g.arcItems = append(g.arcItems, arcEntry{label: "Back to residents", choice: arcRoster})
+	}
+	if q.resident == 0 || q.resident == arcRoster {
+		g.arcItems = append(g.arcItems, arcEntry{label: "Back to module", choice: arcModuleBack})
 	}
 	g.arcItems = append(g.arcItems, arcEntry{label: "Close", choice: -1})
 	g.arcMenuRow = 0

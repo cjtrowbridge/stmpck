@@ -55,7 +55,7 @@ func (g *Game) tapArcCell(i int, now time.Time) {
 	g.arcTapTime = now
 	s := &g.games.Arcology
 	if g.arcStair != 0 || s.Rooms[g.cursor] != a.Empty {
-		g.inspectArc(0)
+		g.openArcMenu()
 		g.arcInspect.opened = now
 	}
 }
@@ -104,39 +104,34 @@ func (g *Game) openArcMenu() {
 			add("Budget", a.Empty, arcBudget)
 		case a.Well:
 			if s.WellDepth < s.Table() {
-				add("Redrill   "+arcDollars(s.DrillCost()), a.Empty, 0)
+				add("Redrill   "+arcDollars(s.DrillCost()), a.Empty, arcRedrill)
 			}
-		case a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed:
-			count := 0
-			for _, person := range s.People {
-				if person.Home == g.cursor {
-					count++
-				}
-			}
-			if count > 1 {
-				add("Next resident", a.Empty, 0)
-			}
-		case a.Beds:
-			if s.Harvested {
-				for n, v := range []string{"Inspect harvest", "Recycling designs", "Farm designs"} {
-					add(v, a.Empty, n)
-				}
-			}
+
 		}
 		if s.Rooms[g.cursor] == a.Beds {
 			for _, r := range s.Options(g.cursor) {
-				add(r.Name()+"   "+arcDollars(s.Quote(r)), r, 0)
+				if r == a.SolarGarden {
+					add(r.Name()+"   "+arcDollars(s.Quote(r)), r, 0)
+				}
 			}
 		}
 		if s.Rooms[g.cursor] != a.Empty {
-			add("Inspect "+s.RoomName(g.cursor), a.Empty, arcInspectRoom)
+			add("Module details", a.Empty, arcInspectRoom)
+			if reason := s.Fault(g.cursor); reason != "" {
+				g.arcItems[len(g.arcItems)-1].label = "Details: " + reason
+			}
+			add("Residents", a.Empty, arcRoster)
 			add("Replace", a.Empty, -2)
 			if s.Rooms[g.cursor] == a.Lobby || s.Rooms[g.cursor] == a.LobbySeating {
 				add("New Game", a.Empty, -4)
 			}
 		}
-	} else if g.stairExtension() >= 0 {
-		add("Replace", a.Empty, -2)
+	} else {
+		add("Stairwell details", a.Empty, arcInspectRoom)
+		add("Residents", a.Empty, arcRoster)
+		if g.stairExtension() >= 0 {
+			add("Extend building", a.Empty, -2)
+		}
 	}
 	add("Close", a.Empty, -1)
 	g.arcMenu = true
@@ -171,7 +166,9 @@ func (g *Game) chooseArcEntry(n int) {
 			g.arcInspect.page++
 			g.showArcInspection()
 		case arcRoster:
-			g.inspectArc(0)
+			g.inspectArc(arcRoster)
+		case arcModuleBack:
+			g.openArcMenu()
 		case arcWages, arcRents:
 			g.inspectArc(item.choice)
 		case arcMinusBig, arcMinusSmall, arcPlusSmall, arcPlusBig:
@@ -218,6 +215,16 @@ func (g *Game) chooseArcEntry(n int) {
 	if item.choice == arcTrade || item.choice == arcBudget {
 		g.arcInspect.month = ""
 		g.arcAccounts(item.choice)
+		return
+	}
+	if item.choice == arcRedrill {
+		if s.Redrill() {
+			g.openArcMenu()
+		}
+		return
+	}
+	if item.choice == arcRoster {
+		g.inspectArc(arcRoster)
 		return
 	}
 	if item.choice == arcInspectRoom {
@@ -292,12 +299,11 @@ func (g *Game) arcMenuLayout() (image.Rectangle, int) {
 	return image.Rect(x, y, x+w, y+h), row
 }
 func (g *Game) arcMenuTap(x, y float64) {
-	if g.arcInspect.title != "" && !g.arcInspect.opened.IsZero() {
+	if !g.arcInspect.opened.IsZero() {
 		q := &g.arcInspect
 		double := time.Since(q.opened) <= 450*time.Millisecond && x >= q.tapX-5 && x <= q.tapX+5 && y >= q.tapY-5 && y <= q.tapY+5
 		q.opened = time.Time{}
 		if double {
-			g.openArcMenu()
 			return
 		}
 	}
@@ -320,7 +326,7 @@ func (g *Game) drawArcMenu(dst *ebiten.Image, p palette) {
 	if g.arcStair != 0 {
 		name = g.arcStairName()
 	}
-	title := fmt.Sprintf("%s  /  Cell actions", name)
+	title := name
 	if g.arcSpeedMenu {
 		title = "Choose game speed"
 	}

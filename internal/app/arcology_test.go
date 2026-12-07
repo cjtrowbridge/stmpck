@@ -61,7 +61,7 @@ func TestArcologyFoundingInput(t *testing.T) {
 			}
 		}
 		tap(arcology.Founding + 1)
-		if !g.arcMenu || g.arcInspect.title == "" {
+		if !g.arcMenu || g.arcInspect.title != "" {
 			t.Fatal("missing civic inspection")
 		}
 		g.Back()
@@ -251,7 +251,7 @@ func TestArcologySideModulesReachRoof(t *testing.T) {
 			}
 			g.tapArcCell(target, time.Now())
 			g.openArcMenu()
-			if g.arcStair != target || len(g.arcItems) != 2 || g.arcItems[0].label != "Replace" {
+			if g.arcStair != target || len(g.arcItems) != 4 || g.arcItems[0].label != "Stairwell details" {
 				t.Fatal("room actions leaked into stairwell")
 			}
 			g.Back()
@@ -354,18 +354,8 @@ func TestArcologyResidentAndLobbyActions(t *testing.T) {
 		}
 		return -1
 	}
-	for n := 0; n <= 2; n++ {
-		next := action("Next resident")
-		if g.arcVerb() != "" || (next >= 0) != (n == 2) {
-			t.Fatal("resident actions", n)
-		}
-		if next >= 0 {
-			g.chooseArcEntry(next)
-			if g.arcChoice != 1 {
-				t.Fatal("resident did not change")
-			}
-		}
-		s.People = append(s.People, arcology.Resident{Home: g.cursor})
+	if action("Residents") < 0 || action("Next resident") >= 0 {
+		t.Fatal("expected resident submenu")
 	}
 	g.cursor = arcology.Founding + arcology.Cols
 	if action("New Game") < 0 {
@@ -383,16 +373,22 @@ func TestModuleResidentInspectionPages(t *testing.T) {
 		s.People = append(s.People, arcology.Resident{ID: id, Home: home, Job: "Cafeteria crew", Cash: 100 + id})
 	}
 	g.tapArcCell(home, time.Now())
+	for n, item := range g.arcItems {
+		if item.choice == arcRoster {
+			g.chooseArcEntry(n)
+			break
+		}
+	}
 	for n := 0; n < 20; n++ {
 		next := -1
 		for j, item := range g.arcItems {
 			if item.choice == 24 {
 				g.chooseArcEntry(j)
-				if g.arcInspect.title != "Resident #24" {
+				if g.arcInspect.title != s.ResidentName(24) {
 					t.Fatal("wrong person")
 				}
 				g.Back()
-				if g.arcInspect.title != "Studio apt" {
+				if g.arcInspect.title != "Residents" {
 					t.Fatal("roster back")
 				}
 				return
@@ -479,5 +475,26 @@ func TestThousandSpeedAdvancesBothSettlements(t *testing.T) {
 	loaded, err := g.store.Load()
 	if err != nil || loaded.Arcology.Rate() != 1000 {
 		t.Fatal("speed after resume", err)
+	}
+}
+
+func TestModuleSecondClickKeepsActions(t *testing.T) {
+	g := idleGame(t, play.ArcologyID)
+	g.width, g.height = 400, 800
+	s := &g.games.Arcology
+	site := s.RoofDeckRow()*arcology.Cols + arcology.FirstCol
+	s.Build(site, arcology.Beds)
+	s.Harvested = true
+	g.tapArcCell(site, time.Now())
+	r, h := g.arcMenuLayout()
+	g.arcInspect.tapX, g.arcInspect.tapY = float64(r.Min.X+20), float64(r.Min.Y+40+h/2)
+	g.arcMenuTap(g.arcInspect.tapX, g.arcInspect.tapY)
+	if !g.arcMenu || g.arcInspect.title != "" || s.GardenPower[site] != 0 {
+		t.Fatal("double-click activated another action")
+	}
+	for _, v := range g.arcItems {
+		if v.label == "Inspect harvest" || v.label == "Farm designs" {
+			t.Fatal(v.label)
+		}
 	}
 }

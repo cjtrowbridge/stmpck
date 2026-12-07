@@ -81,6 +81,8 @@ func (c *Collection) New(id, option int, seed uint64) {
 	case ArcologyID:
 		c.Arcology = arcology.New(option == 1)
 		c.Rival = arcology.New(option != 1)
+		c.Arcology.NameSeed = uint32(seed ^ (seed >> 32))
+		c.Rival.NameSeed = c.Arcology.NameSeed ^ 0x619d
 	case SalvageID:
 		c.Salvage = salvagecorps.New(seed)
 	case RobinsonID:

@@ -129,6 +129,16 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Pub and cinema. [arcology/plans/past/leisure-venues.md](plans/past/leisure-venues.md)
 
+- [ ] Lunar horizon track. [arcology/plans/current/lunar-horizon.md](plans/current/lunar-horizon.md)
+
+- [ ] Well lifespan and module faults. [arcology/plans/current/well-operation.md](plans/current/well-operation.md)
+
+- [ ] Fifty-bay settlement footprint. [arcology/plans/current/fifty-bays.md](plans/current/fifty-bays.md)
+
+- [ ] Unified module controls. [arcology/plans/current/module-controls.md](plans/current/module-controls.md)
+
+- [ ] Procedural resident names. [arcology/plans/current/resident-names.md](plans/current/resident-names.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

@@ -87,7 +87,7 @@ func drawArcSky(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, p palett
 		}
 	}
 	r := max(2., min(10., scale*.085))
-	trackX, trackY := w*.49, h*.54
+	trackX, trackY := w*.36, h*.54
 	horizon := func(v a.SkyDirection) (float64, float64) {
 		west, down := v.Horizon()
 		return cx + trackX*west, y + h*.55 + trackY*down
