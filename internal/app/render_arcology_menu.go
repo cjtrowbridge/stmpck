@@ -26,11 +26,12 @@ func (g *Game) tapArcCell(i int, now time.Time) {
 	g.arcStair = 0
 	if i == westStair || i == eastStair {
 		g.arcStair = i
-		// Inward keyboard navigation returns to the room beside the lobby entrance.
-		g.cursor = a.Street * a.Cols
+		s := &g.games.Arcology
+		col := s.West
 		if i == eastStair {
-			g.cursor = g.games.Arcology.RoomAnchor(g.cursor + a.Cols - 1)
+			col = s.East
 		}
+		g.cursor = s.RoomAnchor(g.cursor/a.Cols*a.Cols + col)
 	} else {
 		i = g.games.Arcology.RoomAnchor(i)
 	}
@@ -54,6 +55,7 @@ func (g *Game) tapArcCell(i int, now time.Time) {
 }
 func (g *Game) openArcMenu() {
 	s := &g.games.Arcology
+	g.arcReplacing = false
 	g.arcItems = g.arcItems[:0]
 	add := func(label string, build a.Room, choice int) {
 		g.arcItems = append(g.arcItems, arcEntry{label, build, choice})
@@ -61,8 +63,8 @@ func (g *Game) openArcMenu() {
 	if g.arcStair == 0 {
 		switch s.Rooms[g.cursor] {
 		case a.Utility:
-			if len(s.Options(g.cursor)) > 0 {
-				add("Install lift   "+arcDollars(s.Quote(a.Lift)), a.Lift, 0)
+			for _, r := range s.Options(g.cursor) {
+				add("Install "+r.Name()+"   "+arcDollars(s.Quote(r)), r, 0)
 			}
 		case a.Empty:
 			for _, r := range s.Options(g.cursor) {
@@ -97,12 +99,26 @@ func (g *Game) openArcMenu() {
 		}
 		if s.Rooms[g.cursor] != a.Empty {
 			add("Inspect "+s.Rooms[g.cursor].Name(), a.Empty, -1)
+			add("Replace", a.Empty, -2)
 		}
+	} else if g.stairExtension() >= 0 {
+		add("Replace", a.Empty, -2)
 	}
 	add("Close", a.Empty, -1)
 	g.arcMenu = true
 	g.arcMenuRow = 0
 	g.arcTapTime = time.Time{}
+}
+func (g *Game) stairExtension() int {
+	s := &g.games.Arcology
+	col := s.West - 1
+	if g.arcStair == eastStair {
+		col = s.East + 1
+	}
+	if col < 0 || col >= a.Cols {
+		return -1
+	}
+	return g.cursor/a.Cols*a.Cols + col
 }
 func (g *Game) chooseArcEntry(n int) {
 	if n < 0 || n >= len(g.arcItems) {
@@ -110,8 +126,37 @@ func (g *Game) chooseArcEntry(n int) {
 	}
 	item := g.arcItems[n]
 	s := &g.games.Arcology
-	if item.build != a.Empty {
-		if !s.Build(g.cursor, item.build) {
+	if item.choice == -2 {
+		g.arcReplacing = true
+		g.arcItems = g.arcItems[:0]
+		opts := s.Replacements(g.cursor)
+		if g.arcStair != 0 {
+			opts = s.Options(g.stairExtension())
+		}
+		for _, r := range opts {
+			g.arcItems = append(g.arcItems, arcEntry{r.Name() + "   " + arcDollars(s.Quote(r)), r, 0})
+		}
+		g.arcItems = append(g.arcItems, arcEntry{"Back", a.Empty, -3})
+		g.arcMenuRow = 0
+		return
+	}
+	if item.choice == -3 {
+		g.openArcMenu()
+		return
+	}
+	if item.build != a.Empty || (g.arcReplacing && item.choice == 0) {
+		if g.arcReplacing {
+			if g.arcStair != 0 {
+				i := g.stairExtension()
+				if !s.Build(i, item.build) {
+					return
+				}
+				g.cursor = i
+				g.arcStair = 0
+			} else if !s.Replace(g.cursor, item.build) {
+				return
+			}
+		} else if !s.Build(g.cursor, item.build) {
 			return
 		}
 		g.arcChoice = 0
@@ -151,7 +196,17 @@ func (g *Game) drawArcMenu(dst *ebiten.Image, p palette) {
 	if g.arcStair != 0 {
 		name = g.arcStairName()
 	}
-	centered(dst, fmt.Sprintf("%s  /  Cell actions", name), x+w/2, y+20, p.ink)
+	title := fmt.Sprintf("%s  /  Cell actions", name)
+	funds := s.Cash
+	if g.arcReplacing {
+		title = "Replace   /   Credit " + arcMoney(s.Refund(g.cursor), s.RefundCents(g.cursor))
+		if g.arcStair != 0 {
+			title = "Replace / move stairs outward"
+		} else {
+			funds += s.Refund(g.cursor) + (s.RefundCents(g.cursor)+s.CreditCents)/100
+		}
+	}
+	centered(dst, title, x+w/2, y+20, p.ink)
 	for n, item := range g.arcItems {
 		top := y + 40 + float64(n*row)
 		bg := p.panel
@@ -160,7 +215,7 @@ func (g *Game) drawArcMenu(dst *ebiten.Image, p palette) {
 		}
 		rect(dst, x+4, top+1, w-8, float64(row-2), bg)
 		title := item.label
-		if item.build != a.Empty && s.Cash < s.Quote(item.build) {
+		if item.build != a.Empty && funds < s.Quote(item.build) {
 			title += "  (low cash)"
 		}
 		centered(dst, title, x+w/2, top+float64(row)/2, p.ink)

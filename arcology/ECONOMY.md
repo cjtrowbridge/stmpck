@@ -4,11 +4,11 @@ The [founding charter](README.md#founding-charter) determines the first structur
 
 ## Construction budget trial
 
-New settlements use constant US dollars. Founders contribute the shell, two stairwells, utility room, empty basement and both charter rooms. The partnership starts with $5 million in cash and the co-op starts with $3 million. Construction and daily operations draw on the same municipal treasury. The franchise operator has its own $50,000 opening account. Existing saves keep their original prices and balances.
+New settlements use constant US dollars. Founders contribute the shell, two stairwells, utility room, empty basement and both charter rooms. The partnership starts with $5 million in cash and the co-op starts with $3 million. Construction and daily operations draw on the same municipal treasury. The franchise operator has its own $50,000 opening account. Existing saves retain their balances and historical purchase prices for replacement credit.
 
 | Project in the existing shell | Installed project allowance |
 | --- | ---: |
-| Twelve two-person apartments occupying 9,000 gross square feet | $1,800,000 |
+| Basic apartment module with twelve two-person units | $1,000,000 |
 | Street lift installation or one additional stop | $150,000 |
 | Franchise kitchen and counter | $480,000 |
 | Rooftop tank with 12 cubic meters of storage | $24,000 |
@@ -17,9 +17,9 @@ New settlements use constant US dollars. Founders contribute the shell, two stai
 | Biogas reactor treating up to 18 cubic meters of sewage per day | $380,000 |
 | Corporate sewage plant of the same capacity | $300,000 |
 
-The residential fit-out allowance is $200 per gross square foot. For scale, Seattle's 2024 low-rise model used $352 per square foot of hard construction cost for new construction. Savannah’s council agenda lists a $300,000 contract for an elevator modernization. Neither project has the exact scope of an Arcology bay or incremental lift stop. These are game allowances. Local engineering bids for the utility plants remain an open calibration question. [Seattle housing evaluation, Exhibit 17](https://www.adc.seattle.gov/documents/Departments/OPCD/SeattlePlan/MHA5YearEvaluationBERK2025.pdf) · [Savannah elevator contract](https://agenda.savannahga.gov/publishing/april-11-2024-city-council-regular-meeting/1447_10192.html)
+The basic apartment has a fixed gameplay price. For scale, Seattle's 2024 low-rise model used $352 per square foot of hard construction cost for new construction. Savannah’s council agenda lists a $300,000 contract for an elevator modernization. Neither project has the exact scope of an Arcology bay or incremental lift stop. These are game allowances. Local engineering bids for the utility plants remain an open calibration question. [Seattle housing evaluation, Exhibit 17](https://www.adc.seattle.gov/documents/Departments/OPCD/SeattlePlan/MHA5YearEvaluationBERK2025.pdf) · [Savannah elevator contract](https://agenda.savannahga.gov/publishing/april-11-2024-city-council-regular-meeting/1447_10192.html)
 
-The first well reaches 11 meters and costs $18,600. Redrilling costs $6,000 for mobilization, $600 per additional meter of casing and $100 per meter of final depth. Sewage capacity assumes a daily load of 150 liters per resident. A plant can handle 120 resident loads if supplied with process water. Roof beds remain free to establish.
+The first well reaches 11 meters and costs $18,600. Redrilling costs $6,000 for mobilization, $600 per additional meter of casing and $100 per meter of final depth. Sewage capacity assumes a daily load of 150 liters per resident. A plant can handle 120 resident loads if supplied with process water. Each roof garden costs $250 and earns $187.50 in replacement credit.
 
 For settlements saved during the split-budget trial, loading combines the remaining construction funds and municipal operating cash exactly once. The independently owned franchise retains its own books.
 

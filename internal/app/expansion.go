@@ -1,6 +1,7 @@
 package app
 
 import (
+	"ebe-boilerplate/arcology"
 	"ebe-boilerplate/internal/play"
 	"ebe-boilerplate/robinson"
 	"fmt"
@@ -92,24 +93,34 @@ func (g *Game) expansionDirection(d int) {
 		}
 		g.arcTapTime = time.Time{}
 		g.arcFocus = true
-		x, y := g.cursor%4, g.cursor/4
+		x, y := g.cursor%arcology.Cols, g.cursor/arcology.Cols
 		if g.arcStair != 0 {
+			s := &g.games.Arcology
+			if (d == 0 && g.arcStair == westStair && s.West > 0) || (d == 2 && g.arcStair == eastStair && s.East < arcology.Cols-1) {
+				col := s.West - 1
+				if d == 2 {
+					col = s.East + 1
+				}
+				g.cursor = y*arcology.Cols + col
+				g.arcStair = 0
+				return
+			}
 			if (d == 2 && g.arcStair == westStair) || (d == 0 && g.arcStair == eastStair) {
 				g.arcStair = 0
 			}
 			return
 		}
 		if y >= arcStairTopRow(&g.games.Arcology) {
-			if d == 0 && x == 0 {
+			if d == 0 && x == g.games.Arcology.West {
 				g.arcStair = westStair
 				return
 			}
-			if d == 2 && g.games.Arcology.RoomAnchor(y*4+3) == g.cursor {
+			if d == 2 && g.games.Arcology.RoomAnchor(y*arcology.Cols+g.games.Arcology.East) == g.cursor {
 				g.arcStair = eastStair
 				return
 			}
 		}
-		g.cursor = max(0, min(3, x+[4]int{-1, 0, 1, 0}[d])) + 4*max(0, min(4, y+[4]int{0, -1, 0, 1}[d]))
+		g.cursor = max(0, min(arcology.Cols-1, x+[4]int{-1, 0, 1, 0}[d])) + arcology.Cols*max(0, min(arcology.Rows-1, y+[4]int{0, -1, 0, 1}[d]))
 		g.cursor = g.games.Arcology.RoomAnchor(g.cursor)
 		g.arcChoice = 0
 		return
@@ -226,7 +237,17 @@ func (g *Game) expansionTap(x, y float64) {
 	switch g.Selected {
 	case play.ArcologyID:
 		gx, gy, gw, gh := g.arcCamera.frame(bx, by, bw, bh)
-		g.tapArcCell(arcTarget(&g.games.Arcology, (x-gx)/gw, (y-gy)/gh), time.Now())
+		gx, gy, gw, gh = settlementFrame(&g.games.Arcology, gx, gy, gw, gh)
+		v := (y - gy) / gh
+		target := arcTarget(&g.games.Arcology, (x-gx)/gw, v)
+		if target == eastStair || target == westStair {
+			row := int((v - arcTop) * arcology.Rows / arcHeight)
+			if row != g.cursor/arcology.Cols {
+				g.arcTapTime = time.Time{}
+			}
+			g.cursor = row * arcology.Cols
+		}
+		g.tapArcCell(target, time.Now())
 	case play.RobinsonID:
 		first, rows := g.shoreRows()
 		g.cursor = (first+int(v*float64(rows)))*robinson.Width + int(u*robinson.Width)
@@ -326,8 +347,8 @@ func heldDirection() (left, right, up, down bool) {
 }
 func (g *Game) updateExpansion() bool {
 	if g.Selected == play.ArcologyID {
+		g.games.Rival.RivalTick()
 		if g.games.Arcology.Tick() {
-			g.games.Rival.RivalDay()
 			return true
 		}
 		return g.games.Arcology.DayTick%60 == 0

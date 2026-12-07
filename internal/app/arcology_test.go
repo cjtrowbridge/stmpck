@@ -23,16 +23,18 @@ func TestArcologyFoundingInput(t *testing.T) {
 		bottom := y + h
 		x, y, w, h = arcGridFrame(x, y, w, h)
 		tap := func(i int) {
-			g.playTap(x+w*(arcLeft+(float64(i%4)+.5)*arcWidth/4), y+h*(arcTop+(float64(i/4)+.5)*arcHeight/5))
+			s := &g.games.Arcology
+			gx, gy, gw, gh := settlementFrame(s, x, y, w, h)
+			g.playTap(gx+gw*(arcBayLeft(s, i%arcology.Cols)+arcBay/2), gy+gh*(arcTop+(float64(i/arcology.Cols)+.5)*arcHeight/arcology.Rows))
 		}
-		if g.cursor != 9 || bottom != float64(g.height-128) {
+		if g.cursor != arcology.Founding-1 || bottom != float64(g.height-128) {
 			t.Fatal("opening selection or unused play area")
 		}
-		tap(9)
+		tap(arcology.Founding - 1)
 		g.gameAction(2)
 		if charter == 0 {
-			tap(7)
-			tap(7)
+			tap(arcology.Founding + 4)
+			tap(arcology.Founding + 4)
 			if !g.arcMenu {
 				t.Fatal("missing double-tap menu")
 			}
@@ -45,7 +47,7 @@ func TestArcologyFoundingInput(t *testing.T) {
 		if g.games.Arcology.Last.Imported != 1 || g.games.Arcology.Last.Served != 1 {
 			t.Fatal("first shipment", g.games.Arcology)
 		}
-		tap(g.games.Arcology.RoofDeckRow() * 4)
+		tap(g.games.Arcology.RoofDeckRow()*arcology.Cols + arcology.FirstCol)
 		g.openArcMenu()
 		for n, item := range g.arcItems {
 			if item.build == arcology.Beds {
@@ -53,15 +55,15 @@ func TestArcologyFoundingInput(t *testing.T) {
 				break
 			}
 		}
-		tap(13)
+		tap(arcology.Founding + 1)
 		g.gameAction(2)
 		for n := 0; n < arcology.DayTicks; n++ {
 			g.updateExpansion()
 		}
-		if !g.games.Arcology.Harvested || g.games.Arcology.Last.Exported <= 0 || g.games.Rival.Day != 2 {
+		if !g.games.Arcology.Harvested || g.games.Arcology.Last.Harvest <= 0 || g.games.Rival.Day != 2 {
 			t.Fatal("harvest or rival")
 		}
-		tap(9)
+		tap(arcology.Founding - 1)
 		if g.games.Arcology.Rooms[g.cursor] != arcology.Apartment {
 			t.Fatal("resident inspection")
 		}
@@ -119,18 +121,18 @@ func TestArcologyCellMenu(t *testing.T) {
 	g.games.Arcology = arcology.New(true)
 	now := time.Unix(100, 0)
 	g.tapArcCell(9, now)
-	g.tapArcCell(8, now.Add(100*time.Millisecond))
-	g.tapArcCell(8, now.Add(time.Second))
+	g.tapArcCell(arcology.Founding-arcology.Cols, now.Add(100*time.Millisecond))
+	g.tapArcCell(arcology.Founding-arcology.Cols, now.Add(time.Second))
 	if g.arcMenu {
 		t.Fatal("unrelated taps opened menu")
 	}
-	g.tapArcCell(8, now.Add(1200*time.Millisecond))
-	if !g.arcMenu || g.games.Arcology.Rooms[8] != arcology.Empty {
+	g.tapArcCell(arcology.Founding-arcology.Cols, now.Add(1200*time.Millisecond))
+	if !g.arcMenu || g.games.Arcology.Rooms[arcology.Founding-arcology.Cols] != arcology.Empty {
 		t.Fatal("double tap should only open menu")
 	}
 	r, h := g.arcMenuLayout()
 	g.playTap(float64(r.Min.X+12), float64(r.Min.Y+40+(len(g.arcItems)-2)*h+h/2))
-	if g.arcMenu || g.games.Arcology.Rooms[8] != arcology.Tank {
+	if g.arcMenu || g.games.Arcology.Rooms[arcology.Founding-arcology.Cols] != arcology.Tank {
 		t.Fatal("tapped blueprint was not built")
 	}
 	g.gameAction(3)
@@ -150,17 +152,17 @@ func TestFoundingShellHitTargets(t *testing.T) {
 		x, y, w, h = arcGridFrame(x, y, w, h)
 		at := func(u, v float64) { g.expansionTap(x+w*u, y+h*v) }
 		middle := arcTop + arcHeight*3.5/arcology.Rows
-		at(arcLeft+arcWidth/(2*arcology.Cols), middle)
-		if !g.arcFocus || g.cursor != 12 || g.games.Arcology.Rooms[g.cursor] != arcology.Utility {
+		at(arcLeft+arcBay/2, middle)
+		if !g.arcFocus || g.cursor != arcology.Founding || g.games.Arcology.Rooms[g.cursor] != arcology.Utility {
 			t.Fatal("utility room hit", size)
 		}
 		at(.09, middle)
-		if g.arcFocus {
-			t.Fatal("ground selected bay")
+		if !g.arcFocus || len(g.games.Arcology.Options(g.cursor)) == 0 {
+			t.Fatal("missing expansion bay")
 		}
 		at(.91, middle)
-		if g.arcFocus {
-			t.Fatal("ground selected bay")
+		if !g.arcFocus || len(g.games.Arcology.Options(g.cursor)) == 0 {
+			t.Fatal("missing expansion bay")
 		}
 	}
 }
@@ -168,15 +170,15 @@ func TestFoundingShellHitTargets(t *testing.T) {
 func TestArcologyStairHeight(t *testing.T) {
 	for _, coop := range []bool{false, true} {
 		s := arcology.New(coop)
-		if arcRoofRow(&s) != arcology.Street {
+		if arcRoofRow(&s) != arcology.Street-1 {
 			t.Fatal("stairs above unfitted lobby")
 		}
-		s.Build(9, arcology.Apartment)
-		if arcRoofRow(&s) != 2 {
+		s.Build(arcology.Founding-1, arcology.Apartment)
+		if arcRoofRow(&s) != arcology.Street-1 {
 			t.Fatal("upstairs apartment needs landing")
 		}
-		s.Build(s.RoofDeckRow()*4, arcology.Beds)
-		if arcRoofRow(&s) != 2 {
+		s.Build(s.RoofDeckRow()*arcology.Cols+arcology.FirstCol, arcology.Beds)
+		if arcRoofRow(&s) != arcology.Street-1 {
 			t.Fatal("roof growing beds need access")
 		}
 	}
@@ -191,17 +193,17 @@ func TestArcologyTwoBayRooms(t *testing.T) {
 		if coop {
 			name = "Community Cafeteria"
 		}
-		if s.Rooms[14].Name() != name || s.RoomAnchor(15) != 14 || s.Build(15, arcology.Apartment) {
+		if s.Rooms[arcology.Founding+2].Name() != name || s.RoomAnchor(arcology.Founding+3) != arcology.Founding+2 || s.Build(arcology.Founding+3, arcology.Apartment) {
 			t.Fatal("incorrect wide room", name)
 		}
 		now := time.Unix(1, 0)
-		g.tapArcCell(14, now)
-		g.tapArcCell(15, now.Add(time.Millisecond*100))
-		if !g.arcMenu || g.cursor != 14 {
+		g.tapArcCell(arcology.Founding+2, now)
+		g.tapArcCell(arcology.Founding+3, now.Add(time.Millisecond*100))
+		if !g.arcMenu || g.cursor != arcology.Founding+2 {
 			t.Fatal("both halves should inspect the same room")
 		}
-		s.Rooms[15] = arcology.Apartment
-		if s.RoomAnchor(15) != 15 {
+		s.Rooms[arcology.Founding+3] = arcology.Apartment
+		if s.RoomAnchor(arcology.Founding+3) != arcology.Founding+3 {
 			t.Fatal("covered older apartment")
 		}
 	}
@@ -213,10 +215,8 @@ func TestArcologySideModulesReachRoof(t *testing.T) {
 	s := &g.games.Arcology
 	*s = arcology.New(true)
 	s.Cash = 6_000_000
-	for roof := arcology.Street; roof >= 1; roof-- {
-		if roof < arcology.Street && !s.Build(roof*arcology.Cols+1, arcology.Apartment) {
-			t.Fatal("upper floor")
-		}
+	{
+		roof := arcology.Street - 1
 		y := arcTop + float64(roof)*arcHeight/arcology.Rows
 		for _, u := range []float64{arcShellLeft + arcStairWidth/2, 1 - arcShellLeft - arcStairWidth/2} {
 			target := arcTarget(s, u, y+.0001)
@@ -231,12 +231,9 @@ func TestArcologySideModulesReachRoof(t *testing.T) {
 					}
 				}
 			}
-			if arcCell(u, y+.0001) != -1 {
-				t.Fatal("stairwell overlaps a room bay")
-			}
 			g.tapArcCell(target, time.Now())
 			g.openArcMenu()
-			if g.arcStair != target || len(g.arcItems) != 1 || g.arcItems[0].label != "Close" {
+			if g.arcStair != target || len(g.arcItems) != 2 || g.arcItems[0].label != "Replace" {
 				t.Fatal("room actions leaked into stairwell")
 			}
 			g.Back()
@@ -247,7 +244,7 @@ func TestArcologySideModulesReachRoof(t *testing.T) {
 func TestArcologySquareGridFrame(t *testing.T) {
 	for _, size := range [][2]float64{{381, 602}, {788, 240}, {628, 110}, {96, 96}} {
 		x, y, w, h := arcGridFrame(6, 82, size[0], size[1])
-		bay := arcWidth * w / arcology.Cols
+		bay := arcBay * w
 		story := arcHeight * h / arcology.Rows
 		if math.Abs(bay-story) > 1e-9 || math.Abs(arcStairWidth*w-story) > 1e-9 {
 			t.Fatal("unequal module axes", size, bay, story)
@@ -256,12 +253,12 @@ func TestArcologySquareGridFrame(t *testing.T) {
 		left, top := x+arcLeft*w, y+arcTop*h
 		target := func(px, py float64) int { return s.RoomAnchor(arcTarget(&s, (px-x)/w, (py-y)/h)) }
 		for row := 0; row < arcology.Rows; row++ {
-			for col := 0; col < arcology.Cols; col++ {
-				i := s.RoomAnchor(row*arcology.Cols + col)
+			for col := 0; col < 4; col++ {
+				i := s.RoomAnchor(row*arcology.Cols + col + arcology.FirstCol)
 				for _, edge := range []float64{.01, .99} {
 					want := i
 					if row == s.RoofDeckRow()+1 && edge < .04 {
-						want = (row-1)*arcology.Cols + col
+						want = (row-1)*arcology.Cols + col + arcology.FirstCol
 					}
 					if target(left+(float64(col)+edge)*bay, top+(float64(row)+edge)*story) != want {
 						t.Fatal("missed cell boundary", size, row, col)

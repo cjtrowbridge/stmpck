@@ -8,27 +8,27 @@ func TestTwoFoundingEconomies(t *testing.T) {
 		if s.Build(15, Recycler) {
 			t.Fatal("premature construction")
 		}
-		if !s.Build(9, Apartment) {
+		if !s.Build(Founding-1, Apartment) {
 			t.Fatal("housing")
 		}
-		if !coop && !s.Build(7, Franchise) {
+		if !coop && !s.Build(Founding+4, Franchise) {
 			t.Fatal("franchise")
 		}
 		s.NextDay()
 		if s.Last.Imported != 1 || s.Last.Served != 1 || len(s.People) != 1 || s.People[0].Wage == 0 || s.People[0].Rent == 0 || (s.People[0].Meal == 0) != coop {
 			t.Fatalf("opening %+v", s)
 		}
-		s.Build(s.RoofDeckRow()*Cols, Beds)
+		s.Build(s.RoofDeckRow()*Cols+FirstCol, Beds)
 		s.Export = true
 		s.NextDay()
-		if !s.Harvested || s.Last.Exported != s.Last.Harvest-s.Last.Served || s.Last.Imported != 0 || s.Food != 0 {
+		if !s.Harvested || s.Last.Exported != 0 || s.Last.Imported == 0 || s.Food != 0 {
 			t.Fatalf("harvest %+v", s.Last)
 		}
 		waste, wrong := Treatment, Biogas
 		if coop {
 			waste, wrong = Biogas, Treatment
 		}
-		if s.Build(10, waste) || !s.Build(11, Recycler) || !s.Build(s.RoofDeckRow()*Cols+3, Tank) || s.Build(10, wrong) || !s.Build(10, waste) {
+		if s.Build(Founding-2, waste) || !s.Build((Street+1)*Cols+FirstCol+1, Recycler) || !s.Build(s.RoofDeckRow()*Cols+FirstCol+3, Tank) || s.Build(Founding-2, wrong) || !s.Build(Founding-2, waste) {
 			t.Fatal("waste gates", coop)
 		}
 		s.NextDay()
@@ -43,8 +43,8 @@ func TestTwoFoundingEconomies(t *testing.T) {
 }
 func TestWellDrawdownAndDeparture(t *testing.T) {
 	s := New(false)
-	s.Build(17, Well)
-	s.Build(10, Apartment)
+	s.Build((Street+1)*Cols+FirstCol, Well)
+	s.Build(Founding-1, Apartment)
 	for s.Table() <= s.WellDepth {
 		s.NextDay()
 		s.Water = 0 // Drain the reservoir to keep drawing from the well.
@@ -67,7 +67,7 @@ func TestConstructionBudgetTrial(t *testing.T) {
 	for _, coop := range []bool{false, true} {
 		s := New(coop)
 		start := s.Cash
-		if !s.Build(10, Apartment) || s.Cash != start-1_800_000 {
+		if !s.Build(Founding-1, Apartment) || s.Cash != start-1_000_000 {
 			t.Fatal("first apartment funding", s)
 		}
 		s.Cash = 1
@@ -86,12 +86,12 @@ func TestConstructionBudgetTrial(t *testing.T) {
 }
 func TestMonthlyGrossRent(t *testing.T) {
 	s := New(false)
-	s.Build(10, Apartment)
+	s.Build(Founding-1, Apartment)
 	for i := 0; i < 24; i++ {
-		s.People = append(s.People, Resident{Home: 10, ID: i + 1, Cash: 5000})
+		s.People = append(s.People, Resident{Home: Founding - 1, ID: i + 1, Cash: 5000})
 	}
 	s.Build(8, Lift)
-	s.Build(9, Franchise)
+	s.Build(Founding+4, Franchise)
 	total := 0
 	for i := 0; i < 30; i++ {
 		s.NextDay()
@@ -105,27 +105,31 @@ func TestMonthlyGrossRent(t *testing.T) {
 func TestGardenAndLiftProgression(t *testing.T) {
 	for _, coop := range []bool{false, true} {
 		s := New(coop)
-		if s.Build(0, Beds) || !s.Build(8, Beds) || !s.Build(10, Tank) || !s.Build(8, Apartment) || s.Rooms[4] != Beds || s.Rooms[6] != Tank || s.RoofDeckRow() != 1 {
-			t.Fatal("roof should follow stair landing", s.Rooms)
-		}
 		s.Cash = 20_000_000
-		for _, i := range []int{4, 5, 6, 7, 9, 10, 11} {
-			if !s.Build(i, Apartment) {
-				t.Fatal("housing", i)
+		if s.Build(0, Beds) || !s.Build(Founding-Cols, Beds) || s.Build(Founding-Cols+1, Apartment) {
+			t.Fatal("starting roof")
+		}
+		for j := 1; j <= 6; j++ {
+			if !s.Build(Founding-j, Apartment) {
+				t.Fatal("west expansion", j)
 			}
 		}
-		if s.Rooms[0] != Beds || s.Rooms[2] != Tank {
-			t.Fatal("lost rooftop equipment")
+		if !s.Build(Founding+4, Apartment) {
+			t.Fatal("east expansion")
 		}
-		for len(s.People) < 150 {
-			s.People = append(s.People, Resident{Home: 4 + len(s.People)/24, Cash: 5000})
+		for j := 0; j < 150; j++ {
+			home := Founding - 1 - j/24
+			if j >= 144 {
+				home = Founding + 4
+			}
+			s.People = append(s.People, Resident{Home: home, Cash: 5000})
 		}
-		if s.Build(12, Lift) || s.Build(16, Lift) {
+		if s.Build(Founding, Lift) {
 			t.Fatal("early elevator")
 		}
 		s.NextDay()
-		if !s.LiftUnlocked || !s.Valid() || !s.Build(12, Lift) || !s.Build(16, Lift) {
-			t.Fatal("elevator milestone")
+		if !s.LiftUnlocked || !s.Valid() || !s.Build(Founding, Lift) || !s.Build(Founding-Cols, Lift) || s.Rooms[Founding-2*Cols] != Beds {
+			t.Fatal("milestone or raised roof")
 		}
 		s.People = nil
 		if !s.liftAvailable() {

@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"time"
 
+	"ebe-boilerplate/arcology"
 	"ebe-boilerplate/internal/menu"
 	"ebe-boilerplate/internal/play"
 	"ebe-boilerplate/internal/storage"
@@ -158,7 +159,7 @@ func (g *Game) startGame() {
 		if g.Selected == play.ArcologyID && g.games.Arcology.Day == 0 {
 			g.arcStair = 0
 			g.arcFocus = false
-			g.cursor = 9
+			g.cursor = arcology.Founding - 1
 			g.arcChoice = 0
 		}
 		if g.Selected == play.RobinsonID {
@@ -200,7 +201,7 @@ func (g *Game) startGame() {
 	if g.Selected == play.ArcologyID {
 		g.arcStair = 0
 		g.arcFocus = false
-		g.cursor = 9
+		g.cursor = arcology.Founding - 1
 		g.arcChoice = 0
 	}
 	g.aiClock = 0

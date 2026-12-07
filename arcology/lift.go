@@ -18,14 +18,33 @@ type Passenger struct {
 
 // The opening settlement has one lobby, at street level.
 func LobbyStairs(floor int) bool {
-	return floor >= 0 && floor < Rows && floor >= Street-3 && floor <= Street+3
+	return floor >= 0 && floor < Rows && floor >= Street-2 && floor <= Street+3
 }
 
+func (s *Settlement) Stairs(row int) bool {
+	return LobbyStairs(row) || (row >= 0 && row < Street && Street-row <= s.LegacyStairLevels)
+}
 func (s *Settlement) LiftStop(row int) bool {
-	if row == Street {
-		return s.StreetLift
+	if row < 0 || row >= Rows || !s.StreetLift {
+		return false
 	}
-	return s.Rooms[row*Cols] == Lift
+	if row == Street || row == Street-1 {
+		return true
+	}
+	step := 1
+	if row > Street {
+		step = -1
+	}
+	deck := s.RoofDeckRow()
+	for floor := row; floor != Street && floor != Street-1; floor += step {
+		if floor == deck {
+			continue
+		}
+		if s.Rooms[floor*Cols+FirstCol] != Lift {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *Settlement) request(p *Resident, floor int) {
@@ -37,7 +56,7 @@ func (s *Settlement) request(p *Resident, floor int) {
 	if s.LiftStop(from) && s.LiftStop(floor) {
 		t.Destination = floor
 		t.Wait = 1
-	} else if LobbyStairs(from) && LobbyStairs(floor) {
+	} else if s.Stairs(from) && s.Stairs(floor) {
 		t.Destination = floor
 		t.StairTick = 1
 	}
@@ -99,6 +118,8 @@ func (s *Settlement) tickLift() {
 			if t.EntryTicks == 0 {
 				s.request(p, p.Home/Cols)
 			}
+		case p.Delivery.Amount > 0:
+		// Delivery routing owns this employee until the load is handed over.
 		case s.DayTick == DayTicks/3:
 			s.request(p, s.workFloor(p))
 		case s.DayTick == DayTicks*3/4:
@@ -147,10 +168,10 @@ func (s *Settlement) validLift() bool {
 		return false
 	}
 	low, high := Street, Street
-	for low > 0 && s.Rooms[(low-1)*Cols] == Lift {
+	for low > 0 && s.LiftStop(low-1) {
 		low--
 	}
-	for high < Rows-1 && s.Rooms[(high+1)*Cols] == Lift {
+	for high < Rows-1 && s.LiftStop(high+1) {
 		high++
 	}
 	if s.CarPosition < (low-Street)*FloorTicks || s.CarPosition > (high-Street)*FloorTicks {
@@ -159,13 +180,13 @@ func (s *Settlement) validLift() bool {
 	aboard, destination := 0, -1
 	for _, p := range s.People {
 		t := p.Travel
-		if t.Level < -Street || t.Level >= Rows-Street || (!LobbyStairs(t.Level+Street) && (t.Level < low-Street || t.Level > high-Street)) || t.Wait < 0 || t.Wait > 100*DayTicks || t.EntryTicks < 0 || t.EntryTicks > EntryWalk {
+		if t.Level < -Street || t.Level >= Rows-Street || (!s.Stairs(t.Level+Street) && (t.Level < low-Street || t.Level > high-Street)) || t.Wait < 0 || t.Wait > 100*DayTicks || t.EntryTicks < 0 || t.EntryTicks > EntryWalk {
 			return false
 		}
 		if t.StairTick < 0 || t.StairTick > StairFloorTicks {
 			return false
 		}
-		if t.StairTick > 0 && (!LobbyStairs(t.Destination) || !LobbyStairs(t.Level+Street) || t.Level+Street == t.Destination || t.Riding || t.Wait != 0 || t.EntryTicks != 0) {
+		if t.StairTick > 0 && (!s.Stairs(t.Destination) || !s.Stairs(t.Level+Street) || t.Level+Street == t.Destination || t.Riding || t.Wait != 0 || t.EntryTicks != 0) {
 			return false
 		}
 		if t.Riding || t.Wait > 0 {

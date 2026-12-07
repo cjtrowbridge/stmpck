@@ -61,6 +61,12 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Unlock elevators after 150 residents. [arcology/plans/past/lift-unlock.md](plans/past/lift-unlock.md)
 
+- [ ] Lobby and second-floor expansion. [arcology/plans/current/lobby-growth.md](plans/current/lobby-growth.md)
+
+- [ ] Module replacement and purchase prices. [arcology/plans/current/module-replacement.md](plans/current/module-replacement.md)
+
+- [ ] Employee harvest delivery. [arcology/plans/current/harvest-delivery.md](plans/current/harvest-delivery.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

@@ -61,6 +61,7 @@ type Game struct {
 	arcMenu                   bool
 	arcCamera                 arcCamera
 	pinch                     pinchGesture
+	arcReplacing              bool
 	arcStair                  int
 	arcFocus                  bool
 	arcMenuRow                int

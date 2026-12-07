@@ -15,9 +15,9 @@ func NewDemonstrations() Collection {
 	c.Arcology = arcology.New(true)
 	c.Rival = arcology.New(false)
 
-	c.Arcology.Build(9, arcology.Apartment)
-	c.Arcology.Build(c.Arcology.RoofDeckRow()*arcology.Cols, arcology.Beds)
-	c.Arcology.Build(c.Arcology.RoofDeckRow()*arcology.Cols+3, arcology.Tank)
+	c.Arcology.Build(arcology.Founding-1, arcology.Apartment)
+	c.Arcology.Build(c.Arcology.RoofDeckRow()*arcology.Cols+arcology.FirstCol, arcology.Beds)
+	c.Arcology.Build(c.Arcology.RoofDeckRow()*arcology.Cols+arcology.FirstCol+3, arcology.Tank)
 	c.Arcology.Export = true
 	c.Arcology.DayTick = arcology.DayTicks - 115
 	return c
@@ -95,10 +95,10 @@ func (c *Collection) Demonstrate(n int) {
 	c.demonstrateExpansion(n)
 	c.Arcology.Tick()
 	if n == 180 {
-		c.Arcology.Build(10, arcology.Biogas)
+		c.Arcology.Build(arcology.Founding-2, arcology.Biogas)
 	}
 	if n == 360 {
-		c.Arcology.Build(11, arcology.Recycler)
+		c.Arcology.Build(arcology.Founding+4, arcology.Recycler)
 	}
 	if n%24 == 0 {
 		c.Robinson.Demonstrate(n / 24)

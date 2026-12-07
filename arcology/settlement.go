@@ -21,24 +21,36 @@ const (
 	Treatment
 	Franchise
 	Utility
+	Lobby
+	FreightLift
+	LobbySeating
 )
-const Cols = 4
-const Rows = 5
+const Cols = 16
+const Rows = 6
 const Cells = Cols * Rows
-const Street = 3
+const Street = 4
+const FirstCol = 6
+const Founding = (Street-1)*Cols + FirstCol
 
-var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Apartments", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room"}
-var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10, 0}
+var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Basic apartment", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating"}
+var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10, 0, 0, 10, 1}
 
 func (r Room) Name() string { return names[r] }
 
 type Resident struct {
+	Delivery                                 Delivery
 	Travel                                   Passenger
 	ID, Home, Cash, Wage, Rent, Meal, Hungry int
 	Job                                      string
 }
 type Ledger struct{ Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int }
 type Settlement struct {
+	LegacyStairLevels                                                            int
+	CreditCents                                                                  int
+	LayoutVersion, West, East                                                    int
+	Paid                                                                         [Cells]int
+	Freight                                                                      bool
+	FreightPosition, RoofStock                                                   int
 	LiftUnlocked, StreetLift                                                     bool
 	CarPosition                                                                  int // Distance from street level in lift ticks, positive downward.
 	BudgetVersion                                                                int
@@ -54,18 +66,19 @@ type Settlement struct {
 }
 
 func New(coop bool) Settlement {
-	s := Settlement{Coop: coop, Cash: 5_000_000, BudgetVersion: 1}
+	s := Settlement{LayoutVersion: 1, West: FirstCol, East: FirstCol + 3, Coop: coop, Cash: 5_000_000, BudgetVersion: 1}
 	if !coop {
 		s.ShopCash = 50_000
 	}
-	s.Rooms[Street*Cols] = Utility
+	s.Rooms[Founding] = Utility
+	s.fillLobby()
 	if coop {
 		s.Cash = 3_000_000
-		s.Rooms[13] = Center
-		s.Rooms[14] = Kitchen
+		s.Rooms[Founding+1] = Center
+		s.Rooms[Founding+2] = Kitchen
 	} else {
-		s.Rooms[13] = Board
-		s.Rooms[14] = Chamber
+		s.Rooms[Founding+1] = Board
+		s.Rooms[Founding+2] = Chamber
 	}
 	return s
 }
@@ -93,7 +106,7 @@ func (s *Settlement) DrillCost() int {
 // Founding institutions occupy the last two street bays. An older save can
 // already have a separate fit-out in the eastern bay; keep it in place.
 func (s *Settlement) RoomAnchor(i int) int {
-	const east = Street*Cols + Cols - 1
+	const east = Founding + 3
 	if i == east && s.Rooms[east] == Empty && (s.Rooms[east-1] == Kitchen || s.Rooms[east-1] == Chamber) {
 		return east - 1
 	}
@@ -107,7 +120,7 @@ func (s *Settlement) RoofDeckRow() int {
 			return max(0, i/Cols-1)
 		}
 	}
-	return Street - 1
+	return Street - 2
 }
 
 func (s *Settlement) liftAvailable() bool {
@@ -115,29 +128,43 @@ func (s *Settlement) liftAvailable() bool {
 }
 
 func (s *Settlement) Options(i int) []Room {
-	if i == Street*Cols && s.Rooms[i] == Utility && !s.StreetLift && s.liftAvailable() {
-		return []Room{Lift}
+	if i >= 0 && i < Cells && s.Rooms[i] == Utility && s.liftAvailable() {
+		if !s.StreetLift {
+			return []Room{Lift}
+		}
+		if !s.Freight {
+			return []Room{FreightLift}
+		}
 	}
 	if i < 0 || i >= Cells || s.RoomAnchor(i) != i || (s.Rooms[i] != Empty && s.Rooms[i] != Beds && s.Rooms[i] != Tank) {
 		return nil
 	}
 	row, col := i/Cols, i%Cols
+	if col < s.West-1 || col > s.East+1 {
+		return nil
+	}
+	if row == Street {
+		return []Room{Lobby, LobbySeating}
+	}
 	var outdoor []Room
 	if row == s.RoofDeckRow() && s.Rooms[i] == Empty {
 		outdoor = []Room{Beds, Tank}
 	}
-	if row == 0 {
+	if row == 0 || (row < Street-1 && !s.liftAvailable()) {
 		return outdoor
 	}
-	if !LobbyStairs(row) && s.Rooms[row*Cols] != Lift {
+	if !s.Stairs(row) && !s.LiftStop(row) && !(col == FirstCol && s.LiftStop(row+1)) {
 		return nil
 	}
 	rooms := []Room{Apartment}
 	if !s.Coop {
 		rooms = append(rooms, Franchise)
 	}
-	if row == 4 && !s.Has(Well) {
-		if s.Rooms[row*Cols] != Lift {
+	if row > Street && !s.liftAvailable() {
+		rooms = nil
+	}
+	if row == Street+1 && !s.Has(Well) {
+		if !s.LiftStop(row) {
 			rooms = append([]Room{Well}, rooms...)
 		} else {
 			rooms = append(rooms, Well)
@@ -153,7 +180,7 @@ func (s *Settlement) Options(i int) []Room {
 			}
 		}
 	}
-	if col == 0 && s.StreetLift {
+	if col == FirstCol && s.StreetLift {
 		toward := row + 1
 		if row > Street {
 			toward = row - 1
@@ -167,7 +194,9 @@ func (s *Settlement) Options(i int) []Room {
 func (s *Settlement) Build(i int, r Room) bool {
 	for _, v := range s.Options(i) {
 		if v == r && s.commitProject(s.Quote(r)) {
-			if i == Street*Cols && r == Lift {
+			if r == FreightLift {
+				s.Freight = true
+			} else if s.Rooms[i] == Utility && r == Lift {
 				s.StreetLift = true
 			} else {
 				// Carry existing rooftop installations onto the new deck before enclosing a story.
@@ -176,6 +205,10 @@ func (s *Settlement) Build(i int, r Room) bool {
 					s.moveRoof(old, i/Cols-1)
 				}
 				s.Rooms[i] = r
+				s.Paid[i] = s.Quote(r)
+				s.West = min(s.West, i%Cols)
+				s.East = max(s.East, i%Cols)
+				s.fillLobby()
 			}
 			if r == Well {
 				s.WellDepth = s.Table() + 3
@@ -192,7 +225,19 @@ func (s *Settlement) moveRoof(from, to int) {
 	for col := 0; col < Cols; col++ {
 		src, dst := from*Cols+col, to*Cols+col
 		if r := s.Rooms[src]; r == Beds || r == Tank {
+			for i := range s.People {
+				d := &s.People[i].Delivery
+				if d.Amount > 0 && d.Garden == src {
+					if d.Stage == ToGarden {
+						d.Garden = dst
+					} else if d.Stage >= ToShaft {
+						s.RoofStock += d.Amount
+						*d = Delivery{}
+					}
+				}
+			}
 			s.Rooms[dst], s.Rooms[src] = r, Empty
+			s.Paid[dst], s.Paid[src] = s.Paid[src], 0
 		}
 	}
 }
@@ -210,6 +255,7 @@ const DayTicks = 720
 
 func (s *Settlement) Tick() bool {
 	s.tickLift()
+	s.tickDeliveries()
 	s.DayTick++
 	if s.DayTick < DayTicks {
 		return false
@@ -223,7 +269,7 @@ func (s *Settlement) NextDay() {
 	s.Day++
 	s.Last = Ledger{}
 	l := &s.Last
-	counts := [Utility + 1]int{}
+	counts := [LobbySeating + 1]int{}
 	for _, r := range s.Rooms {
 		counts[r]++
 	}
@@ -283,12 +329,12 @@ func (s *Settlement) NextDay() {
 		}
 	}
 	l.Harvest = growers * 150 / 16
-	s.Food += l.Harvest
+	s.assignHarvest(l.Harvest)
 	if l.Harvest > 0 {
 		s.Harvested = true
 	}
 	diners := 0
-	if s.Coop || counts[Franchise] > 0 {
+	if counts[Kitchen] > 0 || counts[Franchise] > 0 {
 		diners = len(s.People)
 	}
 	payer := &s.Cash
@@ -332,6 +378,7 @@ func (s *Settlement) NextDay() {
 		if p.Hungry >= 3 {
 			s.Departure = fmt.Sprintf("Resident %d left after 3 missed meals", p.ID)
 			l.Departures++
+			s.RoofStock += p.Delivery.Amount
 		} else {
 			staying = append(staying, p)
 		}
@@ -392,15 +439,21 @@ func (s *Settlement) NextDay() {
 	}
 }
 func (s *Settlement) Valid() bool {
-	if !s.validLift() || s.DayTick < 0 || s.DayTick >= DayTicks || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.Rooms[Street*Cols] != Utility {
+	if s.LayoutVersion != 1 || s.Freight && !s.StreetLift || s.CreditCents < 0 || s.CreditCents >= 100 || s.RoofStock < 0 || !s.validLift() || s.DayTick < 0 || s.DayTick >= DayTicks || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.West < 0 || s.East >= Cols || s.West > FirstCol || s.East < FirstCol+3 {
 		return false
 	}
-	for _, r := range s.Rooms {
-		if r > Utility {
+	for i, r := range s.Rooms {
+		if s.Paid[i] < 0 || (i/Cols == Street && i%Cols >= s.West && i%Cols <= s.East && r != Lobby && r != LobbySeating) {
+			return false
+		}
+		if r > LobbySeating {
 			return false
 		}
 	}
 	for _, p := range s.People {
+		if d := p.Delivery; d.Amount < 0 || (d.Amount > 0 && (d.Garden < 0 || d.Garden >= Cells || d.Outlet < 0 || d.Outlet >= Cells || d.Stage < ToGarden || d.Stage > ToOutlet)) {
+			return false
+		}
 		if p.Home < 0 || p.Home >= Cells || s.Rooms[p.Home] != Apartment {
 			return false
 		}
@@ -409,26 +462,34 @@ func (s *Settlement) Valid() bool {
 }
 
 // RivalDay runs the other charter’s small founding settlement through the same economy.
-func (s *Settlement) RivalDay() {
+func (s *Settlement) RivalTick() bool {
+	if s.DayTick != 0 {
+		return s.Tick()
+	}
 	switch s.Day {
 	case 0:
-		s.Build(9, Apartment)
+		s.Build(Founding-1, Apartment)
 		if !s.Coop {
-			s.Build(7, Franchise)
+			s.Build(Founding+4, Franchise)
 		}
 	case 1:
-		s.Build(s.RoofDeckRow()*Cols, Beds)
+		s.Build(s.RoofDeckRow()*Cols+FirstCol, Beds)
 		s.Export = true
 	case 2:
-		s.Build(s.RoofDeckRow()*Cols+3, Tank)
+		s.Build(s.RoofDeckRow()*Cols+FirstCol+3, Tank)
 	case 3:
 		if s.Coop {
-			s.Build(10, Biogas)
+			s.Build(Founding-2, Biogas)
 		} else {
-			s.Build(10, Treatment)
+			s.Build(Founding-2, Treatment)
 		}
 	case 4:
-		s.Build(11, Recycler)
+		s.Build((Street+1)*Cols+FirstCol+1, Recycler)
 	}
-	s.NextDay()
+	return s.Tick()
+}
+
+func (s *Settlement) RivalDay() {
+	for !s.RivalTick() {
+	}
 }

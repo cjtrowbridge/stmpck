@@ -2,6 +2,9 @@
 
 Active planning, implementation or specific outstanding acceptance. Each plan states its remaining work and closure condition. Completed implementation requirements live in past even when a parent still has acceptance work.
 
+- [Arcology lobby and second-floor expansion](../../arcology/plans/current/lobby-growth.md)
+- [Arcology module replacement and purchase prices](../../arcology/plans/current/module-replacement.md)
+- [Arcology employee harvest delivery](../../arcology/plans/current/harvest-delivery.md)
 - [Bloom](bloom.md)
 - [Breathing borders and progressive sparkles](breathing-sparkles.md)
 - [Brick](brick.md)

@@ -12,9 +12,9 @@ const TreatmentLoads = 120
 const TankUnits = 12
 
 // Fit-outs use the existing structure and service connections. The founding
-// shell, utility room, charter rooms and roof beds are contributed assets.
+// shell, utility room and charter rooms are contributed assets.
 var projectCosts = [...]int{
-	Lift: 150_000, Apartment: 1_800_000, Tank: 24_000, Recycler: 180_000,
+	Lift: 150_000, Apartment: 1_000_000, Beds: 250, FreightLift: 240_000, LobbySeating: 5_000, Lobby: 0, Tank: 24_000, Recycler: 180_000,
 	Biogas: 380_000, Treatment: 300_000, Franchise: 480_000, Utility: 0,
 }
 
@@ -50,11 +50,69 @@ func (s *Settlement) UnmarshalJSON(data []byte) error {
 		return errors.New("invalid settlement balance")
 	}
 	*s = Settlement(record.saved)
-	if s.Rooms[Street*Cols] == Lift {
-		s.Rooms[Street*Cols] = Utility
+	if s.LayoutVersion == 0 && s.Rooms[12] != Empty {
+		old := s.Rooms
+		s.Rooms = [Cells]Room{}
+		s.LayoutVersion, s.West, s.East = 1, FirstCol, FirstCol+3
+		index := func(i int) int {
+			row := i / 4
+			if row == 4 {
+				row = Street + 1
+			}
+			return row*Cols + FirstCol + i%4
+		}
+		for i, r := range old[:20] {
+			j := index(i)
+			if r > Utility {
+				return errors.New("invalid legacy room")
+			}
+			s.Rooms[j] = r
+			if r != Empty {
+				s.Paid[j] = s.Quote(r)
+				if r == Apartment && s.BudgetVersion != 0 {
+					s.Paid[j] = 1_800_000
+				}
+				if r == Well && s.BudgetVersion != 0 {
+					s.Paid[j] = 18600
+				}
+				if r == Beds || (i == 12 && r == Lift) {
+					s.Paid[j] = 0
+				}
+			}
+		}
+		for i := range s.People {
+			p := &s.People[i]
+			if p.Home < 0 || p.Home >= 20 {
+				return errors.New("invalid legacy home")
+			}
+			p.Home = index(p.Home)
+			t := &p.Travel
+			if t.EntryTicks == 0 && t.Level <= 0 {
+				t.Level--
+			}
+			if t.Destination == 4 {
+				t.Destination = Street + 1
+			}
+		}
+		if s.StreetLift || old[12] == Lift {
+			if s.CarPosition <= 0 {
+				s.CarPosition -= FloorTicks
+			} else {
+				s.CarPosition = 2*s.CarPosition - FloorTicks
+			}
+		}
+		s.fillLobby()
+		if s.StreetLift {
+			s.Rooms[Founding] = Utility
+		}
+		s.moveRoof(0, s.RoofDeckRow())
+		s.LegacyStairLevels = Street - s.RoofDeckRow()
+	}
+	if s.Rooms[Founding] == Lift {
+		s.Rooms[Founding] = Utility
 		s.StreetLift = true
 	}
-	s.moveRoof(0, s.RoofDeckRow()) // Earlier saves kept rooftop equipment in the top grid row.
+
 	s.LiftUnlocked = s.liftAvailable()
 	s.Cash += record.Capital
 	return nil
