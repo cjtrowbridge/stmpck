@@ -37,7 +37,7 @@ Falling below the [civil unrest threshold](ECONOMY.md#civil-unrest-and-the-gover
 
 - [x] Real-time settlement and cell actions. [arcology/plans/past/real-time-cells.md](plans/past/real-time-cells.md)
 
-- [ ] Passenger-driven lift service and community center layout. [arcology/plans/current/lift-service.md](plans/current/lift-service.md)
+- [x] Passenger-driven lift service and community center layout. [arcology/plans/past/lift-service.md](plans/past/lift-service.md)
 
 ## Proposed scope
 
