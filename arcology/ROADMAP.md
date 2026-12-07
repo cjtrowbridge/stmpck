@@ -211,6 +211,8 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Add resource production and trade statements. [plans/past/resource-statements.md](plans/past/resource-statements.md)
 
+- [ ] Order meals between deliveries. [plans/current/outlet-orders.md](plans/current/outlet-orders.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

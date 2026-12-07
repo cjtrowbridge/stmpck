@@ -66,3 +66,5 @@ Show each facility’s input and output alongside the arcology total for the sam
 - **What is recovered water worth?** Compare fresh intake and operating cost for equal food output with and without humidity capture. Set the recoverable share of plant water loss, equipment cost and power draw before fixing the payback period.
 
 The ratios, storage limits, overflow consequences and prices are open design decisions. The underlying quantities supply the physical ledger even when an organization chooses to [publish a different figure](ECONOMY.md#fudging-the-numbers).
+
+Cafeterias, franchises, cafes and pubs pool their meal orders. The regular wholesale delivery runs every two days. Counters order one meal per resident per day until the following delivery, deduct the shared pantry stock and buy within their available budget. Between deliveries, they can top up a shortfall for the current service. Local workers carry finished food to the counters and can load an outstanding order from accumulated harvest. Surplus exports leave two days of meal demand in the pantry. Wholesale meals left overnight remain prepaid when served later.

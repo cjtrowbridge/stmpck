@@ -91,6 +91,8 @@ type Ledger struct {
 	Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int
 }
 type Settlement struct {
+	PurchasedFood int `json:",omitempty"` // Unsold wholesale meals already paid for by the food operator.
+
 	ChemicalMarket, ExportChemicals bool                    `json:",omitempty"`
 	Chemicals                       int                     `json:",omitempty"`
 	Production                      map[int]ProductionBatch `json:",omitempty"`
@@ -597,6 +599,8 @@ func (s *Settlement) NextDay() {
 			facilities = append(facilities, i)
 		case Beds:
 			farms = append(farms, i)
+		case Cafe, Pub:
+			outlets = append(outlets, i)
 		case Kitchen:
 			kitchens = append(kitchens, i)
 			outlets = append(outlets, i)
@@ -675,20 +679,22 @@ func (s *Settlement) NextDay() {
 	l.FoodDemand = len(s.People)
 	industryPower := s.runIndustry(facilities, operators, produce)
 	diners := 0
-	if counts[Kitchen] > 0 || counts[Franchise] > 0 {
+	if len(outlets) > 0 {
 		diners = len(s.People)
 	}
 	payer := &s.Cash
 	if !s.Coop {
 		payer = &s.ShopCash
 	}
-	// The shop pays the farm for the local meals it can sell today.
-	local := min(diners, s.Food)
-	if !s.Coop {
-		local = min(local, s.ShopCash/rates.food)
+	// All food counters place one pooled order, net of pantry stock. Between
+	// wholesale deliveries buy only meals needed to avoid missing this service.
+	covers := diners
+	if s.Day%FoodDeliveryDays == 1 {
+		covers *= FoodDeliveryDays
 	}
-	l.Imported = min(*payer/rates.food, max(0, diners-s.Food))
+	l.Imported = min(*payer/rates.food, max(0, covers-s.Food))
 	s.Food += l.Imported
+	s.PurchasedFood += l.Imported
 	*payer -= l.Imported * rates.food
 	m.ImportMeals += l.Imported
 	imports := cents(l.Imported * rates.food)
@@ -696,7 +702,13 @@ func (s *Settlement) NextDay() {
 	if payer == &s.Cash {
 		m.FoodPurchases += imports
 	}
-	available := local + l.Imported
+	// Serve prepaid stock first. A franchise pays the farm only for local meals sold.
+	prepaid := s.PurchasedFood
+	local := s.Food - prepaid
+	if !s.Coop {
+		local = min(local, s.ShopCash/rates.food)
+	}
+	available := prepaid + local
 	staying := s.People[:0]
 	for _, p := range s.People {
 		rent, price := rentDaily, 0
@@ -756,6 +768,7 @@ func (s *Settlement) NextDay() {
 			staying = append(staying, p)
 		}
 	}
+	s.PurchasedFood -= min(prepaid, l.Served)
 	s.People = staying
 	m.Arrivals += l.Arrivals
 	m.Departures += l.Departures
@@ -763,7 +776,7 @@ func (s *Settlement) NextDay() {
 	if !s.Coop {
 		s.ShopCash += l.Sales
 		// Unsold local meals stay in the community pantry.
-		usedLocal := min(local, l.Served)
+		usedLocal := max(0, l.Served-prepaid)
 		s.ShopCash -= usedLocal * rates.food
 		s.Cash += usedLocal * rates.food
 		m.LocalSales += cents(usedLocal * rates.food)
@@ -783,8 +796,8 @@ func (s *Settlement) NextDay() {
 		s.ShopCash -= l.Dividends
 	}
 	if s.Export {
-		l.Exported = s.Food
-		s.Food = 0
+		l.Exported = max(0, s.Food-max(s.PurchasedFood, diners*FoodDeliveryDays))
+		s.Food -= l.Exported
 		s.Cash += l.Exported * rates.exportPrice
 		m.ExportMeals += l.Exported
 		m.ExportValue += cents(l.Exported * rates.exportPrice)
@@ -912,7 +925,7 @@ func (s *Settlement) Valid() bool {
 	if s.MonthlyRent < 0 || s.HourlyCents < 0 {
 		return false
 	}
-	if s.LayoutVersion != 3 || s.Freight && !s.StreetLift || s.CreditCents < 0 || s.CreditCents >= 100 || s.RoofStock < 0 || !s.validLift() || s.DayTick < 0 || s.DayTick >= DayTicks || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > len(s.Rooms)*24 || s.West < 0 || s.East >= Cols || s.West > FirstCol || s.East < FirstCol+3 {
+	if s.LayoutVersion != 3 || s.Freight && !s.StreetLift || s.CreditCents < 0 || s.CreditCents >= 100 || s.RoofStock < 0 || !s.validLift() || s.DayTick < 0 || s.DayTick >= DayTicks || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.PurchasedFood < 0 || s.PurchasedFood > s.Food || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > len(s.Rooms)*24 || s.West < 0 || s.East >= Cols || s.West > FirstCol || s.East < FirstCol+3 {
 		return false
 	}
 	for i, r := range s.Rooms {

@@ -209,6 +209,23 @@ func (g *Game) inspectArc(id int) {
 				if flow := arcFlow(r); flow != "" {
 					line("%s", flow)
 				}
+				if r.FoodOutlet() {
+					line("Two-day meal order target: %d", s.OutletMealOrder(i))
+					line("Settlement meals served: %d", l.Served)
+					line("Pantry stock: %d meals", s.Food)
+					line("Food imports: %d", l.Imported)
+					incoming := 0
+					for _, p := range s.People {
+						if p.Delivery.Outlet == i {
+							incoming += p.Delivery.Amount
+						}
+					}
+					line("Inbound here: %d meals", incoming)
+					if r == a.Franchise {
+						line("Franchise sales: %s", arcDollars(l.Sales))
+						line("Dividends: %s", arcDollars(l.Dividends))
+					}
+				}
 				switch r {
 				case a.Empty:
 					if s.MachineryAt(i%a.Cols, i/a.Cols) {
@@ -264,21 +281,6 @@ func (g *Game) inspectArc(id int) {
 					line("Food imports / exports: %d / %d", l.Imported, l.Exported)
 					line("Duties: %s", arcDollars(l.Duties))
 					line("Rival population: %d", len(g.games.Rival.People))
-				case a.Kitchen, a.Franchise:
-					line("Settlement meals served: %d", l.Served)
-					line("Pantry stock: %d meals", s.Food)
-					line("Food imports: %d", l.Imported)
-					incoming := 0
-					for _, p := range s.People {
-						if p.Delivery.Outlet == i {
-							incoming += p.Delivery.Amount
-						}
-					}
-					line("Inbound here: %d meals", incoming)
-					if r == a.Franchise {
-						line("Franchise sales: %s", arcDollars(l.Sales))
-						line("Dividends: %s", arcDollars(l.Dividends))
-					}
 				case a.Beds:
 					workers := 0
 					for j := range s.People {

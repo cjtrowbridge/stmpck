@@ -67,13 +67,13 @@ func TestSpirulinaShipment(t *testing.T) {
 	for loaded.DayTick < DayTicks/2 {
 		loaded.Tick()
 	}
-	if loaded.Food != 0 || loaded.Production[i].Drying != 70 {
+	if loaded.Food != loaded.PurchasedFood || loaded.Production[i].Drying != 70 {
 		t.Fatal("early shipment")
 	}
 	for loaded.DayTick < DayTicks-1 {
 		loaded.Tick()
 	}
-	if loaded.Food != 70 || loaded.Production[i].Drying != 0 {
+	if loaded.Food-loaded.PurchasedFood != 70 || loaded.Production[i].Drying != 0 {
 		t.Fatal("delivery", loaded.Food, loaded.Production[i])
 	}
 	loaded.NextDay()

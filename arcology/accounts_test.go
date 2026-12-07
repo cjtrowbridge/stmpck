@@ -21,7 +21,7 @@ func TestMonthlyCashAndTrade(t *testing.T) {
 		s.Replace(Founding-Cols, Tank)
 		s.NextDay()
 		jan := s.Months[0]
-		if jan.Month != "2016-01" || jan.Income()-jan.Expenses() != cash()-opening || jan.ImportMeals != 1 || jan.ImportValue != 1600 || jan.Refunds != 18750 {
+		if jan.Month != "2016-01" || jan.Income()-jan.Expenses() != cash()-opening || jan.ImportMeals != 2 || jan.ImportValue != 3200 || jan.Refunds != 18750 {
 			t.Fatal("January", jan, cash()-opening)
 		}
 		if (jan.FoodPurchases > 0) != coop || (jan.ImportDuties > 0) == coop {

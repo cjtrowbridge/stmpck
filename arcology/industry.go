@@ -114,14 +114,8 @@ func (s *Settlement) releaseIndustryFood() {
 	s.dispatchIndustryFood()
 }
 func (s *Settlement) dispatchIndustryFood() {
-	outlet := -1
-	for j, room := range s.Rooms {
-		if room == Kitchen || room == Franchise {
-			outlet = j
-			break
-		}
-	}
-	if outlet < 0 {
+	outlets := s.foodOutlets()
+	if len(outlets) == 0 {
 		return
 	}
 	for n := range s.People {
@@ -131,7 +125,7 @@ func (s *Settlement) dispatchIndustryFood() {
 		if p.Job != "Plant operator" || p.Delivery.Amount != 0 || b.Ready == 0 {
 			continue
 		}
-		p.Delivery = Delivery{Amount: b.Ready, Garden: i, Outlet: outlet, Stage: ToGarden}
+		p.Delivery = Delivery{Amount: b.Ready, Garden: i, Outlet: outlets[(s.Day+n)%len(outlets)], Stage: ToGarden}
 		b.Ready = 0
 		s.Production[i] = b
 	}

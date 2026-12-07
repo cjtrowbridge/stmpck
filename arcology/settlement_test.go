@@ -15,7 +15,7 @@ func TestTwoFoundingEconomies(t *testing.T) {
 			t.Fatal("franchise")
 		}
 		s.NextDay()
-		if s.Last.Imported != 1 || s.Last.Served != 1 || len(s.People) != 1 || s.People[0].Wage == 0 || s.People[0].Rent == 0 || (s.People[0].Meal == 0) != coop {
+		if s.Last.Imported != 2 || s.PurchasedFood != 1 || s.Last.Served != 1 || len(s.People) != 1 || s.People[0].Wage == 0 || s.People[0].Rent == 0 || (s.People[0].Meal == 0) != coop {
 			t.Fatalf("opening %+v", s)
 		}
 		s.Build(s.RoofDeckRow()*Cols+FirstCol, Beds)

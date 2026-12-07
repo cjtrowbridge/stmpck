@@ -21,14 +21,8 @@ func (s *Settlement) assignHarvest(amount int) {
 		return
 	}
 
-	outlet := -1
-	for i, r := range s.Rooms {
-		if r == Kitchen || r == Franchise {
-			outlet = i
-			break
-		}
-	}
-	if outlet < 0 {
+	outlets := s.foodOutlets()
+	if len(outlets) == 0 {
 		return
 	}
 	for i := range s.People {
@@ -49,7 +43,7 @@ func (s *Settlement) assignHarvest(amount int) {
 		if load == 0 {
 			break
 		}
-		p.Delivery = Delivery{Amount: load, Garden: garden, Outlet: outlet, Stage: ToGarden}
+		p.Delivery = Delivery{Amount: load, Garden: garden, Outlet: outlets[(s.Day+i)%len(outlets)], Stage: ToGarden}
 		s.RoofStock -= load
 	}
 }
@@ -79,7 +73,7 @@ func (s *Settlement) tickDeliveries() {
 		if !s.DeliveryActive(p) {
 			continue
 		}
-		if (s.Rooms[d.Garden] != Beds && !s.Rooms[d.Garden].Industry()) || (s.Rooms[d.Outlet] != Kitchen && s.Rooms[d.Outlet] != Franchise) {
+		if (s.Rooms[d.Garden] != Beds && !s.Rooms[d.Garden].Industry()) || !s.Rooms[d.Outlet].FoodOutlet() {
 			s.returnHarvest(*d)
 			*d = Delivery{}
 			continue
@@ -100,6 +94,32 @@ func (s *Settlement) tickDeliveries() {
 				continue
 			}
 			d.Walk = 0
+			// At pickup the worker can fill the outstanding order from finished
+			// local stock. Deduct loads already picked up by other workers.
+			need := len(s.People)*FoodDeliveryDays - s.Food - d.Amount
+			if need > 0 {
+				for j := range s.People {
+					other := s.People[j].Delivery
+					if other.Stage > ToGarden {
+						need -= other.Amount
+					}
+				}
+				if need > 0 {
+					if s.Rooms[d.Garden] == Beds {
+						extra := min(need, s.RoofStock)
+						d.Amount += extra
+						s.RoofStock -= extra
+					} else {
+						b := s.Production[d.Garden]
+						extra := min(need, b.Ready)
+						if extra > 0 {
+							d.Amount += extra
+							b.Ready -= extra
+							s.Production[d.Garden] = b
+						}
+					}
+				}
+			}
 			d.Stage = ToShaft
 			col := s.routeShaft(from, to, d.Garden%Cols, true)
 			d.Freight = col >= 0

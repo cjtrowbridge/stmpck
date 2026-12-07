@@ -144,6 +144,8 @@ func (g *Game) arcResourceReport(kind int) {
 			row("Awaiting pickup", pickup)
 			row("In transit", transit)
 			row("Pantry", s.Food)
+			row("Reserved for meal service", min(s.Food, l.FoodDemand*a.FoodDeliveryDays))
+			row("Days to wholesale delivery", 1+s.Day%a.FoodDeliveryDays)
 			sold, bought, tradeValue = l.Exported, l.Imported, l.FoodTradeDollars
 		case arcWater:
 			row("Rain catchment", l.Rain)

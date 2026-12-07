@@ -49,7 +49,7 @@ func TestArcologyFoundingInput(t *testing.T) {
 		for n := 0; n < arcology.DayTicks; n++ {
 			g.updateExpansion()
 		}
-		if g.games.Arcology.Last.Imported != 1 || g.games.Arcology.Last.Served != 1 {
+		if g.games.Arcology.Last.Imported != 2 || g.games.Arcology.Last.Served != 1 {
 			t.Fatal("first shipment", g.games.Arcology)
 		}
 		tap(g.games.Arcology.RoofDeckRow()*arcology.Cols + arcology.FirstCol)

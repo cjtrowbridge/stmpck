@@ -339,3 +339,7 @@ Firefox purchased the spirulina bioreactor from Food, showed the moving vat and 
 Reviewed a twelve-second sequence from the actual room renderer showing all five facilities processing, moving finished output and resetting their equipment. The Arcology gallery still depicts the founding settlement. Reviewed its three styles and both loop endpoints. The native suite covers noon release, delivery through a save, finished chemical inventory, import costs, export receipts, repeated collection, conditional HUD access and food-specific trade totals. Release verification is recorded in the two mapped plans.
 
 Firefox opened all four daily statements from the HUD. The canonical pipeline verified public Linux, WebAssembly and Android artifacts at 83a8106. The Pixel 4a on build 28 offered the update and staged the matching build 75 APK.
+
+### Food outlet orders
+
+Cafeterias, franchises, cafes and pubs share a two-day order and protect food for resident service before exporting. Local workers can collect additional finished meals against that order at pickup. Model tests check both charters and all counters, including the cost basis of prepaid food. A read-only replay of the reported desktop settlement served all 4,284 meals over 14 days and cut imports from 1,782 to 522. All 522 arrived at the first restock.
