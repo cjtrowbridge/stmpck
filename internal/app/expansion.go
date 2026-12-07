@@ -43,7 +43,7 @@ func (g *Game) expansionAction(slot int) bool {
 		if !g.paused && !g.arcMenu {
 			if slot == 3 {
 				g.openArcMenu()
-			} else if slot == 2 {
+			} else if slot == 2 && g.arcVerb() != "" {
 				g.arcUse()
 			}
 		}

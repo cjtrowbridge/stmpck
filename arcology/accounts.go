@@ -5,6 +5,7 @@ import "time"
 // Goods cross the settlement boundary regardless of who paid. The budget
 // includes only the settlement treasury. Monetary entries are in cents.
 type MonthAccounts struct {
+	Arrivals, Departures                           int
 	GridSales, GridCosts                           int64
 	GridIn, GridOut                                int
 	Month, Since                                   string

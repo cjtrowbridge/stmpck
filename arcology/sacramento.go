@@ -29,7 +29,7 @@ func wageFloor(date time.Time, workers int) int {
 	}
 	return small[i]
 }
-func (s *Settlement) MinimumWage() int {
+func (s *Settlement) employerSize() int {
 	growers, shops := 0, 0
 	for _, r := range s.Rooms {
 		if r == Beds {
@@ -44,7 +44,10 @@ func (s *Settlement) MinimumWage() int {
 		growers = min(staff, growers)
 		staff = max(growers, min(staff-growers, shops))
 	}
-	return wageFloor(s.civilDate(), staff)
+	return staff
+}
+func (s *Settlement) MinimumWage() int {
+	return wageFloor(s.civilDate(), s.employerSize())
 }
 func (s *Settlement) WageRate() int {
 	rate := s.HourlyCents

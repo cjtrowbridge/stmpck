@@ -96,10 +96,6 @@ func (g *Game) arcVerb() string {
 	}
 	s := &g.games.Arcology
 	switch s.Rooms[g.cursor] {
-	case a.Empty:
-		if len(s.Options(g.cursor)) > 0 {
-			return "Build"
-		}
 	case a.Well:
 		if s.WellDepth < s.Table() {
 			return "Redrill"

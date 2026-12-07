@@ -85,7 +85,7 @@ type Settlement struct {
 }
 
 func New(coop bool) Settlement {
-	s := Settlement{LayoutVersion: 1, West: FirstCol, East: FirstCol + 3, Coop: coop, Cash: 5_000_000, BudgetVersion: 1}
+	s := Settlement{LayoutVersion: 1, West: FirstCol, East: FirstCol + 3, Coop: coop, Export: true, Cash: 5_000_000, BudgetVersion: 1}
 	if !coop {
 		s.ShopCash = 50_000
 	}
@@ -476,6 +476,8 @@ func (s *Settlement) NextDay() {
 		}
 	}
 	s.People = staying
+	m.Arrivals += l.Arrivals
+	m.Departures += l.Departures
 	m.Rent += cents(l.Rent)
 	if !s.Coop {
 		s.ShopCash += l.Sales

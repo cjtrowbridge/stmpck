@@ -2,6 +2,7 @@ package arcology
 
 import (
 	"encoding/json"
+	"math"
 	"testing"
 	"time"
 )
@@ -68,5 +69,37 @@ func TestSacramentoRatesAndGardenGrid(t *testing.T) {
 	}
 	if !s.Replace(garden-Cols, Empty) || s.GardenPower[garden-Cols] != 0 {
 		t.Fatal("retired generation")
+	}
+}
+
+func TestPriceAndWageFits(t *testing.T) {
+	for _, tc := range []struct{ got, want float64 }{
+		{math.Expm1(priceTrend.slope), .03553068},
+		{smallFit.raise.at(4), 2.8066461}, {smallFit.months.at(4), 13.7117094},
+		{largeFit.raise.at(4), 2.4050604}, {largeFit.months.at(4), 12},
+	} {
+		if math.Abs(tc.got-tc.want) > .00001 {
+			t.Fatalf("fit %.8f, want %.8f", tc.got, tc.want)
+		}
+	}
+}
+func TestMonthlyMigrationAndExportDefault(t *testing.T) {
+	s := New(true)
+	if !s.Export || !New(false).Export {
+		t.Fatal("founding exports")
+	}
+	s.Export = false
+	s.CalendarStart = "2016-01-29"
+	s.Build(Founding-1, Apartment)
+	for range 3 {
+		s.NextDay()
+	}
+	if s.Months[0].Arrivals != 2 || s.Months[1].Arrivals != 1 {
+		t.Fatal(s.Months)
+	}
+	data, _ := json.Marshal(s)
+	var resumed Settlement
+	if json.Unmarshal(data, &resumed) != nil || resumed.Export || resumed.Months[1] != s.Months[1] {
+		t.Fatal("saved trade policy or migration")
 	}
 }

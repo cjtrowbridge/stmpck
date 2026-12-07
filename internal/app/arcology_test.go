@@ -32,6 +32,11 @@ func TestArcologyFoundingInput(t *testing.T) {
 		}
 		tap(arcology.Founding - 1)
 		g.gameAction(2)
+		if g.arcVerb() != "" || g.games.Arcology.Rooms[g.cursor] != arcology.Empty {
+			t.Fatal("duplicate build action")
+		}
+		g.openArcMenu()
+		g.chooseArcEntry(0)
 		if charter == 0 {
 			tap(arcology.Founding + 4)
 			tap(arcology.Founding + 4)

@@ -28,3 +28,5 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
+- [Historical Sacramento price and wage models](../../arcology/plans/current/sacramento-trends.md)
+- [Settlement indicators and founding trade defaults](../../arcology/plans/current/settlement-indicators.md)
