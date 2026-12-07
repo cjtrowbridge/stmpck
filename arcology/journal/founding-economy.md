@@ -248,3 +248,5 @@ Each office and artist studio owes the cooperative twice the monthly residential
 The native suite verified billing for both charters, excavation through B14, deep elevator stop controls, daily simulation, and save compatibility. The app input check excavated nine successive floors and hit-tested each new floor at its camera position.
 
 The canonical preview capture verified 105 images (3,093,022 bytes). Reviewed the Arcology wireframe, default and vivid posters and the first and last frames of both loops.
+
+Firefox excavated B2 through B7 through the live menu and verified each saved floor. The canonical publication verified the Linux, WebAssembly and Android bytes on public main at b79c25a. The Pixel 4a on build 28 offered the update and staged the matching build 60 APK.

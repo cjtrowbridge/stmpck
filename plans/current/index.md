@@ -28,9 +28,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
-
-- [Excavate successive basement levels](../../arcology/plans/current/basement-excavation.md)
-
-- [Charge commercial tenants twice the three-bedroom rent](../../arcology/plans/current/commercial-leases.md)
-
-- [Display a readable Cafe label](../../arcology/plans/current/cafe-label.md)
