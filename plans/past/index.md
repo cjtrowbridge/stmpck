@@ -157,3 +157,4 @@ Completed implementation scopes and explicitly retired historical placeholders. 
 - [Dog pursuit and broadside PDCs](../../salvagecorps/plans/past/pursuit-and-pdcs.md)
 - [Desktop deck presentation](../../salvagecorps/plans/past/desktop-deck.md)
 - [Magazine placement, integrated orders, impact marks and map zoom](../../salvagecorps/plans/past/magazines-orders-and-zoom.md)
+- [Save growing game histories and retry failures](large-save-retry.md)

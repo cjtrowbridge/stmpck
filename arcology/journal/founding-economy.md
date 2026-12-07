@@ -286,3 +286,4 @@ Firefox opened the community cafeteria details on one click and displayed the sa
 ## Shared elevator track
 
 The renderer centers each car between the shaft rails using the single-car width. Riders and carried meals use that same centerline. Car positions, boarding and dispatch still come from the existing simulation.
+Release screenshots matched cabin width and center at one and three cars in both shaft types. Verified Linux, WebAssembly and Android release artifacts on public main at 11cb2f1.
