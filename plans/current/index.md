@@ -28,7 +28,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
-- [Arcology module and resident inspection](../../arcology/plans/current/module-inspection.md)
-- [Arcology roof access floors](../../arcology/plans/current/roof-access-floors.md)
-- [Arcology furnished lobby](../../arcology/plans/current/lobby-furnishings.md)
-- [Arcology monthly trade policy and budget](../../arcology/plans/current/monthly-accounts.md)
