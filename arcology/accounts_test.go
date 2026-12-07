@@ -31,13 +31,13 @@ func TestMonthlyCashAndTrade(t *testing.T) {
 		s.Food = 9
 		s.Export = true
 		s.NextDay()
-		feb := s.Months[1]
+		feb := s.Months[0]
 		if feb.Month != "2016-02" || feb.ExportMeals == 0 || feb.ExportValue != cents(feb.ExportMeals*12) || feb.Income()-feb.Expenses() != cash()-opening {
 			t.Fatal("February", feb)
 		}
 		data, _ := json.Marshal(s)
 		var resumed Settlement
-		if json.Unmarshal(data, &resumed) != nil || resumed.Months[0] != jan || resumed.Months[1] != feb {
+		if json.Unmarshal(data, &resumed) != nil || resumed.Years[0].Income() != jan.Income() || resumed.Years[0].Expenses() != jan.Expenses() || resumed.Months[0] != feb {
 			t.Fatal("saved accounts")
 		}
 	}
@@ -94,12 +94,35 @@ func TestMonthlyMigrationAndExportDefault(t *testing.T) {
 	for range 3 {
 		s.NextDay()
 	}
-	if s.Months[0].Arrivals != 2 || s.Months[1].Arrivals != 1 {
+	if s.Years[0].Arrivals != 2 || s.Months[0].Arrivals != 1 {
 		t.Fatal(s.Months)
 	}
 	data, _ := json.Marshal(s)
 	var resumed Settlement
-	if json.Unmarshal(data, &resumed) != nil || resumed.Export || resumed.Months[1] != s.Months[1] {
+	if json.Unmarshal(data, &resumed) != nil || resumed.Export || resumed.Months[0] != s.Months[0] {
 		t.Fatal("saved trade policy or migration")
+	}
+}
+
+func TestAnnualHistoryAtNewYear(t *testing.T) {
+	s := New(true)
+	s.CalendarStart = "2026-12-31"
+	dec := s.accounts()
+	dec.Rent = 12345
+	dec.ExportMeals = 8
+	s.Day++
+	jan := s.accounts()
+	jan.Construction = 505
+	jan.ExportMeals = 2
+	s.Day += 31
+	feb := s.accounts()
+	feb.Payroll = 300
+	feb.ExportMeals = 5
+	for range 2 {
+		s.CompactAccounts()
+		reports := s.AccountReports()
+		if len(s.Months) != 1 || len(reports) != 3 || reports[0].Month != "2026" || reports[0].Rent != 12345 || reports[0].ExportMeals != 8 || reports[1].Month != "2027" || reports[1].Expenses() != 805 || reports[1].ExportMeals != 7 || reports[2].Month != "2027-02" || reports[2].Expenses() != 300 {
+			t.Fatal(reports)
+		}
 	}
 }

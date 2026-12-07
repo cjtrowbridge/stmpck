@@ -94,6 +94,7 @@ type Settlement struct {
 	RentSet                  bool
 	Patrons                  map[int]uint64 `json:",omitempty"`
 	GardenPower              []uint8
+	Years                    []MonthAccounts `json:",omitempty"` // Closed months grouped by calendar year.
 	Months                   []MonthAccounts `json:",omitempty"`
 	// Heights above the lobby. Zero is the original, unextended shell.
 	AccessFloors                                                                 [Cols]int

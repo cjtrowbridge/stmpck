@@ -63,7 +63,7 @@ func TestGrowingSettlementSave(t *testing.T) {
 		t.Fatal(err)
 	}
 	restored, err := store.Load()
-	if err != nil || len(restored.Arcology.Months) != len(collection.Arcology.Months) || restored.Arcology.Months[len(restored.Arcology.Months)-1].Rent != 4999 {
+	if err != nil || len(restored.Arcology.Months) != 1 || restored.Arcology.Months[0].Rent != 4999 || len(restored.Arcology.Years) != 417 {
 		t.Fatal("history did not round trip", err)
 	}
 }

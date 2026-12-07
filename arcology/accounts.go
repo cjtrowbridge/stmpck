@@ -1,6 +1,9 @@
 package arcology
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // Goods cross the settlement boundary regardless of who paid. The budget
 // includes only the settlement treasury. Monetary entries are in cents.
@@ -25,11 +28,74 @@ func (m MonthAccounts) Expenses() int64 {
 }
 func cents(dollars int) int64 { return int64(dollars) * 100 }
 
+// add includes each ledger entry once, regardless of who paid.
+func (m *MonthAccounts) add(v MonthAccounts) {
+	m.CommercialRent += v.CommercialRent
+	m.Admissions += v.Admissions
+	m.Arrivals += v.Arrivals
+	m.Departures += v.Departures
+	m.GridSales += v.GridSales
+	m.GridCosts += v.GridCosts
+	m.GridIn += v.GridIn
+	m.GridOut += v.GridOut
+	m.ImportMeals += v.ImportMeals
+	m.ExportMeals += v.ExportMeals
+	m.ImportValue += v.ImportValue
+	m.ExportValue += v.ExportValue
+	m.Rent += v.Rent
+	m.LocalSales += v.LocalSales
+	m.ImportDuties += v.ImportDuties
+	m.Refunds += v.Refunds
+	m.Payroll += v.Payroll
+	m.FoodPurchases += v.FoodPurchases
+	m.Construction += v.Construction
+	m.Drilling += v.Drilling
+}
+
+// addYear receives statements in simulation order.
+func addYear(years []MonthAccounts, m MonthAccounts) []MonthAccounts {
+	year, _, _ := strings.Cut(m.Month, "-")
+	if len(years) == 0 || years[len(years)-1].Month != year {
+		years = append(years, MonthAccounts{Month: year, Since: m.Since})
+	}
+	years[len(years)-1].add(m)
+	return years
+}
+
+// CompactAccounts converts older saves which retained every monthly statement.
+func (s *Settlement) CompactAccounts() {
+	if len(s.Months) <= 1 {
+		return
+	}
+	for _, m := range s.Months[:len(s.Months)-1] {
+		s.Years = addYear(s.Years, m)
+	}
+	s.Months = []MonthAccounts{s.Months[len(s.Months)-1]}
+}
+
 func (s *Settlement) accounts() *MonthAccounts {
 	date := s.civilDate()
 	month := date.Format("2006-01")
-	if len(s.Months) == 0 || s.Months[len(s.Months)-1].Month != month {
-		s.Months = append(s.Months, MonthAccounts{Month: month, Since: date.Format(time.DateOnly)})
+	if len(s.Months) == 0 {
+		s.Months = make([]MonthAccounts, 1)
 	}
-	return &s.Months[len(s.Months)-1]
+	m := &s.Months[0]
+	if m.Month != month {
+		if m.Month != "" {
+			s.Years = addYear(s.Years, *m)
+		}
+		*m = MonthAccounts{Month: month, Since: date.Format(time.DateOnly)}
+	}
+	return m
+}
+
+// AccountReports returns annual totals through today, followed by the live month.
+func (s *Settlement) AccountReports() []MonthAccounts {
+	reports := append(make([]MonthAccounts, 0, len(s.Years)+2), s.Years...)
+	if len(s.Months) > 0 {
+		m := s.Months[0]
+		reports = addYear(reports, m)
+		reports = append(reports, m)
+	}
+	return reports
 }

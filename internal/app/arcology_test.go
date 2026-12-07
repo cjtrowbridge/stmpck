@@ -575,3 +575,40 @@ func TestPlaceBelowBasement(t *testing.T) {
 		}
 	}
 }
+
+func TestAnnualTradeNavigation(t *testing.T) {
+	g := &Game{width: 393, height: 812}
+	s := &g.games.Arcology
+	s.Months = []arcology.MonthAccounts{{Month: "2025-12", ExportValue: 100}, {Month: "2026-01", ExportValue: 200}, {Month: "2026-02", ExportValue: 400}}
+	s.CompactAccounts()
+	g.arcAccounts(arcTrade)
+	check := func(period, balance string) {
+		t.Helper()
+		found := map[string]bool{}
+		for _, e := range g.arcInspect.lines {
+			found[e.label] = true
+		}
+		if !found[period] || !found[balance] || !found["All recorded trade\t"+arcCents(700)] {
+			t.Fatal(g.arcInspect.lines)
+		}
+	}
+	selectPeriod := func(choice int) {
+		t.Helper()
+		for _, e := range g.arcInspect.lines {
+			if e.choice == choice {
+				g.arcItems = []arcEntry{e}
+				g.chooseArcEntry(0)
+				return
+			}
+		}
+		t.Fatal("missing accounting period navigation")
+	}
+	check("Reporting month\t2026-02", "Monthly trade balance\t"+arcCents(400))
+	selectPeriod(arcEarlier)
+	check("Reporting year\t2026", "Annual trade balance\t"+arcCents(600))
+	selectPeriod(arcEarlier)
+	check("Reporting year\t2025", "Annual trade balance\t"+arcCents(100))
+	selectPeriod(arcLater)
+	selectPeriod(arcLater)
+	check("Reporting month\t2026-02", "Monthly trade balance\t"+arcCents(400))
+}

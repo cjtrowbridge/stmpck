@@ -287,3 +287,7 @@ Firefox opened the community cafeteria details on one click and displayed the sa
 
 The renderer centers each car between the shaft rails using the single-car width. Riders and carried meals use that same centerline. Car positions, boarding and dispatch still come from the existing simulation.
 Release screenshots matched cabin width and center at one and three cars in both shaft types. Verified Linux, WebAssembly and Android release artifacts on public main at 11cb2f1.
+
+## Annual accounting history
+
+Both settlements roll completed months into calendar-year totals. A copy of a 1,041,619-byte checkpoint encoded to 144,848 bytes after migration. Every numeric line item reconciled independently for each settlement and year, both live months matched, and a second load and save produced identical bytes.

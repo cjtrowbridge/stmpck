@@ -115,6 +115,8 @@ func Decode(data []byte) (Collection, error) {
 	if err := c.Validate(); err != nil {
 		return Collection{}, err
 	}
+	c.Arcology.CompactAccounts()
+	c.Rival.CompactAccounts()
 	c.Linear.TwoPlayers = false
 	c.Pause()
 	return c, nil

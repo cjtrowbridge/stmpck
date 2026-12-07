@@ -431,19 +431,28 @@ func (g *Game) arcAccounts(kind int) {
 	q.resident = kind
 	add := func(label string, choice int) { q.lines = append(q.lines, arcEntry{label: label, choice: choice}) }
 	info := func(label string) { add(label, arcInfoLine) }
-	months := s.Months
-	if len(months) > 0 {
-		n := len(months) - 1
+	reports := s.AccountReports()
+	if len(reports) > 0 {
+		n := len(reports) - 1
 		if q.month != "" {
-			for i := range months {
-				if months[i].Month == q.month {
+			for i := range reports {
+				if reports[i].Month == q.month {
 					n = i
 					break
 				}
 			}
 		}
-		m := months[n]
-		info("Reporting month\t" + m.Month)
+		m := reports[n]
+		period := "Monthly"
+		if n == len(reports)-1 {
+			info("Reporting month\t" + m.Month)
+		} else {
+			period = "Annual"
+			if kind == arcBudget {
+				q.title = "Annual budget"
+			}
+			info("Reporting year\t" + m.Month)
+		}
 		amount := func(label string, v int64) { info(label + "\t" + arcCents(v)) }
 		if kind == arcTrade {
 			info("IMPORTS")
@@ -452,14 +461,14 @@ func (g *Game) arcAccounts(kind int) {
 			info("EXPORTS")
 			amount(fmt.Sprintf("Food (%d meals)", m.ExportMeals), m.ExportValue)
 			amount(fmt.Sprintf("Grid power (%d units)", m.GridOut), m.GridSales)
-			amount("Monthly trade balance", m.ExportValue+m.GridSales-m.ImportValue-m.GridCosts)
+			amount(period+" trade balance", m.ExportValue+m.GridSales-m.ImportValue-m.GridCosts)
 			var all int64
-			for _, v := range months {
+			for _, v := range reports[:len(reports)-1] {
 				all += v.ExportValue + v.GridSales - v.ImportValue - v.GridCosts
 			}
 			amount("All recorded trade", all)
 		} else {
-			if n == len(months)-1 {
+			if n == len(reports)-1 {
 				amount("Available cash", int64(s.Cash)*100+int64(s.CreditCents))
 				add("Set hourly wage   "+arcCents(int64(s.WageRate())), arcWages)
 				add("Set basic rent   "+arcDollars(s.RentRate()), arcRents)
@@ -483,13 +492,17 @@ func (g *Game) arcAccounts(kind int) {
 			amount("Construction", m.Construction)
 			amount("Well drilling", m.Drilling)
 			amount("Total expenses", m.Expenses())
-			amount("Monthly balance", m.Income()-m.Expenses())
+			amount(period+" balance", m.Income()-m.Expenses())
 		}
 		if n > 0 {
-			add("Previous month", arcEarlier)
+			add("Year "+reports[n-1].Month, arcEarlier)
 		}
-		if n < len(months)-1 {
-			add("Next month", arcLater)
+		if n < len(reports)-1 {
+			label := "Year " + reports[n+1].Month
+			if n+1 == len(reports)-1 {
+				label = "Current month"
+			}
+			add(label, arcLater)
 		}
 	} else {
 		info("No transactions recorded")

@@ -107,3 +107,5 @@ At 75 residents, two-bay artist studios employ up to five artists, and two-bay o
 The founding lobby includes a garage bay. Select any lobby or garage bay to switch its appearance for free. Freight traffic passes behind the lobby and in front of garage doors. A one-bay café unlocks in Food at fifteen residents. Construction costs $95,000. A $3 visit earns one leisure point.
 
 Place an ordinary module in the open ground below a basement using the hammer or the bay menu. The module price includes the concrete shell and the connection to a stairwell. As each level opens, the next row becomes available for construction. Existing basement space remains usable.
+
+Both settlements retain budget and trade history by calendar year. The current month remains available for live reporting. Year-to-date figures include that month, and lifetime trade counts each transaction once.

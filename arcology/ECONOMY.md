@@ -80,7 +80,7 @@ SQLite is a candidate for an on-device store. A proposed small prototype would k
 | Resident | Home, employer, account balance, salary, schedule, commute, leisure, meals missed, unmet needs, beliefs and trust. Use these to explain a vote, protest or departure. |
 | Franchise, farm or service | Proprietor or governing body, staff, inventory, prices, payroll, duties, operating costs and distributions. Record what serving a meal costs even when the diner pays nothing. |
 | Arcology and organization | Site, charter, treasury, rents, duty rates, ownership shares or resident membership, and regional agreements. Keep the rival’s books separately. |
-| Daily and monthly accounts | Aggregate wages, rent, household food spending, institutional food costs, spare income, leisure by shift, arrivals and departures. Retain recent days for diagnosis and monthly totals for trends. Retention limits are open. |
+| Accounting history | Aggregate wages, rent, household food spending, institutional food costs, spare income, leisure by shift, arrivals and departures. Keep the current month for live reports and aggregate completed months by calendar year for historical trends. |
 | Proposal, vote or event | Options, affected groups, expected effects, votes, outcome and subsequent observations. Use the same facts for player inspection, rival responses and headlines. |
 
 Show the **median amount left after essentials**, the share of residents running a deficit and leisure hours by shift. An owner's dividend can raise average income while cashiers struggle to pay rent. A full events calendar can conceal an entire shift that cannot attend.

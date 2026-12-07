@@ -221,7 +221,7 @@ func (g *Game) chooseArcEntry(n int) {
 			s.Export = item.choice == arcExport
 			g.arcAccounts(g.arcInspect.resident)
 		case arcEarlier, arcLater:
-			months := s.Months
+			months := s.AccountReports()
 			n := len(months) - 1
 			for j, m := range months {
 				if m.Month == g.arcInspect.month {
