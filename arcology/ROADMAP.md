@@ -69,6 +69,8 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Settlement clock, speed and automatic pause. [arcology/plans/past/settlement-clock.md](plans/past/settlement-clock.md)
 
+- [ ] Charter entry and terraced construction. [arcology/plans/current/terraced-construction.md](plans/current/terraced-construction.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

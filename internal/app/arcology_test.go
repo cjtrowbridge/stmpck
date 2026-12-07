@@ -85,7 +85,7 @@ func TestCharterComparison(t *testing.T) {
 		g.Selected = play.ArcologyID
 		g.prepareNewGame()
 		l := g.charterLayout()
-		if l.action.Max.Y > g.height || l.action.Min.Y < l.body.Min.Y || l.cards[0].Overlaps(l.cards[1]) {
+		if l.cards[0].Overlaps(l.cards[1]) {
 			t.Fatalf("layout at %v: %+v", size, l)
 		}
 		g.direction(2)
@@ -99,13 +99,8 @@ func TestCharterComparison(t *testing.T) {
 		g.showCharter(0)
 		pt := l.cards[0].Min
 		g.playTap(float64(pt.X+18), float64(pt.Y+20-g.charterScroll))
-		if g.option != 0 || !g.setup {
-			t.Fatal("pointer selection", size)
-		}
-		g.direction(2)
-		g.playTap(float64(l.action.Min.X+20), float64(l.action.Min.Y+20))
-		if !g.games.Arcology.Coop || g.games.Arcology.Cash != 3_000_000 || g.setup {
-			t.Fatal("founding", size)
+		if g.option != 0 || g.setup || g.games.Arcology.Coop || !g.games.Ready[play.ArcologyID] || g.arcVerb() != "" {
+			t.Fatal("one tap should found the partnership and show no build prompt", size)
 		}
 		g.setup = true
 		g.resumeMenu = true
@@ -131,7 +126,12 @@ func TestArcologyCellMenu(t *testing.T) {
 		t.Fatal("double tap should only open menu")
 	}
 	r, h := g.arcMenuLayout()
-	g.playTap(float64(r.Min.X+12), float64(r.Min.Y+40+(len(g.arcItems)-2)*h+h/2))
+	for n, item := range g.arcItems {
+		if item.build == arcology.Tank {
+			g.playTap(float64(r.Min.X+12), float64(r.Min.Y+40+n*h+h/2))
+			break
+		}
+	}
 	if g.arcMenu || g.games.Arcology.Rooms[arcology.Founding-arcology.Cols] != arcology.Tank {
 		t.Fatal("tapped blueprint was not built")
 	}
@@ -308,5 +308,39 @@ func TestArcologySpeedAndReturn(t *testing.T) {
 	g.Open(0)
 	if g.paused || g.setup || g.resumeMenu || g.games.Arcology.Rate() != 100 || start != g.games.Arcology.CalendarStart || g.games.Arcology.DayTick != 80 {
 		t.Fatal("return changed or stopped settlement")
+	}
+}
+
+func TestArcologyResidentAndLobbyActions(t *testing.T) {
+	g := &Game{games: play.NewCollection()}
+	s := &g.games.Arcology
+	*s = arcology.New(true)
+	g.cursor = arcology.Founding - 1
+	s.Build(g.cursor, arcology.Apartment)
+	action := func(label string) int {
+		g.openArcMenu()
+		for n, item := range g.arcItems {
+			if item.label == label {
+				return n
+			}
+		}
+		return -1
+	}
+	for n := 0; n <= 2; n++ {
+		next := action("Next resident")
+		if g.arcVerb() != "" || (next >= 0) != (n == 2) {
+			t.Fatal("resident actions", n)
+		}
+		if next >= 0 {
+			g.chooseArcEntry(next)
+			if g.arcChoice != 1 {
+				t.Fatal("resident did not change")
+			}
+		}
+		s.People = append(s.People, arcology.Resident{Home: g.cursor})
+	}
+	g.cursor = arcology.Founding + arcology.Cols
+	if action("New Game") < 0 {
+		t.Fatal("missing lobby restart")
 	}
 }

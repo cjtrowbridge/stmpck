@@ -70,6 +70,7 @@ func (g *Game) openArcSpeedMenu() {
 	g.arcItems = append(g.arcItems, arcEntry{label: "Cancel"})
 }
 func (g *Game) openArcMenu() {
+	g.arcFocus = true
 	g.arcSpeedMenu = false
 	s := &g.games.Arcology
 	g.arcReplacing = false
@@ -101,7 +102,15 @@ func (g *Game) openArcMenu() {
 				add("Redrill   "+arcDollars(s.DrillCost()), a.Empty, 0)
 			}
 		case a.Apartment:
-			add("Next resident", a.Empty, 0)
+			count := 0
+			for _, person := range s.People {
+				if person.Home == g.cursor {
+					count++
+				}
+			}
+			if count > 1 {
+				add("Next resident", a.Empty, 0)
+			}
 		case a.Beds:
 			if s.Harvested {
 				for n, v := range []string{"Inspect harvest", "Recycling designs", "Farm designs"} {
@@ -109,7 +118,7 @@ func (g *Game) openArcMenu() {
 				}
 			}
 		}
-		if s.Rooms[g.cursor] == a.Beds || s.Rooms[g.cursor] == a.Tank {
+		if s.Rooms[g.cursor] == a.Beds {
 			for _, r := range s.Options(g.cursor) {
 				add(r.Name()+"   "+arcDollars(s.Quote(r)), r, 0)
 			}
@@ -118,7 +127,7 @@ func (g *Game) openArcMenu() {
 			add("Inspect "+s.Rooms[g.cursor].Name(), a.Empty, -1)
 			add("Replace", a.Empty, -2)
 			if s.Rooms[g.cursor] == a.Lobby || s.Rooms[g.cursor] == a.LobbySeating {
-				add("Found a new settlement...", a.Empty, -4)
+				add("New Game", a.Empty, -4)
 			}
 		}
 	} else if g.stairExtension() >= 0 {

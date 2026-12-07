@@ -121,3 +121,7 @@ Arcology opens an existing settlement directly and only advances while active. T
 Firefox exercised the 100x selector, calendar display, settings, tab focus and returning through the gallery. The original speed menu used symbols outside the bitmap font. The corrected labels use ordinary x suffixes and mark the current setting in parentheses.
 
 The final Firefox test switched to a separate tab for 3.5 seconds and verified that this interval did not advance the settlement clock on return. Settings and gallery re-entry also passed. The Pixel 4a running code 28 offered code 42 and staged the APK matching the canonical artifact.
+
+## Charter entry and terraced construction
+
+The charter card now founds the settlement directly. The construction menu previously returned only outdoor equipment above the founding floor before the elevator milestone. Each column now supplies its own roof height for construction, rendering and pointer targeting. Rules and app input tests cover both charters, upper and basement apartments, a planted neighboring terrace, replacement, the lobby and resident actions. The full native suite and focused race checks passed. Reviewed all three regenerated Arcology posters and the animation boundaries. The preview manifest covers 105 images totaling 2,951,982 bytes.

@@ -91,7 +91,7 @@ func (g *Game) arcCycle() {
 	}
 }
 func (g *Game) arcVerb() string {
-	if g.arcStair != 0 {
+	if !g.arcFocus || g.arcStair != 0 {
 		return ""
 	}
 	s := &g.games.Arcology
@@ -106,13 +106,12 @@ func (g *Game) arcVerb() string {
 		}
 	case a.Center, a.Board:
 		return "Trade"
-	case a.Apartment:
-		return "Resident"
+
 	}
 	return ""
 }
 func (g *Game) arcUse() {
-	if g.arcStair != 0 {
+	if !g.arcFocus || g.arcStair != 0 {
 		return
 	}
 	s := &g.games.Arcology
@@ -132,6 +131,10 @@ func (g *Game) arcUse() {
 }
 func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 	s := &g.games.Arcology
+	if !g.arcFocus && g.arcStair == 0 {
+		centered(dst, "Select a bay to build or inspect", float64(g.width)/2, y+24, p.muted)
+		return
+	}
 	if g.arcStair != 0 {
 		centered(dst, g.arcStairName(), float64(g.width)/2, y+15, p.ink)
 		centered(dst, fmt.Sprintf("Basement to roof  /  %d stories", a.Street-arcRoofRow(s)+1), float64(g.width)/2, y+36, p.muted)
@@ -261,8 +264,8 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 func arcRoofRow(s *a.Settlement) int {
 	return s.RoofDeckRow() + 1
 }
-func arcStairTopRow(s *a.Settlement) int {
-	return max(a.Street-max(2, s.LegacyStairLevels), arcRoofRow(s)-1)
+func arcStairTopRow(s *a.Settlement, col int) int {
+	return max(a.Street-max(2, s.LegacyStairLevels), s.RoofDeckAt(col))
 }
 
 func arcTarget(s *a.Settlement, u, v float64) int {
@@ -273,7 +276,11 @@ func arcTarget(s *a.Settlement, u, v float64) int {
 	n := s.East - s.West + 1
 	rel := int(math.Floor((u - arcLeft) / arcBay))
 	if rel == -1 || rel == n {
-		if row >= arcStairTopRow(s) {
+		col := s.West
+		if rel == n {
+			col = s.East
+		}
+		if row >= arcStairTopRow(s, col) {
 			if rel < 0 {
 				return westStair
 			}
@@ -295,7 +302,7 @@ func arcTarget(s *a.Settlement, u, v float64) int {
 	}
 	i := row*a.Cols + col
 	// Include the roof slab itself in the garden bay hit area.
-	if i >= 0 && i/a.Cols == s.RoofDeckRow()+1 && v < arcTop+(float64(i/a.Cols)+.04)*arcHeight/a.Rows {
+	if row > 0 && col >= s.West && col <= s.East && row == s.RoofDeckAt(col)+1 && v < arcTop+(float64(i/a.Cols)+.04)*arcHeight/a.Rows {
 		return i - a.Cols
 	}
 	return i
@@ -338,11 +345,13 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	concrete := color.RGBA{116, 119, 119, 255}
 	box(arcLeft, ground, width, ch, concrete)
 	box(arcLeft+.006, ground+.006, width-.012, ch-.013, color.RGBA{76, 79, 79, 255})
-	enclosed := arcRoofRow(s)
+
 	// Rooftop planters and tanks sit above the weatherproof slab.
-	landing := arcStairTopRow(s)
-	roofY := arcTop + float64(enclosed)*ch
-	box(arcLeft, roofY, width, ground-roofY, p.panel)
+	westLanding, eastLanding := arcStairTopRow(s, s.West), arcStairTopRow(s, s.East)
+	for col := s.West; col <= s.East; col++ {
+		roofY := arcTop + float64(s.RoofDeckAt(col)+1)*ch
+		box(arcBayLeft(s, col), roofY, cw, ground-roofY, p.panel)
+	}
 	wall := max(1.25, min(3., cw*w*.045))
 	slab := max(1.5, min(4., ch*h*.055))
 	hovered := -1
@@ -538,26 +547,22 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			vector.StrokeRect(dst, float32(x+u*w+1), float32(y+v*h+1), float32(roomWidth*w-2), float32(ch*h-2), 2, p.a, false)
 		}
 	}
-	for row := enclosed; row < a.Rows; row++ {
-		v := arcTop + float64(row)*ch
-		rect(dst, x+arcLeft*w, y+(v+ch)*h-slab, width*w, slab, p.muted)
-		if row == a.Street {
-			continue
-		} // The lobby is a continuous public floor.
-		for col := s.West + 1; col <= s.East; col++ {
+	for col := s.West; col <= s.East; col++ {
+		u := arcBayLeft(s, col)
+		top := s.RoofDeckAt(col) + 1
+		rect(dst, x+u*w, y+(arcTop+float64(top)*ch)*h-slab, cw*w, slab, p.ink)
+		for row := top; row < a.Rows; row++ {
+			v := arcTop + float64(row)*ch
 			i := row*a.Cols + col
-			if s.RoomAnchor(i) == i && (s.Rooms[i] != a.Empty || s.Rooms[i-1] != a.Empty) {
-				rect(dst, x+arcBayLeft(s, col)*w-wall/2, y+v*h, wall, ch*h, p.muted)
+			rect(dst, x+u*w, y+(v+ch)*h-slab, cw*w, slab, p.muted)
+			if col == s.West || row <= s.RoofDeckAt(col-1) || (row != a.Street && s.RoomAnchor(i) == i && (s.Rooms[i] != a.Empty || s.Rooms[i-1] != a.Empty)) {
+				rect(dst, x+u*w, y+v*h, wall, ch*h, p.muted)
+			}
+			if col == s.East || row <= s.RoofDeckAt(col+1) {
+				rect(dst, x+(u+cw)*w-wall, y+v*h, wall, ch*h, p.muted)
 			}
 		}
 	}
-	// The weather cap, street slab and perimeter frame remain visible behind the stair enclosures.
-	for _, u := range []float64{arcLeft, arcLeft + width - wall/w} {
-		for row := enclosed; row < a.Rows; row++ {
-			rect(dst, x+u*w, y+(arcTop+float64(row)*ch)*h, wall, ch*h, p.muted)
-		}
-	}
-	rect(dst, x+arcLeft*w, y+roofY*h-slab, width*w, slab, p.ink)
 	rect(dst, x+arcLeft*w, y+ground*h-slab, width*w, slab, p.muted)
 	first, last := a.Street, a.Street
 	for row := 0; row < a.Rows; row++ {
@@ -611,19 +616,24 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		return arcShellLeft + (.12+.76*run)*arcStairWidth
 	}
 	// Each module has its own walls. Its roof landing meets the top of the cap.
-	stairY := func(row int, progress float64) float64 {
+	stairY := func(landing, row int, progress float64) float64 {
 		v := arcTop + (float64(row)+1+progress)*ch
 		if row == landing {
 			v -= (1 - progress) * slab / h
 		}
 		return v
 	}
-	stairTop := arcTop + float64(landing)*ch
+
 	bottom := arcTop + arcHeight
 	for n, left := range []float64{arcShellLeft, arcLeft + width} {
+		landing := westLanding
+		if n == 1 {
+			landing = eastLanding
+		}
+		stairTop := arcTop + float64(landing)*ch
 		box(left, stairTop, arcStairWidth, bottom-stairTop, p.panel)
 		for row := landing; row < a.Rows; row++ {
-			v := stairY(row, 0)
+			v := stairY(landing, row, 0)
 			ink := p.muted
 			if row == landing {
 				v += slab / h
@@ -643,7 +653,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		}
 		rect(dst, x+left*w, y+stairTop*h, arcStairWidth*w, slab, p.ink)
 		roofDoorH := min(.68*ch*h, arcStairWidth*w*1.5)
-		landingY := y + stairY(landing, 0)*h
+		landingY := y + stairY(landing, landing, 0)*h
 		rect(dst, x+inner*w, y+stairTop*h, wall, landingY-(y+stairTop*h), p.muted)
 		doorW := arcStairWidth * w * .43
 		doorX := x + (left+arcStairWidth/2)*w - doorW/2
@@ -662,11 +672,18 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			vector.StrokeRect(dst, float32(x+left*w+1), float32(y+stairTop*h+1), float32(arcStairWidth*w-2), float32((bottom-stairTop)*h-2), 2, p.a, false)
 		}
 	}
-	for row := landing; row < a.Rows-1; row++ {
+	for row := min(westLanding, eastLanding); row < a.Rows-1; row++ {
 		if !s.Stairs(row) || !s.Stairs(row+1) {
 			continue
 		}
 		for _, right := range []bool{false, true} {
+			landing := westLanding
+			if right {
+				landing = eastLanding
+			}
+			if row < landing {
+				continue
+			}
 			side := func(u float64) float64 {
 				if right {
 					return mirror - u
@@ -676,12 +693,12 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			for step := 0; step < 12; step++ {
 				k := float64(step) / 12
 				u0, u1 := side(stairX(row, k)), side(stairX(row, float64(step+1)/12))
-				v := stairY(row, k)
+				v := stairY(landing, row, k)
 				line(dst, x+u0*w, y+v*h, x+u1*w, y+v*h, 1.5, p.muted)
-				line(dst, x+u1*w, y+v*h, x+u1*w, y+stairY(row, k+1./12)*h, 1, p.muted)
+				line(dst, x+u1*w, y+v*h, x+u1*w, y+stairY(landing, row, k+1./12)*h, 1, p.muted)
 				if step%4 == 0 {
 					end := side(stairX(row, float64(step+4)/12))
-					line(dst, x+u0*w, y+(v-.055*ch)*h, x+end*w, y+(stairY(row, k+1./3)-.055*ch)*h, 1, p.muted)
+					line(dst, x+u0*w, y+(v-.055*ch)*h, x+end*w, y+(stairY(landing, row, k+1./3)-.055*ch)*h, 1, p.muted)
 				}
 			}
 		}
@@ -729,7 +746,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 						row--
 						f = 1 - f
 					}
-					u, v = stairX(row, f), stairY(row, f)
+					u, v = stairX(row, f), stairY(westLanding, row, f)
 				} else if d.Freight && d.Walk > 0 {
 					v = arcTop + (float64(a.Street+1)+float64(s.FreightPosition)/a.FloorTicks)*ch
 				} else if tr.Riding {
@@ -759,7 +776,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			if d.Amount == 0 && resident.Home%a.Cols >= a.Cols/2 {
 				stair = mirror - stair
 			}
-			person(stair, stairY(row, progress))
+			person(stair, stairY(westLanding, row, progress))
 		case tr.Wait > 0:
 			queue = append(queue, tr)
 		case tr.Riding:

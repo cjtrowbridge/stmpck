@@ -16,8 +16,8 @@ func NewDemonstrations() Collection {
 	c.Rival = arcology.New(false)
 
 	c.Arcology.Build(arcology.Founding-1, arcology.Apartment)
-	c.Arcology.Build(c.Arcology.RoofDeckRow()*arcology.Cols+arcology.FirstCol, arcology.Beds)
-	c.Arcology.Build(c.Arcology.RoofDeckRow()*arcology.Cols+arcology.FirstCol+3, arcology.Tank)
+	c.Arcology.Build(c.Arcology.RoofDeckAt(arcology.FirstCol)*arcology.Cols+arcology.FirstCol, arcology.Beds)
+	c.Arcology.Build(c.Arcology.RoofDeckAt(arcology.FirstCol+3)*arcology.Cols+arcology.FirstCol+3, arcology.Tank)
 	c.Arcology.Export = true
 	c.Arcology.DayTick = arcology.DayTicks - 115
 	return c

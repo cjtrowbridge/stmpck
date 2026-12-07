@@ -112,12 +112,12 @@ func (g *Game) expansionDirection(d int) {
 			}
 			return
 		}
-		if y >= arcStairTopRow(&g.games.Arcology) {
-			if d == 0 && x == g.games.Arcology.West {
+		{
+			if d == 0 && x == g.games.Arcology.West && y >= arcStairTopRow(&g.games.Arcology, x) {
 				g.arcStair = westStair
 				return
 			}
-			if d == 2 && g.games.Arcology.RoomAnchor(y*arcology.Cols+g.games.Arcology.East) == g.cursor {
+			if d == 2 && y >= arcStairTopRow(&g.games.Arcology, g.games.Arcology.East) && g.games.Arcology.RoomAnchor(y*arcology.Cols+g.games.Arcology.East) == g.cursor {
 				g.arcStair = eastStair
 				return
 			}

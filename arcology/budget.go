@@ -105,7 +105,15 @@ func (s *Settlement) UnmarshalJSON(data []byte) error {
 		if s.StreetLift {
 			s.Rooms[Founding] = Utility
 		}
-		s.moveRoof(0, s.RoofDeckRow())
+		for col := s.West; col <= s.East; col++ {
+			r := s.Rooms[col]
+			if r == Beds || r == Tank {
+				s.Rooms[col] = Empty
+				deck := s.RoofDeckAt(col)
+				s.Rooms[col] = r
+				s.moveGarden(col, 0, deck)
+			}
+		}
 		s.LegacyStairLevels = Street - s.RoofDeckRow()
 	}
 	if s.Rooms[Founding] == Lift {

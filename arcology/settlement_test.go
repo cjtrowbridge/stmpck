@@ -106,7 +106,7 @@ func TestGardenAndLiftProgression(t *testing.T) {
 	for _, coop := range []bool{false, true} {
 		s := New(coop)
 		s.Cash = 20_000_000
-		if s.Build(0, Beds) || !s.Build(Founding-Cols, Beds) || s.Build(Founding-Cols+1, Apartment) {
+		if s.Build(0, Beds) || !s.Build(Founding-Cols, Beds) || !s.Build(Founding-Cols+1, Apartment) {
 			t.Fatal("starting roof")
 		}
 		for j := 1; j <= 6; j++ {
@@ -134,6 +134,34 @@ func TestGardenAndLiftProgression(t *testing.T) {
 		s.People = nil
 		if !s.liftAvailable() {
 			t.Fatal("lost unlock")
+		}
+	}
+}
+
+func TestTerracedConstruction(t *testing.T) {
+	for _, coop := range []bool{true, false} {
+		s := New(coop)
+		s.Cash = 30_000_000
+		i := Founding - Cols
+		for _, j := range []int{i, i + 1, i + 3} {
+			if !s.Build(j, Beds) {
+				t.Fatal("initial roof", j)
+			}
+		}
+		if !s.Build(i, Apartment) || s.Rooms[i-Cols] != Beds || s.Rooms[i+1] != Beds || s.Rooms[i+3] != Beds {
+			t.Fatal("local raised garden")
+		}
+		if !s.Build(i-2*Cols, Apartment) || s.Rooms[i-Cols] != Empty || s.Rooms[i+1] != Beds || s.Build(i-Cols, Beds) {
+			t.Fatal("upper floor and neighboring terrace")
+		}
+		if !s.Build(i-Cols, Apartment) || !s.Build(Founding+Cols*2, Apartment) || s.Build(Founding+Cols, Apartment) {
+			t.Fatal("interior/basement/lobby")
+		}
+		if !s.Build(i+2, Beds) || s.Build(i-Cols+2, Beds) {
+			t.Fatal("wide module terrace")
+		}
+		if !s.Build(i+2, Apartment) || !s.Replace(i+2, Empty) || s.Rooms[i+2] != Beds {
+			t.Fatal("replacement lowers local roof")
 		}
 	}
 }

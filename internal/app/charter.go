@@ -15,9 +15,9 @@ import (
 	"golang.org/x/image/font/basicfont"
 )
 
-var charters = [...]struct{ title, owners, opening, action string }{
-	{"Investor-led partnership", "Public funds and private investors finance the city. Larger shareholders have more say on the board.", "Start with a boardroom and chamber of commerce. Open a franchise to sell meals to residents.", "Found the partnership"},
-	{"Resident-owned co-op", "Residents own the city together. Each member has one vote on community decisions.", "Start with a community center and cafeteria. The co-op pays for food so members eat free.", "Found the co-op"},
+var charters = [...]struct{ title, owners, opening string }{
+	{"Investor-led partnership", "Public funds and private investors finance the city. Larger shareholders have more say on the board.", "Start with a boardroom and chamber of commerce. Open a franchise to sell meals to residents."},
+	{"Resident-owned co-op", "Residents own the city together. Each member has one vote on community decisions.", "Start with a community center and cafeteria. The co-op pays for food so members eat free."},
 }
 
 const charterIntro = "Build a vertical city where newcomers can live and work. Your rival will use the other charter."
@@ -39,11 +39,11 @@ func charterLines(s string, w int) []string {
 }
 
 type charterLayout struct {
-	body, action, up, down image.Rectangle
-	cards                  [2]image.Rectangle
-	intro                  []string
-	owners, opening        [2][]string
-	scrollMax              int
+	body, up, down  image.Rectangle
+	cards           [2]image.Rectangle
+	intro           []string
+	owners, opening [2][]string
+	scrollMax       int
 }
 
 func (g *Game) charterLayout() charterLayout {
@@ -76,9 +76,9 @@ func (g *Game) charterLayout() charterLayout {
 	end := l.cards[1].Max.Y
 	l.scrollMax = max(0, end-l.body.Max.Y+4)
 	ay := min(end+12, l.body.Max.Y+4)
-	l.action = image.Rect(x, ay, x+width, ay+44)
+
 	if l.scrollMax > 0 {
-		l.action.Min.X += 100
+
 		l.up = image.Rect(x, ay, x+44, ay+44)
 		l.down = image.Rect(x+50, ay, x+94, ay+44)
 	}
@@ -105,13 +105,12 @@ func (g *Game) charterTap(x, y int) {
 		g.scrollCharter(-l.body.Dy() / 2)
 	case pt.In(l.down):
 		g.scrollCharter(l.body.Dy() / 2)
-	case pt.In(l.action):
-		g.startGame()
 	case pt.In(l.body):
 		pt.Y += min(l.scrollMax, g.charterScroll)
 		for i, r := range l.cards {
 			if pt.In(r) {
 				g.option = i
+				g.startGame()
 				return
 			}
 		}
@@ -172,7 +171,4 @@ func (g *Game) drawCharters(dst *ebiten.Image, p palette) {
 		line(dst, float64(mid.X-7), float64(mid.Y-3*d), float64(mid.X), float64(mid.Y+4*d), 2, p.ink)
 		line(dst, float64(mid.X), float64(mid.Y+4*d), float64(mid.X+7), float64(mid.Y-3*d), 2, p.ink)
 	}
-	r := l.action
-	rect(dst, float64(r.Min.X), float64(r.Min.Y), float64(r.Dx()), 44, p.a)
-	centered(dst, charters[g.option].action, float64(r.Min.X+r.Max.X)/2, float64(r.Min.Y+22), p.background)
 }

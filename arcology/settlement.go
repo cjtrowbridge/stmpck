@@ -105,24 +105,35 @@ func (s *Settlement) DrillCost() int {
 	return 6_000 + max(0, depth-s.WellDepth)*600 + depth*100
 }
 
-// Founding institutions occupy the last two street bays. An older save can
-// already have a separate fit-out in the eastern bay; keep it in place.
+// An occupied eastern bay from an older save keeps its own fit-out.
 func (s *Settlement) RoomAnchor(i int) int {
-	const east = Founding + 3
-	if i == east && s.Rooms[east] == Empty && (s.Rooms[east-1] == Kitchen || s.Rooms[east-1] == Chamber) {
-		return east - 1
+	if i >= 0 && i < Cells && i%Cols > 0 && s.Rooms[i] == Empty && wideRoom(s.Rooms[i-1]) {
+		return i - 1
 	}
 	return i
 }
+func wideRoom(r Room) bool { return r == Kitchen || r == Chamber }
 
-// RoofDeckRow is the floor reached by the final stair flight, between the two landings.
-func (s *Settlement) RoofDeckRow() int {
-	for i, r := range s.Rooms[:Street*Cols] {
-		if r != Empty && r != Beds && r != Tank {
-			return max(0, i/Cols-1)
+// RoofDeckAt returns the outdoor bay above the local shell (-1 above the map).
+// Existing garden beds also establish a slab in older flat-roof settlements.
+func (s *Settlement) RoofDeckAt(col int) int {
+	for row := 0; row < Street; row++ {
+		r := s.Rooms[s.RoomAnchor(row*Cols+col)]
+		if r == Beds {
+			return row
+		}
+		if r != Empty {
+			return row - 1
 		}
 	}
-	return Street - 2
+	return Street - 1
+}
+func (s *Settlement) RoofDeckRow() int {
+	deck := Street - 1
+	for col := s.West; col <= s.East; col++ {
+		deck = min(deck, s.RoofDeckAt(col))
+	}
+	return deck
 }
 
 func (s *Settlement) liftAvailable() bool {
@@ -138,7 +149,7 @@ func (s *Settlement) Options(i int) []Room {
 			return []Room{FreightLift}
 		}
 	}
-	if i < 0 || i >= Cells || s.RoomAnchor(i) != i || (s.Rooms[i] != Empty && s.Rooms[i] != Beds && s.Rooms[i] != Tank) {
+	if i < 0 || i >= Cells || s.RoomAnchor(i) != i || (s.Rooms[i] != Empty && s.Rooms[i] != Beds) {
 		return nil
 	}
 	row, col := i/Cols, i%Cols
@@ -148,29 +159,12 @@ func (s *Settlement) Options(i int) []Room {
 	if row == Street {
 		return []Room{Lobby, LobbySeating}
 	}
-	var outdoor []Room
-	if row == s.RoofDeckRow() && s.Rooms[i] == Empty {
-		outdoor = []Room{Beds, Tank}
-	}
-	if row == 0 || (row < Street-1 && !s.liftAvailable()) {
-		return outdoor
-	}
-	if !s.Stairs(row) && !s.LiftStop(row) && !(col == FirstCol && s.LiftStop(row+1)) {
-		return nil
-	}
 	rooms := []Room{Apartment}
 	if !s.Coop {
 		rooms = append(rooms, Franchise)
 	}
-	if row > Street && !s.liftAvailable() {
-		rooms = nil
-	}
-	if row == Street+1 && !s.Has(Well) {
-		if !s.LiftStop(row) {
-			rooms = append([]Room{Well}, rooms...)
-		} else {
-			rooms = append(rooms, Well)
-		}
+	if !s.Has(Well) {
+		rooms = append(rooms, Well)
 	}
 	if s.Harvested {
 		rooms = append(rooms, Recycler)
@@ -191,7 +185,28 @@ func (s *Settlement) Options(i int) []Room {
 			rooms = append(rooms, Lift)
 		}
 	}
-	return append(rooms, outdoor...)
+	for _, r := range []Room{Utility, Center, Board, Kitchen, Chamber} {
+		if s.Has(r) || ((r == Center || r == Kitchen) && !s.Coop) || ((r == Board || r == Chamber) && s.Coop) {
+			continue
+		}
+		if wideRoom(r) && (col+1 >= Cols || s.Rooms[i+1] != Empty) {
+			continue
+		}
+		rooms = append(rooms, r)
+	}
+
+	rooms = append(rooms, Tank)
+	if s.Rooms[i] == Empty && col >= s.West && col <= s.East && row == s.RoofDeckAt(col) {
+		rooms = append(rooms, Beds)
+	}
+	return rooms
+}
+func (s *Settlement) raiseGarden(i int) {
+	col := i % Cols
+	deck := s.RoofDeckAt(col)
+	if deck >= i/Cols && s.Rooms[deck*Cols+col] == Beds {
+		s.moveGarden(col, deck, i/Cols-1)
+	}
 }
 func (s *Settlement) Build(i int, r Room) bool {
 	for _, v := range s.Options(i) {
@@ -201,15 +216,19 @@ func (s *Settlement) Build(i int, r Room) bool {
 			} else if s.Rooms[i] == Utility && r == Lift {
 				s.StreetLift = true
 			} else {
-				// Carry existing rooftop installations onto the new deck before enclosing a story.
-				old := s.RoofDeckRow()
-				if r != Beds && r != Tank && i/Cols <= old {
-					s.moveRoof(old, i/Cols-1)
+				if r != Beds {
+					s.raiseGarden(i)
+					if wideRoom(r) {
+						s.raiseGarden(i + 1)
+					}
 				}
 				s.Rooms[i] = r
 				s.Paid[i] = s.Quote(r)
 				s.West = min(s.West, i%Cols)
 				s.East = max(s.East, i%Cols)
+				if wideRoom(r) {
+					s.East = max(s.East, i%Cols+1)
+				}
 				s.fillLobby()
 			}
 			if r == Well {
@@ -220,28 +239,30 @@ func (s *Settlement) Build(i int, r Room) bool {
 	}
 	return false
 }
-func (s *Settlement) moveRoof(from, to int) {
+func (s *Settlement) moveGarden(col, from, to int) {
 	if from == to {
 		return
 	}
-	for col := 0; col < Cols; col++ {
-		src, dst := from*Cols+col, to*Cols+col
-		if r := s.Rooms[src]; r == Beds || r == Tank {
-			for i := range s.People {
-				d := &s.People[i].Delivery
-				if d.Amount > 0 && d.Garden == src {
-					if d.Stage == ToGarden {
-						d.Garden = dst
-					} else if d.Stage >= ToShaft {
-						s.RoofStock += d.Amount
-						*d = Delivery{}
-					}
-				}
-			}
-			s.Rooms[dst], s.Rooms[src] = r, Empty
-			s.Paid[dst], s.Paid[src] = s.Paid[src], 0
+	src, dst := from*Cols+col, to*Cols+col
+	for i := range s.People {
+		d := &s.People[i].Delivery
+		if d.Amount == 0 || d.Garden != src {
+			continue
+		}
+		if d.Stage == ToGarden && to >= 0 {
+			d.Garden = dst
+		} else {
+			s.RoofStock += d.Amount
+			*d = Delivery{}
 		}
 	}
+	if to < 0 {
+		// There is no plantable bay above the top of the map.
+		s.Cash += s.Paid[src]
+	} else {
+		s.Rooms[dst], s.Paid[dst] = s.Rooms[src], s.Paid[src]
+	}
+	s.Rooms[src], s.Paid[src] = Empty, 0
 }
 func (s *Settlement) Redrill() bool {
 	if !s.Has(Well) || s.Table() <= s.WellDepth || !s.commitProject(s.DrillCost()) {
@@ -475,10 +496,10 @@ func (s *Settlement) RivalTick() bool {
 			s.Build(Founding+4, Franchise)
 		}
 	case 1:
-		s.Build(s.RoofDeckRow()*Cols+FirstCol, Beds)
+		s.Build(s.RoofDeckAt(FirstCol)*Cols+FirstCol, Beds)
 		s.Export = true
 	case 2:
-		s.Build(s.RoofDeckRow()*Cols+FirstCol+3, Tank)
+		s.Build(s.RoofDeckAt(FirstCol+3)*Cols+FirstCol+3, Tank)
 	case 3:
 		if s.Coop {
 			s.Build(Founding-2, Biogas)

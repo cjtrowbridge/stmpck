@@ -35,17 +35,6 @@ func (s *Settlement) Replacements(i int) []Room {
 			result = append(result, r)
 		}
 	}
-	if i/Cols == Street-1 {
-		for _, r := range []Room{Utility, Center, Board, Kitchen, Chamber} {
-			if copy.Has(r) || r == old || ((r == Center || r == Kitchen) && !s.Coop) || ((r == Board || r == Chamber) && s.Coop) {
-				continue
-			}
-			if (r == Kitchen || r == Chamber) && i != Founding+2 {
-				continue
-			}
-			result = append(result, r)
-		}
-	}
 	return result
 }
 func (s *Settlement) Replace(i int, r Room) bool {
@@ -93,11 +82,27 @@ func (s *Settlement) Replace(i int, r Room) bool {
 		if s.Rooms[i] == Lift {
 			s.retireShaft()
 		}
-		oldDeck := s.RoofDeckRow()
+		// A replacement can change the eastern bay of a two-bay room too.
+		if wideRoom(r) {
+			s.raiseGarden(i + 1)
+			s.East = max(s.East, i%Cols+1)
+			s.fillLobby()
+		}
+		old := s.Rooms[i]
 		s.Rooms[i], s.Paid[i] = r, cost
-		newDeck := s.RoofDeckRow()
-		if oldDeck != newDeck {
-			s.moveRoof(oldDeck, newDeck)
+		span := 1
+		if wideRoom(old) || wideRoom(r) {
+			span = 2
+		}
+		for col := i % Cols; col < min(Cols, i%Cols+span); col++ {
+			deck := s.RoofDeckAt(col)
+			if deck < 0 || deck >= i/Cols || s.Rooms[deck*Cols+col] != Beds {
+				continue
+			}
+			s.Rooms[deck*Cols+col] = Empty
+			next := s.RoofDeckAt(col)
+			s.Rooms[deck*Cols+col] = Beds
+			s.moveGarden(col, deck, next)
 		}
 		if r == Well {
 			s.WellDepth = s.Table() + 3

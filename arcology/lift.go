@@ -35,7 +35,7 @@ func (s *Settlement) LiftStop(row int) bool {
 	if row > Street {
 		step = -1
 	}
-	deck := s.RoofDeckRow()
+	deck := s.RoofDeckAt(FirstCol)
 	for floor := row; floor != Street && floor != Street-1; floor += step {
 		if floor == deck {
 			continue
