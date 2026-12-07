@@ -56,3 +56,39 @@ func TestArcologyFoundingInput(t *testing.T) {
 		}
 	}
 }
+
+func TestCharterComparison(t *testing.T) {
+	for _, size := range [][2]int{{320, 568}, {393, 812}, {800, 450}, {640, 320}} {
+		g := &Game{width: size[0], height: size[1], store: &storage.Store{Root: t.TempDir()}, games: play.NewCollection()}
+		g.Selected = play.ArcologyID
+		g.prepareNewGame()
+		l := g.charterLayout()
+		if l.action.Max.Y > g.height || l.action.Min.Y < l.body.Min.Y || l.cards[0].Overlaps(l.cards[1]) {
+			t.Fatalf("layout at %v: %+v", size, l)
+		}
+		g.direction(2)
+		if g.option != 1 || g.games.Ready[play.ArcologyID] {
+			t.Fatal("selection started settlement")
+		}
+		if l.scrollMax > 0 {
+			g.charterTap(l.up.Min.X+20, l.up.Min.Y+20)
+			g.charterTap(l.down.Min.X+20, l.down.Min.Y+20)
+		}
+		g.showCharter(0)
+		pt := l.cards[0].Min
+		g.playTap(float64(pt.X+18), float64(pt.Y+20-g.charterScroll))
+		if g.option != 0 || !g.setup {
+			t.Fatal("pointer selection", size)
+		}
+		g.direction(2)
+		g.playTap(float64(l.action.Min.X+20), float64(l.action.Min.Y+20))
+		if !g.games.Arcology.Coop || g.games.Arcology.Cash != 110 || g.setup {
+			t.Fatal("founding", size)
+		}
+		g.setup = true
+		g.resumeMenu = true
+		if g.choosingCharter() {
+			t.Fatal("resume opened charter screen")
+		}
+	}
+}

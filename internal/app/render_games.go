@@ -245,6 +245,10 @@ func (g *Game) setupLabels() []string {
 }
 
 func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
+	if g.choosingCharter() {
+		g.drawCharters(dst, p)
+		return
+	}
 	if g.setup && !g.resumeMenu && g.Selected == play.PlanetsID {
 		g.drawPlanetChoices(dst, p)
 		return

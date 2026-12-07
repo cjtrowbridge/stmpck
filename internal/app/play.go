@@ -120,6 +120,7 @@ func (g *Game) SetTab(tab int) { g.State.SetTab(tab); g.galleryOrder = g.State.O
 
 func (g *Game) prepareNewGame() {
 	g.resumeMenu = false
+	g.charterScroll = 0
 	g.setup = true
 	g.option = 0
 	switch g.Selected {
@@ -306,6 +307,9 @@ func (g *Game) direction(d int) {
 		} else {
 			g.option = min(g.optionCount()-1, g.option+1)
 		}
+		if g.choosingCharter() {
+			g.showCharter(g.option)
+		}
 		return
 	}
 	if (g.paused && g.Selected != play.BloomID) || g.restartConfirm {
@@ -415,6 +419,10 @@ func (g *Game) optionCount() int {
 	return len(g.setupLabels())
 }
 func (g *Game) playTap(x, y float64) {
+	if g.choosingCharter() {
+		g.charterTap(int(x), int(y))
+		return
+	}
 	if g.Selected == play.BloomID && g.bloomPicker {
 		g.bloomPickerTap(x, y)
 		return

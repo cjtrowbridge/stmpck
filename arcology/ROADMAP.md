@@ -29,6 +29,8 @@ Falling below the [civil unrest threshold](ECONOMY.md#civil-unrest-and-the-gover
 
 - [x] Playable founding economy. [arcology/plans/past/founding-economy.md](plans/past/founding-economy.md) covers the opening settlement, local saves and release verification.
 
+- [ ] Explain the founding choice. [arcology/plans/current/charter-screen.md](plans/current/charter-screen.md)
+
 ## Proposed scope
 
 - [ ] Build an inhabited arcology in side view, with floor space for homes, production, storage and stations. Connect floors with passenger and freight lifts.

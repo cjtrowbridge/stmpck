@@ -4,7 +4,7 @@ Arcology is a building game about a region of inhabited arcologies. The player b
 
 ## Play the opening
 
-Choose a partnership or resident co-op and press Start. The street lift serves the founding rooms. Select an empty bay beside the lift and press Build, or extend the lift into an adjoining floor. Tap a selected bay again or press Enter to cycle its available blueprints. Arrow keys select bays, N activates the selected action and V advances a day. The footer offers the same actions by touch.
+Compare the investor-led partnership and the resident-owned co-op, select a charter and use its founding button to start. The street lift serves the founding rooms. Select an empty bay beside the lift and press Build, or extend the lift into an adjoining floor. Tap a selected bay again or press Enter to cycle its available blueprints. Arrow keys select bays, N activates the selected action and V advances a day. The footer offers the same actions by touch.
 
 Build apartments for arrivals. A partnership also needs a franchise to serve meals. Advance one day to see the first food delivery, then plant roof beds and follow the next harvest to the kitchen. Select an apartment to inspect residents, jobs, wages, meal prices and rent. Select the boardroom or community center to change between storing and exporting surplus and see how many residents live in the rival settlement.
 

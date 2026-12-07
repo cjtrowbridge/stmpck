@@ -55,6 +55,7 @@ type Game struct {
 	menu.State
 	mockOptions               [4]bool
 	width, height             int
+	charterScroll             int
 	arcChoice                 int
 	tick                      float64
 	sparkleSeed               uint64
@@ -241,6 +242,12 @@ func (g *Game) Update() error {
 			g.Clamp(g.height)
 		}
 	}
+	if g.choosingCharter() && !g.Settings {
+		_, wheel := ebiten.Wheel()
+		if wheel != 0 {
+			g.scrollCharter(int(-wheel * 36))
+		}
+	}
 	if g.salvageZoomInput() {
 		return nil
 	}
@@ -278,6 +285,9 @@ func (g *Game) Update() error {
 		g.travel = math.Max(g.travel, math.Hypot(fx-g.sx, fy-g.sy))
 		if g.gesture == "" && g.travel >= 12 {
 			g.gesture = menu.Gesture(fx-g.sx, fy-g.sy)
+		}
+		if held && g.choosingCharter() && !g.Settings && g.sy >= menu.Header && g.gesture == "vertical" {
+			g.scrollCharter(int(math.Round(g.ly - fy)))
 		}
 		if held && g.gesture == "vertical" && g.Selected < 0 && !g.Settings && g.sy >= float64(g.HeaderHeight()) {
 			g.Scroll -= fy - g.ly
