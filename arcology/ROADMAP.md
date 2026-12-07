@@ -165,6 +165,8 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Display a readable Cafe label. [plans/past/cafe-label.md](plans/past/cafe-label.md)
 
+- [ ] Give recycling, biogas and catchment distinct module illustrations. [plans/current/resource-art.md](plans/current/resource-art.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

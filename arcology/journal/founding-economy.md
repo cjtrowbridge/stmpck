@@ -258,3 +258,7 @@ Build 61 replaces the separate basement purchase with ordinary placement in open
 The canonical capture verified all 105 images, totaling 3,093,028 bytes. Reviewed the three Arcology posters and both animation boundaries.
 
 Firefox placed studio apartments on B2 through B5 with the hammer and verified saved prices and the stair-side footprint. The canonical pipeline verified Linux, WebAssembly and Android artifacts on public main at 8cb2cba. The Pixel 4a on build 28 displayed the update offer and staged the matching build 61 APK.
+
+## Resource module illustrations
+
+The shared room and blueprint renderer draws a blue three-arrow recycling loop, a brown domed digester with a side inlet and a top outlet, and a band of blue water inside the rain tank. Wireframe uses its monochrome palette. The native suite passed. The canonical preview capture verified 105 images totaling 3,093,913 bytes. Reviewed all three Arcology posters and the boundaries of both animated loops.

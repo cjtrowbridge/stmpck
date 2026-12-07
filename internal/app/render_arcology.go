@@ -400,10 +400,33 @@ func drawArcRoomArt(dst *ebiten.Image, r a.Room, x, floorY, rw, height float64, 
 			b(k+.025, .39, .065, .11, p.a)
 		}
 		b(.05, .76, .90, .11, p.b)
-	case a.Tank, a.Biogas, a.Treatment:
+	case a.Biogas:
+		body, cap := rgb(0x854b32), rgb(0xb6784c)
+		if wire {
+			body, cap = p.muted, p.ink
+		}
+		// Inlet elbow enters the side, and a gas pipe rises from the dome.
+		b(.03, .38, .07, .24, p.muted)
+		b(.03, .55, .24, .07, p.muted)
+		b(.49, .09, .06, .25, p.ink)
+		b(.49, .08, .32, .065, p.ink)
+		var dome vector.Path
+		roofY := func(v float64) float32 { return float32(floorY - height + v*height/base) }
+		dome.MoveTo(float32(x+.22*rw), roofY(.46))
+		dome.CubicTo(float32(x+.22*rw), roofY(.17), float32(x+.81*rw), roofY(.17), float32(x+.81*rw), roofY(.46))
+		dome.Close()
+		vector.FillPath(dst, &dome, nil, &vector.DrawPathOptions{ColorScale: colorScale(cap), AntiAlias: true})
+		b(.22, .45, .59, .31, body)
+		b(.20, .44, .63, .055, cap)
+		b(.17, .75, .69, .05, p.muted)
+	case a.Tank, a.Treatment:
 		b(.18, .25, .60, .52, p.muted)
 		b(.24, .34, .48, .33, p.panel)
-		b(.24, .52, .48, .15, p.a)
+		liquid := p.a
+		if r == a.Tank && !wire {
+			liquid = rgb(0x389ce5)
+		}
+		b(.24, .52, .48, .15, liquid)
 		b(.12, .73, .72, .07, p.b)
 	case a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed:
 		// A studio's bed is in the living area; larger homes have separate bedrooms.
@@ -541,10 +564,34 @@ func drawArcRoomArt(dst *ebiten.Image, r a.Room, x, floorY, rw, height float64, 
 		b(.42, .32, .11, .54, p.muted)
 		b(.32, .72, .31, .08, p.a)
 	case a.Recycler:
-		for j := 0; j < 3; j++ {
-			b(.1+.27*float64(j), .3+.08*float64(j), .2, .38, p.a)
+		b(.08, .10, .84, .65, p.panel)
+		// Three chasing arrows share a circular path, even in short blueprint thumbnails.
+		cx, cy := x+.5*rw, floorY-height*.50
+		radius := math.Min(.39*rw, .39*height)
+		ink := rgb(0x439fed)
+		if wire {
+			ink = p.ink
 		}
-		b(.07, .74, .84, .07, p.b)
+		for j := 0; j < 3; j++ {
+			start := (-.5 + float64(j)*2/3) * math.Pi
+			var arrow vector.Path
+			point := func(angle, r float64) (float32, float32) {
+				return float32(cx + r*radius*math.Cos(angle)), float32(cy + r*radius*math.Sin(angle))
+			}
+			arrow.MoveTo(point(start, .85))
+			for k := 1; k <= 5; k++ {
+				arrow.LineTo(point(start+.27*float64(k), .85))
+			}
+			arrow.LineTo(point(start+1.35, 1.07))
+			arrow.LineTo(point(start+1.97, .66))
+			arrow.LineTo(point(start+1.35, .28))
+			for k := 5; k >= 0; k-- {
+				arrow.LineTo(point(start+.27*float64(k), .52))
+			}
+			arrow.Close()
+			vector.FillPath(dst, &arrow, nil, &vector.DrawPathOptions{ColorScale: colorScale(ink), AntiAlias: true})
+		}
+		b(.07, .75, .86, .06, p.muted)
 	case a.Kitchen:
 		// Steam above a lidded pot, a serving counter and a dining booth.
 		b(.06, .53, .43, .25, p.b)
