@@ -87,9 +87,9 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Construction catalog and saved-game entry. [arcology/plans/past/build-catalog.md](plans/past/build-catalog.md)
 
-- [ ] Historical Sacramento price and wage models. [arcology/plans/current/sacramento-trends.md](plans/current/sacramento-trends.md)
+- [x] Historical Sacramento price and wage models. [arcology/plans/past/sacramento-trends.md](plans/past/sacramento-trends.md)
 
-- [ ] Settlement indicators and founding trade defaults. [arcology/plans/current/settlement-indicators.md](plans/current/settlement-indicators.md)
+- [x] Settlement indicators and founding trade defaults. [arcology/plans/past/settlement-indicators.md](plans/past/settlement-indicators.md)
 
 ## Proposed scope
 

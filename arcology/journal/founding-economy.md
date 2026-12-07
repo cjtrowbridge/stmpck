@@ -148,3 +148,5 @@ Firefox played the published WebAssembly build using the hammer, dragged an apar
 ## Sacramento trend fits and settlement indicators
 
 Independent least-squares calculations agree with the game fits. Native package tests passed, including calendar-month migration, stored export choice, budget and population hit targets, and removal of the secondary build action. The canonical capture regenerated 105 images totaling 2,953,389 bytes. Reviewed the Arcology posters and animation endpoints for all supported styles. The pictures match the prior captures byte for byte. Development release verification is tracked in the mapped plans.
+
+The canonical publish run verified the public Linux, WebAssembly and Android bytes at af7d537. Firefox confirmed gallery intensity changes, charter entry, the left-side treasury and wage report, and apartment placement using the hammer. The Android build is version code 46. The Pixel 4a running code 28 offered the update on fresh launch and staged the publicly verified APK with SHA-256 798385ed2c91bbc5aaad11b360918604d7eae1af77874bf52f5bb4f4b9f96459. Gameplay was checked in Firefox and the native tests.
