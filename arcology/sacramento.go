@@ -30,20 +30,24 @@ func wageFloor(date time.Time, workers int) int {
 	return small[i]
 }
 func (s *Settlement) employerSize() int {
-	growers, shops := 0, 0
+	growers, shops, cooks := 0, 0, 0
 	for _, r := range s.Rooms {
 		if r == Beds {
-			growers += 4
+			growers += FarmJobs
+		}
+		if r == Kitchen {
+			cooks += cafeteriaJobs
 		}
 		if r == Franchise {
-			shops += 8
+			shops += franchiseJobs
 		}
 	}
 	staff := len(s.People)
-	if !s.Coop {
-		growers = min(staff, growers)
-		staff = max(growers, min(staff-growers, shops))
+	if s.Coop {
+		return min(staff, growers+cooks)
 	}
+	growers = min(staff, growers)
+	staff = max(growers, min(staff-growers, shops))
 	return staff
 }
 func (s *Settlement) MinimumWage() int {

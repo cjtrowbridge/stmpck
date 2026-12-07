@@ -55,7 +55,7 @@ func TestReplacementCreditAndSupports(t *testing.T) {
 	if !s.Build(Founding-1, Apartment) || s.Rooms[Founding-1+Cols] != Lobby {
 		t.Fatal("supported apartment")
 	}
-	if !s.Replace(Founding-1, Empty) || s.Cash != 3_000_000-250-24_000+187-250_000 {
+	if !s.Replace(Founding-1, Empty) || s.Cash != 3_000_000-250-24_000+187-100_000 {
 		t.Fatal("apartment credit")
 	}
 	if s.Build(Founding+Cols, Apartment) {

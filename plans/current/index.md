@@ -28,3 +28,5 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
+- [Apartment and workplace capacity](../../arcology/plans/current/module-capacity.md)
+- [Rooftop solar and turbine artwork](../../arcology/plans/current/renewable-art.md)

@@ -150,3 +150,9 @@ Firefox played the published WebAssembly build using the hammer, dragged an apar
 Independent least-squares calculations agree with the game fits. Native package tests passed, including calendar-month migration, stored export choice, budget and population hit targets, and removal of the secondary build action. The canonical capture regenerated 105 images totaling 2,953,389 bytes. Reviewed the Arcology posters and animation endpoints for all supported styles. The pictures match the prior captures byte for byte. Development release verification is tracked in the mapped plans.
 
 The canonical publish run verified the public Linux, WebAssembly and Android bytes at af7d537. Firefox confirmed gallery intensity changes, charter entry, the left-side treasury and wage report, and apartment placement using the hammer. The Android build is version code 46. The Pixel 4a running code 28 offered the update on fresh launch and staged the publicly verified APK with SHA-256 798385ed2c91bbc5aaad11b360918604d7eae1af77874bf52f5bb4f4b9f96459. Gameplay was checked in Firefox and the native tests.
+
+## Three-person apartments, assigned farm jobs and rooftop renewables
+
+New basic apartments cost $400,000 and house up to three people. Roommates share the monthly unit rent. Older households retain their residents and original replacement credit. Four growers can draw wages at each garden, four kitchen shifts are available at each community cafeteria, and a franchise has eight shifts. Workers travel to the assigned workplace and growers collect from their own garden.
+
+The native suite passed. Regression coverage includes two stocked farms, paid and unfilled shifts, shared monthly rent, relocation and a 151-resident lift milestone. The canonical generator captured both installed upgrades and verified 105 assets totaling 2,960,125 bytes. Reviewed the three Arcology posters and the ends of both animated loops.

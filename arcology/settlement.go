@@ -30,6 +30,10 @@ const (
 	Solar
 	Wind
 )
+const ApartmentPlaces = 3
+const FarmJobs = 4
+const cafeteriaJobs = 4
+const franchiseJobs = 8
 const Cols = 16
 const Rows = 6
 const Cells = Cols * Rows
@@ -43,6 +47,7 @@ var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10, 0, 0,
 func (r Room) Name() string { return names[r] }
 
 type Resident struct {
+	WorkBay                                   int `json:",omitempty"` // One-based bay assigned at payroll; zero for older saves.
 	SpendingMonth                             string
 	MonthlyFood, MonthlyHousing, MonthlyWages int
 	Delivery                                  Delivery
@@ -271,7 +276,16 @@ func (s *Settlement) moveGarden(col, from, to int) {
 	}
 	src, dst := from*Cols+col, to*Cols+col
 	for i := range s.People {
-		d := &s.People[i].Delivery
+		p := &s.People[i]
+		if p.Job == "Roof grower" && p.WorkBay == src+1 {
+			if to >= 0 {
+				p.WorkBay = dst + 1
+			} else {
+				p.Job = "Seeking work"
+				p.WorkBay = 0
+			}
+		}
+		d := &p.Delivery
 		if d.Amount == 0 || d.Garden != src {
 			continue
 		}
@@ -328,13 +342,13 @@ func (s *Settlement) NextDay() {
 		counts[r]++
 	}
 	// One arriving household can fill a connected apartment each day.
-	if len(s.People) < counts[Apartment]*24 {
+	if counts[Apartment] > 0 {
 		occupancy := [Cells]int{}
 		for _, p := range s.People {
 			occupancy[p.Home]++
 		}
 		for i, r := range s.Rooms {
-			if r == Apartment && occupancy[i] < 24 {
+			if r == Apartment && occupancy[i] < ApartmentPlaces {
 				s.Serial++
 				s.People = append(s.People, Resident{Travel: Passenger{EntryTicks: EntryWalk}, ID: s.Serial, Home: i, Cash: rates.arrival})
 				l.Arrivals++
@@ -363,34 +377,36 @@ func (s *Settlement) NextDay() {
 	for _, p := range s.People {
 		occupants[p.Home]++
 	}
-	growers := 0
+	var farms, kitchens, shops []int
+	for i, room := range s.Rooms {
+		switch room {
+		case Beds:
+			farms = append(farms, i)
+		case Kitchen:
+			kitchens = append(kitchens, i)
+		case Franchise:
+			shops = append(shops, i)
+		}
+	}
+	growers, cooks, clerks := 0, 0, 0
 	for i := range s.People {
 		p := &s.People[i]
-		p.Wage = 0
-		p.Job = "Seeking work"
-		if growers < counts[Beds]*4 {
-			p.Job = "Roof grower"
+		p.Wage, p.WorkBay, p.Job = 0, 0, "Seeking work"
+		payer := &s.Cash
+		switch {
+		case growers < len(farms)*FarmJobs && s.Cash >= shiftPay:
+			p.Job, p.WorkBay = "Roof grower", farms[growers/FarmJobs]+1
 			growers++
-		} else if s.Coop {
-			p.Job = "Cafeteria crew"
-		} else if i < growers+counts[Franchise]*8 {
-			p.Job = "Franchise crew"
+		case s.Coop && cooks < len(kitchens)*cafeteriaJobs && s.Cash >= shiftPay:
+			p.Job, p.WorkBay = "Cafeteria crew", kitchens[cooks/cafeteriaJobs]+1
+			cooks++
+		case !s.Coop && clerks < len(shops)*franchiseJobs && s.ShopCash >= shiftPay:
+			p.Job, p.WorkBay = "Franchise crew", shops[clerks/franchiseJobs]+1
+			clerks++
+			payer = &s.ShopCash
 		}
-		if p.Job != "Seeking work" {
-			payer := &s.Cash
-			if p.Job == "Franchise crew" {
-				payer = &s.ShopCash
-			}
+		if p.WorkBay != 0 {
 			p.Wage = shiftPay
-			if *payer < p.Wage {
-				if p.Job == "Roof grower" {
-					growers--
-				}
-				p.Job = "Seeking work"
-				p.Wage = 0
-				continue
-			}
-
 			*payer -= p.Wage
 			if payer == &s.Cash {
 				m.Payroll += cents(p.Wage)
@@ -430,14 +446,13 @@ func (s *Settlement) NextDay() {
 	staying := s.People[:0]
 	for _, p := range s.People {
 		rent, price := rentDaily, 0
-		// Twelve two-person units per module. Pair occupants in stable arrival order.
-		n := seen[p.Home]
+		// Divide the unit rent exactly, rotating the extra dollars between tenants.
+		n := occupants[p.Home]
+		tenant := (seen[p.Home] + date.Day()) % n
 		seen[p.Home]++
-		if n%2 == 1 || n+1 < occupants[p.Home] {
-			rent = rentDaily / 2
-			if rentDaily%2 == 1 && n%2 == date.Day()%2 {
-				rent++
-			}
+		rent = rentDaily / n
+		if tenant < rentDaily%n {
+			rent++
 		}
 		if p.SpendingMonth != m.Month {
 			p.SpendingMonth = m.Month

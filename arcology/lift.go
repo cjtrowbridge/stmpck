@@ -75,6 +75,13 @@ func (s *Settlement) Workplace(p *Resident) int {
 	default:
 		return p.Home
 	}
+	if i := p.WorkBay - 1; i >= 0 && i < Cells && s.Rooms[i] == room {
+		return i
+	}
+	if p.WorkBay != 0 {
+		return p.Home
+	}
+	// Legacy shifts had no saved workplace.
 	for i, r := range s.Rooms {
 		if r == room {
 			return i

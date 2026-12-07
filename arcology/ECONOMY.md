@@ -8,7 +8,7 @@ New settlements use constant US dollars. Founders contribute the shell, two stai
 
 | Project in the existing shell | Installed project allowance |
 | --- | ---: |
-| Basic apartment module with twelve two-person units | $1,000,000 |
+| Basic apartment for up to three residents | $400,000 |
 | Street lift installation or one additional stop | $150,000 |
 | Franchise kitchen and counter | $480,000 |
 | Rooftop tank with 12 cubic meters of storage | $24,000 |
@@ -38,7 +38,9 @@ Franchise owners appear as comic old-fashioned robber barons, with businesses na
 
 ## Household budgets and pressure on the street
 
-The founding Basic apartment is the only playable housing type. A module contains twelve two-person units. The opening rent per unit is $1,193 per month, the December 2016 Sacramento apartment average. Co-tenants share the unit charge. A sole occupant pays the full rate. Daily collections add up to the chosen monthly amount over the actual calendar month, subject to available household funds. [Yardi Matrix December 2016 Sacramento average](https://www.rentcafe.com/blog/rental-market/year-end-2016-national-apartment-market-report/)
+The founding Basic apartment is the only playable housing type. Each module is one unit with room for three residents. Existing households can remain in a previously overcrowded unit. New arrivals and relocations require a vacancy. The opening rent per unit is $1,193 per month, the December 2016 Sacramento apartment average. Co-tenants share the unit charge. A sole occupant pays the full rate. Daily collections add up to the chosen monthly amount over the actual calendar month, subject to available household funds. [Yardi Matrix December 2016 Sacramento average](https://www.rentcafe.com/blog/rental-market/year-end-2016-national-apartment-market-report/)
+
+Each garden provides four grower positions. Each community cafeteria provides four paid kitchen positions, and each franchise has eight. Additional residents seek work until a funded shift is available.
 
 The budget sets the hourly wage and monthly unit rent. Opening offers are $14.50 per hour for the co-op and $18 for the partnership, subject to the California general minimum applicable in Sacramento. The shared offer must cover the largest modeled employer. Historical rates distinguish employers above and below 26 workers through 2022. An eight-hour paid shift rounds up to a whole simulation dollar. An employer with insufficient cash skips the shift. The franchise sells meals while the community cafeteria serves residents for free. Resident details total wages, rent and food spending for the month. The simulation holds the published January 2027 rate beyond the bundled schedule. [Sacramento repeal](https://records.cityofsacramento.org/ViewDoc.aspx?ID=s6tFBnt4W+IoIDOOnmmgvkg9uuWRwbV3) · [California wage history](https://www.dir.ca.gov/iwc/minimumwagehistory.htm) · [DIR minimum wage schedule](https://www.dir.ca.gov/dlse/faq_minimumwage.htm) · [2027 rate announcement](https://www.dir.ca.gov/DIRNews/2026/2026-66.html)
 

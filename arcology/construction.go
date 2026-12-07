@@ -61,7 +61,7 @@ func (s *Settlement) Replace(i int, r Room) bool {
 				if p.Home == i {
 					p.Home = -1
 					for j, h := range s.Rooms {
-						if j != i && h == Apartment && used[j] < 24 {
+						if j != i && h == Apartment && used[j] < ApartmentPlaces {
 							p.Home = j
 							used[j]++
 							break
@@ -69,6 +69,7 @@ func (s *Settlement) Replace(i int, r Room) bool {
 					}
 					if p.Home < 0 {
 						s.Last.Departures++
+						s.accounts().Departures++
 						s.RoofStock += p.Delivery.Amount
 						continue
 					}

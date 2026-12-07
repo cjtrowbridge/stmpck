@@ -308,6 +308,44 @@ func arcTarget(s *a.Settlement, u, v float64) int {
 	}
 	return i
 }
+
+// Garden fixtures use the same floor-relative coordinates as their planter.
+func drawGardenPower(dst *ebiten.Image, x, y, w, h float64, upgrades uint8, tick int, wire bool, p palette) {
+	if upgrades&1 != 0 {
+		face := rgb(0x205ead)
+		divider := color.Color(color.White)
+		if wire {
+			face = p.background
+			divider = p.ink
+		}
+		left, top := x+.10*w, y+.09*h
+		width, height := .43*w, .21*h
+		rect(dst, left+.48*width, top+height, .035*w, .20*h, p.muted)
+		var panel vector.Path
+		panel.MoveTo(float32(left+.16*width), float32(top))
+		panel.LineTo(float32(left+.93*width), float32(top))
+		panel.LineTo(float32(left+width), float32(top+height))
+		panel.LineTo(float32(left), float32(top+height))
+		panel.Close()
+		vector.FillPath(dst, &panel, nil, &vector.DrawPathOptions{ColorScale: colorScale(face), AntiAlias: true})
+		vector.StrokePath(dst, &panel, &vector.StrokeOptions{Width: float32(max(1, w*.012))}, &vector.DrawPathOptions{ColorScale: colorScale(divider), AntiAlias: true})
+		for i := 1; i <= 3; i++ {
+			sx := left + width*float64(i)/4
+			line(dst, sx, top, sx, top+height, max(1, w*.012), divider)
+		}
+	}
+	if upgrades&2 != 0 {
+		cx, cy := x+.75*w, y+.23*h
+		radius := math.Min(.19*w, .19*h)
+		line(dst, cx, cy, cx, y+.63*h, max(1, w*.035), p.muted)
+		angle := 2 * math.Pi * float64(tick%240) / 240
+		for i := 0; i < 3; i++ {
+			blade := angle + float64(i)*2*math.Pi/3
+			line(dst, cx, cy, cx+radius*math.Cos(blade), cy+radius*math.Sin(blade), max(1.25, radius*.20), p.ink)
+		}
+	}
+}
+
 func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, p palette, active bool) {
 	viewX, viewY, viewW, viewH := x, y, w, h
 	if active {
@@ -463,14 +501,9 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			rect(dst, x+u*w, floorY, rw, slab, p.muted)
 			switch r {
 			case a.Beds:
-				if s.GardenPower[i]&1 != 0 {
-					b(.1, .16, .35, .16, p.a)
-					b(.25, .32, .04, .17, p.muted)
-				}
-				if s.GardenPower[i]&2 != 0 {
-					b(.74, .19, .035, .43, p.ink)
-					b(.60, .17, .31, .04, p.ink)
-					b(.73, .05, .04, .21, p.ink)
+				if upgrades := s.GardenPower[i]; upgrades != 0 {
+					artHeight := (rh - slab*2 - labelHeight - 2) / base
+					drawGardenPower(dst, x+u*w, floorY-base*artHeight, rw, artHeight, upgrades, s.DayTick, g.Theme == menu.Wireframe, p)
 				}
 				for j := 0; j < 4; j++ {
 					k := .10 + float64(j)*.22

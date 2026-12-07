@@ -67,7 +67,7 @@ func TestConstructionBudgetTrial(t *testing.T) {
 	for _, coop := range []bool{false, true} {
 		s := New(coop)
 		start := s.Cash
-		if !s.Build(Founding-1, Apartment) || s.Cash != start-1_000_000 {
+		if !s.Build(Founding-1, Apartment) || s.Cash != start-400_000 {
 			t.Fatal("first apartment funding", s)
 		}
 		s.Cash = 1
@@ -88,7 +88,7 @@ func TestMonthlyGrossRent(t *testing.T) {
 	s := New(false)
 	s.CalendarStart = "2016-11-30"
 	s.Build(Founding-1, Apartment)
-	for i := 0; i < 24; i++ {
+	for i := 0; i < ApartmentPlaces; i++ {
 		s.People = append(s.People, Resident{Home: Founding - 1, ID: i + 1, Cash: 5000})
 	}
 	s.Build(8, Lift)
@@ -98,7 +98,7 @@ func TestMonthlyGrossRent(t *testing.T) {
 		s.NextDay()
 		total += s.Last.Rent
 	}
-	if total != 12*SacramentoRent {
+	if total != SacramentoRent {
 		t.Fatalf("full bay monthly rent %d", total)
 	}
 }
@@ -118,12 +118,17 @@ func TestGardenAndLiftProgression(t *testing.T) {
 		if !s.Build(Founding+4, Apartment) {
 			t.Fatal("east expansion")
 		}
-		for j := 0; j < 150; j++ {
-			home := Founding - 1 - j/24
-			if j >= 144 {
-				home = Founding + 4
+		// Populate actual units at three per apartment. Leave one ready for arrival.
+		s.expandTo(Cols-1, Apartment)
+		s.fillLobby()
+		for j := 0; j < Cells && len(s.People) < 150; j++ {
+			if j/Cols == Street || j%Cols == FirstCol || j%Cols > s.East || s.Rooms[j] != Empty || s.RoomAnchor(j) != j {
+				continue
 			}
-			s.People = append(s.People, Resident{Home: home, Cash: 5000})
+			s.Rooms[j] = Apartment
+			for range ApartmentPlaces {
+				s.People = append(s.People, Resident{Home: j, Cash: 5000})
+			}
 		}
 		if s.Build(Founding, Lift) {
 			t.Fatal("early elevator")
@@ -164,5 +169,52 @@ func TestTerracedConstruction(t *testing.T) {
 		if !s.Build(i+2, Apartment) || !s.Replace(i+2, Empty) || s.Rooms[i+2] != Beds {
 			t.Fatal("replacement lowers local roof")
 		}
+	}
+}
+
+func TestHousingAndPaidShiftsHaveRoomLimits(t *testing.T) {
+	s := New(true)
+	for j := 1; j <= 5; j++ {
+		if !s.Build(Founding-j, Apartment) {
+			t.Fatal("home", j)
+		}
+	}
+	first, second := Founding-Cols, Founding-Cols+1
+	for _, i := range []int{first, second} {
+		if !s.Build(i, Beds) {
+			t.Fatal("farm", i)
+		}
+	}
+	for range 20 {
+		s.NextDay()
+	}
+	homes, jobs := map[int]int{}, map[int]int{}
+	seeking := 0
+	for j := range s.People {
+		p := &s.People[j]
+		homes[p.Home]++
+		if p.Job == "Seeking work" {
+			seeking++
+			if p.Wage != 0 {
+				t.Fatal("unearned wage")
+			}
+			continue
+		}
+		site := s.Workplace(p)
+		jobs[site]++
+		if p.Delivery.Amount > 0 && p.Delivery.Garden != site {
+			t.Fatal("delivery assigned to different farm")
+		}
+	}
+	for _, n := range homes {
+		if n != 3 {
+			t.Fatal(homes)
+		}
+	}
+	if len(homes) != 5 || jobs[first] != 4 || jobs[second] != 4 || jobs[Founding+2] != 4 || seeking != 3 {
+		t.Fatal(homes, jobs, seeking)
+	}
+	if !s.Replace(Founding-1, Empty) || len(s.People) != 12 || s.Last.Departures != 3 {
+		t.Fatal("relocation exceeded capacity")
 	}
 }

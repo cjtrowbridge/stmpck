@@ -186,7 +186,7 @@ func (g *Game) inspectArc(id int) {
 						rent += p.Rent
 					}
 				}
-				line("%d of 24 places occupied", count)
+				line("%d of %d places occupied", count, a.ApartmentPlaces)
 				line("Last rent collected: %s", arcDollars(rent))
 			case a.Utility:
 				line("Grid generated / used: %d / %d", l.Power, l.PowerUsed)
@@ -218,6 +218,14 @@ func (g *Game) inspectArc(id int) {
 					line("Dividends: %s", arcDollars(l.Dividends))
 				}
 			case a.Beds:
+				workers := 0
+				for j := range s.People {
+					p := &s.People[j]
+					if p.Job == "Roof grower" && s.Workplace(p) == i {
+						workers++
+					}
+				}
+				line("Growers: %d of %d", workers, a.FarmJobs)
 				line("Settlement harvest: %d meals", l.Harvest)
 				line("Unassigned rooftop meals: %d", s.RoofStock)
 				loads, meals := 0, 0

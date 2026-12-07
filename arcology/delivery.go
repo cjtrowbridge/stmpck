@@ -18,17 +18,15 @@ func (s *Settlement) assignHarvest(amount int) {
 	if s.RoofStock == 0 {
 		return
 	}
-	var beds []int
+
 	outlet := -1
 	for i, r := range s.Rooms {
-		if r == Beds {
-			beds = append(beds, i)
-		}
-		if outlet < 0 && (r == Kitchen || r == Franchise) {
+		if r == Kitchen || r == Franchise {
 			outlet = i
+			break
 		}
 	}
-	if len(beds) == 0 || outlet < 0 {
+	if outlet < 0 {
 		return
 	}
 	for i := range s.People {
@@ -36,11 +34,15 @@ func (s *Settlement) assignHarvest(amount int) {
 		if p.Job != "Roof grower" || p.Delivery.Amount > 0 {
 			continue
 		}
+		garden := s.Workplace(p)
+		if s.Rooms[garden] != Beds {
+			continue
+		}
 		load := min(10, s.RoofStock)
 		if load == 0 {
 			break
 		}
-		p.Delivery = Delivery{Amount: load, Garden: beds[i%len(beds)], Outlet: outlet, Stage: ToGarden}
+		p.Delivery = Delivery{Amount: load, Garden: garden, Outlet: outlet, Stage: ToGarden}
 		s.RoofStock -= load
 	}
 }
