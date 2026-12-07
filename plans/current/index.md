@@ -28,7 +28,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
-
-- [Illustrate full production cycles](../../arcology/plans/current/industry-cycles.md)
-
-- [Add resource production and trade statements](../../arcology/plans/current/resource-statements.md)

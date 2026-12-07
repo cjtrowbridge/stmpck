@@ -207,9 +207,9 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Grow, dry and deliver spirulina. [plans/past/spirulina.md](plans/past/spirulina.md)
 
-- [ ] Illustrate full production cycles. [plans/current/industry-cycles.md](plans/current/industry-cycles.md)
+- [x] Illustrate full production cycles. [plans/past/industry-cycles.md](plans/past/industry-cycles.md)
 
-- [ ] Add resource production and trade statements. [plans/current/resource-statements.md](plans/current/resource-statements.md)
+- [x] Add resource production and trade statements. [plans/past/resource-statements.md](plans/past/resource-statements.md)
 
 ## Proposed scope
 
