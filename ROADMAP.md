@@ -473,7 +473,7 @@ The [game vision](salvagecorps/README.md) follows a player restoring a ship of t
 
 [arcology/ROADMAP.md](arcology/ROADMAP.md)
 
-The [playable founding economy](arcology/plans/current/founding-economy.md) is in development. Build two-dimensional arcologies and exchange local resources through player-built routes and utility connections.
+The [playable founding economy](arcology/plans/past/founding-economy.md) shipped in Android version code 26, with Linux and WebAssembly artifacts. Build two-dimensional arcologies and exchange local resources through player-built routes and utility connections.
 
 ## Future PvP modes
 

@@ -27,7 +27,7 @@ Falling below the [civil unrest threshold](ECONOMY.md#civil-unrest-and-the-gover
 
 ## First playable release
 
-- [ ] Playable founding economy. [arcology/plans/current/founding-economy.md](plans/current/founding-economy.md) covers the opening settlement, local saves and release verification.
+- [x] Playable founding economy. [arcology/plans/past/founding-economy.md](plans/past/founding-economy.md) covers the opening settlement, local saves and release verification.
 
 ## Proposed scope
 
