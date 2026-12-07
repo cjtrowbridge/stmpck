@@ -979,7 +979,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				}
 			}
 		} else {
-			if r != a.Lobby && r != a.LobbySeating && r != a.Beds && r != a.Tank {
+			if r != a.Lobby && r != a.LobbySeating && r != a.Beds && (r != a.Tank || i/a.Cols > s.RoofDeckAt(col)) {
 				wallColor := p.edge
 				if r.Housing() && (occupants[i] == 0 || s.Sleeping()) {
 					wallColor = skyMix(p.edge, p.background, .75)

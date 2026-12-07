@@ -20,7 +20,7 @@ New settlements use constant US dollars. Founders contribute the shell, two stai
 | Solarpunk rooftop garden | $18,000 |
 | Street lift installation or one additional stop | $150,000 |
 | Franchise kitchen and counter | $480,000 |
-| Rooftop tank with 12 cubic meters of storage | $24,000 |
+| Rain catchment tank with 12 cubic meters of storage | $24,000 |
 | Well with casing and pump | $12,000 plus $600 per meter drilled |
 | Recycling room | $180,000 |
 | Biogas reactor treating up to 18 cubic meters of sewage per day | $380,000 |

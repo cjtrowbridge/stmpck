@@ -354,3 +354,7 @@ Firefox confirmed the correct recycling quantities and stocks on both farm scree
 
 Food shows its daily production surplus and current pantry stock. The chemical row shows its daily local production surplus and stored chemical units, with the bundled test-tube emoji above population. The rows below close up when chemical demand has not yet appeared. Native tests cover stock and surplus values and report targets in both layouts.
 Firefox displayed food as -27 (518) and chemicals as +25 (74) directly above population. Tapping the test tube opened Chemicals. The canonical pipeline verified Linux, WebAssembly and Android artifacts at 8786aa0, and the Pixel 4a on build 28 offered and downloaded the matching build 78 APK.
+
+### Below-ground water tanks
+
+The founding basement accepts the Infrastructure tank blueprint. Build and replacement tests also exercised deeper basement construction after excavation unlocks and verified rain inflow into shared storage. In full-day co-op simulations, adding a community AI lab changed staffed batch yields from 60 to 90 meals for mycoculture, 80 to 120 for hydroponics, 100 to 150 for aquaculture and 70 to 105 for spirulina.

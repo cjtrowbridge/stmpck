@@ -109,3 +109,39 @@ func TestAIHarvestReachesGrowers(t *testing.T) {
 		}
 	}
 }
+
+func TestCommunityLabIntensiveBatches(t *testing.T) {
+	for _, tc := range []struct {
+		farm          Room
+		without, with int
+	}{
+		{Mycoculture, 60, 90}, {Hydroponics, 80, 120}, {Aquaculture, 100, 150}, {Spirulina, 70, 105},
+	} {
+		for _, lab := range []bool{false, true} {
+			s := New(true)
+			s.PeakResidents = 200
+			s.Cash = 20000000
+			s.ExpandSky()
+			farm := (s.LobbyRow()-1)*Cols + s.East + 1
+			home := farm + tc.farm.Width()
+			if !s.Build(farm, tc.farm) || !s.Build(home, Hostel) {
+				t.Fatal("setup", tc.farm)
+			}
+			if lab && !s.Build(home+Hostel.Width(), CommunityAILab) {
+				t.Fatal("lab")
+			}
+			for n := 0; n < 5; n++ {
+				s.People = append(s.People, Resident{ID: n + 1, Home: home, Cash: 1000})
+			}
+			s.Water, s.Chemicals, s.Recycling = 10, 10, 10
+			s.NextDay()
+			want := tc.without
+			if lab {
+				want = tc.with
+			}
+			if got := s.Production[farm].Output; got != want || s.Last.AI[AIFood].Bonus != want-tc.without {
+				t.Fatal(tc.farm, lab, got, s.Last.AI[AIFood])
+			}
+		}
+	}
+}

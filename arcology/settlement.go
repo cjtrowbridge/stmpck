@@ -402,9 +402,7 @@ func (s *Settlement) Options(i int) []Room {
 			rooms = append(rooms, r)
 		}
 	}
-	if row <= s.LobbyRow() {
-		rooms = append(rooms, Tank)
-	}
+	rooms = append(rooms, Tank)
 	if col >= s.West && col <= s.East && row == s.RoofDeckAt(col) {
 		if s.Rooms[i] == Empty {
 			rooms = append(rooms, Beds)

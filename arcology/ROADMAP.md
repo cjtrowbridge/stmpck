@@ -217,6 +217,8 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Show food and chemical totals in the HUD. [plans/past/hud-stock.md](plans/past/hud-stock.md)
 
+- [ ] Build water tanks on any buildable floor. [plans/current/water-tank-placement.md](plans/current/water-tank-placement.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

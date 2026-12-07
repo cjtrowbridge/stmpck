@@ -113,3 +113,27 @@ func TestInteriorRoofConnectsClosestStairs(t *testing.T) {
 		}
 	}
 }
+
+func TestWaterTankBelowGround(t *testing.T) {
+	s := New(true)
+	col := FirstCol + 2
+	bay := (s.LobbyRow()+1)*Cols + col
+	if !s.Build(bay, Tank) || !s.Valid() {
+		t.Fatal("founding basement")
+	}
+	s.Water = 24
+	s.NextDay()
+	if s.Last.Rain != 4 || s.Water != 28 {
+		t.Fatal("rain into basement tank", s.Last.Rain, s.Water)
+	}
+	if s.Build(bay+Cols, Tank) {
+		t.Fatal("premature excavation")
+	}
+	s.PeakResidents = 50
+	if !s.Build(bay+Cols, Apartment) || !s.Replace(bay+Cols, Tank) || !s.Valid() {
+		t.Fatal("replace in deeper basement")
+	}
+	if s.Rooms[bay] != Tank || s.Rooms[bay+Cols] != Tank {
+		t.Fatal("tank placement")
+	}
+}
