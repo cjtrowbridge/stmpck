@@ -319,3 +319,5 @@ Firefox displayed the lab and datacenter under their respective charters and ope
 ### Starting offices and hostels
 
 Both charters start with a contributed two-bay office beside their charter rooms. Native regressions verify the wider stair spacing, job assignments, housing placement, hostel construction cost, charter gates and occupancy. A fully occupied hostel bills $400 per night or $12,000 over a complete calendar month with monthly billing selected. Each hostel has its own rate. Reviewed the founding settlement in the wireframe, default and vivid preview posters and representative animation frames. Canonical capture generated 105 images totaling 3,084,290 bytes.
+
+Firefox verified both founding offices and purchased a $1 million hostel through the Hotel tab in each eligible charter. The canonical pipeline verified the public Linux, WebAssembly and Android artifacts at b10d7f4. The Pixel 4a running build 28 displayed the update offer and staged the matching build 72 APK.

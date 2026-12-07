@@ -197,9 +197,9 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Build charter-specific AI facilities. [plans/past/ai-facilities.md](plans/past/ai-facilities.md)
 
-- [ ] Build the Hotel category and hostel. [plans/current/hotel-hostel.md](plans/current/hotel-hostel.md)
+- [x] Build the Hotel category and hostel. [plans/past/hotel-hostel.md](plans/past/hotel-hostel.md)
 
-- [ ] Include an office in both founding layouts. [plans/current/founding-office.md](plans/current/founding-office.md)
+- [x] Include an office in both founding layouts. [plans/past/founding-office.md](plans/past/founding-office.md)
 
 ## Proposed scope
 

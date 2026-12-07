@@ -28,7 +28,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
-
-- [Build the Hotel category and hostel](../../arcology/plans/current/hotel-hostel.md)
-
-- [Include an office in both founding layouts](../../arcology/plans/current/founding-office.md)
