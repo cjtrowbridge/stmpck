@@ -153,9 +153,9 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Neighborhood café. [arcology/plans/past/neighborhood-cafe.md](plans/past/neighborhood-cafe.md)
 
-- [ ] Exclusive freight shafts. [arcology/plans/current/exclusive-shafts.md](plans/current/exclusive-shafts.md)
+- [x] Exclusive freight shafts. [arcology/plans/past/exclusive-shafts.md](plans/past/exclusive-shafts.md)
 
-- [ ] Elevator height milestone. [arcology/plans/current/height-milestone.md](plans/current/height-milestone.md)
+- [x] Elevator height milestone. [arcology/plans/past/height-milestone.md](plans/past/height-milestone.md)
 
 ## Proposed scope
 

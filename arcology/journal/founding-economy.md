@@ -230,3 +230,5 @@ Firefox placed both shaft types, toggled each landing off and on, added a second
 Freight shafts occupy separate columns and use white rails and slatted cargo cars. Loading an older mixed shaft keeps passenger service, refunds its freight upgrade and extra freight cars once, and preserves cargo in transit. At 49 residents the third enclosed floor and its rooftop garden are available. At the 50-resident milestone the fourth floor and elevators unlock. Existing high floors stay in place.
 
 The full native suite passed, including construction, independent shaft operations and the migration refund. A separate in-flight migration check delivered the original load. The canonical capture verified 105 images totaling 3,093,022 bytes. Reviewed Arcology's three posters and both animation boundaries.
+
+Firefox placed separate passenger and freight shafts at the 50-resident milestone, toggled landings, added cars and extended the white freight shaft to the fourth floor above the lobby. The canonical pipeline published and verified Linux, WebAssembly and Android release artifacts at 62fba10. The Pixel 4a on build 28 offered the update and staged the matching build 57 APK.

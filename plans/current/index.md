@@ -28,5 +28,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
-- [Exclusive freight shafts](../../arcology/plans/current/exclusive-shafts.md)
-- [Elevator height milestone](../../arcology/plans/current/height-milestone.md)
