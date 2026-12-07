@@ -27,7 +27,7 @@ const Rows = 5
 const Cells = Cols * Rows
 const Street = 3
 
-var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Apartments", "Roof beds", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room"}
+var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Apartments", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room"}
 var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10, 0}
 
 func (r Room) Name() string { return names[r] }
@@ -39,7 +39,7 @@ type Resident struct {
 }
 type Ledger struct{ Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int }
 type Settlement struct {
-	StreetLift                                                                   bool
+	LiftUnlocked, StreetLift                                                     bool
 	CarPosition                                                                  int // Distance from street level in lift ticks, positive downward.
 	BudgetVersion                                                                int
 	DayTick                                                                      int
@@ -99,26 +99,35 @@ func (s *Settlement) RoomAnchor(i int) int {
 	}
 	return i
 }
+
+// RoofDeckRow is the floor reached by the final stair flight, between the two landings.
+func (s *Settlement) RoofDeckRow() int {
+	for i, r := range s.Rooms[:Street*Cols] {
+		if r != Empty && r != Beds && r != Tank {
+			return max(0, i/Cols-1)
+		}
+	}
+	return Street - 1
+}
+
+func (s *Settlement) liftAvailable() bool {
+	return s.LiftUnlocked || s.StreetLift || len(s.People) > 150
+}
+
 func (s *Settlement) Options(i int) []Room {
-	if i == Street*Cols && s.Rooms[i] == Utility && !s.StreetLift {
+	if i == Street*Cols && s.Rooms[i] == Utility && !s.StreetLift && s.liftAvailable() {
 		return []Room{Lift}
 	}
-	if i < 0 || i >= Cells || s.RoomAnchor(i) != i || s.Rooms[i] != Empty {
+	if i < 0 || i >= Cells || s.RoomAnchor(i) != i || (s.Rooms[i] != Empty && s.Rooms[i] != Beds && s.Rooms[i] != Tank) {
 		return nil
 	}
 	row, col := i/Cols, i%Cols
-	if row == 0 {
-		return []Room{Beds, Tank}
+	var outdoor []Room
+	if row == s.RoofDeckRow() && s.Rooms[i] == Empty {
+		outdoor = []Room{Beds, Tank}
 	}
-	if col == 0 {
-		toward := i + Cols
-		if row > Street {
-			toward = i - Cols
-		}
-		if s.LiftStop(toward / Cols) {
-			return []Room{Lift}
-		}
-		return nil
+	if row == 0 {
+		return outdoor
 	}
 	if !LobbyStairs(row) && s.Rooms[row*Cols] != Lift {
 		return nil
@@ -144,7 +153,16 @@ func (s *Settlement) Options(i int) []Room {
 			}
 		}
 	}
-	return rooms
+	if col == 0 && s.StreetLift {
+		toward := row + 1
+		if row > Street {
+			toward = row - 1
+		}
+		if s.LiftStop(toward) {
+			rooms = append(rooms, Lift)
+		}
+	}
+	return append(rooms, outdoor...)
 }
 func (s *Settlement) Build(i int, r Room) bool {
 	for _, v := range s.Options(i) {
@@ -152,6 +170,11 @@ func (s *Settlement) Build(i int, r Room) bool {
 			if i == Street*Cols && r == Lift {
 				s.StreetLift = true
 			} else {
+				// Carry existing rooftop installations onto the new deck before enclosing a story.
+				old := s.RoofDeckRow()
+				if r != Beds && r != Tank && i/Cols <= old {
+					s.moveRoof(old, i/Cols-1)
+				}
 				s.Rooms[i] = r
 			}
 			if r == Well {
@@ -161,6 +184,17 @@ func (s *Settlement) Build(i int, r Room) bool {
 		}
 	}
 	return false
+}
+func (s *Settlement) moveRoof(from, to int) {
+	if from == to {
+		return
+	}
+	for col := 0; col < Cols; col++ {
+		src, dst := from*Cols+col, to*Cols+col
+		if r := s.Rooms[src]; r == Beds || r == Tank {
+			s.Rooms[dst], s.Rooms[src] = r, Empty
+		}
+	}
 }
 func (s *Settlement) Redrill() bool {
 	if !s.Has(Well) || s.Table() <= s.WellDepth || !s.commitProject(s.DrillCost()) {
@@ -207,6 +241,9 @@ func (s *Settlement) NextDay() {
 				break
 			}
 		}
+	}
+	if len(s.People) > 150 {
+		s.LiftUnlocked = true
 	}
 	space := 24 + counts[Tank]*TankUnits - s.Water
 	if s.Day%3 != 0 {
@@ -380,10 +417,10 @@ func (s *Settlement) RivalDay() {
 			s.Build(7, Franchise)
 		}
 	case 1:
-		s.Build(0, Beds)
+		s.Build(s.RoofDeckRow()*Cols, Beds)
 		s.Export = true
 	case 2:
-		s.Build(3, Tank)
+		s.Build(s.RoofDeckRow()*Cols+3, Tank)
 	case 3:
 		if s.Coop {
 			s.Build(10, Biogas)

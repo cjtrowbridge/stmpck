@@ -7,6 +7,7 @@ import (
 
 func TestLiftServesPassengerDemand(t *testing.T) {
 	s := New(true)
+	s.LiftUnlocked = true
 	s.Build(Street*Cols, Lift)
 	s.Build(8, Lift)
 	s.Build(9, Apartment)
@@ -55,6 +56,7 @@ func TestLiftServesPassengerDemand(t *testing.T) {
 }
 func TestLiftBoardsOldestFirst(t *testing.T) {
 	s := New(true)
+	s.LiftUnlocked = true
 	s.Build(Street*Cols, Lift)
 	s.Build(8, Lift)
 	for i := 0; i < 6; i++ {
@@ -122,13 +124,13 @@ func TestLobbyStairs(t *testing.T) {
 	}
 	s := New(true)
 	s.Build(9, Apartment)
-	s.Build(0, Beds)
+	s.Build(s.RoofDeckRow()*Cols, Beds)
 	s.NextDay()
 	for s.DayTick < DayTicks*3/4 {
 		s.Tick()
 	}
-	if s.People[0].Travel.Level != -Street || !s.Valid() {
-		t.Fatal("roof grower missed third flight")
+	if s.People[0].Travel.Level != s.RoofDeckRow()-Street || !s.Valid() {
+		t.Fatal("roof grower missed garden level")
 	}
 }
 
@@ -142,6 +144,7 @@ func TestUtilityRoomAndOptionalLift(t *testing.T) {
 		if s.Last.PowerUsed != 3 || s.Last.Power != 0 {
 			t.Fatal("founding utility load", s.Last)
 		}
+		s.LiftUnlocked = true
 		cash := s.Cash
 		if !s.Build(Street*Cols, Lift) || s.Build(Street*Cols, Lift) || s.Cash != cash-s.Quote(Lift) || !s.Build(8, Lift) || !s.Valid() {
 			t.Fatal("install and extend")
@@ -158,5 +161,15 @@ func TestUtilityRoomAndOptionalLift(t *testing.T) {
 		if err := json.Unmarshal(data, &old); err != nil || !old.Valid() || old.Rooms[12] != Utility || !old.LiftStop(Street) || !old.LiftStop(2) {
 			t.Fatal("legacy lift lost", err)
 		}
+	}
+}
+
+func TestLegacyRoofOnLoad(t *testing.T) {
+	s := New(true)
+	s.Rooms[0], s.Rooms[3] = Beds, Tank
+	data, _ := json.Marshal(s)
+	var got Settlement
+	if err := json.Unmarshal(data, &got); err != nil || got.Rooms[8] != Beds || got.Rooms[11] != Tank || got.Rooms[0] != Empty || !got.Valid() {
+		t.Fatal("founding roof migration", err)
 	}
 }

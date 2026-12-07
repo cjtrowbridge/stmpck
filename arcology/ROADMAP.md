@@ -57,6 +57,10 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Wheel and pinch zoom. [arcology/plans/past/zoom.md](plans/past/zoom.md)
 
+- [ ] Plant gardens on the visible roof. [arcology/plans/current/roof-gardens.md](plans/current/roof-gardens.md)
+
+- [ ] Unlock elevators after 150 residents. [arcology/plans/current/lift-unlock.md](plans/current/lift-unlock.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

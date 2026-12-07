@@ -28,8 +28,6 @@ func TestArcologyFoundingInput(t *testing.T) {
 		if g.cursor != 9 || bottom != float64(g.height-128) {
 			t.Fatal("opening selection or unused play area")
 		}
-		tap(8)
-		g.gameAction(2)
 		tap(9)
 		g.gameAction(2)
 		if charter == 0 {
@@ -47,8 +45,14 @@ func TestArcologyFoundingInput(t *testing.T) {
 		if g.games.Arcology.Last.Imported != 1 || g.games.Arcology.Last.Served != 1 {
 			t.Fatal("first shipment", g.games.Arcology)
 		}
-		tap(0)
-		g.gameAction(2)
+		tap(g.games.Arcology.RoofDeckRow() * 4)
+		g.openArcMenu()
+		for n, item := range g.arcItems {
+			if item.build == arcology.Beds {
+				g.chooseArcEntry(n)
+				break
+			}
+		}
 		tap(13)
 		g.gameAction(2)
 		for n := 0; n < arcology.DayTicks; n++ {
@@ -115,18 +119,18 @@ func TestArcologyCellMenu(t *testing.T) {
 	g.games.Arcology = arcology.New(true)
 	now := time.Unix(100, 0)
 	g.tapArcCell(9, now)
-	g.tapArcCell(0, now.Add(100*time.Millisecond))
-	g.tapArcCell(0, now.Add(time.Second))
+	g.tapArcCell(8, now.Add(100*time.Millisecond))
+	g.tapArcCell(8, now.Add(time.Second))
 	if g.arcMenu {
 		t.Fatal("unrelated taps opened menu")
 	}
-	g.tapArcCell(0, now.Add(1200*time.Millisecond))
-	if !g.arcMenu || g.games.Arcology.Rooms[0] != arcology.Empty {
+	g.tapArcCell(8, now.Add(1200*time.Millisecond))
+	if !g.arcMenu || g.games.Arcology.Rooms[8] != arcology.Empty {
 		t.Fatal("double tap should only open menu")
 	}
 	r, h := g.arcMenuLayout()
-	g.playTap(float64(r.Min.X+12), float64(r.Min.Y+40+h+h/2))
-	if g.arcMenu || g.games.Arcology.Rooms[0] != arcology.Tank {
+	g.playTap(float64(r.Min.X+12), float64(r.Min.Y+40+(len(g.arcItems)-2)*h+h/2))
+	if g.arcMenu || g.games.Arcology.Rooms[8] != arcology.Tank {
 		t.Fatal("tapped blueprint was not built")
 	}
 	g.gameAction(3)
@@ -171,8 +175,8 @@ func TestArcologyStairHeight(t *testing.T) {
 		if arcRoofRow(&s) != 2 {
 			t.Fatal("upstairs apartment needs landing")
 		}
-		s.Build(0, arcology.Beds)
-		if arcRoofRow(&s) != 1 {
+		s.Build(s.RoofDeckRow()*4, arcology.Beds)
+		if arcRoofRow(&s) != 2 {
 			t.Fatal("roof growing beds need access")
 		}
 	}
@@ -255,7 +259,11 @@ func TestArcologySquareGridFrame(t *testing.T) {
 			for col := 0; col < arcology.Cols; col++ {
 				i := s.RoomAnchor(row*arcology.Cols + col)
 				for _, edge := range []float64{.01, .99} {
-					if target(left+(float64(col)+edge)*bay, top+(float64(row)+edge)*story) != i {
+					want := i
+					if row == s.RoofDeckRow()+1 && edge < .04 {
+						want = (row-1)*arcology.Cols + col
+					}
+					if target(left+(float64(col)+edge)*bay, top+(float64(row)+edge)*story) != want {
 						t.Fatal("missed cell boundary", size, row, col)
 					}
 				}

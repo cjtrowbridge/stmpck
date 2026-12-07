@@ -61,7 +61,7 @@ func (g *Game) openArcMenu() {
 	if g.arcStair == 0 {
 		switch s.Rooms[g.cursor] {
 		case a.Utility:
-			if !s.StreetLift {
+			if len(s.Options(g.cursor)) > 0 {
 				add("Install lift   "+arcDollars(s.Quote(a.Lift)), a.Lift, 0)
 			}
 		case a.Empty:
@@ -69,7 +69,7 @@ func (g *Game) openArcMenu() {
 				add(r.Name()+"   "+arcDollars(s.Quote(r)), r, 0)
 			}
 			if len(g.arcItems) == 0 {
-				add("Extend the shaft from the lobby first", a.Empty, 0)
+				add("No construction available here", a.Empty, 0)
 			}
 		case a.Center, a.Board:
 			if s.Export {
@@ -88,6 +88,11 @@ func (g *Game) openArcMenu() {
 				for n, v := range []string{"Inspect harvest", "Recycling designs", "Farm designs"} {
 					add(v, a.Empty, n)
 				}
+			}
+		}
+		if s.Rooms[g.cursor] == a.Beds || s.Rooms[g.cursor] == a.Tank {
+			for _, r := range s.Options(g.cursor) {
+				add(r.Name()+"   "+arcDollars(s.Quote(r)), r, 0)
 			}
 		}
 		if s.Rooms[g.cursor] != a.Empty {

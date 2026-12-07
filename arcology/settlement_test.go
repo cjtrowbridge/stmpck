@@ -5,10 +5,10 @@ import "testing"
 func TestTwoFoundingEconomies(t *testing.T) {
 	for _, coop := range []bool{false, true} {
 		s := New(coop)
-		if s.Build(8, Apartment) || s.Build(15, Recycler) {
+		if s.Build(15, Recycler) {
 			t.Fatal("premature construction")
 		}
-		if !s.Build(Street*Cols, Lift) || !s.Build(8, Lift) || !s.Build(9, Apartment) {
+		if !s.Build(9, Apartment) {
 			t.Fatal("housing")
 		}
 		if !coop && !s.Build(7, Franchise) {
@@ -18,7 +18,7 @@ func TestTwoFoundingEconomies(t *testing.T) {
 		if s.Last.Imported != 1 || s.Last.Served != 1 || len(s.People) != 1 || s.People[0].Wage == 0 || s.People[0].Rent == 0 || (s.People[0].Meal == 0) != coop {
 			t.Fatalf("opening %+v", s)
 		}
-		s.Build(0, Beds)
+		s.Build(s.RoofDeckRow()*Cols, Beds)
 		s.Export = true
 		s.NextDay()
 		if !s.Harvested || s.Last.Exported != s.Last.Harvest-s.Last.Served || s.Last.Imported != 0 || s.Food != 0 {
@@ -28,7 +28,7 @@ func TestTwoFoundingEconomies(t *testing.T) {
 		if coop {
 			waste, wrong = Biogas, Treatment
 		}
-		if s.Build(10, waste) || !s.Build(11, Recycler) || !s.Build(3, Tank) || s.Build(10, wrong) || !s.Build(10, waste) {
+		if s.Build(10, waste) || !s.Build(11, Recycler) || !s.Build(s.RoofDeckRow()*Cols+3, Tank) || s.Build(10, wrong) || !s.Build(10, waste) {
 			t.Fatal("waste gates", coop)
 		}
 		s.NextDay()
@@ -99,5 +99,37 @@ func TestMonthlyGrossRent(t *testing.T) {
 	}
 	if total != 12_000 {
 		t.Fatalf("full bay monthly rent %d", total)
+	}
+}
+
+func TestGardenAndLiftProgression(t *testing.T) {
+	for _, coop := range []bool{false, true} {
+		s := New(coop)
+		if s.Build(0, Beds) || !s.Build(8, Beds) || !s.Build(10, Tank) || !s.Build(8, Apartment) || s.Rooms[4] != Beds || s.Rooms[6] != Tank || s.RoofDeckRow() != 1 {
+			t.Fatal("roof should follow stair landing", s.Rooms)
+		}
+		s.Cash = 20_000_000
+		for _, i := range []int{4, 5, 6, 7, 9, 10, 11} {
+			if !s.Build(i, Apartment) {
+				t.Fatal("housing", i)
+			}
+		}
+		if s.Rooms[0] != Beds || s.Rooms[2] != Tank {
+			t.Fatal("lost rooftop equipment")
+		}
+		for len(s.People) < 150 {
+			s.People = append(s.People, Resident{Home: 4 + len(s.People)/24, Cash: 5000})
+		}
+		if s.Build(12, Lift) || s.Build(16, Lift) {
+			t.Fatal("early elevator")
+		}
+		s.NextDay()
+		if !s.LiftUnlocked || !s.Valid() || !s.Build(12, Lift) || !s.Build(16, Lift) {
+			t.Fatal("elevator milestone")
+		}
+		s.People = nil
+		if !s.liftAvailable() {
+			t.Fatal("lost unlock")
+		}
 	}
 }

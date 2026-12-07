@@ -54,6 +54,8 @@ func (s *Settlement) UnmarshalJSON(data []byte) error {
 		s.Rooms[Street*Cols] = Utility
 		s.StreetLift = true
 	}
+	s.moveRoof(0, s.RoofDeckRow()) // Earlier saves kept rooftop equipment in the top grid row.
+	s.LiftUnlocked = s.liftAvailable()
 	s.Cash += record.Capital
 	return nil
 }

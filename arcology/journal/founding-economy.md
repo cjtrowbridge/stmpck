@@ -97,3 +97,7 @@ Wheel and two-finger input scale the cutaway between 0.5× and 3× its fitted si
 Firefox exercised wheel and two-contact gestures in both directions and built an apartment by double-clicking a bay after zooming. Release 78401c5 passed public byte verification for Linux amd64, WebAssembly and Android arm64 (0.8.12-dev, code 38).
 
 The Pixel 4a running code 28 offered the update and staged the APK matching the public SHA-256 after its download refreshed. The gesture playthrough used Firefox.
+
+## Roof gardens and elevator access
+
+Roof equipment now occupies the deck between the final stair landings. Planting a garden leaves the stair height unchanged. New floors carry installed gardens and tanks to the new deck, including those loaded from older saves. The utility column accepts ordinary stair-served construction. Elevators unlock permanently upon reaching 151 residents and require a paid street installation before any shaft extension. Existing installed elevators retain service.

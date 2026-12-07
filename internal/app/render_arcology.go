@@ -134,7 +134,7 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 	case a.Empty:
 		opts := s.Options(g.cursor)
 		if len(opts) == 0 {
-			detail = "Extend the shaft from the lobby first"
+			detail = "No construction available here"
 		} else {
 			v := opts[g.arcChoice%len(opts)]
 			name := v.Name()
@@ -205,7 +205,7 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 		if s.Harvested {
 			switch g.arcChoice % 3 {
 			case 0:
-				title = "Roof beds / harvest"
+				title = "Roof garden / harvest"
 			case 1:
 				title = "Available: recycling center"
 				detail = "Add water for charter sewage works"
@@ -249,12 +249,7 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 // Empty bays are possible construction sites. Only fitted floors and their
 // supporting stories contribute to the visible building height.
 func arcRoofRow(s *a.Settlement) int {
-	for i, r := range s.Rooms[:a.Street*a.Cols] {
-		if r != a.Empty {
-			return max(1, i/a.Cols)
-		}
-	}
-	return a.Street
+	return s.RoofDeckRow() + 1
 }
 func arcStairTopRow(s *a.Settlement) int { return max(a.Street-3, arcRoofRow(s)-1) }
 
@@ -268,7 +263,12 @@ func arcTarget(s *a.Settlement, u, v float64) int {
 			return eastStair
 		}
 	}
-	return arcCell(u, v)
+	i := arcCell(u, v)
+	// Include the roof slab itself in the garden bay hit area.
+	if i >= 0 && i/a.Cols == s.RoofDeckRow()+1 && v < arcTop+(float64(i/a.Cols)+.04)*arcHeight/a.Rows {
+		return i - a.Cols
+	}
+	return i
 }
 func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, p palette, active bool) {
 	viewX, viewY, viewW, viewH := x, y, w, h
@@ -314,7 +314,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	hovered := -1
 	if active && !g.touch && !g.arcMenu && !g.Settings {
 		mx, my := g.local(ebiten.CursorPosition())
-		hovered = arcCell((float64(mx)-x)/w, (float64(my)-y)/h)
+		hovered = arcTarget(s, (float64(mx)-x)/w, (float64(my)-y)/h)
 	}
 	for i, r := range s.Rooms {
 		u, v := arcLeft+float64(i%4)*cw, arcTop+float64(i/4)*ch
@@ -394,7 +394,9 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				}
 			}
 		} else {
-			g.gameBox(dst, x+u*w, y+v*h, roomWidth*w-1, ch*h-1, p.edge)
+			if r != a.Beds && r != a.Tank {
+				g.gameBox(dst, x+u*w, y+v*h, roomWidth*w-1, ch*h-1, p.edge)
+			}
 			if active && r != a.Lift {
 				labelHeight = drawLabel()
 			}
