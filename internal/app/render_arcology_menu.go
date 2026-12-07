@@ -106,7 +106,7 @@ func (g *Game) openArcMenu() {
 			if s.WellDepth < s.Table() {
 				add("Redrill   "+arcDollars(s.DrillCost()), a.Empty, 0)
 			}
-		case a.Apartment:
+		case a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed:
 			count := 0
 			for _, person := range s.People {
 				if person.Home == g.cursor {
@@ -129,7 +129,7 @@ func (g *Game) openArcMenu() {
 			}
 		}
 		if s.Rooms[g.cursor] != a.Empty {
-			add("Inspect "+s.Rooms[g.cursor].Name(), a.Empty, arcInspectRoom)
+			add("Inspect "+s.RoomName(g.cursor), a.Empty, arcInspectRoom)
 			add("Replace", a.Empty, -2)
 			if s.Rooms[g.cursor] == a.Lobby || s.Rooms[g.cursor] == a.LobbySeating {
 				add("New Game", a.Empty, -4)
@@ -318,7 +318,7 @@ func (g *Game) drawArcMenu(dst *ebiten.Image, p palette) {
 	rect(dst, x-2, y-2, w+4, float64(r.Dy()+4), p.muted)
 	rect(dst, x, y, w, float64(r.Dy()), p.background)
 	s := &g.games.Arcology
-	name := s.Rooms[g.cursor].Name()
+	name := s.RoomName(g.cursor)
 	if g.arcStair != 0 {
 		name = g.arcStairName()
 	}
@@ -365,10 +365,17 @@ func (g *Game) drawArcMenu(dst *ebiten.Image, p palette) {
 			continue
 		}
 		rect(dst, x+4, top+1, w-8, float64(row-2), bg)
-		title := item.label
-		if item.build != a.Empty && funds < s.Quote(item.build) {
-			title += "  (low cash)"
+		if item.build != a.Empty {
+			ink := p.ink
+			if funds < s.Quote(item.build) {
+				ink = p.muted
+			}
+			height := float64(row - 7)
+			width := min(height*float64(item.build.Width()), 58., max(1., w-20-float64(len(item.label)*7)))
+			g.drawBlueprintArt(dst, item.build, x+7, top+float64(row)-4, width, height, p)
+			label(dst, item.label, int(x+width+12), int(top)+row/2+4, ink)
+			continue
 		}
-		centered(dst, title, x+w/2, top+float64(row)/2, p.ink)
+		centered(dst, item.label, x+w/2, top+float64(row)/2, p.ink)
 	}
 }

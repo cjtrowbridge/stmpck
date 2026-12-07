@@ -392,7 +392,7 @@ func TestModuleResidentInspectionPages(t *testing.T) {
 					t.Fatal("wrong person")
 				}
 				g.Back()
-				if g.arcInspect.title != "Basic apartment" {
+				if g.arcInspect.title != "Studio apt" {
 					t.Fatal("roster back")
 				}
 				return

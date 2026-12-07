@@ -89,12 +89,17 @@ func drawArcSky(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, p palett
 		}
 	}
 	r := max(2., min(10., scale*.085))
+	trackScale := min(w*.45, h*.46)
+	horizon := func(v a.SkyDirection) (float64, float64) {
+		west, down := v.Horizon()
+		return cx + trackScale*west, y + h*.51 + trackScale*down
+	}
 	if sky.Sun.Height() > 0 {
-		sx, sy := project(sky.Sun)
+		sx, sy := horizon(sky.Sun)
 		vector.FillCircle(dst, float32(sx), float32(sy), float32(r), p.b, true)
 	}
 	if sky.Moon.Height() > 0 && sky.Lit > .001 {
-		mx, my := project(sky.Moon)
+		mx, my := horizon(sky.Moon)
 		drawArcMoon(dst, mx, my, r*.85, sky.Lit, sky.LimbAngle, p.ink)
 	}
 }

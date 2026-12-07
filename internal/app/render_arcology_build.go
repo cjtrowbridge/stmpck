@@ -3,6 +3,7 @@ package app
 import (
 	a "ebe-boilerplate/arcology"
 
+	"ebe-boilerplate/internal/menu"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"image"
@@ -14,9 +15,9 @@ var arcTabs = [...]struct {
 	name  string
 	rooms []a.Room
 }{
-	{"Homes", []a.Room{a.Apartment, a.Lobby, a.LobbySeating}},
-	{"Food", []a.Room{a.Beds, a.Kitchen, a.Franchise}},
-	{"Systems", []a.Room{a.Solar, a.Wind, a.Tank, a.Well, a.Recycler, a.Biogas, a.Treatment, a.Utility}},
+	{"Homes", []a.Room{a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed, a.Lobby, a.LobbySeating}},
+	{"Food", []a.Room{a.Beds, a.SolarGarden, a.Kitchen, a.Franchise}},
+	{"Systems", []a.Room{a.Tank, a.Well, a.Recycler, a.Biogas, a.Treatment, a.Utility}},
 	{"Civic", []a.Room{a.Center, a.Board, a.Chamber, a.Lift, a.FreightLift}},
 }
 
@@ -27,7 +28,8 @@ type arcBuilder struct {
 	picked        time.Time
 	message       string
 	sites         [a.Cells]bool
-	allowed       [a.Wind + 1]bool
+	visible       [len(arcTabs)][]a.Room
+	allowed       [a.SolarGarden + 1]bool
 }
 
 func (g *Game) openBuilder() {
@@ -36,7 +38,7 @@ func (g *Game) openBuilder() {
 }
 func (g *Game) refreshBlueprints() {
 	b := &g.arcBuild
-	b.allowed = [a.Wind + 1]bool{}
+	b.allowed = [a.SolarGarden + 1]bool{}
 	s := &g.games.Arcology
 	for i := range s.Rooms {
 		b.sites[i] = false
@@ -46,22 +48,37 @@ func (g *Game) refreshBlueprints() {
 				b.sites[i] = true
 			}
 		}
-		if s.Rooms[i] == a.Lobby {
-			b.allowed[a.LobbySeating] = true
-			if b.selected == a.LobbySeating {
+		if s.Rooms[i] == a.Lobby || s.Rooms[i] == a.LobbySeating {
+			other := a.LobbySeating
+			if s.Rooms[i] == other {
+				other = a.Lobby
+			}
+			b.allowed[other] = true
+			if b.selected == other {
 				b.sites[i] = true
 			}
 		}
 	}
+	for i, t := range arcTabs {
+		rooms := b.visible[i][:0]
+		for _, r := range t.rooms {
+			if b.allowed[r] {
+				rooms = append(rooms, r)
+			}
+		}
+		b.visible[i] = rooms
+	}
+	b.row = min(b.row, max(0, len(b.visible[b.tab])-1))
+
 }
 func (g *Game) blueprintRect(n int) image.Rectangle {
-	step := max(1, min(46, (g.height-130)/len(arcTabs[g.arcBuild.tab].rooms)))
+	step := max(1, min(46, (g.height-130)/max(1, len(g.arcBuild.visible[g.arcBuild.tab]))))
 	w := min(550, g.width-16)
 	x := (g.width - w) / 2
 	return image.Rect(x, 87+n*step, x+w, 87+(n+1)*step)
 }
 func (g *Game) blueprintAt(x, y float64) (int, bool) {
-	for i := range arcTabs[g.arcBuild.tab].rooms {
+	for i := range g.arcBuild.visible[g.arcBuild.tab] {
 		if image.Pt(int(x), int(y)).In(g.blueprintRect(i)) {
 			return i, true
 		}
@@ -70,7 +87,10 @@ func (g *Game) blueprintAt(x, y float64) (int, bool) {
 }
 func (g *Game) selectBlueprint(n int) bool {
 	b := &g.arcBuild
-	r := arcTabs[b.tab].rooms[n]
+	if n < 0 || n >= len(b.visible[b.tab]) {
+		return false
+	}
+	r := b.visible[b.tab][n]
 	if !b.allowed[r] || g.games.Arcology.Cash < g.games.Arcology.Quote(r) {
 		return false
 	}
@@ -101,7 +121,7 @@ func (g *Game) builderTap(x, y float64) {
 		return
 	}
 	if n, ok := g.blueprintAt(x, y); ok {
-		same := b.selected == arcTabs[b.tab].rooms[n] && time.Since(b.picked) < 450*time.Millisecond
+		same := b.selected == b.visible[b.tab][n] && time.Since(b.picked) < 450*time.Millisecond
 		if !g.selectBlueprint(n) {
 			return
 		}
@@ -137,7 +157,7 @@ func (g *Game) buildTarget(x, y float64) int {
 func (g *Game) dropBlueprint(i int) {
 	b := &g.arcBuild
 	s := &g.games.Arcology
-	if i >= 0 && i < a.Cells && (s.Build(i, b.selected) || (s.Rooms[i] == a.Lobby && b.selected == a.LobbySeating && s.Replace(i, b.selected))) {
+	if i >= 0 && i < a.Cells && (s.Build(i, b.selected) || ((s.Rooms[i] == a.Lobby || s.Rooms[i] == a.LobbySeating) && s.Replace(i, b.selected))) {
 		g.cursor = i
 		g.arcFocus = true
 		g.arcStair = 0
@@ -171,7 +191,7 @@ func (g *Game) drawBuilder(dst *ebiten.Image, p palette) {
 					stroke = 3
 					ink = p.ink
 				}
-				vector.StrokeRect(dst, float32(u+1), float32(v+1), float32(gw*arcBay-2), float32(gh*arcHeight/a.Rows-2), stroke, ink, false)
+				vector.StrokeRect(dst, float32(u+1), float32(v+1), float32(gw*arcBay*float64(b.selected.Width())-2), float32(gh*arcHeight/a.Rows-2), stroke, ink, false)
 			}
 		}
 		return
@@ -192,7 +212,7 @@ func (g *Game) drawBuilder(dst *ebiten.Image, p palette) {
 		rect(dst, float64(i)*w+1, 40, w-2, 40, bg)
 		centered(dst, t.name, (float64(i)+.5)*w, 60, p.ink)
 	}
-	for i, r := range arcTabs[b.tab].rooms {
+	for i, r := range b.visible[b.tab] {
 		box := g.blueprintRect(i)
 		ink, bg := p.ink, p.panel
 		if i == b.row {
@@ -205,12 +225,29 @@ func (g *Game) drawBuilder(dst *ebiten.Image, p palette) {
 		}
 		rect(dst, float64(box.Min.X), float64(box.Min.Y+1), float64(box.Dx()), float64(box.Dy()-2), bg)
 		y := box.Min.Y + box.Dy()/2 + 4
-		label(dst, r.Name(), box.Min.X+10, y, ink)
+		height := float64(box.Dy() - 7)
+		available := max(1, box.Dx()-len(price)*7-len(r.Name())*7-28)
+		width := min(float64(available), height*float64(r.Width()), 68.)
+		g.drawBlueprintArt(dst, r, float64(box.Min.X+4), float64(box.Max.Y-4), width, height, p)
+		label(dst, r.Name(), box.Min.X+int(width)+9, y, ink)
 		label(dst, price, box.Max.X-10-7*len(price), y, ink)
+	}
+	if len(b.visible[b.tab]) == 0 {
+		centered(dst, "No available sites", float64(g.width)/2, 110, p.muted)
 	}
 	msg := b.message
 	if msg == "" {
 		msg = "Drag to a bay, or double-click to place."
 	}
 	centered(dst, msg, float64(g.width)/2, float64(g.height-20), p.muted)
+}
+
+func (g *Game) drawBlueprintArt(dst *ebiten.Image, r a.Room, x, floor, width, height float64, p palette) {
+	art := r
+	power := uint8(0)
+	if r == a.SolarGarden {
+		art = a.Beds
+		power = 3
+	}
+	drawArcRoomArt(dst, art, x, floor, width, height, p, power, int(g.tick), g.Theme == menu.Wireframe, false, true)
 }

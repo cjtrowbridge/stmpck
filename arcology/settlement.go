@@ -29,6 +29,10 @@ const (
 	LobbySeating
 	Solar
 	Wind
+	OneBed
+	TwoBed
+	ThreeBed
+	SolarGarden
 )
 const ApartmentPlaces = 3
 const FarmJobs = 4
@@ -41,7 +45,7 @@ const Street = 4
 const FirstCol = 6
 const Founding = (Street-1)*Cols + FirstCol
 
-var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Basic apartment", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine"}
+var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Studio apt", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine", "1b apt", "2b apt", "3b apt", "Solarpunk rooftop garden"}
 var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10, 0, 0, 10, 1}
 
 func (r Room) Name() string { return names[r] }
@@ -129,12 +133,46 @@ func (s *Settlement) DrillCost() int {
 
 // An occupied eastern bay from an older save keeps its own fit-out.
 func (s *Settlement) RoomAnchor(i int) int {
-	if i >= 0 && i < Cells && i%Cols > 0 && s.Rooms[i] == Empty && wideRoom(s.Rooms[i-1]) {
-		return i - 1
+	if i >= 0 && i < Cells && s.Rooms[i] == Empty {
+		for offset := 1; offset <= min(i%Cols, 2); offset++ {
+			r := s.Rooms[i-offset]
+			if r.Width() > offset {
+				return i - offset
+			}
+			if r != Empty {
+				break
+			}
+		}
 	}
 	return i
 }
-func wideRoom(r Room) bool { return r == Kitchen || r == Chamber }
+func (r Room) Width() int {
+	switch r {
+	case Kitchen, Chamber, TwoBed:
+		return 2
+	case ThreeBed:
+		return 3
+	}
+	return 1
+}
+func (r Room) Housing() bool { return r == Apartment || r >= OneBed && r <= ThreeBed }
+func (s *Settlement) RoomName(i int) string {
+	if s.Rooms[i] == Beds && s.GardenPower[i] == 3 {
+		return SolarGarden.Name()
+	}
+	return s.Rooms[i].Name()
+}
+func (s *Settlement) fits(i int, r Room) bool {
+	if i%Cols+r.Width() > Cols {
+		return false
+	}
+	for j := 1; j < r.Width(); j++ {
+		if s.Rooms[i+j] != Empty || s.RoomAnchor(i+j) != i+j {
+			return false
+		}
+	}
+	return true
+}
 
 // RoofDeckAt returns the outdoor bay above the local shell (-1 above the map).
 // Existing garden beds also establish a slab in older flat-roof settlements.
@@ -159,7 +197,7 @@ func (s *Settlement) RoofDeckRow() int {
 }
 
 func (s *Settlement) liftAvailable() bool {
-	return s.LiftUnlocked || s.StreetLift || len(s.People) > 150
+	return s.LiftUnlocked || s.StreetLift || len(s.People) >= 50
 }
 
 func (s *Settlement) Options(i int) []Room {
@@ -211,23 +249,25 @@ func (s *Settlement) Options(i int) []Room {
 		if s.Has(r) || ((r == Center || r == Kitchen) && !s.Coop) || ((r == Board || r == Chamber) && s.Coop) {
 			continue
 		}
-		if wideRoom(r) && (col+1 >= Cols || s.Rooms[i+1] != Empty) {
+		if !s.fits(i, r) {
 			continue
 		}
 		rooms = append(rooms, r)
 	}
 
-	if s.Rooms[i] == Beds {
-		if s.GardenPower[i]&1 == 0 {
-			rooms = append(rooms, Solar)
-		}
-		if s.GardenPower[i]&2 == 0 {
-			rooms = append(rooms, Wind)
+	for _, r := range []Room{OneBed, TwoBed, ThreeBed} {
+		if s.fits(i, r) {
+			rooms = append(rooms, r)
 		}
 	}
 	rooms = append(rooms, Tank)
-	if s.Rooms[i] == Empty && col >= s.West && col <= s.East && row == s.RoofDeckAt(col) {
-		rooms = append(rooms, Beds)
+	if col >= s.West && col <= s.East && row == s.RoofDeckAt(col) {
+		if s.Rooms[i] == Empty {
+			rooms = append(rooms, Beds)
+		}
+		if s.GardenPower[i] != 3 {
+			rooms = append(rooms, SolarGarden)
+		}
 	}
 	return rooms
 }
@@ -242,8 +282,9 @@ func (s *Settlement) Build(i int, r Room) bool {
 	for _, v := range s.Options(i) {
 		if v == r && s.commitProject(s.Quote(r)) {
 			s.accounts().Construction += cents(s.Quote(r))
-			if r == Solar || r == Wind {
-				s.GardenPower[i] |= 1 << uint(r-Solar)
+			if r == SolarGarden {
+				s.Rooms[i] = Beds
+				s.GardenPower[i] = 3
 				s.Paid[i] += s.Quote(r)
 			} else if r == FreightLift {
 				s.Freight = true
@@ -252,9 +293,8 @@ func (s *Settlement) Build(i int, r Room) bool {
 			} else {
 				s.connectRoof(i, r)
 				if r != Beds {
-					s.raiseGarden(i)
-					if wideRoom(r) {
-						s.raiseGarden(i + 1)
+					for j := 0; j < r.Width(); j++ {
+						s.raiseGarden(i + j)
 					}
 				}
 				s.Rooms[i] = r
@@ -337,18 +377,18 @@ func (s *Settlement) NextDay() {
 	m := s.accounts()
 	s.Last = Ledger{}
 	l := &s.Last
-	counts := [LobbySeating + 1]int{}
+	counts := [ThreeBed + 1]int{}
 	for _, r := range s.Rooms {
 		counts[r]++
 	}
 	// One arriving household can fill a connected apartment each day.
-	if counts[Apartment] > 0 {
+	if counts[Apartment]+counts[OneBed]+counts[TwoBed]+counts[ThreeBed] > 0 {
 		occupancy := [Cells]int{}
 		for _, p := range s.People {
 			occupancy[p.Home]++
 		}
 		for i, r := range s.Rooms {
-			if r == Apartment && occupancy[i] < ApartmentPlaces {
+			if r.Housing() && occupancy[i] < ApartmentPlaces {
 				s.Serial++
 				s.People = append(s.People, Resident{Travel: Passenger{EntryTicks: EntryWalk}, ID: s.Serial, Home: i, Cash: rates.arrival})
 				l.Arrivals++
@@ -356,7 +396,7 @@ func (s *Settlement) NextDay() {
 			}
 		}
 	}
-	if len(s.People) > 150 {
+	if len(s.People) >= 50 {
 		s.LiftUnlocked = true
 	}
 	waterBefore := s.Water
@@ -595,10 +635,17 @@ func (s *Settlement) Valid() bool {
 		return false
 	}
 	for i, r := range s.Rooms {
+		if r == TwoBed || r == ThreeBed {
+			for j := 1; j < r.Width(); j++ {
+				if i%Cols+j >= Cols || s.RoomAnchor(i+j) != i {
+					return false
+				}
+			}
+		}
 		if s.Paid[i] < 0 || (i/Cols == Street && i%Cols >= s.West && i%Cols <= s.East && r != Lobby && r != LobbySeating) {
 			return false
 		}
-		if r > LobbySeating {
+		if r > LobbySeating && !r.Housing() {
 			return false
 		}
 	}
@@ -606,7 +653,7 @@ func (s *Settlement) Valid() bool {
 		if d := p.Delivery; d.Amount < 0 || (d.Amount > 0 && (d.Garden < 0 || d.Garden >= Cells || d.Outlet < 0 || d.Outlet >= Cells || d.Stage < ToGarden || d.Stage > ToOutlet)) {
 			return false
 		}
-		if p.Home < 0 || p.Home >= Cells || s.Rooms[p.Home] != Apartment {
+		if p.Home < 0 || p.Home >= Cells || !s.Rooms[p.Home].Housing() {
 			return false
 		}
 	}

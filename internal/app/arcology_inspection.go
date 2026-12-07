@@ -85,7 +85,7 @@ func (g *Game) inspectArc(id int) {
 	i := g.cursor
 	r := s.Rooms[i]
 	q := &g.arcInspect
-	q.title = r.Name()
+	q.title = s.RoomName(i)
 	if g.arcStair != 0 {
 		q.title = g.arcStairName()
 	}
@@ -178,7 +178,7 @@ func (g *Game) inspectArc(id int) {
 			switch r {
 			case a.Empty:
 				line("Unfitted floor space")
-			case a.Apartment:
+			case a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed:
 				count, rent := 0, 0
 				for _, p := range s.People {
 					if p.Home == i {

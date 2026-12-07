@@ -28,3 +28,8 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
+- [Local Sun and Moon tracks](../../arcology/plans/current/ecliptic-track.md)
+- [Studio and bedroom apartment modules](../../arcology/plans/current/housing-types.md)
+- [Combined solarpunk rooftop garden](../../arcology/plans/current/solarpunk-garden.md)
+- [Illustrated buildable catalog](../../arcology/plans/current/illustrated-catalog.md)
+- [Elevator unlock at fifty residents](../../arcology/plans/current/fifty-residents.md)

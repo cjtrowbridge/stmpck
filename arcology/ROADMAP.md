@@ -101,6 +101,16 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Drag the Arcology map. [arcology/plans/past/drag-pan.md](plans/past/drag-pan.md)
 
+- [ ] Local Sun and Moon tracks. [arcology/plans/current/ecliptic-track.md](plans/current/ecliptic-track.md)
+
+- [ ] Studio and bedroom apartment modules. [arcology/plans/current/housing-types.md](plans/current/housing-types.md)
+
+- [ ] Combined solarpunk rooftop garden. [arcology/plans/current/solarpunk-garden.md](plans/current/solarpunk-garden.md)
+
+- [ ] Illustrated buildable catalog. [arcology/plans/current/illustrated-catalog.md](plans/current/illustrated-catalog.md)
+
+- [ ] Elevator unlock at fifty residents. [arcology/plans/current/fifty-residents.md](plans/current/fifty-residents.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

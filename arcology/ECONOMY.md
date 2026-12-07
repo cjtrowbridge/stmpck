@@ -8,7 +8,11 @@ New settlements use constant US dollars. Founders contribute the shell, two stai
 
 | Project in the existing shell | Installed project allowance |
 | --- | ---: |
-| Basic apartment for up to three residents | $400,000 |
+| Studio apt | $400,000 |
+| 1b apt | $500,000 |
+| 2b apt | $800,000 |
+| 3b apt | $1,200,000 |
+| Solarpunk rooftop garden | $18,000 |
 | Street lift installation or one additional stop | $150,000 |
 | Franchise kitchen and counter | $480,000 |
 | Rooftop tank with 12 cubic meters of storage | $24,000 |
@@ -17,7 +21,7 @@ New settlements use constant US dollars. Founders contribute the shell, two stai
 | Biogas reactor treating up to 18 cubic meters of sewage per day | $380,000 |
 | Corporate sewage plant of the same capacity | $300,000 |
 
-The basic apartment has a fixed gameplay price. For scale, Seattle's 2024 low-rise model used $352 per square foot of hard construction cost for new construction. Savannah’s council agenda lists a $300,000 contract for an elevator modernization. Neither project has the exact scope of an Arcology bay or incremental lift stop. These are game allowances. Local engineering bids for the utility plants remain an open calibration question. [Seattle housing evaluation, Exhibit 17](https://www.adc.seattle.gov/documents/Departments/OPCD/SeattlePlan/MHA5YearEvaluationBERK2025.pdf) · [Savannah elevator contract](https://agenda.savannahga.gov/publishing/april-11-2024-city-council-regular-meeting/1447_10192.html)
+The studio apt has a fixed gameplay price. For scale, Seattle's 2024 low-rise model used $352 per square foot of hard construction cost for new construction. Savannah’s council agenda lists a $300,000 contract for an elevator modernization. Neither project has the exact scope of an Arcology bay or incremental lift stop. These are game allowances. Local engineering bids for the utility plants remain an open calibration question. [Seattle housing evaluation, Exhibit 17](https://www.adc.seattle.gov/documents/Departments/OPCD/SeattlePlan/MHA5YearEvaluationBERK2025.pdf) · [Savannah elevator contract](https://agenda.savannahga.gov/publishing/april-11-2024-city-council-regular-meeting/1447_10192.html)
 
 The first well reaches 11 meters and costs $18,600. Redrilling costs $6,000 for mobilization, $600 per additional meter of casing and $100 per meter of final depth. Sewage capacity assumes a daily load of 150 liters per resident. A plant can handle 120 resident loads if supplied with process water. Each roof garden costs $250 and earns $187.50 in replacement credit.
 
@@ -38,7 +42,7 @@ Franchise owners appear as comic old-fashioned robber barons, with businesses na
 
 ## Household budgets and pressure on the street
 
-The founding Basic apartment is the only playable housing type. Each module is one unit with room for three residents. Existing households can remain in a previously overcrowded unit. New arrivals and relocations require a vacancy. The opening rent per unit is $1,193 per month, the December 2016 Sacramento apartment average. Co-tenants share the unit charge. A sole occupant pays the full rate. Daily collections add up to the chosen monthly amount over the actual calendar month, subject to available household funds. [Yardi Matrix December 2016 Sacramento average](https://www.rentcafe.com/blog/rental-market/year-end-2016-national-apartment-market-report/)
+The founding housing catalog offers studios and one-, two- and three-bedroom apartments. Each module is one unit with room for three residents. Existing households can remain in a previously overcrowded unit. New arrivals and relocations require a vacancy. The opening rent per unit is $1,193 per month, the December 2016 Sacramento apartment average. Co-tenants share the unit charge. A sole occupant pays the full rate. Daily collections add up to the chosen monthly amount over the actual calendar month, subject to available household funds. [Yardi Matrix December 2016 Sacramento average](https://www.rentcafe.com/blog/rental-market/year-end-2016-national-apartment-market-report/)
 
 Each garden provides four grower positions. Each community cafeteria provides four paid kitchen positions, and each franchise has eight. Additional residents seek work until a funded shift is available.
 
@@ -115,7 +119,7 @@ A proposed development experiment would give a local `qwen3.5:0.8b` model a few 
 
 **Candidate first dilemma:** a grain shipment arrives at both settlements at a higher price. At Grist’s counter, follow the effects on meal prices, wages, duties and dividends. At the cafeteria, inspect the reserves and watch members decide whether to bring planting forward or postpone housing. Follow one worker’s budget in each settlement, the rival’s response and the resulting headline. This single event exercises both openings before regional expansion.
 
-The utility room reports the last completed day in prototype energy units. Each fitted room and each resident uses one unit per day. Each unit of water pumped, sewage treated and garbage processed uses one more, as does the street lift installation. Biogas produces one unit per treated load. An existing roof garden can carry one $12,000 solar array and one $18,000 wind turbine. Solar supplies 12 prototype power units daily. Wind supplies 8–12. Local generation serves demand first. Grid imports and exports settle at a prototype $1 per unit. The power report shows any demand the treasury could not pay for. Both budget and trade reports record the grid transactions.
+The utility room reports the last completed day in prototype energy units. Each fitted room and each resident uses one unit per day. Each unit of water pumped, sewage treated and garbage processed uses one more, as does the street lift installation. Biogas produces one unit per treated load. The $18,000 solarpunk rooftop garden includes solar and wind. It can occupy an empty roof bay or upgrade an existing garden. Older saves retain previously installed panels or turbines. Solar supplies 12 prototype power units daily. Wind supplies 8–12. Local generation serves demand first. Grid imports and exports settle at a prototype $1 per unit. The power report shows any demand the treasury could not pay for. Both budget and trade reports record the grid transactions.
 
 ## Sacramento price and minimum-wage trends
 

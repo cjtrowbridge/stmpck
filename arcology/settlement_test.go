@@ -121,12 +121,12 @@ func TestGardenAndLiftProgression(t *testing.T) {
 		// Populate actual units at three per apartment. Leave one ready for arrival.
 		s.expandTo(Cols-1, Apartment)
 		s.fillLobby()
-		for j := 0; j < Cells && len(s.People) < 150; j++ {
+		for j := 0; j < Cells && len(s.People) < 49; j++ {
 			if j/Cols == Street || j%Cols == FirstCol || j%Cols > s.East || s.Rooms[j] != Empty || s.RoomAnchor(j) != j {
 				continue
 			}
 			s.Rooms[j] = Apartment
-			for range ApartmentPlaces {
+			for range min(ApartmentPlaces, 49-len(s.People)) {
 				s.People = append(s.People, Resident{Home: j, Cash: 5000})
 			}
 		}
@@ -216,5 +216,27 @@ func TestHousingAndPaidShiftsHaveRoomLimits(t *testing.T) {
 	}
 	if !s.Replace(Founding-1, Empty) || len(s.People) != 12 || s.Last.Departures != 3 {
 		t.Fatal("relocation exceeded capacity")
+	}
+}
+
+func TestApartmentFootprintsAndReplacements(t *testing.T) {
+	for _, room := range []Room{Apartment, OneBed, TwoBed, ThreeBed} {
+		s := New(true)
+		i := Founding + 4
+		if !s.Build(i, room) || !s.Valid() || s.East != i%Cols+room.Width()-1 {
+			t.Fatalf("could not expand for %s", room.Name())
+		}
+		for j := 1; j < room.Width(); j++ {
+			if s.RoomAnchor(i+j) != i || s.Build(i+j, Apartment) {
+				t.Fatal("occupied bay", room.Name(), j)
+			}
+		}
+		s.NextDay()
+		if len(s.People) != 1 || s.People[0].Home != i {
+			t.Fatal("household placement", room.Name())
+		}
+		if room != Apartment && (!s.Replace(i, Apartment) || !s.Valid() || s.People[0].Home != i || s.RoomAnchor(i+1) != i+1) {
+			t.Fatal("shrink occupied apartment", room.Name())
+		}
 	}
 }

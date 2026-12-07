@@ -102,7 +102,7 @@ func (g *Game) expansionDirection(d int) {
 			case 1:
 				b.row = max(0, b.row-1)
 			case 3:
-				b.row = min(len(arcTabs[b.tab].rooms)-1, b.row+1)
+				b.row = min(max(0, len(b.visible[b.tab])-1), b.row+1)
 			}
 			return
 		}

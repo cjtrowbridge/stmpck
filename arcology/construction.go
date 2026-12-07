@@ -48,7 +48,7 @@ func (s *Settlement) Replace(i int, r Room) bool {
 		if s.Cash+credit < cost {
 			return false
 		}
-		if s.Rooms[i] == Apartment {
+		if s.Rooms[i].Housing() && !r.Housing() {
 			// Move households to available homes, then count the displaced residents.
 			var used [Cells]int
 			for _, p := range s.People {
@@ -61,7 +61,7 @@ func (s *Settlement) Replace(i int, r Room) bool {
 				if p.Home == i {
 					p.Home = -1
 					for j, h := range s.Rooms {
-						if j != i && h == Apartment && used[j] < ApartmentPlaces {
+						if j != i && h.Housing() && used[j] < ApartmentPlaces {
 							p.Home = j
 							used[j]++
 							break
@@ -88,18 +88,20 @@ func (s *Settlement) Replace(i int, r Room) bool {
 		}
 		s.connectRoof(i, r)
 		// A replacement can change the eastern bay of a two-bay room too.
-		if wideRoom(r) {
-			s.raiseGarden(i + 1)
-			s.expandTo(i%Cols, r)
-			s.fillLobby()
+		for j := 1; j < r.Width(); j++ {
+			s.raiseGarden(i + j)
 		}
+		s.expandTo(i%Cols, r)
+		s.fillLobby()
 		old := s.Rooms[i]
 		s.GardenPower[i] = 0
-		s.Rooms[i], s.Paid[i] = r, cost
-		span := 1
-		if wideRoom(old) || wideRoom(r) {
-			span = 2
+		installed := r
+		if r == SolarGarden {
+			installed = Beds
+			s.GardenPower[i] = 3
 		}
+		s.Rooms[i], s.Paid[i] = installed, cost
+		span := max(old.Width(), r.Width())
 		for col := i % Cols; col < min(Cols, i%Cols+span); col++ {
 			deck := s.RoofDeckAt(col)
 			if deck < 0 || deck >= i/Cols || s.Rooms[deck*Cols+col] != Beds {
@@ -132,13 +134,10 @@ func (s *Settlement) retireShaft() {
 // identify the old deck. Ties choose west. Existing rooms stay fitted.
 func (s *Settlement) connectRoof(i int, r Room) {
 	row, col := i/Cols, i%Cols
-	if row >= Street || col < s.West || col > s.East || row > s.RoofDeckAt(col) || r == Empty || r == Tank || r == Beds || r == FreightLift {
+	if row >= Street || col < s.West || col > s.East || row > s.RoofDeckAt(col) || r == Empty || r == Tank || r == Beds || r == SolarGarden || r == FreightLift {
 		return
 	}
-	last := col
-	if wideRoom(r) {
-		last++
-	}
+	last := col + r.Width() - 1
 	side, start, end := 0, s.West, col
 	if s.East-last < col-s.West {
 		side, start, end = 1, last+1, s.East+1
@@ -153,10 +152,7 @@ func (s *Settlement) connectRoof(i int, r Room) {
 // Side stairwells move outward with a wider lobby. Carry their access floors
 // across the added bays so established upper corridors still meet a landing.
 func (s *Settlement) expandTo(col int, r Room) {
-	last := col
-	if wideRoom(r) {
-		last++
-	}
+	last := col + r.Width() - 1
 	for c := s.West - 1; c >= col; c-- {
 		s.AccessFloors[c] = max(0, s.StairRise[0]-1)
 	}

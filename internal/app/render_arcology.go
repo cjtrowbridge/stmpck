@@ -76,7 +76,7 @@ func arcBayLeft(s *a.Settlement, col int) float64 {
 func (g *Game) arcCycle() {
 	s := &g.games.Arcology
 	n := len(s.Options(g.cursor))
-	if s.Rooms[g.cursor] == a.Apartment {
+	if s.Rooms[g.cursor].Housing() {
 		for _, r := range s.People {
 			if r.Home == g.cursor {
 				n++
@@ -117,7 +117,7 @@ func (g *Game) arcUse() {
 		g.arcAccounts(arcTrade)
 	case a.Well:
 		s.Redrill()
-	case a.Apartment:
+	case a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed:
 		g.arcCycle()
 	case a.Empty:
 		opts := s.Options(g.cursor)
@@ -139,7 +139,7 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 	}
 	l := s.Last
 	r := s.Rooms[g.cursor]
-	title, detail := r.Name(), ""
+	title, detail := s.RoomName(g.cursor), ""
 	switch r {
 	case a.Empty:
 		opts := s.Options(g.cursor)
@@ -150,8 +150,7 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 			name := v.Name()
 			if s.BudgetVersion == 1 {
 				switch v {
-				case a.Apartment:
-					name = "Basic apartment"
+
 				case a.Tank:
 					name = fmt.Sprintf("%d m3 rain tank", a.TankUnits)
 				case a.Well:
@@ -179,7 +178,7 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 		if s.Export {
 			detail = "Trade policy: export surplus"
 		}
-	case a.Apartment:
+	case a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed:
 		homes := 0
 		for _, r := range s.People {
 			if r.Home == g.cursor {
@@ -346,6 +345,185 @@ func drawGardenPower(dst *ebiten.Image, x, y, w, h float64, upgrades uint8, tick
 	}
 }
 
+func drawArcRoomArt(dst *ebiten.Image, r a.Room, x, floorY, rw, height float64, p palette, upgrades uint8, tick int, wire, shaft, preview bool) {
+	// The lowest part of each illustration rests on the module floor.
+	base := .82
+	switch r {
+	case a.Beds:
+		base = .87
+	case a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed:
+		base = .69
+	case a.Tank, a.Biogas, a.Treatment:
+		base = .80
+	case a.Well:
+		base = .86
+	case a.Recycler:
+		base = .81
+	case a.Kitchen:
+		base = .82
+	case a.Center:
+		base = .84
+	case a.Utility:
+		base = .85
+	case a.Franchise:
+		base = .78
+	}
+	b := func(dx, dy, dw, dh float64, c color.Color) {
+		inset, available := 0., 1.
+		if r == a.Utility && shaft {
+			inset, available = .70, .30
+		}
+		ah := height / base
+		rect(dst, x+(inset+dx*available)*rw, floorY-(base-dy)*ah, dw*available*rw, dh*ah, c)
+	}
+	switch r {
+	case a.Beds:
+		if upgrades != 0 {
+			artHeight := height / base
+			drawGardenPower(dst, x, floorY-base*artHeight, rw, artHeight, upgrades, tick, wire, p)
+		}
+		for j := 0; j < 4; j++ {
+			k := .10 + float64(j)*.22
+			b(k, .46, .035, .32, p.a)
+			b(k-.055, .53, .13, .07, p.a)
+			b(k+.025, .39, .065, .11, p.a)
+		}
+		b(.05, .76, .90, .11, p.b)
+	case a.Tank, a.Biogas, a.Treatment:
+		b(.18, .25, .60, .52, p.muted)
+		b(.24, .34, .48, .33, p.panel)
+		b(.24, .52, .48, .15, p.a)
+		b(.12, .73, .72, .07, p.b)
+	case a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed:
+		// A studio's bed is in the living area; larger homes have separate bedrooms.
+		beds := max(1, int(r)-int(a.OneBed)+1)
+		width := .94 / float64(beds+1)
+		for n := 0; n <= beds; n++ {
+			left := .03 + float64(n)*width
+			if r != a.Apartment || n == beds {
+				b(left, .19, width*.91, .42, p.muted)
+				b(left+.03*width, .21, width*.79, .40, p.background)
+				b(left+.79*width, .23, width*.10, .38, p.b)
+			}
+			if n == beds {
+				b(left+.16*width, .28, .40*width, .10, p.muted)
+				b(left+.13*width, .45, .52*width, .12, p.b)
+				b(left+.10*width, .42, .58*width, .045, p.ink)
+			} else {
+				b(left+.09*width, .42, .62*width, .12, p.a)
+				b(left+.10*width, .37, .19*width, .07, p.ink)
+				b(left+.09*width, .54, .62*width, .035, p.muted)
+			}
+		}
+		unit := 1. / float64(r.Width())
+		b(.46-.12*unit, .005, .24*unit, .17, p.background)
+		b(.46-.10*unit, .022, .20*unit, .115, p.muted)
+		b(.46+(-.09+.042*float64(tick/24%4))*unit, .055, .045*unit, .05, p.b)
+		b(.50-.18*unit, .57, .31*unit, .035, p.b)
+		b(.50-.15*unit, .605, .025*unit, .085, p.muted)
+		b(.50+.09*unit, .605, .025*unit, .085, p.muted)
+		b(.50+.16*unit, .53, .025*unit, .115, p.a)
+		b(.50+.105*unit, .615, .08*unit, .027, p.a)
+		b(.50+.16*unit, .64, .025*unit, .05, p.muted)
+	case a.Well:
+		b(.20, .18, .58, .17, p.b)
+		b(.42, .32, .11, .54, p.muted)
+		b(.32, .72, .31, .08, p.a)
+	case a.Recycler:
+		for j := 0; j < 3; j++ {
+			b(.1+.27*float64(j), .3+.08*float64(j), .2, .38, p.a)
+		}
+		b(.07, .74, .84, .07, p.b)
+	case a.Kitchen:
+		// Steam above a lidded pot, a serving counter and a dining booth.
+		b(.06, .53, .43, .25, p.b)
+		b(.04, .49, .47, .05, p.ink)
+		b(.13, .33, .23, .15, p.muted)
+		b(.10, .29, .29, .04, p.ink)
+		b(.21, .25, .06, .04, p.ink)
+		b(.14, .12, .025, .10, p.a)
+		b(.30, .08, .025, .13, p.a)
+		b(.56, .55, .39, .06, p.ink)
+		b(.73, .61, .05, .20, p.muted)
+		for _, seat := range []float64{.53, .88} {
+			b(seat, .63, .09, .08, p.b)
+			b(seat, .70, .04, .12, p.muted)
+		}
+		b(.61, .51, .10, .025, p.a)
+		b(.81, .51, .10, .025, p.a)
+	case a.Center:
+		// A wall-mounted whiteboard above one shared table, with seats on all sides.
+		b(.18, .04, .64, .29, p.muted)
+		b(.20, .06, .60, .23, color.RGBA{241, 243, 230, 255})
+		b(.26, .13, .21, .025, p.edge)
+		b(.26, .19, .13, .025, p.edge)
+		b(.57, .29, .12, .025, p.a)
+		for _, cx := range []float64{.30, .51, .72} {
+			b(cx-.06, .39, .12, .11, p.a)
+			b(cx-.06, .73, .12, .11, p.a)
+		}
+		b(.07, .55, .10, .15, p.a)
+		b(.83, .55, .10, .15, p.a)
+		b(.16, .51, .68, .23, p.muted)
+		b(.20, .47, .60, .28, p.b)
+		b(.15, .52, .70, .18, p.b)
+		b(.31, .54, .075, .065, p.ink)
+		b(.62, .63, .075, .065, p.ink)
+	case a.Utility:
+		// Switchgear, status lamps and a pair of utility pipes.
+		b(.31, .18, .60, .57, p.muted)
+		for j := 0; j < 3; j++ {
+			k := .35 + .18*float64(j)
+			b(k, .25, .13, .36, p.panel)
+			b(k+.025, .30, .08, .07, p.a)
+			b(k+.04, .47, .04, .08, p.ink)
+		}
+		b(.39, .75, .055, .10, p.b)
+		b(.78, .75, .055, .10, p.b)
+	case a.Lobby, a.LobbySeating:
+		// A curtained window and two lounge chairs flank a low table.
+		b(.14, .04, .72, .40, p.muted)
+		b(.18, .08, .64, .32, p.panel)
+		b(.48, .08, .035, .32, p.muted)
+		b(.18, .24, .64, .025, p.muted)
+		for _, cx := range []float64{.13, .75} {
+			b(cx, .04, .12, .18, p.b)
+			b(cx+.025, .22, .07, .19, p.b)
+		}
+		for _, cx := range []float64{.12, .66} {
+			b(cx, .52, .20, .17, p.a)
+			b(cx-.02, .66, .24, .085, p.muted)
+			b(cx, .745, .035, .075, p.muted)
+			b(cx+.16, .745, .035, .075, p.muted)
+		}
+		b(.40, .64, .20, .055, p.b)
+		b(.485, .695, .035, .125, p.muted)
+		if r == a.LobbySeating {
+			b(.33, .755, .30, .065, p.a)
+		}
+	case a.Lift, a.FreightLift:
+		if preview {
+			b(.26, 0, .04, .82, p.muted)
+			b(.70, 0, .04, .82, p.muted)
+			cy := .26 + .21*math.Sin(float64(tick)*math.Pi/120)
+			b(.30, cy, .4, .35, p.b)
+			b(.34, cy+.04, .32, .23, p.panel)
+		}
+	case a.Franchise:
+		b(.12, .21, .76, .17, p.b)
+		for j := 0; j < 3; j++ {
+			b(.18+float64(j)*.25, .36, .12, .10, p.a)
+		}
+		b(.12, .64, .76, .14, p.muted)
+	default:
+		b(.13, .5, .74, .12, p.b)
+		for j := 0; j < 3; j++ {
+			b(.20+.23*float64(j), .23, .10, .18, p.a)
+			b(.20+.23*float64(j), .66, .10, .16, p.muted)
+		}
+	}
+}
+
 func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, p palette, active bool) {
 	viewX, viewY, viewW, viewH := x, y, w, h
 	if active {
@@ -410,23 +588,23 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		if s.RoomAnchor(i) != i {
 			continue
 		}
-		spansTwo := s.RoomAnchor(i+1) == i
-		roomWidth := cw
-		if spansTwo {
-			roomWidth *= 2
+		span := 1
+		for span < r.Width() && s.RoomAnchor(i+span) == i {
+			span++
 		}
+		roomWidth := cw * float64(span)
 		rw, rh := roomWidth*w, ch*h
 		labelHeight := 0.
 		floorY := y + (v+ch)*h - slab
 		drawLabel := func() float64 {
-			names := []string{r.Name()}
+			names := []string{s.RoomName(i)}
 			if r == a.Center && roomWidth*w < 120 {
 				names = []string{"Community", "center"}
 			}
-			if r == a.Apartment {
-				names = []string{"Basic", "apartment"}
+			if r == a.Beds && s.GardenPower[i] == 3 {
+				names = []string{"Solarpunk", "roof garden"}
 			}
-			if spansTwo && float64(len(r.Name())*7+8) > roomWidth*w {
+			if (r == a.Kitchen || r == a.Chamber) && float64(len(r.Name())*7+8) > roomWidth*w {
 				if r == a.Kitchen {
 					names = []string{"Community", "Cafeteria"}
 				} else {
@@ -438,36 +616,6 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			}
 
 			return arcModuleLabel(dst, names, x+(u+roomWidth/2)*w, y+v*h+slab+1, rw, rh, p)
-		}
-		// The lowest part of each illustration rests on the module floor.
-		base := .82
-		switch r {
-		case a.Beds:
-			base = .87
-		case a.Apartment:
-			base = .69
-		case a.Tank, a.Biogas, a.Treatment:
-			base = .80
-		case a.Well:
-			base = .86
-		case a.Recycler:
-			base = .81
-		case a.Kitchen:
-			base = .82
-		case a.Center:
-			base = .84
-		case a.Utility:
-			base = .85
-		case a.Franchise:
-			base = .78
-		}
-		b := func(dx, dy, dw, dh float64, c color.Color) {
-			inset, available := 0., 1.
-			if r == a.Utility && s.StreetLift {
-				inset, available = .70, .30
-			}
-			ah := (rh - slab*2 - labelHeight - 2) / base
-			rect(dst, x+u*w+(inset+dx*available)*rw, floorY-(base-dy)*ah, dw*available*rw, dh*ah, c)
 		}
 		if r == a.Empty {
 			if i/a.Cols < a.Street && i/a.Cols >= a.Street-s.AccessFloors[col] {
@@ -502,121 +650,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				labelHeight = drawLabel()
 			}
 			rect(dst, x+u*w, floorY, rw, slab, p.muted)
-			switch r {
-			case a.Beds:
-				if upgrades := s.GardenPower[i]; upgrades != 0 {
-					artHeight := (rh - slab*2 - labelHeight - 2) / base
-					drawGardenPower(dst, x+u*w, floorY-base*artHeight, rw, artHeight, upgrades, s.DayTick, g.Theme == menu.Wireframe, p)
-				}
-				for j := 0; j < 4; j++ {
-					k := .10 + float64(j)*.22
-					b(k, .46, .035, .32, p.a)
-					b(k-.055, .53, .13, .07, p.a)
-					b(k+.025, .39, .065, .11, p.a)
-				}
-				b(.05, .76, .90, .11, p.b)
-			case a.Tank, a.Biogas, a.Treatment:
-				b(.18, .25, .60, .52, p.muted)
-				b(.24, .34, .48, .33, p.panel)
-				b(.24, .52, .48, .15, p.a)
-				b(.12, .73, .72, .07, p.b)
-			case a.Apartment:
-				for j := 0; j < 3; j++ {
-					k := .09 + .29*float64(j)
-					b(k, .21, .22, .48, p.panel)
-					b(k+.025, .25, .14, .24, p.b)
-				}
-			case a.Well:
-				b(.20, .18, .58, .17, p.b)
-				b(.42, .32, .11, .54, p.muted)
-				b(.32, .72, .31, .08, p.a)
-			case a.Recycler:
-				for j := 0; j < 3; j++ {
-					b(.1+.27*float64(j), .3+.08*float64(j), .2, .38, p.a)
-				}
-				b(.07, .74, .84, .07, p.b)
-			case a.Kitchen:
-				// Steam above a lidded pot, a serving counter and a dining booth.
-				b(.06, .53, .43, .25, p.b)
-				b(.04, .49, .47, .05, p.ink)
-				b(.13, .33, .23, .15, p.muted)
-				b(.10, .29, .29, .04, p.ink)
-				b(.21, .25, .06, .04, p.ink)
-				b(.14, .12, .025, .10, p.a)
-				b(.30, .08, .025, .13, p.a)
-				b(.56, .55, .39, .06, p.ink)
-				b(.73, .61, .05, .20, p.muted)
-				for _, seat := range []float64{.53, .88} {
-					b(seat, .63, .09, .08, p.b)
-					b(seat, .70, .04, .12, p.muted)
-				}
-				b(.61, .51, .10, .025, p.a)
-				b(.81, .51, .10, .025, p.a)
-			case a.Center:
-				// A wall-mounted whiteboard above one shared table, with seats on all sides.
-				b(.18, .04, .64, .29, p.muted)
-				b(.20, .06, .60, .23, color.RGBA{241, 243, 230, 255})
-				b(.26, .13, .21, .025, p.edge)
-				b(.26, .19, .13, .025, p.edge)
-				b(.57, .29, .12, .025, p.a)
-				for _, cx := range []float64{.30, .51, .72} {
-					b(cx-.06, .39, .12, .11, p.a)
-					b(cx-.06, .73, .12, .11, p.a)
-				}
-				b(.07, .55, .10, .15, p.a)
-				b(.83, .55, .10, .15, p.a)
-				b(.16, .51, .68, .23, p.muted)
-				b(.20, .47, .60, .28, p.b)
-				b(.15, .52, .70, .18, p.b)
-				b(.31, .54, .075, .065, p.ink)
-				b(.62, .63, .075, .065, p.ink)
-			case a.Utility:
-				// Switchgear, status lamps and a pair of utility pipes.
-				b(.31, .18, .60, .57, p.muted)
-				for j := 0; j < 3; j++ {
-					k := .35 + .18*float64(j)
-					b(k, .25, .13, .36, p.panel)
-					b(k+.025, .30, .08, .07, p.a)
-					b(k+.04, .47, .04, .08, p.ink)
-				}
-				b(.39, .75, .055, .10, p.b)
-				b(.78, .75, .055, .10, p.b)
-			case a.Lobby, a.LobbySeating:
-				// A curtained window and two lounge chairs flank a low table.
-				b(.14, .04, .72, .40, p.muted)
-				b(.18, .08, .64, .32, p.panel)
-				b(.48, .08, .035, .32, p.muted)
-				b(.18, .24, .64, .025, p.muted)
-				for _, cx := range []float64{.13, .75} {
-					b(cx, .04, .12, .18, p.b)
-					b(cx+.025, .22, .07, .19, p.b)
-				}
-				for _, cx := range []float64{.12, .66} {
-					b(cx, .52, .20, .17, p.a)
-					b(cx-.02, .66, .24, .085, p.muted)
-					b(cx, .745, .035, .075, p.muted)
-					b(cx+.16, .745, .035, .075, p.muted)
-				}
-				b(.40, .64, .20, .055, p.b)
-				b(.485, .695, .035, .125, p.muted)
-				if r == a.LobbySeating {
-					b(.33, .755, .30, .065, p.a)
-				}
-			case a.Lift:
-				// Rails and car span all connected lift bays below.
-			case a.Franchise:
-				b(.12, .21, .76, .17, p.b)
-				for j := 0; j < 3; j++ {
-					b(.18+float64(j)*.25, .36, .12, .10, p.a)
-				}
-				b(.12, .64, .76, .14, p.muted)
-			default:
-				b(.13, .5, .74, .12, p.b)
-				for j := 0; j < 3; j++ {
-					b(.20+.23*float64(j), .23, .10, .18, p.a)
-					b(.20+.23*float64(j), .66, .10, .16, p.muted)
-				}
-			}
+			drawArcRoomArt(dst, r, x+u*w, floorY, rw, max(1., rh-slab*2-labelHeight-2), p, s.GardenPower[i], s.DayTick, g.Theme == menu.Wireframe, s.StreetLift, false)
 		}
 		if active && g.arcStair == 0 && r != a.Empty && i == g.cursor {
 			vector.StrokeRect(dst, float32(x+u*w+1), float32(y+v*h+1), float32(roomWidth*w-2), float32(ch*h-2), 2, p.a, false)
@@ -930,8 +964,8 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	if active {
 		g.drawArcHUD(dst, s, p)
 		hint := "Select a bay"
-		if !s.Has(a.Apartment) {
-			hint = "Build a basic apartment beside floor two"
+		if !s.Has(a.Apartment) && !s.Has(a.OneBed) && !s.Has(a.TwoBed) && !s.Has(a.ThreeBed) {
+			hint = "Build an apartment beside floor two"
 		} else if s.Day == 0 && (s.Coop || s.Has(a.Franchise)) {
 			hint = "Awaiting first arrival"
 		} else if s.Day == 0 {

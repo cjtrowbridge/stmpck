@@ -18,8 +18,7 @@ func NewDemonstrations() Collection {
 	c.Arcology.Build(arcology.Founding-1, arcology.Apartment)
 	garden := c.Arcology.RoofDeckAt(arcology.FirstCol)*arcology.Cols + arcology.FirstCol
 	c.Arcology.Build(garden, arcology.Beds)
-	c.Arcology.Build(garden, arcology.Solar)
-	c.Arcology.Build(garden, arcology.Wind)
+	c.Arcology.Build(garden, arcology.SolarGarden)
 	c.Arcology.Build(c.Arcology.RoofDeckAt(arcology.FirstCol+3)*arcology.Cols+arcology.FirstCol+3, arcology.Tank)
 	c.Arcology.Export = true
 	c.Arcology.DayTick = arcology.DayTicks - 115

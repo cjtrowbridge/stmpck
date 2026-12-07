@@ -48,12 +48,28 @@ func TestSacramentoHorizonAndLimb(t *testing.T) {
 	v := SkyDirection{m.X + .0001*u.X, m.Y + .0001*u.Y, m.Z + .0001*u.Z}
 	norm := math.Sqrt(v.X*v.X + v.Y*v.Y + v.Z*v.Z)
 	v = SkyDirection{v.X / norm, v.Y / norm, v.Z / norm}
-	x, y := m.Chart()
-	tx, ty := v.Chart()
+	x, y := m.Horizon()
+	tx, ty := v.Horizon()
 	if math.Cos(sky.LimbAngle-math.Atan2(ty-y, tx-x)) < .9999 {
 		t.Fatal("bright limb faces away")
 	}
 	if h := math.Asin(sky.Rotate(0, 0, 1).Height()) / radians; math.Abs(h-38.58) > .001 {
 		t.Fatal("pole altitude", h)
+	}
+}
+
+func TestSolarTrackAcrossSeasons(t *testing.T) {
+	s := New(true)
+	for _, date := range []string{"2016-12-21", "2017-06-21"} {
+		s.CalendarStart = date
+		s.DayTick = DayTicks * 8 / 24
+		morningX, morningY := s.Sky().Sun.Horizon()
+		s.DayTick = DayTicks / 2
+		noonX, noonY := s.Sky().Sun.Horizon()
+		s.DayTick = DayTicks * 16 / 24
+		eveningX, eveningY := s.Sky().Sun.Horizon()
+		if !(morningX < noonX && noonX < eveningX && noonY < morningY && noonY < eveningY) {
+			t.Fatal("sunrise-to-sunset path", date)
+		}
 	}
 }

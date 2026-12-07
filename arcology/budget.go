@@ -14,7 +14,7 @@ const TankUnits = 12
 // Fit-outs use the existing structure and service connections. The founding
 // shell, utility room and charter rooms are contributed assets.
 var projectCosts = [...]int{
-	Lift: 150_000, Apartment: 400_000, Beds: 250, FreightLift: 240_000, LobbySeating: 5_000, Lobby: 0, Tank: 24_000, Recycler: 180_000,
+	Lift: 150_000, OneBed: 500_000, TwoBed: 800_000, ThreeBed: 1_200_000, SolarGarden: 18_000, Apartment: 400_000, Beds: 250, FreightLift: 240_000, LobbySeating: 5_000, Lobby: 0, Tank: 24_000, Recycler: 180_000,
 	Biogas: 380_000, Treatment: 300_000, Franchise: 480_000, Utility: 0,
 }
 
@@ -25,7 +25,7 @@ func (s *Settlement) Quote(r Room) int {
 	if r == Wind {
 		return 18000
 	}
-	if s.BudgetVersion == 0 {
+	if s.BudgetVersion == 0 && int(r) < len(legacyCosts) {
 		return legacyCosts[r]
 	}
 	if r == Well {

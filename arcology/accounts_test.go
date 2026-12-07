@@ -54,7 +54,7 @@ func TestSacramentoRatesAndGardenGrid(t *testing.T) {
 	s.SetWage(0)
 	s.SetRent(0)
 	garden := Founding - Cols
-	if !s.Build(garden, Beds) || !s.Build(garden, Solar) || !s.Build(garden, Wind) || s.Build(garden, Solar) {
+	if !s.Build(garden, Beds) || !s.Build(garden, SolarGarden) || s.Build(garden, SolarGarden) {
 		t.Fatal("garden upgrade")
 	}
 	if !s.Build(Founding-1, Apartment) {
