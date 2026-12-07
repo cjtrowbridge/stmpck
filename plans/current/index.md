@@ -28,6 +28,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
-- [Passenger and freight shaft service](../../arcology/plans/current/shaft-service.md)
-- [Garage frontage](../../arcology/plans/current/garage-frontage.md)
-- [Neighborhood café](../../arcology/plans/current/neighborhood-cafe.md)

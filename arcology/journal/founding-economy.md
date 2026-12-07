@@ -222,3 +222,5 @@ Firefox placed a stairwell and two passenger shafts on opposite sides using the 
 ## Shaft service, garages and café
 
 The simulation checks cover independent passenger dispatch, opposite approach directions, simultaneous freight pickups, disabled landings, in-flight save/resume, a free cosmetic garage toggle and the café milestone. The full native suite passed. The canonical capture regenerated 105 images totaling 3,093,022 bytes. Reviewed the Arcology wireframe, default and vivid posters and animated loop boundaries.
+
+Firefox placed both shaft types, toggled each landing off and on, added a second car to each, switched a bay between garage and lobby and built the café. Public build 56 at 8db9d0b passed remote byte verification for Linux, WebAssembly and Android. A Pixel 4a running build 28 displayed the update offer and staged the matching APK.
