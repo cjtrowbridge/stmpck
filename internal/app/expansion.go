@@ -417,12 +417,12 @@ func (g *Game) updateExpansion() bool {
 			g.refreshBlueprints()
 		}
 		if g.arcFrames == 0 && g.arcMenu && g.arcInspect.title != "" {
-			page, selected := g.arcInspect.page, g.arcItems[g.arcMenuRow].choice
+			page, selected := g.arcInspect.page, g.arcItems[g.arcMenuRow]
 			g.inspectArc(g.arcInspect.resident)
 			g.arcInspect.page = page
 			g.showArcInspection()
 			for n, item := range g.arcItems {
-				if item.choice == selected {
+				if item.choice == selected.choice && item.build == selected.build {
 					g.arcMenuRow = n
 					break
 				}

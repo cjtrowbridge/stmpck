@@ -171,6 +171,10 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Carry eight riders per elevator car. [plans/past/elevator-capacity.md](plans/past/elevator-capacity.md)
 
+- [ ] Track lifetime patrons per food and leisure establishment. [plans/current/patron-counts.md](plans/current/patron-counts.md)
+
+- [ ] Open module details with actions on the same screen. [plans/current/direct-module-details.md](plans/current/direct-module-details.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

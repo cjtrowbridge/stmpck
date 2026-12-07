@@ -92,6 +92,7 @@ type Settlement struct {
 	HourlyCents, MonthlyRent int
 	DontPause                bool `json:",omitempty"`
 	RentSet                  bool
+	Patrons                  map[int]uint64 `json:",omitempty"`
 	GardenPower              []uint8
 	Months                   []MonthAccounts `json:",omitempty"`
 	// Heights above the lobby. Zero is the original, unextended shell.
@@ -483,17 +484,19 @@ func (s *Settlement) NextDay() {
 		s.LeisureCoopCash += lease
 	}
 	var tenants []int
-	var farms, kitchens, shops []int
+	var farms, kitchens, shops, outlets []int
 	for i, room := range s.Rooms {
 		switch room {
 		case Beds:
 			farms = append(farms, i)
 		case Kitchen:
 			kitchens = append(kitchens, i)
+			outlets = append(outlets, i)
 		case ArtistStudio, Office:
 			tenants = append(tenants, i)
 		case Franchise:
 			shops = append(shops, i)
+			outlets = append(outlets, i)
 		}
 	}
 	tenantIndex, filled := 0, 0
@@ -615,6 +618,10 @@ func (s *Settlement) NextDay() {
 			p.Meal = price
 			p.MonthlyFood += p.Meal
 			s.Food--
+			if len(outlets) > 0 {
+				// Meals draw from the shared pantry. Rotate service across open counters.
+				s.countPatron(outlets[(s.Day+l.Served)%len(outlets)])
+			}
 			l.Served++
 			l.Sales += price
 			p.Hungry = 0
@@ -734,6 +741,11 @@ func (s *Settlement) Valid() bool {
 	}
 	for _, r := range s.Rooms[len(s.Rooms)-Cols:] {
 		if r != Empty {
+			return false
+		}
+	}
+	for i := range s.Patrons {
+		if i < 0 || i >= len(s.Rooms) || !s.Rooms[i].ServesPatrons() {
 			return false
 		}
 	}

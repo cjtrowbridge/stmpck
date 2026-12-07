@@ -9,7 +9,7 @@ import (
 type arcInspection struct {
 	month          string
 	title          string
-	lines          []arcEntry
+	lines, actions []arcEntry
 	page, resident int
 	tapX, tapY     float64
 	opened         time.Time
@@ -101,6 +101,10 @@ func (g *Game) inspectArc(id int) {
 	}
 	q.lines = q.lines[:0]
 	q.resident = id
+	q.actions = q.actions[:0]
+	if id == 0 {
+		q.actions = g.arcModuleActions(q.actions)
+	}
 	q.page = 0
 	line := func(format string, args ...any) {
 		q.lines = append(q.lines, arcEntry{label: fmt.Sprintf(format, args...), choice: arcInfoLine})
@@ -192,6 +196,12 @@ func (g *Game) inspectArc(id int) {
 				}
 				line("Basement to floor %d", a.Street-arcStairTopRow(s, col)+1)
 			} else {
+				if r.ServesPatrons() {
+					line("Lifetime patrons served: %d", s.Patrons[i])
+				}
+				if fault := s.Fault(i); fault != "" {
+					line("%s", fault)
+				}
 				line("Purchase price: %s", arcDollars(s.Paid[i]))
 				if flow := arcFlow(r); flow != "" {
 					line("%s", flow)
@@ -219,7 +229,7 @@ func (g *Game) inspectArc(id int) {
 					line("Employees: %d / %d", staff, r.TenantJobs())
 					line("Hourly pay: %s", arcCents(int64(s.TenantHourlyPay(r))))
 					line("Co-op lease (2x 3b rent): %s/month", arcDollars(s.CommercialRentRate()))
-				case a.Library, a.Pub, a.Theater:
+				case a.Cafe, a.Library, a.Pub, a.Theater:
 					line("Reward per visit: %d leisure points", r.LeisureReward())
 					line("Co-op admission: %s", arcDollars(r.EntryFee()))
 					if !s.Coop {
@@ -343,7 +353,6 @@ const (
 	arcPrevPage
 	arcNextPage
 	arcRoster
-	arcInspectRoom
 	arcTrade
 	arcBudget
 	arcStore
@@ -371,6 +380,9 @@ const (
 func (g *Game) showArcInspection() {
 	q := &g.arcInspect
 	size := max(1, min(16, (g.height-58)/30-4))
+	if q.resident == 0 {
+		size = max(1, min(16, (g.height-58)/30-len(q.actions)-3))
+	}
 	if q.resident == arcTrade || q.resident == arcBudget {
 		size = max(1, (g.height-58)/25-4)
 	}
@@ -387,7 +399,10 @@ func (g *Game) showArcInspection() {
 	} else if q.resident > 0 {
 		g.arcItems = append(g.arcItems, arcEntry{label: "Back to residents", choice: arcRoster})
 	}
-	if q.resident == 0 || q.resident == arcRoster {
+	if q.resident == 0 {
+		g.arcItems = append(g.arcItems, q.actions...)
+	}
+	if q.resident == arcRoster {
 		g.arcItems = append(g.arcItems, arcEntry{label: "Back to module", choice: arcModuleBack})
 	}
 	g.arcItems = append(g.arcItems, arcEntry{label: "Close", choice: -1})

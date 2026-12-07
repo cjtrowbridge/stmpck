@@ -176,3 +176,52 @@ func TestEmploymentTenants(t *testing.T) {
 		}
 	}
 }
+
+func TestLifetimePatrons(t *testing.T) {
+	for _, r := range []Room{Cafe, Library, Pub, Theater} {
+		s := New(true)
+		s.PeakResidents = 30
+		site := Founding + 4
+		if !s.Build(site, r) {
+			t.Fatal(r)
+		}
+		p := Resident{Cash: 100}
+		s.admit(&p, site)
+		s.admit(&p, site)
+		if s.Patrons[site] != 1 {
+			t.Fatal("duplicate admission", r)
+		}
+		if r.EntryFee() > 0 {
+			s.admit(&Resident{}, site)
+			if s.Patrons[site] != 1 {
+				t.Fatal("failed admission counted")
+			}
+		}
+		raw, _ := json.Marshal(s)
+		var saved Settlement
+		if json.Unmarshal(raw, &saved) != nil || !saved.Valid() || saved.Patrons[site] != 1 {
+			t.Fatal("lost venue history")
+		}
+		if !saved.Replace(site, Empty) || !saved.Build(site, r) || saved.Patrons[site] != 0 {
+			t.Fatal("new establishment inherited history")
+		}
+	}
+	for _, coop := range []bool{true, false} {
+		s := New(coop)
+		s.Build(Founding-1, Apartment)
+		if !coop {
+			s.Build(Founding+4, Franchise)
+			s.Build(Founding+5, Franchise)
+		}
+		for range 6 {
+			s.NextDay()
+		}
+		var total uint64
+		for _, n := range s.Patrons {
+			total += n
+		}
+		if total != 15 || (coop && s.Patrons[Founding+2] != 15) || (!coop && (s.Patrons[Founding+4] == 0 || s.Patrons[Founding+5] == 0)) {
+			t.Fatal("meal attribution", s.Patrons)
+		}
+	}
+}

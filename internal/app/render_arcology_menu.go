@@ -80,12 +80,21 @@ func (g *Game) openArcMenu() {
 	g.arcInspect.title = ""
 	g.arcFocus = true
 	g.arcSpeedMenu = false
-	s := &g.games.Arcology
 	g.arcReplacing = false
-	g.arcItems = g.arcItems[:0]
-	add := func(label string, build a.Room, choice int) {
-		g.arcItems = append(g.arcItems, arcEntry{label, build, choice})
+	g.arcMenu = true
+	g.arcTapTime = time.Time{}
+	if g.arcStair != 0 || g.games.Arcology.Rooms[g.cursor] != a.Empty {
+		g.inspectArc(0)
+		return
 	}
+	g.arcItems = g.arcModuleActions(g.arcItems[:0])
+	g.arcItems = append(g.arcItems, arcEntry{label: "Close", choice: -1})
+	g.arcMenuRow = 0
+}
+
+func (g *Game) arcModuleActions(items []arcEntry) []arcEntry {
+	s := &g.games.Arcology
+	add := func(label string, build a.Room, choice int) { items = append(items, arcEntry{label, build, choice}) }
 	if g.arcStair == 0 {
 		col, row := g.cursor%a.Cols, g.cursor/a.Cols
 		if s.BuiltStop(col, row) {
@@ -121,7 +130,7 @@ func (g *Game) openArcMenu() {
 			for _, r := range s.Options(g.cursor) {
 				add(r.Name()+"   "+arcDollars(s.Quote(r)), r, 0)
 			}
-			if len(g.arcItems) == 0 {
+			if len(items) == 0 {
 				add("No construction available here", a.Empty, 0)
 			}
 		case a.Center, a.Board:
@@ -141,10 +150,6 @@ func (g *Game) openArcMenu() {
 			}
 		}
 		if s.Rooms[g.cursor] != a.Empty {
-			add("Module details", a.Empty, arcInspectRoom)
-			if reason := s.Fault(g.cursor); reason != "" {
-				g.arcItems[len(g.arcItems)-1].label = "Details: " + reason
-			}
 			add("Residents", a.Empty, arcRoster)
 			if s.Rooms[g.cursor] != a.Lift && s.Rooms[g.cursor] != a.Stairwell && s.Rooms[g.cursor] != a.FreightShaft {
 				add("Replace", a.Empty, -2)
@@ -154,16 +159,12 @@ func (g *Game) openArcMenu() {
 			}
 		}
 	} else {
-		add("Stairwell details", a.Empty, arcInspectRoom)
 		add("Residents", a.Empty, arcRoster)
 		if g.stairExtension() >= 0 {
 			add("Extend building", a.Empty, -2)
 		}
 	}
-	add("Close", a.Empty, -1)
-	g.arcMenu = true
-	g.arcMenuRow = 0
-	g.arcTapTime = time.Time{}
+	return items
 }
 func (g *Game) stairExtension() int {
 	s := &g.games.Arcology
@@ -182,7 +183,7 @@ func (g *Game) chooseArcEntry(n int) {
 	}
 	item := g.arcItems[n]
 	s := &g.games.Arcology
-	if g.arcInspect.title != "" {
+	if g.arcInspect.title != "" && (g.arcInspect.resident != 0 || item.choice == arcInfoLine || item.choice == arcPrevPage || item.choice == arcNextPage) {
 		switch item.choice {
 		case arcInfoLine:
 			return
@@ -275,10 +276,6 @@ func (g *Game) chooseArcEntry(n int) {
 		g.inspectArc(arcRoster)
 		return
 	}
-	if item.choice == arcInspectRoom {
-		g.inspectArc(0)
-		return
-	}
 	if g.arcSpeedMenu {
 		if item.choice > 0 {
 			s.Speed = item.choice
@@ -292,6 +289,7 @@ func (g *Game) chooseArcEntry(n int) {
 		return
 	}
 	if item.choice == -2 {
+		g.arcInspect.title = ""
 		g.arcReplacing = true
 		g.arcItems = g.arcItems[:0]
 		opts := s.Replacements(g.cursor)

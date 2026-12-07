@@ -80,11 +80,15 @@ func (g *Game) Back() {
 		return
 	}
 	if g.arcMenu {
+		if g.arcReplacing {
+			g.openArcMenu()
+			return
+		}
 		if g.arcInspect.title != "" && (g.arcInspect.resident == arcWages || g.arcInspect.resident == arcRents) {
 			g.arcAccounts(arcBudget)
 			return
 		}
-		if g.arcInspect.title != "" && g.arcInspect.resident <= 0 {
+		if g.arcInspect.title != "" && g.arcInspect.resident < 0 {
 			g.openArcMenu()
 			return
 		}

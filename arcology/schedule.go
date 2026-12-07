@@ -105,7 +105,19 @@ func (s *Settlement) planVisits() {
 		}
 	}
 }
+func (r Room) ServesPatrons() bool { return r.LeisureReward() > 0 || r == Kitchen || r == Franchise }
+
+func (s *Settlement) countPatron(i int) {
+	if s.Patrons == nil {
+		s.Patrons = make(map[int]uint64)
+	}
+	s.Patrons[i]++
+}
+
 func (s *Settlement) admit(p *Resident, i int) {
+	if p.Admitted {
+		return
+	}
 	fee := s.Rooms[i].EntryFee()
 	reward := s.Rooms[i].LeisureReward()
 	if reward == 0 || fee > 0 && p.Cash < fee+p.Rent+p.Meal {
@@ -116,6 +128,7 @@ func (s *Settlement) admit(p *Resident, i int) {
 	p.MonthlyLeisurePoints += reward
 	p.MonthlyLeisure += fee
 	p.Admitted = true
+	s.countPatron(i)
 	if fee == 0 {
 		return
 	}

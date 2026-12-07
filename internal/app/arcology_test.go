@@ -61,7 +61,7 @@ func TestArcologyFoundingInput(t *testing.T) {
 			}
 		}
 		tap(arcology.Founding + 1)
-		if !g.arcMenu || g.arcInspect.title != "" {
+		if !g.arcMenu || g.arcInspect.title != g.games.Arcology.RoomName(g.cursor) {
 			t.Fatal("missing civic inspection")
 		}
 		g.Back()
@@ -228,7 +228,7 @@ func TestArcologyTwoBayRooms(t *testing.T) {
 }
 
 func TestArcologySideModulesReachRoof(t *testing.T) {
-	g := &Game{games: play.NewCollection()}
+	g := &Game{width: 393, height: 812, games: play.NewCollection()}
 	g.Selected = play.ArcologyID
 	s := &g.games.Arcology
 	*s = arcology.New(true)
@@ -251,7 +251,7 @@ func TestArcologySideModulesReachRoof(t *testing.T) {
 			}
 			g.tapArcCell(target, time.Now())
 			g.openArcMenu()
-			if g.arcStair != target || len(g.arcItems) != 4 || g.arcItems[0].label != "Stairwell details" {
+			if g.arcStair != target || g.arcInspect.title != g.arcStairName() || g.arcItems[g.arcMenuRow].choice != arcRoster {
 				t.Fatal("room actions leaked into stairwell")
 			}
 			g.Back()
@@ -489,7 +489,7 @@ func TestModuleSecondClickKeepsActions(t *testing.T) {
 	r, h := g.arcMenuLayout()
 	g.arcInspect.tapX, g.arcInspect.tapY = float64(r.Min.X+20), float64(r.Min.Y+40+h/2)
 	g.arcMenuTap(g.arcInspect.tapX, g.arcInspect.tapY)
-	if !g.arcMenu || g.arcInspect.title != "" || s.GardenPower[site] != 0 {
+	if !g.arcMenu || g.arcInspect.title != s.RoomName(site) || s.GardenPower[site] != 0 {
 		t.Fatal("double-click activated another action")
 	}
 	for _, v := range g.arcItems {
