@@ -245,6 +245,17 @@ func (s *Settlement) UnmarshalJSON(data []byte) error {
 			}
 		}
 	}
+	if s.LayoutVersion == 2 {
+		// Previously excavated floors were full-width purchases.
+		for c := s.West; c <= s.East; c++ {
+			if c < 0 || c >= Cols {
+				return errors.New("invalid basement bounds")
+			}
+			s.BasementDepth[c] = len(s.Rooms)/Cols - Rows
+		}
+		s.appendGround()
+		s.LayoutVersion = 3
+	}
 	return nil
 }
 

@@ -107,7 +107,7 @@ func (s *Settlement) StairColumn(from, to, near int) int {
 	best := -1
 	if s.foundingStairs(from) && s.foundingStairs(to) {
 		best = s.StairWest
-		if absDistance(near, s.StairEast) < absDistance(near, best) {
+		if max(from, to) > s.BasementBottom(best) || (max(from, to) <= s.BasementBottom(s.StairEast) && absDistance(near, s.StairEast) < absDistance(near, best)) {
 			best = s.StairEast
 		}
 	}

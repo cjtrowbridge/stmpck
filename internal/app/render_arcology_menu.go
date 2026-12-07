@@ -54,7 +54,7 @@ func (g *Game) tapArcCell(i int, now time.Time) {
 	g.arcLastCell = i
 	g.arcTapTime = now
 	s := &g.games.Arcology
-	if g.arcStair != 0 || s.Rooms[g.cursor] != a.Empty || g.cursor/a.Cols == s.Floors()-1 {
+	if g.arcStair != 0 || s.Rooms[g.cursor] != a.Empty {
 		g.openArcMenu()
 		g.arcInspect.opened = now
 	}
@@ -85,9 +85,6 @@ func (g *Game) openArcMenu() {
 	g.arcItems = g.arcItems[:0]
 	add := func(label string, build a.Room, choice int) {
 		g.arcItems = append(g.arcItems, arcEntry{label, build, choice})
-	}
-	if g.cursor/a.Cols == s.Floors()-1 {
-		add(fmt.Sprintf("Excavate B%d   %s", s.Floors()-a.Street, arcDollars(s.ExcavationCost())), a.Empty, arcExcavate)
 	}
 	if g.arcStair == 0 {
 		col, row := g.cursor%a.Cols, g.cursor/a.Cols
@@ -253,17 +250,6 @@ func (g *Game) chooseArcEntry(n int) {
 	if item.choice == arcTrade || item.choice == arcBudget {
 		g.arcInspect.month = ""
 		g.arcAccounts(item.choice)
-		return
-	}
-	if item.choice == arcExcavate {
-		if s.Excavate(g.cursor / a.Cols) {
-			g.cursor += a.Cols
-			g.arcStair = 0
-			g.arcMenu = false
-			g.arcCamera.depth = float64(s.Floors()-a.Rows) * arcHeight / a.Rows
-			g.arcCamera.pan(0, -arcHeight/a.Rows*max(1., g.arcCamera.scale)*9/float64(5+s.East-s.West+1))
-			g.saveGames()
-		}
 		return
 	}
 	switch item.choice {

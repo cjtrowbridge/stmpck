@@ -62,15 +62,17 @@ func TestWellPumpingInterval(t *testing.T) {
 func TestExcavatedFloors(t *testing.T) {
 	s := New(true)
 	s.PeakResidents = 75
-	for row := Rows - 1; row < Rows+12; row++ {
+	s.Cash = 12_000_000
+	for row := Rows; row <= Rows+12; row++ {
+		i := row*Cols + FirstCol + 1
 		balance := s.Cash
-		if !s.Excavate(row) || s.Cash != balance-s.ExcavationCost() || s.Excavate(row) {
+		if !s.Build(i, Apartment) || s.Cash != balance-s.Quote(Apartment) || s.Build(i, Apartment) || s.BasementBottom(s.StairEast) != Rows-1 {
 			t.Fatal("excavation", row)
 		}
 	}
 	row := s.Floors() - 1
 	i := row*Cols + FirstCol
-	if !s.Build(i, Lift) || !s.ToggleStop(FirstCol, row) || s.ShaftStop(FirstCol, row) || !s.Build(i+1, Apartment) || !s.Stairs(row) {
+	if !s.Build(i, Lift) || !s.ToggleStop(FirstCol, row) || s.ShaftStop(FirstCol, row) || !s.Stairs(row) {
 		t.Fatal("deep fit-out")
 	}
 	s.NextDay()
@@ -80,7 +82,17 @@ func TestExcavatedFloors(t *testing.T) {
 		t.Fatal("deep save")
 	}
 	loaded.Cash = 0
-	if loaded.Excavate(row) || loaded.Floors() != s.Floors() {
+	if loaded.Build((row+1)*Cols+FirstCol+1, Apartment) || loaded.Floors() != s.Floors() {
 		t.Fatal("unfunded excavation")
+	}
+}
+
+func TestBuild60BasementMigration(t *testing.T) {
+	old := New(true)
+	old.LayoutVersion = 2 // Last allocated row was a paid, empty concrete floor.
+	data, _ := json.Marshal(old)
+	var s Settlement
+	if err := json.Unmarshal(data, &s); err != nil || !s.Valid() || s.Cash != old.Cash || s.BasementBottom(s.East) != Rows || !s.Build((Rows+1)*Cols+s.West, Apartment) {
+		t.Fatal("lost purchased basement", err)
 	}
 }

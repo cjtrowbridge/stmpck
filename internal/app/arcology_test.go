@@ -537,27 +537,41 @@ func TestExpandedFoundingStairTargets(t *testing.T) {
 	}
 }
 
-func TestExcavateFromLowestBay(t *testing.T) {
+func TestPlaceBelowBasement(t *testing.T) {
 	g := &Game{width: 393, height: 812, store: &storage.Store{Root: t.TempDir()}, games: play.NewCollection()}
 	g.Selected = play.ArcologyID
 	g.games.Arcology = arcology.New(true)
 	s := &g.games.Arcology
 	for n := 0; n < 9; n++ {
-		i := (s.Floors()-1)*arcology.Cols + s.West
-		g.tapArcCell(i, time.Now())
-		if !g.arcMenu || g.arcItems[0].choice != arcExcavate {
-			t.Fatal("missing excavation action", n)
-		}
-		g.chooseArcEntry(0)
-		if g.arcMenu || g.cursor != i+arcology.Cols {
-			t.Fatal("failed to descend", n)
-		}
+		row := s.Floors()
+		i := row*arcology.Cols + s.West + 1
+		g.arcCamera.depth = float64(row+1-arcology.Rows) * arcHeight / arcology.Rows
+		g.arcCamera.pan(0, -arcHeight/arcology.Rows)
 		x, y, w, h := g.gameRect()
 		gx, gy, gw, gh := g.arcCamera.frame(x, y, w, h)
 		gx, gy, gw, gh = settlementFrame(s, gx, gy, gw, gh)
-		px, py := gx+gw*(arcBayLeft(s, s.West)+arcBay/2), gy+gh*(arcTop+(float64(s.Floors())-.5)*arcHeight/arcology.Rows)
-		if py < y || py >= y+h || g.buildTarget(px, py) != g.cursor {
-			t.Fatal("unreachable new level", n, py)
+		px, py := gx+gw*(arcBayLeft(s, i%arcology.Cols)+arcBay/2), gy+gh*(arcTop+(float64(row)+.5)*arcHeight/arcology.Rows)
+		if g.buildTarget(px, py) != i {
+			t.Fatal("subsoil target", n)
+		}
+		if n%2 == 0 {
+			g.arcBuild.selected = arcology.Apartment
+			g.refreshBlueprints()
+			if !g.arcBuild.sites[i] {
+				t.Fatal("missing blueprint site", n)
+			}
+			g.dropBlueprint(i)
+		} else {
+			now := time.Now()
+			g.tapArcCell(i, now)
+			g.tapArcCell(i, now.Add(time.Millisecond))
+			if !g.arcMenu || g.arcItems[0].build != arcology.Apartment {
+				t.Fatal("missing module options", n)
+			}
+			g.chooseArcEntry(0)
+		}
+		if s.Rooms[i] != arcology.Apartment || s.Floors() != row+1 {
+			t.Fatal("failed normal placement", n)
 		}
 	}
 }

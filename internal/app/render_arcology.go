@@ -265,7 +265,7 @@ func arcStairTopRow(s *a.Settlement, col int) int {
 
 func arcTarget(s *a.Settlement, u, v float64) int {
 	row := int(math.Floor((v - arcTop) * a.Rows / arcHeight))
-	if row < 0 || row >= s.Floors() {
+	if row < 0 || row > s.Floors() {
 		return -1
 	}
 	col := s.West + int(math.Floor((u-arcLeft)/arcBay))
@@ -274,7 +274,7 @@ func arcTarget(s *a.Settlement, u, v float64) int {
 		if col == s.StairEast+1 {
 			anchor, target = s.StairEast, eastStair
 		}
-		if row >= arcStairTopRow(s, anchor) {
+		if row >= arcStairTopRow(s, anchor) && row <= s.BasementBottom(anchor) {
 			return target
 		}
 		return -1
@@ -704,9 +704,14 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	cw, ch := arcBay, arcHeight/a.Rows
 	// The basement is one continuous concrete shell even before any fit-outs.
 	concrete := color.RGBA{116, 119, 119, 255}
-	box(arcBayLeft(s, s.West), ground, arcBayLeft(s, s.East)-arcBayLeft(s, s.West)+cw, float64(s.Floors()-a.Street-1)*ch, concrete)
-	box(arcBayLeft(s, s.West)+.006, ground+.006, arcBayLeft(s, s.East)-arcBayLeft(s, s.West)+cw-.012, float64(s.Floors()-a.Street-1)*ch-.013, color.RGBA{76, 79, 79, 255})
+	box(arcBayLeft(s, s.West), ground, arcBayLeft(s, s.East)-arcBayLeft(s, s.West)+cw, ch, concrete)
+	box(arcBayLeft(s, s.West)+.006, ground+.006, arcBayLeft(s, s.East)-arcBayLeft(s, s.West)+cw-.012, ch-.013, color.RGBA{76, 79, 79, 255})
 
+	for col := s.West; col <= s.East; col++ {
+		if depth := s.BasementDepth[col]; depth > 0 {
+			box(arcBayLeft(s, col), ground+ch, cw, float64(depth)*ch, color.RGBA{76, 79, 79, 255})
+		}
+	}
 	// Rooftop planters and tanks sit above the weatherproof slab.
 	westLanding, eastLanding := arcStairTopRow(s, s.StairWest), arcStairTopRow(s, s.StairEast)
 	for col := s.West; col <= s.East; col++ {
@@ -760,8 +765,8 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		right := arcBayLeft(s, s.East) + 3*cw
 		truck(dock + (right-dock)*t)
 	}
-	firstRow := min(s.Floors(), max(0, int(math.Floor(((viewY-y)/h-arcTop)/ch))-1))
-	lastRow := max(firstRow, min(s.Floors(), int(math.Ceil(((viewY+viewH-y)/h-arcTop)/ch))+1))
+	firstRow := min(s.Floors()+1, max(0, int(math.Floor(((viewY-y)/h-arcTop)/ch))-1))
+	lastRow := max(firstRow, min(s.Floors()+1, int(math.Ceil(((viewY+viewH-y)/h-arcTop)/ch))+1))
 	for i := firstRow * a.Cols; i < lastRow*a.Cols; i++ {
 		r := s.Rooms[i]
 		col := i % a.Cols
@@ -870,7 +875,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		u := arcBayLeft(s, col)
 		top := s.RoofDeckAt(col) + 1
 		rect(dst, x+u*w, y+(arcTop+float64(top)*ch)*h-slab, cw*w, slab, p.ink)
-		for row := max(top, firstRow); row < lastRow; row++ {
+		for row := max(top, firstRow); row < min(lastRow, s.BasementBottom(col)+1); row++ {
 			v := arcTop + float64(row)*ch
 			i := row*a.Cols + col
 			rect(dst, x+u*w, y+(v+ch)*h-slab, cw*w, slab, p.muted)
@@ -961,15 +966,19 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		return v
 	}
 
-	bottom := arcTop + float64(s.Floors())*ch
 	for n, left := range []float64{westLeft, eastLeft} {
+		bottomRow := s.BasementBottom(s.StairWest)
+		if n == 1 {
+			bottomRow = s.BasementBottom(s.StairEast)
+		}
+		bottom := arcTop + float64(bottomRow+1)*ch
 		landing := westLanding
 		if n == 1 {
 			landing = eastLanding
 		}
 		stairTop := arcTop + float64(landing)*ch
 		box(left, stairTop, arcStairWidth, bottom-stairTop, p.panel)
-		for row := max(landing, firstRow); row < lastRow; row++ {
+		for row := max(landing, firstRow); row <= min(bottomRow, lastRow-1); row++ {
 			v := stairY(landing, row, 0)
 			ink := p.muted
 			if row == landing {
@@ -1018,7 +1027,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			if right {
 				landing = eastLanding
 			}
-			if row < landing {
+			if row < landing || (!right && row >= s.BasementBottom(s.StairWest)) || (right && row >= s.BasementBottom(s.StairEast)) {
 				continue
 			}
 			side := func(u float64) float64 {

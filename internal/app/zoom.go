@@ -65,7 +65,7 @@ func (g *Game) mapZoomInput() bool {
 	bx, by, w, h := g.salvageRect()
 	if arc {
 		bx, by, w, h = g.gameRect()
-		g.arcCamera.depth = float64(g.games.Arcology.Floors()-arcology.Rows) * arcHeight / arcology.Rows
+		g.arcCamera.depth = float64(g.games.Arcology.Floors()+1-arcology.Rows) * arcHeight / arcology.Rows
 	}
 	zoom := func(x, y, factor float64) {
 		if arc {

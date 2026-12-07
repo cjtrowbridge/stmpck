@@ -143,15 +143,15 @@ func (g *Game) expansionDirection(d int) {
 			}
 			return
 		}
-		if (d == 0 && x == s.StairWest || d == 2 && x == s.StairWest-1) && y >= arcStairTopRow(s, s.StairWest) {
+		if (d == 0 && x == s.StairWest || d == 2 && x == s.StairWest-1) && y >= arcStairTopRow(s, s.StairWest) && y <= s.BasementBottom(s.StairWest) {
 			g.arcStair = westStair
 			return
 		}
-		if (d == 0 && x == s.StairEast+1 || d == 2 && s.RoomAnchor(y*arcology.Cols+s.StairEast) == g.cursor) && y >= arcStairTopRow(s, s.StairEast) {
+		if (d == 0 && x == s.StairEast+1 || d == 2 && s.RoomAnchor(y*arcology.Cols+s.StairEast) == g.cursor) && y >= arcStairTopRow(s, s.StairEast) && y <= s.BasementBottom(s.StairEast) {
 			g.arcStair = eastStair
 			return
 		}
-		g.cursor = max(0, min(arcology.Cols-1, x+[4]int{-1, 0, 1, 0}[d])) + arcology.Cols*max(0, min(s.Floors()-1, y+[4]int{0, -1, 0, 1}[d]))
+		g.cursor = max(0, min(arcology.Cols-1, x+[4]int{-1, 0, 1, 0}[d])) + arcology.Cols*max(0, min(s.Floors(), y+[4]int{0, -1, 0, 1}[d]))
 		g.cursor = g.games.Arcology.RoomAnchor(g.cursor)
 		g.arcChoice = 0
 		return

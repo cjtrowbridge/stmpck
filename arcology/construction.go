@@ -2,20 +2,33 @@ package arcology
 
 import "slices"
 
-func (s *Settlement) Floors() int { return len(s.Rooms) / Cols }
+// The last row is open ground for normal construction, just below the shell.
+func (s *Settlement) Floors() int { return len(s.Rooms)/Cols - 1 }
 
-func (s *Settlement) ExcavationCost() int { return (s.East - s.West + 1) * 35000 }
+func (s *Settlement) BasementBottom(col int) int { return Rows - 1 + s.BasementDepth[col] }
 
-// Excavating the next story leaves every existing room and resident index stable.
-func (s *Settlement) Excavate(row int) bool {
-	if row != s.Floors()-1 || row <= Street || !s.commitProject(s.ExcavationCost()) {
-		return false
-	}
-	s.accounts().Construction += cents(s.ExcavationCost())
+func (s *Settlement) appendGround() {
 	s.Rooms = append(s.Rooms, make([]Room, Cols)...)
 	s.Paid = append(s.Paid, make([]int, Cols)...)
 	s.GardenPower = append(s.GardenPower, make([]uint8, Cols)...)
-	return true
+}
+
+func (s *Settlement) extendBasement(i int, r Room) {
+	row, col := i/Cols, i%Cols
+	if row < Rows {
+		return
+	}
+	if row == s.Floors() {
+		s.appendGround()
+	}
+	last := col + r.Width() - 1
+	stair := s.StairWest
+	if absDistance(last, s.StairEast) < absDistance(col, stair) {
+		stair = s.StairEast
+	}
+	for c := min(col, stair); c <= max(last, stair); c++ {
+		s.BasementDepth[c] = max(s.BasementDepth[c], row-Rows+1)
+	}
 }
 
 func (s *Settlement) fillLobby() {
@@ -115,6 +128,9 @@ func (s *Settlement) Replace(i int, r Room) bool {
 		s.CreditCents = creditCents % 100
 		if s.Rooms[i] == Lift {
 			s.retireShaft()
+		}
+		if r != Empty {
+			s.extendBasement(i, r)
 		}
 		s.connectRoof(i, r)
 		// A replacement can change the eastern bay of a two-bay room too.

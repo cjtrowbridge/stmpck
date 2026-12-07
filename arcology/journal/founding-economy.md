@@ -250,3 +250,9 @@ The native suite verified billing for both charters, excavation through B14, dee
 The canonical preview capture verified 105 images (3,093,022 bytes). Reviewed the Arcology wireframe, default and vivid posters and the first and last frames of both loops.
 
 Firefox excavated B2 through B7 through the live menu and verified each saved floor. The canonical publication verified the Linux, WebAssembly and Android bytes on public main at b79c25a. The Pixel 4a on build 28 offered the update and staged the matching build 60 APK.
+
+## Underground module placement
+
+Build 61 replaces the separate basement purchase with ordinary placement in open ground. A successful build extends the concrete shell and a stair connection for the quoted module price. Build 60 settlements retain their purchased floors and cash. The native suite passed, including deep construction and save/resume, build 60 migration, failed purchases and nine levels alternating between the hammer and bay menus.
+
+The canonical capture verified all 105 images, totaling 3,093,028 bytes. Reviewed the three Arcology posters and both animation boundaries.

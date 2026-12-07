@@ -96,6 +96,7 @@ type Settlement struct {
 	Months                   []MonthAccounts `json:",omitempty"`
 	// Heights above the lobby. Zero is the original, unextended shell.
 	AccessFloors                                                                 [Cols]int
+	BasementDepth                                                                [Cols]int
 	StairRise                                                                    [2]int
 	CalendarStart                                                                string
 	Speed                                                                        int
@@ -120,7 +121,8 @@ type Settlement struct {
 }
 
 func New(coop bool) Settlement {
-	s := Settlement{Rooms: make([]Room, Cells), Paid: make([]int, Cells), GardenPower: make([]uint8, Cells), StairWest: FirstCol, StairEast: FirstCol + 3, LayoutVersion: 2, West: FirstCol, East: FirstCol + 3, Coop: coop, Export: true, Cash: 10_000_000, BudgetVersion: 1}
+	s := Settlement{Rooms: make([]Room, Cells), Paid: make([]int, Cells), GardenPower: make([]uint8, Cells), StairWest: FirstCol, StairEast: FirstCol + 3, LayoutVersion: 3, West: FirstCol, East: FirstCol + 3, Coop: coop, Export: true, Cash: 10_000_000, BudgetVersion: 1}
+	s.appendGround()
 	if !coop {
 		s.ShopCash = 50_000
 	}
@@ -242,6 +244,9 @@ func (s *Settlement) Options(i int) []Room {
 		return nil
 	}
 	row, col := i/Cols, i%Cols
+	if row > s.BasementBottom(col)+1 {
+		return nil
+	}
 	if row < Street-3 && !s.liftAvailable() {
 		if col < s.West || col > s.East || row != s.RoofDeckAt(col) {
 			return nil
@@ -305,7 +310,9 @@ func (s *Settlement) Options(i int) []Room {
 			rooms = append(rooms, r)
 		}
 	}
-	rooms = append(rooms, Tank)
+	if row <= Street {
+		rooms = append(rooms, Tank)
+	}
 	if col >= s.West && col <= s.East && row == s.RoofDeckAt(col) {
 		if s.Rooms[i] == Empty {
 			rooms = append(rooms, Beds)
@@ -326,6 +333,7 @@ func (s *Settlement) raiseGarden(i int) {
 func (s *Settlement) Build(i int, r Room) bool {
 	for _, v := range s.Options(i) {
 		if v == r && s.commitProject(s.Quote(r)) {
+			s.extendBasement(i, r)
 			s.accounts().Construction += cents(s.Quote(r))
 			if r == SolarGarden {
 				s.Rooms[i] = Beds
@@ -710,7 +718,7 @@ func (s *Settlement) farmQuarters() int {
 	return 3
 }
 func (s *Settlement) Valid() bool {
-	if len(s.Rooms) < Cells || len(s.Rooms)%Cols != 0 || len(s.Rooms) != len(s.Paid) || len(s.Rooms) != len(s.GardenPower) {
+	if len(s.Rooms) < Cells+Cols || len(s.Rooms)%Cols != 0 || len(s.Rooms) != len(s.Paid) || len(s.Rooms) != len(s.GardenPower) {
 		return false
 	}
 	if s.HarvestRemainder < 0 || s.HarvestRemainder >= 64 {
@@ -718,6 +726,16 @@ func (s *Settlement) Valid() bool {
 	}
 	if s.West < 0 || s.East >= Cols || s.StairWest < s.West || s.StairEast > s.East || s.StairWest > s.StairEast {
 		return false
+	}
+	for _, depth := range s.BasementDepth {
+		if depth < 0 || depth > s.Floors()-Rows {
+			return false
+		}
+	}
+	for _, r := range s.Rooms[len(s.Rooms)-Cols:] {
+		if r != Empty {
+			return false
+		}
 	}
 	for _, h := range s.AccessFloors {
 		if h < 0 || h > Street {
@@ -737,7 +755,7 @@ func (s *Settlement) Valid() bool {
 	if s.MonthlyRent < 0 || s.HourlyCents < 0 {
 		return false
 	}
-	if s.LayoutVersion != 2 || s.Freight && !s.StreetLift || s.CreditCents < 0 || s.CreditCents >= 100 || s.RoofStock < 0 || !s.validLift() || s.DayTick < 0 || s.DayTick >= DayTicks || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > len(s.Rooms)*24 || s.West < 0 || s.East >= Cols || s.West > FirstCol || s.East < FirstCol+3 {
+	if s.LayoutVersion != 3 || s.Freight && !s.StreetLift || s.CreditCents < 0 || s.CreditCents >= 100 || s.RoofStock < 0 || !s.validLift() || s.DayTick < 0 || s.DayTick >= DayTicks || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > len(s.Rooms)*24 || s.West < 0 || s.East >= Cols || s.West > FirstCol || s.East < FirstCol+3 {
 		return false
 	}
 	for i, r := range s.Rooms {

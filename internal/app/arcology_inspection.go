@@ -66,6 +66,13 @@ func arcLocation(s *a.Settlement, p *a.Resident) int {
 	return -1
 }
 func arcEastStairs(s *a.Settlement, p *a.Resident, top int) bool {
+	bottom := max(p.Travel.Level+a.Street, p.Travel.Destination)
+	if bottom > s.BasementBottom(s.StairWest) {
+		return true
+	}
+	if bottom > s.BasementBottom(s.StairEast) {
+		return false
+	}
 	west, east := arcStairTopRow(s, s.StairWest), arcStairTopRow(s, s.StairEast)
 	if top < west {
 		return true
@@ -355,7 +362,6 @@ const (
 	arcGarage
 	arcAddPassenger
 	arcAddFreight
-	arcExcavate
 )
 
 func (g *Game) showArcInspection() {
