@@ -28,6 +28,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
-- [Night sky at accelerated speeds](../../arcology/plans/current/fast-night-sky.md)
-- [Seasonal mountain parallax](../../arcology/plans/current/mountain-parallax.md)
-- [Optional background play and toolbar](../../arcology/plans/current/background-play.md)
