@@ -177,7 +177,7 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Draw full-width cars on a shared shaft track. [plans/past/shared-car-track.md](plans/past/shared-car-track.md)
 
-- [ ] Keep annual accounting history. [plans/current/annual-accounts.md](plans/current/annual-accounts.md)
+- [x] Keep annual accounting history. [plans/past/annual-accounts.md](plans/past/annual-accounts.md)
 
 ## Proposed scope
 

@@ -291,3 +291,4 @@ Release screenshots matched cabin width and center at one and three cars in both
 ## Annual accounting history
 
 Both settlements roll completed months into calendar-year totals. A copy of a 1,041,619-byte checkpoint encoded to 144,848 bytes after migration. Every numeric line item reconciled independently for each settlement and year, both live months matched, and a second load and save produced identical bytes.
+Firefox loaded a pre-migration save and persisted annual history for both settlements. Canonical publication verified public Linux, WebAssembly and Android artifacts at 4805f40. The Pixel 4a on build 28 offered the matching build 66 APK.
