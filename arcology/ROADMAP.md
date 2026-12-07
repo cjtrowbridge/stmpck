@@ -55,7 +55,7 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Square module grid and floor alignment. [arcology/plans/past/square-modules.md](plans/past/square-modules.md)
 
-- [ ] Wheel and pinch zoom. [arcology/plans/current/zoom.md](plans/current/zoom.md)
+- [x] Wheel and pinch zoom. [arcology/plans/past/zoom.md](plans/past/zoom.md)
 
 ## Proposed scope
 

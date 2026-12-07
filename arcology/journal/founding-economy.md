@@ -93,3 +93,7 @@ Release bec141a passed public byte verification for Linux amd64, WebAssembly and
 ## Settlement zoom
 
 Wheel and two-finger input scale the cutaway between 0.5× and 3× its fitted size. Room selection and hover use the camera projection. A pinch cancels the pending tap and consumes input through the last finger release. Gallery captures continue to use the fitted view. Native geometry checks cover square scale, bounds and room anchoring.
+
+Firefox exercised wheel and two-contact gestures in both directions and built an apartment by double-clicking a bay after zooming. Release 78401c5 passed public byte verification for Linux amd64, WebAssembly and Android arm64 (0.8.12-dev, code 38).
+
+The Pixel 4a running code 28 offered the update and staged the APK matching the public SHA-256 after its download refreshed. The gesture playthrough used Firefox.
