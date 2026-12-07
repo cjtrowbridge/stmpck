@@ -117,17 +117,17 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Optional background play and toolbar. [arcology/plans/past/background-play.md](plans/past/background-play.md)
 
-- [ ] Sky coverage across viewport sizes. [arcology/plans/current/sky-coverage.md](plans/current/sky-coverage.md)
+- [x] Sky coverage across viewport sizes. [arcology/plans/past/sky-coverage.md](plans/past/sky-coverage.md)
 
-- [ ] Infrastructure catalog flows. [arcology/plans/current/infrastructure-flows.md](plans/current/infrastructure-flows.md)
+- [x] Infrastructure catalog flows. [arcology/plans/past/infrastructure-flows.md](plans/past/infrastructure-flows.md)
 
-- [ ] Apartment price and capacity curve. [arcology/plans/current/apartment-capacity.md](plans/current/apartment-capacity.md)
+- [x] Apartment price and capacity curve. [arcology/plans/past/apartment-capacity.md](plans/past/apartment-capacity.md)
 
-- [ ] Thousand-fold simulation speed. [arcology/plans/current/thousand-speed.md](plans/current/thousand-speed.md)
+- [x] Thousand-fold simulation speed. [arcology/plans/past/thousand-speed.md](plans/past/thousand-speed.md)
 
-- [ ] Resident shifts, visits and sleep. [arcology/plans/current/resident-shifts.md](plans/current/resident-shifts.md)
+- [x] Resident shifts, visits and sleep. [arcology/plans/past/resident-shifts.md](plans/past/resident-shifts.md)
 
-- [ ] Pub and cinema. [arcology/plans/current/leisure-venues.md](plans/current/leisure-venues.md)
+- [x] Pub and cinema. [arcology/plans/past/leisure-venues.md](plans/past/leisure-venues.md)
 
 ## Proposed scope
 
