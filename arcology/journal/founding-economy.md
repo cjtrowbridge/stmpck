@@ -208,3 +208,5 @@ Firefox confirmed single- and double-click on an apartment showed the same four 
 The library admits residents without a fee and awards one point. The pub and theater award two. Resident details separate the current month's leisure points and spend. Artist studios and office tenants pay employees and pay the co-op a monthly lease accrued daily. Partnership sites retain co-op receipts separately. Each budget rate editor restores its own default policy.
 
 The native suite passed, covering free visits with an empty wallet, paid rewards across saves, both population gates, two-bay placement, five and ten job limits, employer pay, co-op lease income, and independent resets. Canonical preview generation verified 105 images totaling 3,093,685 bytes. Reviewed the three Arcology posters and both animation boundaries.
+
+Firefox placed the library, artist studios and office from the Civic catalog using a saved settlement with the 75-resident milestone. The canonical pipeline published and verified public Linux, WebAssembly and Android artifacts at bdf2d15. The Pixel 4a running build 28 offered the update and staged the matching build 54 APK.
