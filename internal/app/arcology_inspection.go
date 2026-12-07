@@ -54,7 +54,7 @@ func arcLocation(s *a.Settlement, p *a.Resident) int {
 		}
 	}
 	dest := s.Destination(p)
-	if row == dest/a.Cols && (s.Rooms[dest].EntryFee() == 0 || p.Admitted) {
+	if row == dest/a.Cols && (s.Rooms[dest].LeisureReward() == 0 || p.Admitted) {
 		return dest
 	}
 
@@ -108,7 +108,7 @@ func (g *Game) inspectArc(id int) {
 			if p.Shift == a.DayShift {
 				line("Day shift: 08:00 to 16:00")
 			}
-			line("Month leisure: %s", arcDollars(p.MonthlyLeisure))
+			line("Month leisure: %d points, %s spent", p.MonthlyLeisurePoints, arcDollars(p.MonthlyLeisure))
 			if s.Sleeping() && arcLocation(s, p) == p.Home {
 				line("Asleep at home")
 			}
@@ -197,7 +197,22 @@ func (g *Game) inspectArc(id int) {
 					}
 					line("%d of %d places occupied", count, r.Places())
 					line("Last rent collected: %s", arcDollars(rent))
-				case a.Pub, a.Theater:
+				case a.ArtistStudio, a.Office:
+					staff := 0
+					for _, person := range s.People {
+						if person.WorkBay == i+1 {
+							staff++
+						}
+					}
+					line("Employees: %d / %d", staff, r.TenantJobs())
+					line("Hourly pay: %s", arcCents(int64(s.TenantHourlyPay(r))))
+					unit := "2b apt"
+					if r == a.Office {
+						unit = "3b apt"
+					}
+					line("Co-op rent (%s): %s/month", unit, arcDollars(s.RentRate()))
+				case a.Library, a.Pub, a.Theater:
+					line("Reward per visit: %d leisure points", r.LeisureReward())
 					line("Co-op admission: %s", arcDollars(r.EntryFee()))
 					if !s.Coop {
 						line("Venue co-op balance: %s", arcDollars(s.LeisureCoopCash))
@@ -329,6 +344,7 @@ const (
 	arcPlusBig
 	arcModuleBack
 	arcRedrill
+	arcResetRate
 )
 
 func (g *Game) showArcInspection() {
@@ -418,6 +434,7 @@ func (g *Game) arcAccounts(kind int) {
 			amount("Local food sales", m.LocalSales)
 			if s.Coop {
 				amount("Leisure admissions", m.Admissions)
+				amount("Commercial rent", m.CommercialRent)
 			}
 			amount("Grid sales", m.GridSales)
 			amount("Import duties", m.ImportDuties)

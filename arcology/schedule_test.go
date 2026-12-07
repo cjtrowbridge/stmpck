@@ -56,7 +56,7 @@ func TestLeisureMilestonesAndAdmissions(t *testing.T) {
 			for loaded.DayTick < bedtime {
 				loaded.Tick()
 			}
-			if loaded.People[0].MonthlyLeisure != fee || loaded.People[0].Cash != 100-fee || loaded.Destination(&loaded.People[0]) != home || !loaded.Sleeping() {
+			if loaded.People[0].MonthlyLeisurePoints != 2 || loaded.People[0].MonthlyLeisure != fee || loaded.People[0].Cash != 100-fee || loaded.Destination(&loaded.People[0]) != home || !loaded.Sleeping() {
 				t.Fatal("return to bed or duplicate fee")
 			}
 			if coop && (loaded.Cash != cash+fee || loaded.accounts().Admissions != cents(fee)) || !coop && (loaded.Cash != cash || loaded.LeisureCoopCash != fee) {
@@ -106,5 +106,73 @@ func TestEveningOnAnotherFloor(t *testing.T) {
 	}
 	if !p.Admitted || p.Cash != 67 || p.Travel.Level != -1 || p.Travel.StairTick != 0 || s.Destination(p) != home {
 		t.Fatal("late or missing return", p)
+	}
+}
+
+func TestLibraryRewardAndAccess(t *testing.T) {
+	s := New(true)
+	i := Founding + 4
+	s.PeakResidents = 14
+	if s.Build(i, Library) {
+		t.Fatal("early library")
+	}
+	s.PeakResidents = 15
+	if !s.Build(i, Library) || s.RoomAnchor(i+1) != i {
+		t.Fatal("library footprint")
+	}
+	s.People = []Resident{{Home: Founding - 1, Travel: Passenger{Level: -1}, Rent: 20}}
+	s.DayTick = shiftEnd
+	s.Tick()
+	s.Tick()
+	p := s.People[0]
+	if !p.Admitted || p.Cash != 0 || p.MonthlyLeisure != 0 || p.MonthlyLeisurePoints != 1 || s.Destination(&p) != i || s.accounts().Admissions != 0 {
+		t.Fatal("free visit", p)
+	}
+}
+func TestEmploymentTenants(t *testing.T) {
+	for _, coop := range []bool{false, true} {
+		s := New(coop)
+		s.SetWage(1950)
+		s.SetRent(3100)
+		i := Founding + 4
+		s.PeakResidents = 74
+		if s.Build(i, ArtistStudio) || s.Build(i, Office) {
+			t.Fatal("early tenants")
+		}
+		s.PeakResidents++
+		if !s.Build(i, ArtistStudio) || !s.Build(i+2, Office) || s.RoomAnchor(i+1) != i || s.RoomAnchor(i+3) != i+2 {
+			t.Fatal("tenant construction")
+		}
+		s.Build(Founding-1, Apartment)
+		for n := 1; n <= 22; n++ {
+			s.People = append(s.People, Resident{ID: n, Home: Founding - 1, Cash: 300})
+		}
+		s.NextDay()
+		artists, staff := 0, 0
+		for _, p := range s.People {
+			switch p.Job {
+			case "Artist":
+				artists++
+				if s.Workplace(&p) != i || p.Wage != 312 {
+					t.Fatal("artist pay or workplace", p)
+				}
+			case "Office worker":
+				staff++
+				want := 232
+				if coop {
+					want = 312
+				}
+				if s.Workplace(&p) != i+2 || p.Wage != want {
+					t.Fatal("office pay or workplace", p)
+				}
+			}
+		}
+		if artists != 5 || staff != 10 || !s.Valid() {
+			t.Fatal("staff caps", artists, staff)
+		}
+		m := s.accounts()
+		if coop && (m.CommercialRent != 20000 || m.Payroll != cents(4*156)) || !coop && (s.LeisureCoopCash != 200 || m.CommercialRent != 0 || m.Payroll != 0) {
+			t.Fatal("rent or payroll", m, s.LeisureCoopCash)
+		}
 	}
 }

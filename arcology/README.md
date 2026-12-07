@@ -96,3 +96,7 @@ The background is a polar star chart above the hills. Its 150 bright stars use m
 ## The resident day
 
 Each settlement uses a seeded permutation of 8,192 given-name and surname combinations. A resident keeps the same name through moves and saved games. Employed residents have a saved day shift from 08:00 to 16:00. Their workplace and home determine their commute. After work, residents can pay to visit a pub or movie theater if they have money left after essential expenses and time for the return trip. Sleep runs from 22:00 to 06:00. Apartment lights and televisions follow occupancy and sleep. At 15 residents, both charters unlock the three-bay pub. At 20 they unlock the three-bay movie theater. The venue co-op collects each admission, including in partnership settlements.
+
+At 15 residents, the Civic catalog also offers a two-bay library. A visit is free and earns one leisure point. Pub and theater visits each earn two. Resident details show monthly points and spending separately.
+
+At 75 residents, two-bay artist studios employ up to five artists, and two-bay offices employ up to ten office workers. Both pay an eight-hour day shift at double their base wage. Studios use the local basic wage and offices use the cooperative basic wage. The independent tenants fund payroll and pay rent to the co-op. Studios lease at the two-bedroom apartment rate and offices at the three-bedroom rate. The current rent policy sets one monthly rate for all apartment types. Each rate editor in Budget has a Reset to default button.

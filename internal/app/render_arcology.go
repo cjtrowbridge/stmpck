@@ -449,6 +449,46 @@ func drawArcRoomArt(dst *ebiten.Image, r a.Room, x, floorY, rw, height float64, 
 		b(.50+.16*unit, .53, .025*unit, .115, p.a)
 		b(.50+.105*unit, .615, .08*unit, .027, p.a)
 		b(.50+.16*unit, .64, .025*unit, .05, p.muted)
+	case a.Library:
+		for shelf := 0; shelf < 2; shelf++ {
+			y := .24 + .22*float64(shelf)
+			b(.05, y+.15, .52, .045, p.b)
+			for n := 0; n < 8; n++ {
+				h := .11 + .025*float64(n%3)
+				ink := p.a
+				if n%2 == 0 {
+					ink = p.muted
+				}
+				b(.06+.06*float64(n), y+.15-h, .045, h, ink)
+			}
+		}
+		b(.6, .59, .33, .05, p.b)
+		b(.64, .64, .03, .18, p.muted)
+		b(.86, .64, .03, .18, p.muted)
+		for n := 0; n < min(4, present); n++ {
+			xx := .61 + .075*float64(n)
+			b(xx, .42, .037, .08, p.b)
+			b(xx, .50, .053, .085, p.a)
+			b(xx+.024, .55, .048, .027, p.ink)
+		}
+	case a.ArtistStudio:
+		for j := 0; j < 2; j++ {
+			xx := .12 + .42*float64(j)
+			b(xx, .23, .30, .37, p.ink)
+			b(xx+.05, .30, .095, .14, p.a)
+			b(xx+.13, .40, .12, .09, p.b)
+			b(xx+.13, .60, .035, .22, p.muted)
+		}
+	case a.Office:
+		for j := 0; j < 3; j++ {
+			xx := .04 + .32*float64(j)
+			b(xx, .55, .27, .05, p.b)
+			b(xx+.03, .60, .025, .22, p.muted)
+			b(xx+.21, .60, .025, .22, p.muted)
+			b(xx+.07, .31, .14, .17, p.muted)
+			b(xx+.085, .33, .11, .12, p.a)
+			b(xx+.13, .48, .025, .07, p.ink)
+		}
 	case a.Pub:
 		b(.03, .43, .44, .055, p.b)
 		b(.06, .49, .39, .33, p.muted)
@@ -1011,7 +1051,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			u := lerp(.015, entry, 1-float64(tr.EntryTicks)/a.EntryWalk)
 			person(u, ground-.012)
 		default:
-			if loc := arcLocation(s, &resident); loc >= 0 && loc < a.Cells && !s.Rooms[loc].Housing() && s.Rooms[loc].EntryFee() == 0 {
+			if loc := arcLocation(s, &resident); loc >= 0 && loc < a.Cells && !s.Rooms[loc].Housing() && s.Rooms[loc].LeisureReward() == 0 {
 				px, py := point(loc)
 				person(px+float64(resident.ID%5-2)*.12*cw, py-.006)
 			}

@@ -19,7 +19,7 @@ var arcTabs = [...]struct {
 	{"Homes", []a.Room{a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed, a.Lobby, a.LobbySeating}},
 	{"Food", []a.Room{a.Beds, a.SolarGarden, a.Kitchen, a.Franchise}},
 	{"Infrastructure", []a.Room{a.Tank, a.Well, a.Recycler, a.Biogas, a.Treatment, a.Utility}},
-	{"Civic", []a.Room{a.Center, a.Board, a.Chamber, a.Lift, a.FreightLift, a.Pub, a.Theater}},
+	{"Civic", []a.Room{a.Center, a.Board, a.Chamber, a.Lift, a.FreightLift, a.Pub, a.Theater, a.Library, a.ArtistStudio, a.Office}},
 }
 
 type arcBuilder struct {
@@ -30,7 +30,7 @@ type arcBuilder struct {
 	message       string
 	sites         [a.Cells]bool
 	visible       [len(arcTabs)][]a.Room
-	allowed       [a.Theater + 1]bool
+	allowed       [a.Office + 1]bool
 }
 
 func (g *Game) openBuilder() {
@@ -39,7 +39,7 @@ func (g *Game) openBuilder() {
 }
 func (g *Game) refreshBlueprints() {
 	b := &g.arcBuild
-	b.allowed = [a.Theater + 1]bool{}
+	b.allowed = [a.Office + 1]bool{}
 	s := &g.games.Arcology
 	for i := range s.Rooms {
 		b.sites[i] = false
@@ -259,7 +259,7 @@ func (g *Game) drawBlueprintArt(dst *ebiten.Image, r a.Room, x, floor, width, he
 		power = 3
 	}
 	people := 0
-	if r.EntryFee() > 0 {
+	if r.LeisureReward() > 0 {
 		people = 4
 	}
 	drawArcRoomArt(dst, art, x, floor, width, height, p, power, int(g.tick), g.Theme == menu.Wireframe, false, true, people, false)
@@ -270,8 +270,12 @@ func arcFlow(r a.Room) string {
 		return fmt.Sprintf("Up to %d residents; earns rent", r.Places())
 	}
 	switch r {
+	case a.Library:
+		return "Free entry, low leisure reward"
+	case a.ArtistStudio, a.Office:
+		return fmt.Sprintf("%d jobs at double pay; pays rent", r.TenantJobs())
 	case a.Pub, a.Theater:
-		return fmt.Sprintf("$%d per visit to venue co-op", r.EntryFee())
+		return fmt.Sprintf("$%d entry, medium leisure reward", r.EntryFee())
 	case a.Beds:
 		return "Growers produce meals"
 	case a.SolarGarden:

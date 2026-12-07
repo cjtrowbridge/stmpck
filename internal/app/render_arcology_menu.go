@@ -171,6 +171,14 @@ func (g *Game) chooseArcEntry(n int) {
 			g.openArcMenu()
 		case arcWages, arcRents:
 			g.inspectArc(item.choice)
+		case arcResetRate:
+			if g.arcInspect.resident == arcWages {
+				s.HourlyCents = 0
+			} else {
+				s.MonthlyRent = 0
+				s.RentSet = false
+			}
+			g.inspectArc(g.arcInspect.resident)
 		case arcMinusBig, arcMinusSmall, arcPlusSmall, arcPlusBig:
 			step := map[int]int{arcMinusBig: -100, arcMinusSmall: -1, arcPlusSmall: 1, arcPlusBig: 100}[item.choice]
 			if g.arcInspect.resident == arcWages {

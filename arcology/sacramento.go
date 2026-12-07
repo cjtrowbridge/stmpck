@@ -53,6 +53,14 @@ func (s *Settlement) employerSize() int {
 func (s *Settlement) MinimumWage() int {
 	return wageFloor(s.civilDate(), s.employerSize())
 }
+
+// Independent office tenants use the co-op base at either charter.
+func (s *Settlement) TenantHourlyPay(r Room) int {
+	if r == Office && !s.Coop {
+		return 2 * max(1450, s.MinimumWage())
+	}
+	return 2 * s.WageRate()
+}
 func (s *Settlement) WageRate() int {
 	rate := s.HourlyCents
 	if rate == 0 {

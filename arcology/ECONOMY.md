@@ -13,6 +13,9 @@ New settlements use constant US dollars. Founders contribute the shell, two stai
 | 2b apt | $625,000 |
 | 3b apt | $800,000 |
 | Pub (three bays, $8 admission) | $240,000 |
+| Library (two bays, free admission) | $180,000 |
+| Artist studios (two bays) | $320,000 |
+| Office space (two bays) | $400,000 |
 | Movie theater (three bays, $12 admission) | $360,000 |
 | Solarpunk rooftop garden | $18,000 |
 | Street lift installation or one additional stop | $150,000 |

@@ -35,6 +35,9 @@ const (
 	SolarGarden
 	Pub
 	Theater
+	Library
+	ArtistStudio
+	Office
 )
 const ApartmentPlaces = 3
 const FarmJobs = 4
@@ -47,12 +50,13 @@ const Street = 4
 const FirstCol = (Cols - 4) / 2
 const Founding = (Street-1)*Cols + FirstCol
 
-var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Studio apt", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine", "1b apt", "2b apt", "3b apt", "Solarpunk rooftop garden", "Pub", "Movie theater"}
+var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Studio apt", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine", "1b apt", "2b apt", "3b apt", "Solarpunk rooftop garden", "Pub", "Movie theater", "Library", "Artist studios", "Office space"}
 var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10, 0, 0, 10, 1}
 
 func (r Room) Name() string { return names[r] }
 
 type Resident struct {
+	MonthlyLeisurePoints                      int       `json:",omitempty"`
 	Shift                                     WorkShift `json:",omitempty"`
 	VisitBay                                  int       `json:",omitempty"` // One-based evening destination.
 	Admitted                                  bool      `json:",omitempty"`
@@ -160,7 +164,7 @@ func (s *Settlement) RoomAnchor(i int) int {
 }
 func (r Room) Width() int {
 	switch r {
-	case Kitchen, Chamber, TwoBed:
+	case Kitchen, Chamber, TwoBed, Library, ArtistStudio, Office:
 		return 2
 	case ThreeBed, Pub, Theater:
 		return 3
@@ -267,8 +271,9 @@ func (s *Settlement) Options(i int) []Room {
 		rooms = append(rooms, r)
 	}
 
-	for _, r := range []Room{OneBed, TwoBed, ThreeBed, Pub, Theater} {
-		if (r == Pub && max(s.PeakResidents, len(s.People)) < 15) || (r == Theater && max(s.PeakResidents, len(s.People)) < 20) {
+	for _, r := range []Room{OneBed, TwoBed, ThreeBed, Pub, Theater, Library, ArtistStudio, Office} {
+		peak := max(s.PeakResidents, len(s.People))
+		if ((r == Pub || r == Library) && peak < 15) || (r == Theater && peak < 20) || (r.TenantJobs() > 0 && peak < 75) {
 			continue
 		}
 		if s.fits(i, r) {
@@ -396,7 +401,7 @@ func (s *Settlement) NextDay() {
 	m := s.accounts()
 	s.Last = Ledger{}
 	l := &s.Last
-	counts := [Theater + 1]int{}
+	counts := [Office + 1]int{}
 	for _, r := range s.Rooms {
 		counts[r]++
 	}
@@ -437,6 +442,15 @@ func (s *Settlement) NextDay() {
 	for _, p := range s.People {
 		occupants[p.Home]++
 	}
+	// Commercial tenants fund their own payroll and pay the cooperative a unit lease.
+	lease := (counts[ArtistStudio] + counts[Office]) * rentDaily
+	if s.Coop {
+		s.Cash += lease
+		m.CommercialRent += cents(lease)
+	} else {
+		s.LeisureCoopCash += lease
+	}
+	var tenants []int
 	var farms, kitchens, shops []int
 	for i, room := range s.Rooms {
 		switch room {
@@ -444,15 +458,24 @@ func (s *Settlement) NextDay() {
 			farms = append(farms, i)
 		case Kitchen:
 			kitchens = append(kitchens, i)
+		case ArtistStudio, Office:
+			tenants = append(tenants, i)
 		case Franchise:
 			shops = append(shops, i)
 		}
+	}
+	tenantIndex, filled := 0, 0
+	var studioPay, officePay int
+	if len(tenants) > 0 {
+		studioPay = (8*s.TenantHourlyPay(ArtistStudio) + 99) / 100
+		officePay = (8*s.TenantHourlyPay(Office) + 99) / 100
 	}
 	growers, cooks, clerks := 0, 0, 0
 	for i := range s.People {
 		p := &s.People[i]
 		p.Shift, p.VisitBay, p.Admitted = OffShift, 0, false
 		p.Wage, p.WorkBay, p.Job = 0, 0, "Seeking work"
+		pay := shiftPay
 		payer := &s.Cash
 		switch {
 		case growers < len(farms)*FarmJobs && s.Cash >= shiftPay:
@@ -465,11 +488,28 @@ func (s *Settlement) NextDay() {
 			p.Job, p.WorkBay = "Franchise crew", shops[clerks/franchiseJobs]+1
 			clerks++
 			payer = &s.ShopCash
+		case tenantIndex < len(tenants):
+			bay := tenants[tenantIndex]
+			p.Job = "Office worker"
+			pay = officePay
+			if s.Rooms[bay] == ArtistStudio {
+				p.Job = "Artist"
+				pay = studioPay
+			}
+			p.WorkBay = bay + 1
+			payer = nil
+			filled++
+			if filled == s.Rooms[bay].TenantJobs() {
+				tenantIndex++
+				filled = 0
+			}
 		}
 		if p.WorkBay != 0 {
 			p.Shift = DayShift
-			p.Wage = shiftPay
-			*payer -= p.Wage
+			p.Wage = pay
+			if payer != nil {
+				*payer -= p.Wage
+			}
 			if payer == &s.Cash {
 				m.Payroll += cents(p.Wage)
 			}
@@ -518,6 +558,7 @@ func (s *Settlement) NextDay() {
 		}
 		if p.SpendingMonth != m.Month {
 			p.SpendingMonth = m.Month
+			p.MonthlyLeisurePoints = 0
 			p.MonthlyLeisure = 0
 			p.MonthlyFood = 0
 			p.MonthlyHousing = 0
@@ -658,7 +699,7 @@ func (s *Settlement) Valid() bool {
 		return false
 	}
 	for i, r := range s.Rooms {
-		if r == TwoBed || r == ThreeBed || r == Pub || r == Theater {
+		if r.Width() > 1 && r != Chamber && r != Kitchen {
 			for j := 1; j < r.Width(); j++ {
 				if i%Cols+j >= Cols || s.RoomAnchor(i+j) != i {
 					return false
@@ -668,7 +709,7 @@ func (s *Settlement) Valid() bool {
 		if s.Paid[i] < 0 || (i/Cols == Street && i%Cols >= s.West && i%Cols <= s.East && r != Lobby && r != LobbySeating) {
 			return false
 		}
-		if r > LobbySeating && !r.Housing() && r != Pub && r != Theater {
+		if r > LobbySeating && !r.Housing() && r.LeisureReward() == 0 && r.TenantJobs() == 0 {
 			return false
 		}
 	}

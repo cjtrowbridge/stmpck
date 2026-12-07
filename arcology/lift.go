@@ -67,6 +67,10 @@ func (s *Settlement) Workplace(p *Resident) int {
 	switch p.Job {
 	case "Cafeteria crew":
 		room = Kitchen
+	case "Artist":
+		room = ArtistStudio
+	case "Office worker":
+		room = Office
 	case "Franchise crew":
 		room = Franchise
 	case "Roof grower":

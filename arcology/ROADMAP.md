@@ -139,6 +139,12 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Procedural resident names. [arcology/plans/past/resident-names.md](plans/past/resident-names.md)
 
+- [ ] Restore budget defaults. [arcology/plans/current/rate-defaults.md](plans/current/rate-defaults.md)
+
+- [ ] Library and leisure rewards. [arcology/plans/current/library-leisure.md](plans/current/library-leisure.md)
+
+- [ ] Studios and offices. [arcology/plans/current/commercial-workplaces.md](plans/current/commercial-workplaces.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

@@ -135,6 +135,7 @@ func (g *Game) arcResourceReport(kind int) {
 		add("Decrease "+small, arcMinusSmall)
 		add("Increase "+small, arcPlusSmall)
 		add("Increase "+big, arcPlusBig)
+		add("Reset to default", arcResetRate)
 		if wage {
 			t := s.EconomicTrends()
 			add(fmt.Sprintf("Price trend vs 2016   %+.1f%%", t.PricesSince2016), arcInfoLine)

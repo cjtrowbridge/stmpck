@@ -202,3 +202,9 @@ The Sun and Moon now share a bearing/elevation panorama, so objects rising north
 The model tests verified 3,652 full pumping days to well failure, recovery by redrilling, expansion to all 50 bays, 8,192 distinct seeded names, and migration of older settlement, work and delivery coordinates. The interface tests cover a single module action menu, repeated clicks, resident navigation and removal of harvest placeholders. The native suite passed. The canonical capture verified 105 images totaling 3,093,692 bytes. Reviewed the three Arcology posters and both animation boundaries.
 
 Firefox confirmed single- and double-click on an apartment showed the same four controls. The Residents submenu listed named tenants and opened their individual accounts. The canonical pipeline published and verified Linux, WebAssembly and Android at a9a7c2d. The Pixel 4a running build 28 offered the update and staged the matching build 53 APK.
+
+## Libraries, employment tenants and rate resets
+
+The library admits residents without a fee and awards one point. The pub and theater award two. Resident details separate the current month's leisure points and spend. Artist studios and office tenants pay employees and pay the co-op a monthly lease accrued daily. Partnership sites retain co-op receipts separately. Each budget rate editor restores its own default policy.
+
+The native suite passed, covering free visits with an empty wallet, paid rewards across saves, both population gates, two-bay placement, five and ten job limits, employer pay, co-op lease income, and independent resets. Canonical preview generation verified 105 images totaling 3,093,685 bytes. Reviewed the three Arcology posters and both animation boundaries.

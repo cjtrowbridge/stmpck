@@ -19,6 +19,24 @@ func (r Room) Places() int {
 	}
 	return 0
 }
+func (r Room) LeisureReward() int {
+	switch r {
+	case Library:
+		return 1
+	case Pub, Theater:
+		return 2
+	}
+	return 0
+}
+func (r Room) TenantJobs() int {
+	switch r {
+	case ArtistStudio:
+		return 5
+	case Office:
+		return 10
+	}
+	return 0
+}
 func (r Room) EntryFee() int {
 	switch r {
 	case Pub:
@@ -49,7 +67,7 @@ func (s *Settlement) Destination(p *Resident) int {
 	}
 	if p.VisitBay > 0 && s.DayTick >= shiftEnd {
 		i := p.VisitBay - 1
-		if s.Rooms[i].EntryFee() > 0 && s.DayTick < bedtime-returnTicks(p.Home, i) {
+		if s.Rooms[i].LeisureReward() > 0 && s.DayTick < bedtime-returnTicks(p.Home, i) {
 			return i
 		}
 	}
@@ -58,7 +76,7 @@ func (s *Settlement) Destination(p *Resident) int {
 func (s *Settlement) planVisits() {
 	var venues []int
 	for i, r := range s.Rooms {
-		if r.EntryFee() > 0 {
+		if r.LeisureReward() > 0 {
 			venues = append(venues, i)
 		}
 	}
@@ -67,14 +85,13 @@ func (s *Settlement) planVisits() {
 	}
 	for n := range s.People {
 		p := &s.People[n]
-		if p.Shift != DayShift || p.Hungry != 0 {
-			continue
-		}
+
 		for j := range venues {
 			i := venues[(max(0, p.ID)%len(venues)+s.Day%len(venues)+j)%len(venues)]
 			out := returnTicks((Street+p.Travel.Level)*Cols, i)
 			back := returnTicks(p.Home, i)
-			if shiftEnd+out+hour/2+back > bedtime || p.Cash < s.Rooms[i].EntryFee()+p.Rent+p.Meal {
+			fee := s.Rooms[i].EntryFee()
+			if shiftEnd+out+hour/2+back > bedtime || fee > 0 && (p.Shift != DayShift || p.Hungry != 0 || p.Cash < fee+p.Rent+p.Meal) {
 				continue
 			}
 			row := p.Travel.Level + Street
@@ -88,13 +105,18 @@ func (s *Settlement) planVisits() {
 }
 func (s *Settlement) admit(p *Resident, i int) {
 	fee := s.Rooms[i].EntryFee()
-	if fee == 0 || p.Cash < fee+p.Rent+p.Meal {
+	reward := s.Rooms[i].LeisureReward()
+	if reward == 0 || fee > 0 && p.Cash < fee+p.Rent+p.Meal {
 		p.VisitBay = 0
 		return
 	}
 	p.Cash -= fee
+	p.MonthlyLeisurePoints += reward
 	p.MonthlyLeisure += fee
 	p.Admitted = true
+	if fee == 0 {
+		return
+	}
 	if s.Coop {
 		s.Cash += fee
 		s.accounts().Admissions += cents(fee)

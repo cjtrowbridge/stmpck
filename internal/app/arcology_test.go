@@ -498,3 +498,23 @@ func TestModuleSecondClickKeepsActions(t *testing.T) {
 		}
 	}
 }
+
+func TestBudgetResetsIndependently(t *testing.T) {
+	g := idleGame(t, play.ArcologyID)
+	g.width, g.height = 400, 800
+	s := &g.games.Arcology
+	s.SetWage(2900)
+	s.SetRent(2500)
+	for _, kind := range []int{arcWages, arcRents} {
+		g.inspectArc(kind)
+		for i, item := range g.arcItems {
+			if item.choice == arcResetRate {
+				g.chooseArcEntry(i)
+				break
+			}
+		}
+		if s.HourlyCents != 0 || kind == arcWages && s.RentRate() != 2500 || kind == arcRents && s.RentRate() != arcology.SacramentoRent {
+			t.Fatal("rate reset", kind)
+		}
+	}
+}
