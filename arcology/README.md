@@ -56,7 +56,7 @@ The proposed first art pass covers a road, lift, residence, shop and workshop. W
 
 ### Viewing the settlement
 
-The player can zoom with a wheel, a pinch or visible controls. Zooming keeps the room under the pointer or between the fingers in place. The wide view should show the inhabited section and both road edges together, with routes and silhouettes distinguishing a passing traveler, a departing household and a shipment. Close up, the player can follow one journey to a particular door.
+Use the scroll wheel over the settlement or pinch with two fingers to zoom from half size to triple size. The room under the pointer or between the fingers stays in place while zooming toward it. The + and − keys zoom around the center. Visible zoom controls remain planned. The wide view should show the inhabited section and both road edges together, with routes and silhouettes distinguishing a passing traveler, a departing household and a shipment. Close up, the player can follow one journey to a particular door.
 
 Ground level stays fixed in the world. Above it, a continuous sky and distant ridge give the site a recognizable horizon. Nearer hills scroll faster as the camera pans. The landscape ends at the terrain surface, including on slopes. Below it, the cutaway shows earth and rock around excavated rooms.
 

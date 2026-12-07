@@ -8,6 +8,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"golang.org/x/image/font/basicfont"
+	"image"
 	"image/color"
 	"math"
 	"slices"
@@ -271,7 +272,16 @@ func arcTarget(s *a.Settlement, u, v float64) int {
 }
 func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, p palette, active bool) {
 	viewX, viewY, viewW, viewH := x, y, w, h
-	x, y, w, h = arcGridFrame(x, y, w, h)
+	if active {
+		bounds := image.Rect(int(x), int(y), int(x+w), int(y+h)).Intersect(dst.Bounds())
+		if bounds.Empty() {
+			return
+		}
+		dst = dst.SubImage(bounds).(*ebiten.Image)
+		x, y, w, h = g.arcCamera.frame(x, y, w, h)
+	} else {
+		x, y, w, h = arcGridFrame(x, y, w, h)
+	}
 	box := func(u, v, bw, bh float64, c color.Color) { rect(dst, x+u*w, y+v*h, bw*w, bh*h, c) }
 	dot := func(u, v, r float64, c color.Color) {
 		vector.FillCircle(dst, float32(x+u*w), float32(y+v*h), float32(r*math.Min(w, h)), c, false)
@@ -285,7 +295,9 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		hill := (.25 - .06*math.Sin(8*u) - .045*math.Cos(16*u)) * h
 		rect(dst, viewX+u*viewW, groundY-hill, viewW/48, hill, p.edge)
 	}
-	rect(dst, viewX, groundY, viewW, viewY+viewH-groundY, p.background)
+	if groundY < viewY+viewH {
+		rect(dst, viewX, groundY, viewW, viewY+viewH-groundY, p.background)
+	}
 	rect(dst, viewX, groundY-1, viewW, 2, p.muted)
 	cw, ch := arcWidth/a.Cols, arcHeight/a.Rows
 	// The basement is one continuous concrete shell even before any fit-outs.

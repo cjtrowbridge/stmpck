@@ -89,3 +89,7 @@ Release 702d375 passed public artifact verification for Linux amd64, WebAssembly
 Each story uses one pixel pitch for room width and floor height. Each side stairwell is one bay wide and the Community Cafeteria and Chamber of Commerce span two. The artwork reserves space for its label at the top, and bottom-aligned furnishings, slabs and a stopped lift meet the module floor. The same fitted grid positions pointer targets, residents and stair landings. Short viewports fit the full grid vertically. Checked portrait, desktop, short landscape and thumbnail dimensions, both edges of room targets, and the live room labels in both founding charters.
 
 Release bec141a passed public byte verification for Linux amd64, WebAssembly and Android arm64 (0.8.11-dev, code 37). Firefox verified module selection, apartment construction and lift installation and extension on the fitted grid. The Pixel 4a running code 28 offered the update and staged the same APK as public main.
+
+## Settlement zoom
+
+Wheel and two-finger input scale the cutaway between 0.5× and 3× its fitted size. Room selection and hover use the camera projection. A pinch cancels the pending tap and consumes input through the last finger release. Gallery captures continue to use the fitted view. Native geometry checks cover square scale, bounds and room anchoring.

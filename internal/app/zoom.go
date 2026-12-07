@@ -1,0 +1,106 @@
+package app
+
+import (
+	"ebe-boilerplate/internal/play"
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"math"
+	"time"
+)
+
+type pinchGesture struct {
+	pinching  bool
+	pinchIDs  [2]ebiten.TouchID
+	pinchSpan float64
+}
+
+type arcCamera struct{ scale, left, top float64 }
+
+func (c arcCamera) frame(x, y, w, h float64) (float64, float64, float64, float64) {
+	x, y, w, h = arcGridFrame(x, y, w, h)
+	if c.scale == 0 {
+		return x, y, w, h
+	}
+	return x + c.left*w, y + c.top*h, w * c.scale, h * c.scale
+}
+
+// Keep the indicated point fixed as the grid changes scale. Offsets use
+// fitted-frame units so resizing the window preserves the camera position.
+func (c *arcCamera) zoom(u, v, factor float64) {
+	if c.scale == 0 {
+		c.scale = 1
+	}
+	z := max(.5, min(3., c.scale*factor))
+	shift := func(pos, offset float64) float64 {
+		next := pos - (pos-offset)*z/c.scale
+		return max(min(0., 1-z), min(max(0., 1-z), next))
+	}
+	c.left, c.top = shift(u, c.left), shift(v, c.top)
+	c.scale = z
+}
+
+func (g *Game) mapZoomInput() bool {
+	ui := &g.pinch
+	arc := g.Selected == play.ArcologyID
+	if g.Settings || g.setup || g.restartConfirm || !(arc && !g.arcMenu || g.Selected == play.SalvageID && !g.salvageUI.open) {
+		ui.pinching = false
+		return false
+	}
+	bx, by, w, h := g.salvageRect()
+	if arc {
+		bx, by, w, h = g.gameRect()
+	}
+	zoom := func(x, y, factor float64) {
+		if arc {
+			gx, gy, gw, gh := arcGridFrame(bx, by, w, h)
+			g.arcCamera.zoom((x-gx)/gw, (y-gy)/gh, factor)
+			g.arcTapTime = time.Time{}
+		} else {
+			g.scaleZoom(factor)
+		}
+	}
+	inMap := func(x, y int) bool {
+		return float64(x) >= bx && float64(x) < bx+w && float64(y) >= by && float64(y) < by+h
+	}
+	cx, cy := g.local(ebiten.CursorPosition())
+	if inMap(cx, cy) {
+		if _, wheel := ebiten.Wheel(); wheel != 0 {
+			zoom(float64(cx), float64(cy), math.Pow(1.2, math.Max(-1, math.Min(1, wheel))))
+		}
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyEqual) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadAdd) {
+		zoom(bx+w/2, by+h/2, 1.2)
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyMinus) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadSubtract) {
+		zoom(bx+w/2, by+h/2, 1/1.2)
+	}
+	ids := ebiten.AppendTouchIDs(nil)
+	if ui.pinching && len(ids) < 2 {
+		if len(ids) == 0 {
+			ui.pinching = false
+		}
+		return true
+	}
+	if len(ids) < 2 {
+		return false
+	}
+	a, b := ids[0], ids[1]
+	x1, y1 := g.local(ebiten.TouchPosition(a))
+	x2, y2 := g.local(ebiten.TouchPosition(b))
+	if !ui.pinching && (!inMap(x1, y1) || !inMap(x2, y2)) {
+		return false
+	}
+	span := math.Hypot(float64(x2-x1), float64(y2-y1))
+	pair := [2]ebiten.TouchID{min(a, b), max(a, b)}
+	if ui.pinching && pair == ui.pinchIDs && ui.pinchSpan >= 4 && span >= 4 {
+		zoom(float64(x1+x2)/2, float64(y1+y2)/2, span/ui.pinchSpan)
+	}
+	ui.pinchIDs = pair
+	ui.pinchSpan = span
+	ui.pinching = true
+	if arc {
+		g.arcTapTime = time.Time{}
+	}
+	g.pressed = false
+	return true
+}

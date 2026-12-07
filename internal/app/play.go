@@ -131,6 +131,7 @@ func (g *Game) Open(row int) {
 func (g *Game) SetTab(tab int) { g.State.SetTab(tab); g.galleryOrder = g.State.Order() }
 
 func (g *Game) prepareNewGame() {
+	g.arcCamera = arcCamera{}
 	g.resumeMenu = false
 	g.charterScroll = 0
 	g.setup = true

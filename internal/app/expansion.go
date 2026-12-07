@@ -225,7 +225,7 @@ func (g *Game) expansionTap(x, y float64) {
 	}
 	switch g.Selected {
 	case play.ArcologyID:
-		gx, gy, gw, gh := arcGridFrame(bx, by, bw, bh)
+		gx, gy, gw, gh := g.arcCamera.frame(bx, by, bw, bh)
 		g.tapArcCell(arcTarget(&g.games.Arcology, (x-gx)/gw, (y-gy)/gh), time.Now())
 	case play.RobinsonID:
 		first, rows := g.shoreRows()

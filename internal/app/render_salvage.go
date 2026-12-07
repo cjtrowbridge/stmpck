@@ -7,7 +7,7 @@ import (
 	art "ebe-boilerplate/salvagecorps/view"
 	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
+
 	"image"
 	"image/color"
 	"math"
@@ -16,10 +16,8 @@ import (
 )
 
 type salvagePanel struct {
-	zoom         float64
-	pinching     bool
-	pinchIDs     [2]ebiten.TouchID
-	pinchSpan    float64
+	zoom float64
+
 	tactical     bool
 	exceptions   int
 	draft        sc.Orders
@@ -105,55 +103,6 @@ func (g *Game) salvageZoom() float64 {
 func (g *Game) scaleZoom(factor float64) {
 	g.salvageUI.zoom = math.Max(.65, math.Min(2.5, g.salvageZoom()*factor))
 }
-func (g *Game) salvageZoomInput() bool {
-	ui := &g.salvageUI
-	if g.Selected != play.SalvageID || g.setup || g.Settings || ui.open || g.restartConfirm {
-		ui.pinching = false
-		return false
-	}
-	bx, by, w, h := g.salvageRect()
-	inMap := func(x, y int) bool {
-		return float64(x) >= bx && float64(x) < bx+w && float64(y) >= by && float64(y) < by+h
-	}
-	if inMap(g.local(ebiten.CursorPosition())) {
-		if _, wheel := ebiten.Wheel(); wheel != 0 {
-			g.scaleZoom(math.Pow(1.2, math.Max(-1, math.Min(1, wheel))))
-		}
-	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyEqual) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadAdd) {
-		g.scaleZoom(1.2)
-	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyMinus) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadSubtract) {
-		g.scaleZoom(1 / 1.2)
-	}
-	ids := ebiten.AppendTouchIDs(nil)
-	if ui.pinching && len(ids) < 2 {
-		if len(ids) == 0 {
-			ui.pinching = false
-		}
-		return true
-	}
-	if len(ids) < 2 {
-		return false
-	}
-	a, b := ids[0], ids[1]
-	x1, y1 := g.local(ebiten.TouchPosition(a))
-	x2, y2 := g.local(ebiten.TouchPosition(b))
-	if !ui.pinching && (!inMap(x1, y1) || !inMap(x2, y2)) {
-		return false
-	}
-	span := math.Hypot(float64(x2-x1), float64(y2-y1))
-	pair := [2]ebiten.TouchID{min(a, b), max(a, b)}
-	if ui.pinching && pair == ui.pinchIDs && ui.pinchSpan >= 4 && span >= 4 {
-		g.scaleZoom(span / ui.pinchSpan)
-	}
-	ui.pinchIDs = pair
-	ui.pinchSpan = span
-	ui.pinching = true
-	g.pressed = false
-	return true
-}
-
 func (g *Game) salvageScene(dst *ebiten.Image, yard *sc.Yard, x, y, w, h float64, active bool, p palette) {
 	camera, scale := g.salvageCamera(yard, w, h, active)
 	g.salvageLayer(dst, yard, x, y, w, h, active, p, false, camera, scale)

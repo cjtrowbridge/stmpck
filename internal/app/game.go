@@ -59,6 +59,8 @@ type Game struct {
 	charterScroll             int
 	arcChoice                 int
 	arcMenu                   bool
+	arcCamera                 arcCamera
+	pinch                     pinchGesture
 	arcStair                  int
 	arcFocus                  bool
 	arcMenuRow                int
@@ -256,7 +258,7 @@ func (g *Game) Update() error {
 			g.scrollCharter(int(-wheel * 36))
 		}
 	}
-	if g.salvageZoomInput() {
+	if g.mapZoomInput() {
 		return nil
 	}
 	// Single-pointer interactions resume once the pinch has fully ended.
