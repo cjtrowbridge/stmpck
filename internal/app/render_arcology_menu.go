@@ -4,6 +4,7 @@ import (
 	a "ebe-boilerplate/arcology"
 	"fmt"
 	"image"
+	"strings"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -171,6 +172,18 @@ func (g *Game) chooseArcEntry(n int) {
 			g.showArcInspection()
 		case arcRoster:
 			g.inspectArc(0)
+		case arcWages, arcRents:
+			g.inspectArc(item.choice)
+		case arcMinusBig, arcMinusSmall, arcPlusSmall, arcPlusBig:
+			step := map[int]int{arcMinusBig: -100, arcMinusSmall: -1, arcPlusSmall: 1, arcPlusBig: 100}[item.choice]
+			if g.arcInspect.resident == arcWages {
+				s.SetWage(s.WageRate() + step)
+			} else {
+				s.SetRent(s.RentRate() + step)
+			}
+			g.inspectArc(g.arcInspect.resident)
+		case arcBudget:
+			g.arcAccounts(arcBudget)
 		case arcStore, arcExport:
 			s.Export = item.choice == arcExport
 			g.arcAccounts(g.arcInspect.resident)
@@ -270,7 +283,12 @@ func (g *Game) chooseArcEntry(n int) {
 }
 func (g *Game) arcMenuLayout() (image.Rectangle, int) {
 	w := min(380, g.width-16)
-	row := min(44, (g.height-58)/len(g.arcItems))
+	limit := 44
+	if g.arcInspect.title != "" && (g.arcInspect.resident == arcBudget || g.arcInspect.resident == arcTrade) {
+		w = min(520, g.width-16)
+		limit = 28
+	}
+	row := min(limit, (g.height-58)/len(g.arcItems))
 	h := 40 + len(g.arcItems)*row
 	x, y := (g.width-w)/2, (g.height-h)/2
 	return image.Rect(x, y, x+w, y+h), row
@@ -326,6 +344,21 @@ func (g *Game) drawArcMenu(dst *ebiten.Image, p palette) {
 		bg := p.panel
 		if n == g.arcMenuRow {
 			bg = p.edge
+		}
+		if (g.arcInspect.resident == arcTrade || g.arcInspect.resident == arcBudget) && g.arcInspect.title != "" && item.choice == arcInfoLine {
+			name, value, has := strings.Cut(item.label, "\t")
+			indent := 18
+			ink := p.muted
+			if !has || strings.HasPrefix(name, "Total") || strings.Contains(name, "balance") || name == "All recorded trade" {
+				indent = 8
+				ink = p.ink
+			}
+			base := int(top) + row/2 + 4
+			label(dst, name, int(x)+indent, base, ink)
+			if has {
+				label(dst, value, int(x+w)-8-7*len(value), base, ink)
+			}
+			continue
 		}
 		if g.arcInspect.title != "" && item.choice == arcInfoLine {
 			centered(dst, item.label, x+w/2, top+float64(row)/2, p.muted)

@@ -73,6 +73,10 @@ func arcEastStairs(s *a.Settlement, p *a.Resident, top int) bool {
 	return p.Home%a.Cols-s.West > s.East-p.Home%a.Cols
 }
 func (g *Game) inspectArc(id int) {
+	if id <= arcWater && id >= arcRents {
+		g.arcResourceReport(id)
+		return
+	}
 	if id == arcTrade || id == arcBudget {
 		g.arcAccounts(id)
 		return
@@ -109,6 +113,8 @@ func (g *Game) inspectArc(id int) {
 			line("Account: %s", arcDollars(p.Cash))
 			line("Last wage: %s", arcDollars(p.Wage))
 			line("Rent: %s   Meal: %s", arcDollars(p.Rent), arcDollars(p.Meal))
+			line("Month wages: %s", arcDollars(p.MonthlyWages))
+			line("Month food / rent: %s / %s", arcDollars(p.MonthlyFood), arcDollars(p.MonthlyHousing))
 			line("Days without a meal: %d", p.Hungry)
 			t, d := p.Travel, p.Delivery
 			loc := arcLocation(s, p)
@@ -184,7 +190,7 @@ func (g *Game) inspectArc(id int) {
 				line("Last rent collected: %s", arcDollars(rent))
 			case a.Utility:
 				line("Grid generated / used: %d / %d", l.Power, l.PowerUsed)
-				line("Grid imports / exports: %d / %d", max(0, l.PowerUsed-l.Power), max(0, l.Power-l.PowerUsed))
+				line("Grid imports / exports: %d / %d", l.GridIn, l.GridOut)
 				line("Water reserve: %d m3", s.Water)
 			case a.Board, a.Center, a.Chamber:
 				policy := "Store"
@@ -288,11 +294,23 @@ const (
 	arcExport
 	arcEarlier
 	arcLater
+	arcWater
+	arcPower
+	arcPopulation
+	arcWages
+	arcRents
+	arcMinusBig
+	arcMinusSmall
+	arcPlusSmall
+	arcPlusBig
 )
 
 func (g *Game) showArcInspection() {
 	q := &g.arcInspect
 	size := max(1, min(16, (g.height-58)/30-4))
+	if q.resident == arcTrade || q.resident == arcBudget {
+		size = max(1, (g.height-58)/25-4)
+	}
 	q.page = min(q.page, (len(q.lines)-1)/size)
 	g.arcItems = append(g.arcItems[:0], q.lines[q.page*size:min(len(q.lines), (q.page+1)*size)]...)
 	if q.page > 0 {
@@ -301,7 +319,9 @@ func (g *Game) showArcInspection() {
 	if (q.page+1)*size < len(q.lines) {
 		g.arcItems = append(g.arcItems, arcEntry{label: "Next page", choice: arcNextPage})
 	}
-	if q.resident > 0 {
+	if q.resident == arcWages || q.resident == arcRents {
+		g.arcItems = append(g.arcItems, arcEntry{label: "Back to budget", choice: arcBudget})
+	} else if q.resident > 0 {
 		g.arcItems = append(g.arcItems, arcEntry{label: "Back to module", choice: arcRoster})
 	} else {
 		g.arcItems = append(g.arcItems, arcEntry{label: "Cell actions", choice: arcActions})
@@ -344,32 +364,43 @@ func (g *Game) arcAccounts(kind int) {
 			}
 		}
 		m := months[n]
-		info(m.Month + "   From " + m.Since)
-		amount := func(label string, value int64) { info(label + "   " + arcCents(value)) }
+		info("Reporting month\t" + m.Month)
+		amount := func(label string, v int64) { info(label + "\t" + arcCents(v)) }
 		if kind == arcTrade {
-			info(fmt.Sprintf("Food imports: %d meals", m.ImportMeals))
-			amount("Import value", m.ImportValue)
-			info(fmt.Sprintf("Food exports: %d meals", m.ExportMeals))
-			amount("Export value", m.ExportValue)
-			amount("Monthly trade balance", m.ExportValue-m.ImportValue)
-			var total int64
-			for _, entry := range months {
-				total += entry.ExportValue - entry.ImportValue
+			info("IMPORTS")
+			amount(fmt.Sprintf("Food (%d meals)", m.ImportMeals), m.ImportValue)
+			amount(fmt.Sprintf("Grid power (%d units)", m.GridIn), m.GridCosts)
+			info("EXPORTS")
+			amount(fmt.Sprintf("Food (%d meals)", m.ExportMeals), m.ExportValue)
+			amount(fmt.Sprintf("Grid power (%d units)", m.GridOut), m.GridSales)
+			amount("Monthly trade balance", m.ExportValue+m.GridSales-m.ImportValue-m.GridCosts)
+			var all int64
+			for _, v := range months {
+				all += v.ExportValue + v.GridSales - v.ImportValue - v.GridCosts
 			}
-			amount("All recorded trade", total)
+			amount("All recorded trade", all)
 		} else {
-			amount("Monthly balance", m.Income()-m.Expenses())
-			amount("Total income", m.Income())
-			amount("Total expenses", m.Expenses())
+			if n == len(months)-1 {
+				amount("Available cash", int64(s.Cash)*100+int64(s.CreditCents))
+				add("Set hourly wage   "+arcCents(int64(s.WageRate())), arcWages)
+				add("Set basic rent   "+arcDollars(s.RentRate()), arcRents)
+			}
+			info("INCOME")
 			amount("Rent", m.Rent)
 			amount("Food exports", m.ExportValue)
 			amount("Local food sales", m.LocalSales)
+			amount("Grid sales", m.GridSales)
 			amount("Import duties", m.ImportDuties)
-			amount("Construction refunds", m.Refunds)
+			amount("Refunds", m.Refunds)
+			amount("Total income", m.Income())
+			info("EXPENSES")
 			amount("Wages", m.Payroll)
 			amount("Food purchases", m.FoodPurchases)
+			amount("Grid purchases", m.GridCosts)
 			amount("Construction", m.Construction)
 			amount("Well drilling", m.Drilling)
+			amount("Total expenses", m.Expenses())
+			amount("Monthly balance", m.Income()-m.Expenses())
 		}
 		if n > 0 {
 			add("Previous month", arcEarlier)

@@ -20,7 +20,7 @@ var charters = [...]struct{ title, owners, opening string }{
 	{"Resident-owned co-op", "Residents own the city together. Each member has one vote on community decisions.", "Start with a community center and cafeteria. The co-op pays for food so members eat free."},
 }
 
-const charterIntro = "Build a vertical city where newcomers can live and work. Your rival will use the other charter."
+const charterIntro = "Found your first arcology in Sacramento, California. Your rival will use the other charter."
 
 func (g *Game) choosingCharter() bool {
 	return g.Selected == play.ArcologyID && g.setup && !g.resumeMenu

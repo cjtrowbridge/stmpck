@@ -42,7 +42,7 @@ func (c *arcCamera) zoom(u, v, factor float64) {
 func (g *Game) mapZoomInput() bool {
 	ui := &g.pinch
 	arc := g.Selected == play.ArcologyID
-	if g.Settings || g.setup || g.restartConfirm || !(arc && !g.arcMenu || g.Selected == play.SalvageID && !g.salvageUI.open) {
+	if g.arcBuild.open || g.arcBuild.placing || g.Settings || g.setup || g.restartConfirm || !(arc && !g.arcMenu || g.Selected == play.SalvageID && !g.salvageUI.open) {
 		ui.pinching = false
 		return false
 	}

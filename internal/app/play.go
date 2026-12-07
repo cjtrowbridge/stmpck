@@ -75,7 +75,15 @@ func (g *Game) Back() {
 		g.Settings = false
 		return
 	}
+	if g.arcBuild.open || g.arcBuild.placing {
+		g.arcBuild = arcBuilder{}
+		return
+	}
 	if g.arcMenu {
+		if g.arcInspect.title != "" && (g.arcInspect.resident == arcWages || g.arcInspect.resident == arcRents) {
+			g.arcAccounts(arcBudget)
+			return
+		}
 		if g.arcInspect.title != "" && g.arcInspect.resident < 0 {
 			g.openArcMenu()
 			return
@@ -141,9 +149,7 @@ func (g *Game) Open(row int) {
 	}
 	g.restartConfirm = false
 	g.pressed = false
-	if id == play.ArcologyID && g.resumeMenu {
-		g.startGame()
-	}
+	g.arcBuild = arcBuilder{}
 }
 func (g *Game) SetTab(tab int) { g.State.SetTab(tab); g.galleryOrder = g.State.Order() }
 
@@ -470,6 +476,19 @@ func (g *Game) optionCount() int {
 	return len(g.setupLabels())
 }
 func (g *Game) playTap(x, y float64) {
+	if g.arcBuild.open || g.arcBuild.placing {
+		g.builderTap(x, y)
+		return
+	}
+	if !g.arcMenu && !g.setup && g.Selected == play.ArcologyID {
+		for i, m := range arcMetrics {
+			if image.Pt(int(x), int(y)).In(g.metricRect(i)) {
+				g.arcInspect.month = ""
+				g.inspectArc(m.report)
+				return
+			}
+		}
+	}
 	if g.arcMenu {
 		g.arcMenuTap(x, y)
 		g.saveGames()
@@ -527,9 +546,7 @@ func (g *Game) playTap(x, y float64) {
 	}
 	if y >= float64(g.height-62) {
 		slot := int(x * 4 / float64(g.width))
-		if g.Selected == play.ArcologyID && !g.setup {
-			slot = []int{0, 2, 3}[max(0, min(2, int(x*3/float64(g.width))))]
-		}
+
 		if g.setup && slot == 0 && (g.resumeMenu || g.optionCount() == 1) {
 			return
 		}
@@ -579,6 +596,10 @@ func (g *Game) playTap(x, y float64) {
 	}
 }
 func (g *Game) updatePlay(up, down, left, right, enter bool) {
+	if g.Selected == play.ArcologyID && !g.setup && !g.arcMenu && inpututil.IsKeyJustPressed(ebiten.KeyB) {
+		g.openBuilder()
+		return
+	}
 	if g.Selected == play.SalvageID && !g.setup {
 		if g.salvageKeys(up, down, enter) {
 			return

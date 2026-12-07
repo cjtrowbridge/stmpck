@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source_sha256": "c369f552090c724b1e9c2cbbcedbd99f164f04b363d3368ad2aee567405a31e9",
+  "source_sha256": "d64ed24a654779b62602c0f6beae574868de36a9ccffd8528a4c3b03d043ebb6",
   "size": 96,
   "fps": 12,
   "columns": 8,
@@ -556,14 +556,6 @@
       ],
       "bytes": 1128
     },
-    "deduction-1-still.png": {
-      "sha256": "83bfdf0d295a28df774fa39ae100a20ba75f597732e0eb3f4288f0c05c01617b",
-      "size": [
-        96,
-        96
-      ],
-      "bytes": 1126
-    },
     "deduction-1-sheet.png": {
       "sha256": "6d2825c9b85444d6c0443d3076913be8fb0a3a2bdfd4876eee5cf35da2210a03",
       "size": [
@@ -571,6 +563,14 @@
         1152
       ],
       "bytes": 35399
+    },
+    "deduction-1-still.png": {
+      "sha256": "83bfdf0d295a28df774fa39ae100a20ba75f597732e0eb3f4288f0c05c01617b",
+      "size": [
+        96,
+        96
+      ],
+      "bytes": 1126
     },
     "deduction-2-still.png": {
       "sha256": "1a3d458336b53796dcd8bc7c5e3a67f3ded203153012ec7eaf6376323dd7f597",
@@ -612,14 +612,6 @@
       ],
       "bytes": 5158
     },
-    "cluster-2-sheet.png": {
-      "sha256": "57de28eac29e78f7794de052c60931f389f54264fcde53fae56aa207221a43bb",
-      "size": [
-        768,
-        1152
-      ],
-      "bytes": 94859
-    },
     "cluster-2-still.png": {
       "sha256": "5848ad7dfa661a4f43a90ceeef972f77be9acfc327ff9673541a5a0f5325ae11",
       "size": [
@@ -627,6 +619,14 @@
         96
       ],
       "bytes": 5145
+    },
+    "cluster-2-sheet.png": {
+      "sha256": "57de28eac29e78f7794de052c60931f389f54264fcde53fae56aa207221a43bb",
+      "size": [
+        768,
+        1152
+      ],
+      "bytes": 94859
     },
     "wave-0-still.png": {
       "sha256": "bdb882b00f008c496ad3a2dc64fd6fb6b80b8fee98bf6a4df7b23aeb7d41f076",
@@ -732,14 +732,6 @@
       ],
       "bytes": 16781
     },
-    "shift-2-sheet.png": {
-      "sha256": "b4941a65acca16cf5778ca7b534be3ad47219966037acf5c4f1b2354cd9f49c1",
-      "size": [
-        768,
-        1152
-      ],
-      "bytes": 16848
-    },
     "shift-2-still.png": {
       "sha256": "d894bdbaecad3d5aa77629df68ed1697f5b21dcb8481370e89d0bea218b9c6ce",
       "size": [
@@ -747,6 +739,14 @@
         96
       ],
       "bytes": 649
+    },
+    "shift-2-sheet.png": {
+      "sha256": "b4941a65acca16cf5778ca7b534be3ad47219966037acf5c4f1b2354cd9f49c1",
+      "size": [
+        768,
+        1152
+      ],
+      "bytes": 16848
     },
     "robinson-0-still.png": {
       "sha256": "bd95603b5a630016208a3588ec9448ec3d832f8f59ccc63b38273775502f2b45",

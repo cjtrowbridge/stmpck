@@ -41,3 +41,32 @@ func TestMonthlyCashAndTrade(t *testing.T) {
 		}
 	}
 }
+
+func TestSacramentoRatesAndGardenGrid(t *testing.T) {
+	for _, tc := range []struct{ year, workers, want int }{{2016, 26, 1000}, {2017, 25, 1000}, {2017, 26, 1050}, {2022, 25, 1400}, {2022, 26, 1500}, {2023, 1, 1550}, {2026, 1, 1690}, {2027, 1, 1740}} {
+		if rate := wageFloor(time.Date(tc.year, 1, 1, 0, 0, 0, 0, time.UTC), tc.workers); rate != tc.want {
+			t.Fatal(tc, rate)
+		}
+	}
+	s := New(true)
+	s.CalendarStart = "2025-12-31"
+	s.SetWage(0)
+	s.SetRent(0)
+	garden := Founding - Cols
+	if !s.Build(garden, Beds) || !s.Build(garden, Solar) || !s.Build(garden, Wind) || s.Build(garden, Solar) {
+		t.Fatal("garden upgrade")
+	}
+	if !s.Build(Founding-1, Apartment) {
+		t.Fatal("home")
+	}
+	s.NextDay()
+	if s.People[0].Rent != 0 || s.People[0].Wage < 136 || s.Last.GridOut <= 0 || s.Months[len(s.Months)-1].GridSales != cents(s.Last.GridOut) {
+		t.Fatal("rates or surplus", s.Last)
+	}
+	if !s.Build(garden, Apartment) || s.GardenPower[garden-Cols] != 3 || !s.Valid() {
+		t.Fatal("relocated equipment")
+	}
+	if !s.Replace(garden-Cols, Empty) || s.GardenPower[garden-Cols] != 0 {
+		t.Fatal("retired generation")
+	}
+}

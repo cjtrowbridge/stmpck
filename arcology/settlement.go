@@ -1,7 +1,10 @@
 // Package arcology models the opening settlement and its daily accounts.
 package arcology
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 type Room uint8
 
@@ -24,6 +27,8 @@ const (
 	Lobby
 	FreightLift
 	LobbySeating
+	Solar
+	Wind
 )
 const Cols = 16
 const Rows = 6
@@ -32,20 +37,28 @@ const Street = 4
 const FirstCol = 6
 const Founding = (Street-1)*Cols + FirstCol
 
-var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Basic apartment", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating"}
+var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Basic apartment", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine"}
 var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10, 0, 0, 10, 1}
 
 func (r Room) Name() string { return names[r] }
 
 type Resident struct {
-	Delivery                                 Delivery
-	Travel                                   Passenger
-	ID, Home, Cash, Wage, Rent, Meal, Hungry int
-	Job                                      string
+	SpendingMonth                             string
+	MonthlyFood, MonthlyHousing, MonthlyWages int
+	Delivery                                  Delivery
+	Travel                                    Passenger
+	ID, Home, Cash, Wage, Rent, Meal, Hungry  int
+	Job                                       string
 }
-type Ledger struct{ Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int }
+type Ledger struct {
+	GridIn, GridOut, GridShort, WaterNet, FoodNet, SolarPower, WindPower                                                                                   int
+	Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int
+}
 type Settlement struct {
-	Months []MonthAccounts `json:",omitempty"`
+	HourlyCents, MonthlyRent int
+	RentSet                  bool
+	GardenPower              [Cells]uint8
+	Months                   []MonthAccounts `json:",omitempty"`
 	// Heights above the lobby. Zero is the original, unextended shell.
 	AccessFloors                                                                 [Cols]int
 	StairRise                                                                    [2]int
@@ -199,6 +212,14 @@ func (s *Settlement) Options(i int) []Room {
 		rooms = append(rooms, r)
 	}
 
+	if s.Rooms[i] == Beds {
+		if s.GardenPower[i]&1 == 0 {
+			rooms = append(rooms, Solar)
+		}
+		if s.GardenPower[i]&2 == 0 {
+			rooms = append(rooms, Wind)
+		}
+	}
 	rooms = append(rooms, Tank)
 	if s.Rooms[i] == Empty && col >= s.West && col <= s.East && row == s.RoofDeckAt(col) {
 		rooms = append(rooms, Beds)
@@ -216,7 +237,10 @@ func (s *Settlement) Build(i int, r Room) bool {
 	for _, v := range s.Options(i) {
 		if v == r && s.commitProject(s.Quote(r)) {
 			s.accounts().Construction += cents(s.Quote(r))
-			if r == FreightLift {
+			if r == Solar || r == Wind {
+				s.GardenPower[i] |= 1 << uint(r-Solar)
+				s.Paid[i] += s.Quote(r)
+			} else if r == FreightLift {
 				s.Freight = true
 			} else if s.Rooms[i] == Utility && r == Lift {
 				s.StreetLift = true
@@ -263,8 +287,10 @@ func (s *Settlement) moveGarden(col, from, to int) {
 		s.Cash += s.Paid[src]
 		s.accounts().Refunds += cents(s.Paid[src])
 	} else {
+		s.GardenPower[dst] = s.GardenPower[src]
 		s.Rooms[dst], s.Paid[dst] = s.Rooms[src], s.Paid[src]
 	}
+	s.GardenPower[src] = 0
 	s.Rooms[src], s.Paid[src] = Empty, 0
 }
 func (s *Settlement) Redrill() bool {
@@ -319,6 +345,7 @@ func (s *Settlement) NextDay() {
 	if len(s.People) > 150 {
 		s.LiftUnlocked = true
 	}
+	waterBefore := s.Water
 	space := 24 + counts[Tank]*TankUnits - s.Water
 	if s.Day%3 != 0 {
 		l.Rain = min(space, 4*counts[Tank])
@@ -328,6 +355,14 @@ func (s *Settlement) NextDay() {
 		s.Drawn += l.Pumped
 	}
 	s.Water += l.Rain + l.Pumped
+	shiftPay := (8*s.WageRate() + 99) / 100
+	date := s.civilDate()
+	days := time.Date(date.Year(), date.Month()+1, 0, 0, 0, 0, 0, time.UTC).Day()
+	rentDaily := s.RentRate()*date.Day()/days - s.RentRate()*(date.Day()-1)/days
+	var occupants, seen [Cells]int
+	for _, p := range s.People {
+		occupants[p.Home]++
+	}
 	growers := 0
 	for i := range s.People {
 		p := &s.People[i]
@@ -342,15 +377,20 @@ func (s *Settlement) NextDay() {
 			p.Job = "Franchise crew"
 		}
 		if p.Job != "Seeking work" {
-			p.Wage = rates.coopWage
-			if !s.Coop {
-				p.Wage = rates.corpWage
-			}
 			payer := &s.Cash
 			if p.Job == "Franchise crew" {
 				payer = &s.ShopCash
 			}
-			p.Wage = min(*payer, p.Wage)
+			p.Wage = shiftPay
+			if *payer < p.Wage {
+				if p.Job == "Roof grower" {
+					growers--
+				}
+				p.Job = "Seeking work"
+				p.Wage = 0
+				continue
+			}
+
 			*payer -= p.Wage
 			if payer == &s.Cash {
 				m.Payroll += cents(p.Wage)
@@ -389,14 +429,28 @@ func (s *Settlement) NextDay() {
 	available := local + l.Imported
 	staying := s.People[:0]
 	for _, p := range s.People {
-		rent, price := rates.coopRent, 0
-		if !s.Coop {
-			rent, price = rates.corpRent, rates.meal
-			if s.BudgetVersion == 1 && s.Day%3 != 1 {
+		rent, price := rentDaily, 0
+		// Twelve two-person units per module. Pair occupants in stable arrival order.
+		n := seen[p.Home]
+		seen[p.Home]++
+		if n%2 == 1 || n+1 < occupants[p.Home] {
+			rent = rentDaily / 2
+			if rentDaily%2 == 1 && n%2 == date.Day()%2 {
 				rent++
-			} // $500 per resident over 30 days.
+			}
+		}
+		if p.SpendingMonth != m.Month {
+			p.SpendingMonth = m.Month
+			p.MonthlyFood = 0
+			p.MonthlyHousing = 0
+			p.MonthlyWages = 0
+		}
+		p.MonthlyWages += p.Wage
+		if !s.Coop {
+			price = rates.meal
 		}
 		p.Rent = min(rent, p.Cash)
+		p.MonthlyHousing += p.Rent
 		p.Cash -= p.Rent
 		s.Cash += p.Rent
 		l.Rent += p.Rent
@@ -405,6 +459,7 @@ func (s *Settlement) NextDay() {
 			available--
 			p.Cash -= price
 			p.Meal = price
+			p.MonthlyFood += p.Meal
 			s.Food--
 			l.Served++
 			l.Sales += price
@@ -479,6 +534,26 @@ func (s *Settlement) NextDay() {
 	if s.StreetLift {
 		l.PowerUsed++
 	}
+	l.WaterNet = s.Water - waterBefore
+	l.FoodNet = l.Harvest - len(s.People)
+	for _, equipment := range s.GardenPower {
+		if equipment&1 != 0 {
+			l.SolarPower += 12
+		}
+		if equipment&2 != 0 {
+			l.WindPower += 8 + s.Day%5
+		}
+	}
+	l.Power += l.SolarPower + l.WindPower
+	l.GridOut = max(0, l.Power-l.PowerUsed)
+	need := max(0, l.PowerUsed-l.Power)
+	l.GridIn = min(need, s.Cash)
+	l.GridShort = need - l.GridIn
+	s.Cash += l.GridOut - l.GridIn
+	m.GridSales += cents(l.GridOut)
+	m.GridCosts += cents(l.GridIn)
+	m.GridIn += l.GridIn
+	m.GridOut += l.GridOut
 }
 func (s *Settlement) Valid() bool {
 	for _, h := range s.AccessFloors {
@@ -490,6 +565,14 @@ func (s *Settlement) Valid() bool {
 		if h < 0 || h > Street {
 			return false
 		}
+	}
+	for i, v := range s.GardenPower {
+		if v > 3 || v != 0 && s.Rooms[i] != Beds {
+			return false
+		}
+	}
+	if s.MonthlyRent < 0 || s.HourlyCents < 0 {
+		return false
 	}
 	if s.LayoutVersion != 1 || s.Freight && !s.StreetLift || s.CreditCents < 0 || s.CreditCents >= 100 || s.RoofStock < 0 || !s.validLift() || s.DayTick < 0 || s.DayTick >= DayTicks || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.West < 0 || s.East >= Cols || s.West > FirstCol || s.East < FirstCol+3 {
 		return false

@@ -9,3 +9,5 @@ License: [LICENSE-GRAPHICS](LICENSE-GRAPHICS), https://creativecommons.org/licen
 Bundled locally: ⭐ U+2B50, 👥 U+1F465, ✨ U+2728, 🙂 U+1F642, 🤩 U+1F929.
 
 The settings gear (`2699.png`) is from the same Twemoji v16.0.1 asset set and license.
+
+Arcology also uses 🔨 U+1F528, 💰 U+1F4B0, 🌾 U+1F33E, 💧 U+1F4A7 and ⚡ U+26A1 from the same release.

@@ -238,7 +238,7 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 		cx := float64(g.width) / 2
 		centered(dst, "Utility room  /  last day", cx, y+14, p.ink)
 		centered(dst, fmt.Sprintf("Power  %d generated   %d used", l.Power, l.PowerUsed), cx, y+32, p.ink)
-		centered(dst, fmt.Sprintf("Grid in/out %d/%d   Food in/out %d/%d", max(0, l.PowerUsed-l.Power), max(0, l.Power-l.PowerUsed), l.Imported, l.Exported), cx, y+52, p.a)
+		centered(dst, fmt.Sprintf("Grid in/out %d/%d   Food in/out %d/%d", l.GridIn, l.GridOut, l.Imported, l.Exported), cx, y+52, p.a)
 		return
 	case a.Lift:
 		detail = "Select a bay beside the lift"
@@ -467,6 +467,15 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			rect(dst, x+u*w, floorY, rw, slab, p.muted)
 			switch r {
 			case a.Beds:
+				if s.GardenPower[i]&1 != 0 {
+					b(.1, .16, .35, .16, p.a)
+					b(.25, .32, .04, .17, p.muted)
+				}
+				if s.GardenPower[i]&2 != 0 {
+					b(.74, .19, .035, .43, p.ink)
+					b(.60, .17, .31, .04, p.ink)
+					b(.73, .05, .04, .21, p.ink)
+				}
 				for j := 0; j < 4; j++ {
 					k := .10 + float64(j)*.22
 					b(k, .46, .035, .32, p.a)
@@ -887,7 +896,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		cart(lerp(shaft, .95, t), ground, p.a)
 	}
 	if active {
-		centered(dst, fmt.Sprintf("%s  %02d:%02d   %d residents   %s", s.CalendarDate(), s.DayTick*24/a.DayTicks, s.DayTick*1440/a.DayTicks%60, len(s.People), arcMoney(s.Cash, s.CreditCents)), viewX+viewW/2, viewY+10, p.ink)
+		g.drawArcHUD(dst, s, p)
 		hint := "Select a bay"
 		if !s.Has(a.Apartment) {
 			hint = "Build a basic apartment beside floor two"

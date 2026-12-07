@@ -129,6 +129,9 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	if g.arcMenu && !g.Settings {
 		g.drawArcMenu(screen, p)
 	}
+	if !g.Settings && g.Selected == play.ArcologyID && !g.setup {
+		g.drawBuilder(screen, p)
+	}
 	if g.Settings {
 		g.drawSettings(screen, p)
 	}

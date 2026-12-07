@@ -86,6 +86,7 @@ func TestConstructionBudgetTrial(t *testing.T) {
 }
 func TestMonthlyGrossRent(t *testing.T) {
 	s := New(false)
+	s.CalendarStart = "2016-11-30"
 	s.Build(Founding-1, Apartment)
 	for i := 0; i < 24; i++ {
 		s.People = append(s.People, Resident{Home: Founding - 1, ID: i + 1, Cash: 5000})
@@ -93,11 +94,11 @@ func TestMonthlyGrossRent(t *testing.T) {
 	s.Build(8, Lift)
 	s.Build(Founding+4, Franchise)
 	total := 0
-	for i := 0; i < 30; i++ {
+	for i := 0; i < 31; i++ {
 		s.NextDay()
 		total += s.Last.Rent
 	}
-	if total != 12_000 {
+	if total != 12*SacramentoRent {
 		t.Fatalf("full bay monthly rent %d", total)
 	}
 }

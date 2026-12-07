@@ -93,6 +93,7 @@ func (s *Settlement) Replace(i int, r Room) bool {
 			s.fillLobby()
 		}
 		old := s.Rooms[i]
+		s.GardenPower[i] = 0
 		s.Rooms[i], s.Paid[i] = r, cost
 		span := 1
 		if wideRoom(old) || wideRoom(r) {

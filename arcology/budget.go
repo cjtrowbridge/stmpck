@@ -19,6 +19,12 @@ var projectCosts = [...]int{
 }
 
 func (s *Settlement) Quote(r Room) int {
+	if r == Solar {
+		return 12000
+	}
+	if r == Wind {
+		return 18000
+	}
 	if s.BudgetVersion == 0 {
 		return legacyCosts[r]
 	}
@@ -126,11 +132,11 @@ func (s *Settlement) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-type rates struct{ arrival, coopWage, corpWage, coopRent, corpRent, food, meal, exportPrice int }
+type rates struct{ arrival, food, meal, exportPrice int }
 
 func (s *Settlement) dailyRates() rates {
 	if s.BudgetVersion == 0 {
-		return rates{8, 3, 5, 1, 2, 1, 2, 1}
+		return rates{8, 1, 2, 1}
 	}
-	return rates{arrival: 480, coopWage: 116, corpWage: 144, coopRent: 12, corpRent: 16, food: 16, meal: 29, exportPrice: 12}
+	return rates{arrival: 480, food: 16, meal: 29, exportPrice: 12}
 }

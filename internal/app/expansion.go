@@ -26,6 +26,13 @@ func (g *Game) expansionAction(slot int) bool {
 		return true
 	}
 	if g.Selected == play.ArcologyID {
+		if g.arcBuild.open || g.arcBuild.placing {
+			return true
+		}
+		if slot == 1 && !g.arcMenu {
+			g.openBuilder()
+			return true
+		}
 		g.arcTapTime = time.Time{}
 		if slot == 0 {
 			if !g.arcMenu {
@@ -85,6 +92,20 @@ func (g *Game) expansionAction(slot int) bool {
 }
 func (g *Game) expansionDirection(d int) {
 	if g.Selected == play.ArcologyID {
+		if g.arcBuild.open {
+			b := &g.arcBuild
+			switch d {
+			case 0, 2:
+				b.tab = (b.tab + d - 1 + len(arcTabs)) % len(arcTabs)
+				b.row = 0
+				b.selected = 0
+			case 1:
+				b.row = max(0, b.row-1)
+			case 3:
+				b.row = min(len(arcTabs[b.tab].rooms)-1, b.row+1)
+			}
+			return
+		}
 		if g.arcMenu {
 			delta := 1
 			if d < 2 {
@@ -189,6 +210,21 @@ func (g *Game) expansionDirection(d int) {
 	}
 }
 func (g *Game) expansionConfirm() {
+	if g.arcBuild.open {
+		if g.selectBlueprint(g.arcBuild.row) {
+			g.arcBuild.open = false
+			g.arcBuild.placing = true
+		}
+		return
+	}
+	if g.arcBuild.placing {
+		i := g.cursor
+		if g.arcStair != 0 {
+			i = g.stairExtension()
+		}
+		g.dropBlueprint(i)
+		return
+	}
 	if g.Selected == play.ArcologyID {
 		if g.arcMenu {
 			g.chooseArcEntry(g.arcMenuRow)
@@ -361,6 +397,9 @@ func (g *Game) updateExpansion() bool {
 			g.games.Arcology.Tick()
 		}
 		g.arcFrames = (g.arcFrames + 1) % 60
+		if g.arcFrames == 0 && (g.arcBuild.open || g.arcBuild.placing) {
+			g.refreshBlueprints()
+		}
 		if g.arcFrames == 0 && g.arcMenu && g.arcInspect.title != "" {
 			page, selected := g.arcInspect.page, g.arcItems[g.arcMenuRow].choice
 			g.inspectArc(g.arcInspect.resident)
@@ -436,7 +475,7 @@ func (g *Game) deductionDigitRect(digit int) (x, y, w, h float64) {
 func (g *Game) expansionFooter(names []string) {
 	if g.Selected == play.ArcologyID {
 		names[0] = fmt.Sprintf("Speed %dx", g.games.Arcology.Rate())
-		names[1] = ""
+		names[1] = "Build"
 		if !g.paused {
 			names[2] = g.arcVerb()
 			names[3] = "Cell actions"

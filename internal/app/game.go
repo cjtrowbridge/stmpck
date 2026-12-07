@@ -61,6 +61,7 @@ type Game struct {
 	arcChoice                 int
 	arcSpeedMenu              bool
 	arcFrames                 int
+	arcBuild                  arcBuilder
 	arcMenu                   bool
 	arcCamera                 arcCamera
 	pinch                     pinchGesture
@@ -118,6 +119,9 @@ func (g *Game) Update() error {
 	suspended := g.pendingSuspend.Swap(false)
 	inactive := !ebiten.IsFocused() || (g.Selected == play.ArcologyID && g.away.Load())
 	if suspended || inactive {
+		if g.arcBuild.placing {
+			g.arcBuild = arcBuilder{}
+		}
 		if !g.paused && g.Selected >= 0 {
 			g.focusResume = g.Selected == play.SalvageID && !g.Settings && !g.setup && !g.restartConfirm
 			g.pauseGame()
@@ -328,12 +332,22 @@ func (g *Game) Update() error {
 				g.salvageWalk(dx, dy)
 			}
 		}
-		if held && g.Selected >= play.FlowID {
+		if held && g.arcBuild.open && g.travel >= 12 && !g.Settings {
+			if n, ok := g.blueprintAt(g.sx, g.sy); ok && g.selectBlueprint(n) {
+				g.arcBuild.placing = true
+				g.arcBuild.open = false
+			}
+		}
+		if held && g.Selected >= play.FlowID && !g.arcBuild.placing && !g.arcBuild.open {
 			g.additionDrag(fx, fy)
 		}
 		g.lx, g.ly = fx, fy
 		if !held {
 			g.pressed = false
+			if g.arcBuild.placing && g.travel >= 12 && !g.Settings {
+				g.dropBlueprint(g.buildTarget(fx, fy))
+				return nil
+			}
 			if g.travel < 12 {
 				g.activate(fx, fy)
 			} else if g.Selected >= 0 && !g.Settings {
@@ -421,6 +435,10 @@ func (g *Game) activate(x, y float64) {
 		if y >= 100 && row >= 0 && row < len(g.mockOptions) && x >= 16 && x <= float64(g.width-16) {
 			g.mockOptions[row] = !g.mockOptions[row]
 		}
+		return
+	}
+	if g.arcBuild.open || g.arcBuild.placing {
+		g.builderTap(x, y)
 		return
 	}
 	if g.arcMenu {

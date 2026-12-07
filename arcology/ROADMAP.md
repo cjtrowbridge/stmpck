@@ -79,6 +79,14 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Monthly trade policy and budget. [arcology/plans/past/monthly-accounts.md](plans/past/monthly-accounts.md)
 
+- [ ] Sacramento founding economy. [arcology/plans/current/sacramento-economy.md](plans/current/sacramento-economy.md)
+
+- [ ] Resource indicators and financial statements. [arcology/plans/current/resource-reports.md](plans/current/resource-reports.md)
+
+- [ ] Rooftop renewable grid. [arcology/plans/current/garden-grid.md](plans/current/garden-grid.md)
+
+- [ ] Construction catalog and saved-game entry. [arcology/plans/current/build-catalog.md](plans/current/build-catalog.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

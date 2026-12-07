@@ -1,0 +1,216 @@
+package app
+
+import (
+	a "ebe-boilerplate/arcology"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/vector"
+	"image"
+
+	"time"
+)
+
+var arcTabs = [...]struct {
+	name  string
+	rooms []a.Room
+}{
+	{"Homes", []a.Room{a.Apartment, a.Lobby, a.LobbySeating}},
+	{"Food", []a.Room{a.Beds, a.Kitchen, a.Franchise}},
+	{"Systems", []a.Room{a.Solar, a.Wind, a.Tank, a.Well, a.Recycler, a.Biogas, a.Treatment, a.Utility}},
+	{"Civic", []a.Room{a.Center, a.Board, a.Chamber, a.Lift, a.FreightLift}},
+}
+
+type arcBuilder struct {
+	open, placing bool
+	tab, row      int
+	selected      a.Room
+	picked        time.Time
+	message       string
+	sites         [a.Cells]bool
+	allowed       [a.Wind + 1]bool
+}
+
+func (g *Game) openBuilder() {
+	g.arcBuild = arcBuilder{open: true}
+	g.refreshBlueprints()
+}
+func (g *Game) refreshBlueprints() {
+	b := &g.arcBuild
+	b.allowed = [a.Wind + 1]bool{}
+	s := &g.games.Arcology
+	for i := range s.Rooms {
+		b.sites[i] = false
+		for _, r := range s.Options(i) {
+			b.allowed[r] = true
+			if r == b.selected {
+				b.sites[i] = true
+			}
+		}
+		if s.Rooms[i] == a.Lobby {
+			b.allowed[a.LobbySeating] = true
+			if b.selected == a.LobbySeating {
+				b.sites[i] = true
+			}
+		}
+	}
+}
+func (g *Game) blueprintRect(n int) image.Rectangle {
+	step := max(1, min(46, (g.height-130)/len(arcTabs[g.arcBuild.tab].rooms)))
+	w := min(550, g.width-16)
+	x := (g.width - w) / 2
+	return image.Rect(x, 87+n*step, x+w, 87+(n+1)*step)
+}
+func (g *Game) blueprintAt(x, y float64) (int, bool) {
+	for i := range arcTabs[g.arcBuild.tab].rooms {
+		if image.Pt(int(x), int(y)).In(g.blueprintRect(i)) {
+			return i, true
+		}
+	}
+	return 0, false
+}
+func (g *Game) selectBlueprint(n int) bool {
+	b := &g.arcBuild
+	r := arcTabs[b.tab].rooms[n]
+	if !b.allowed[r] || g.games.Arcology.Cash < g.games.Arcology.Quote(r) {
+		return false
+	}
+	b.row = n
+	b.selected = r
+	g.refreshBlueprints()
+	return true
+}
+func (g *Game) builderTap(x, y float64) {
+	b := &g.arcBuild
+	if b.placing {
+		if y >= float64(g.height-62) {
+			g.arcBuild = arcBuilder{}
+			return
+		}
+		g.dropBlueprint(g.buildTarget(x, y))
+		return
+	}
+	if y < 38 && x >= float64(g.width-70) {
+		g.arcBuild = arcBuilder{}
+		return
+	}
+	if y >= 40 && y < 80 {
+		b.tab = max(0, min(len(arcTabs)-1, int(x)*len(arcTabs)/g.width))
+		b.row = 0
+		b.selected = a.Empty
+		b.picked = time.Time{}
+		return
+	}
+	if n, ok := g.blueprintAt(x, y); ok {
+		same := b.selected == arcTabs[b.tab].rooms[n] && time.Since(b.picked) < 450*time.Millisecond
+		if !g.selectBlueprint(n) {
+			return
+		}
+		b.picked = time.Now()
+		if same {
+			b.open = false
+			b.placing = true
+		}
+	}
+}
+func (g *Game) buildTarget(x, y float64) int {
+	bx, by, w, h := g.gameRect()
+	if x < bx || x >= bx+w || y < by || y >= by+h {
+		return -1
+	}
+	gx, gy, gw, gh := g.arcCamera.frame(bx, by, w, h)
+	s := &g.games.Arcology
+	gx, gy, gw, gh = settlementFrame(s, gx, gy, gw, gh)
+	i := arcTarget(s, (x-gx)/gw, (y-gy)/gh)
+	if i == westStair || i == eastStair {
+		col := s.West - 1
+		if i == eastStair {
+			col = s.East + 1
+		}
+		row := int(((y-gy)/gh - arcTop) * a.Rows / arcHeight)
+		if col >= 0 && col < a.Cols && row >= 0 && row < a.Rows {
+			return row*a.Cols + col
+		}
+		return -1
+	}
+	return s.RoomAnchor(i)
+}
+func (g *Game) dropBlueprint(i int) {
+	b := &g.arcBuild
+	s := &g.games.Arcology
+	if i >= 0 && i < a.Cells && (s.Build(i, b.selected) || (s.Rooms[i] == a.Lobby && b.selected == a.LobbySeating && s.Replace(i, b.selected))) {
+		g.cursor = i
+		g.arcFocus = true
+		g.arcStair = 0
+		g.arcChoice = 0
+		g.arcBuild = arcBuilder{}
+		g.saveGames()
+		return
+	}
+	b.open = true
+	b.placing = false
+	b.message = "Choose a valid bay with sufficient funds."
+	g.refreshBlueprints()
+}
+func (g *Game) drawBuilder(dst *ebiten.Image, p palette) {
+	b := &g.arcBuild
+	s := &g.games.Arcology
+	if b.placing {
+		label(dst, "Place "+b.selected.Name()+"  /  Esc cancels", 12, g.height-66, p.ink)
+		x, y, w, h := g.gameRect()
+		gx, gy, gw, gh := g.arcCamera.frame(x, y, w, h)
+		gx, gy, gw, gh = settlementFrame(s, gx, gy, gw, gh)
+		for i := range s.Rooms {
+			if !b.sites[i] {
+				continue
+			}
+			u, v := gx+gw*arcBayLeft(s, i%a.Cols), gy+gh*(arcTop+float64(i/a.Cols)*arcHeight/a.Rows)
+			if v >= y && v+gh*arcHeight/a.Rows <= y+h {
+				stroke := float32(1)
+				ink := p.a
+				if g.pressed && g.buildTarget(g.lx, g.ly) == i || !g.pressed && g.cursor == i {
+					stroke = 3
+					ink = p.ink
+				}
+				vector.StrokeRect(dst, float32(u+1), float32(v+1), float32(gw*arcBay-2), float32(gh*arcHeight/a.Rows-2), stroke, ink, false)
+			}
+		}
+		return
+	}
+	if !b.open {
+		return
+	}
+	dst.Fill(p.background)
+	label(dst, "Build", 12, 24, p.ink)
+	centered(dst, arcDollars(s.Cash), float64(g.width)/2, 20, p.a)
+	label(dst, "Close", g.width-54, 24, p.ink)
+	for i, t := range arcTabs {
+		w := float64(g.width) / float64(len(arcTabs))
+		bg := p.panel
+		if i == b.tab {
+			bg = p.edge
+		}
+		rect(dst, float64(i)*w+1, 40, w-2, 40, bg)
+		centered(dst, t.name, (float64(i)+.5)*w, 60, p.ink)
+	}
+	for i, r := range arcTabs[b.tab].rooms {
+		box := g.blueprintRect(i)
+		ink, bg := p.ink, p.panel
+		if i == b.row {
+			bg = p.edge
+		}
+		price := arcDollars(s.Quote(r))
+		if !b.allowed[r] || s.Cash < s.Quote(r) {
+			ink = p.muted
+			bg = p.background
+		}
+		rect(dst, float64(box.Min.X), float64(box.Min.Y+1), float64(box.Dx()), float64(box.Dy()-2), bg)
+		y := box.Min.Y + box.Dy()/2 + 4
+		label(dst, r.Name(), box.Min.X+10, y, ink)
+		label(dst, price, box.Max.X-10-7*len(price), y, ink)
+	}
+	msg := b.message
+	if msg == "" {
+		msg = "Drag to a bay, or double-click to place."
+	}
+	centered(dst, msg, float64(g.width)/2, float64(g.height-20), p.muted)
+}

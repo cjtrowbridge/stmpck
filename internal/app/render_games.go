@@ -357,10 +357,7 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 		}
 		x := float64(i*g.width) / 4
 		w := float64(g.width) / 4
-		if !g.setup && g.Selected == play.ArcologyID {
-			w = float64(g.width) / 3
-			x = float64(max(0, i-1)) * w
-		}
+
 		if g.wideSalvage {
 			r := g.salvageFooterButton(i)
 			rect(dst, float64(r.Min.X), float64(r.Min.Y), float64(r.Dx()), float64(r.Dy()), p.panel)
@@ -368,7 +365,11 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 			continue
 		}
 		rect(dst, x+4, y, w-8, 48, p.panel)
-		centered(dst, name, x+w/2, y+24, p.ink)
+		if g.Selected == play.ArcologyID && !g.setup && i == 1 {
+			emoji(dst, "1f528", x+w/2, y+24, 24)
+		} else {
+			centered(dst, name, x+w/2, y+24, p.ink)
+		}
 	}
 
 	if g.saveFailed.Load() {

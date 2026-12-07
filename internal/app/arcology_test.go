@@ -319,6 +319,10 @@ func TestArcologySpeedAndReturn(t *testing.T) {
 	g.Back()
 	g.galleryOrder = []int{play.ArcologyID}
 	g.Open(0)
+	if !g.resumeMenu || !g.setup {
+		t.Fatal("missing saved-game choice")
+	}
+	g.confirmGame()
 	if g.paused || g.setup || g.resumeMenu || g.games.Arcology.Rate() != 100 || start != g.games.Arcology.CalendarStart || g.games.Arcology.DayTick != 80 {
 		t.Fatal("return changed or stopped settlement")
 	}
@@ -392,4 +396,36 @@ func TestModuleResidentInspectionPages(t *testing.T) {
 		g.chooseArcEntry(next)
 	}
 	t.Fatal("last household member unreachable")
+}
+
+func TestBlueprintAffordabilityAndIndicators(t *testing.T) {
+	g := idleGame(t, play.ArcologyID)
+	s := &g.games.Arcology
+	g.startArcClock()
+	g.gameAction(1)
+	if !g.arcBuild.open {
+		t.Fatal("hammer not wired")
+	}
+	s.Cash = s.Quote(arcology.Apartment) - 1
+	if g.selectBlueprint(0) {
+		t.Fatal("unaffordable blueprint selected")
+	}
+	s.Cash++
+	if !g.selectBlueprint(0) {
+		t.Fatal("affordable blueprint disabled")
+	}
+	s.Cash--
+	g.dropBlueprint(arcology.Founding - 1)
+	if !g.arcBuild.open || s.Rooms[arcology.Founding-1] != arcology.Empty {
+		t.Fatal("stale quote spent cash")
+	}
+	g.Back()
+	for i, m := range arcMetrics {
+		r := g.metricRect(i)
+		g.playTap(float64(r.Min.X+3), float64(r.Min.Y+3))
+		if !g.arcMenu || g.arcInspect.resident != m.report {
+			t.Fatal("indicator", i)
+		}
+		g.arcMenu = false
+	}
 }
