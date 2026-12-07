@@ -698,7 +698,7 @@ func TestTechnologyCatalogCoverage(t *testing.T) {
 func TestFoodStatementSeparatesHarvestFromTrade(t *testing.T) {
 	g := idleGame(t, play.ArcologyID)
 	s := &g.games.Arcology
-	if !g.metricRect(len(arcMetrics) - 1).Empty() {
+	if !g.metricRect(chemicalMetricRow).Empty() {
 		t.Fatal("chemical indicator before demand")
 	}
 	s.Last = arcology.Ledger{Harvest: 90, IndoorMeals: [5]int{20, 0, 30, 10, 10}, Served: 25, FoodDemand: 25, FoodNet: 65, Exported: 7, Imported: 2, FoodTradeDollars: 19, ChemicalOut: 9}
@@ -734,5 +734,25 @@ func TestRecyclingFarmInspection(t *testing.T) {
 		if !found {
 			t.Fatal(room, want, g.arcInspect.lines)
 		}
+	}
+}
+
+func TestResourceStocksAndPopulationLayout(t *testing.T) {
+	g := idleGame(t, play.ArcologyID)
+	s := &g.games.Arcology
+	s.Last.FoodNet, s.Food = -27, 518
+	s.Last.ChemicalMade, s.Last.ChemicalDemand, s.Chemicals = 31, 6, 74
+	if v, n := stockMetric(s, arcFood); v != -27 || n != 518 {
+		t.Fatal(v, n)
+	}
+	if v, n := stockMetric(s, arcChemicals); v != 25 || n != 74 {
+		t.Fatal(v, n)
+	}
+	pop := chemicalMetricRow + 1
+	old := g.metricRect(pop)
+	s.ChemicalMarket = true
+	chem := g.metricRect(chemicalMetricRow)
+	if arcMetrics[pop].report != arcPopulation || arcMetrics[chemicalMetricRow].icon != "1f9ea" || chem.Min != old.Min || chem.Max.Y != g.metricRect(pop).Min.Y {
+		t.Fatal("unlocked row positions", old, chem, g.metricRect(pop))
 	}
 }

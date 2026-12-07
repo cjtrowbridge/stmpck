@@ -10,16 +10,37 @@ import (
 var arcMetrics = [...]struct {
 	icon   string
 	report int
-}{{"1f4b0", arcBudget}, {"", arcBudget}, {"1f33e", arcFood}, {"1f4a7", arcWater}, {"26a1", arcPower}, {"1f465", arcPopulation}, {"", arcPopulation}, {"", arcTech}, {"", arcChemicals}}
+}{{"1f4b0", arcBudget}, {"", arcBudget}, {"1f33e", arcFood}, {"1f4a7", arcWater}, {"26a1", arcPower}, {"1f9ea", arcChemicals}, {"1f465", arcPopulation}, {"", arcPopulation}, {"", arcTech}}
+
+const chemicalMetricRow = 5
+
+func stockMetric(s *a.Settlement, report int) (int, int) {
+	if report == arcFood {
+		return s.Last.FoodNet, s.Food
+	}
+	return s.Last.ChemicalMade - s.Last.ChemicalDemand, s.Chemicals
+}
 
 func (g *Game) metricRect(n int) image.Rectangle {
-	if arcMetrics[n].report == arcChemicals && !g.games.Arcology.ChemicalMarket {
-		return image.Rectangle{}
+	s := &g.games.Arcology
+	stat := arcMetrics[n].report
+	width := 119
+	if stat == arcFood || stat == arcChemicals {
+		change, total := stockMetric(s, stat)
+		width = max(width, 24+7*len(fmt.Sprintf("%+d (%d)", change, total)))
+	}
+	if !s.ChemicalMarket {
+		if stat == arcChemicals {
+			return image.Rectangle{}
+		}
+		if n > chemicalMetricRow {
+			n--
+		}
 	}
 	x, y, _, h := g.gameRect()
 	height := min(21, max(14, int(h)/len(arcMetrics)))
 	left, top := int(x)+3, int(y)+2
-	return image.Rect(left, top+n*height, left+119, top+(n+1)*height)
+	return image.Rect(left, top+n*height, left+width, top+(n+1)*height)
 }
 
 func jobseekers(s *a.Settlement) int {
@@ -60,22 +81,21 @@ func (g *Game) drawArcHUD(dst *ebiten.Image, s *a.Settlement, p palette) {
 			}
 		case 1:
 			str = arcMoney(s.Cash, s.CreditCents)
-		case 2:
-			v = int64(s.Last.FoodNet)
+		case 2, chemicalMetricRow:
+			change, total := stockMetric(s, metric.report)
+			v = int64(change)
+			str = fmt.Sprintf("%d (%d)", change, total)
 		case 3:
 			v = int64(s.Last.WaterNet)
 		case 4:
 			v = int64(s.Last.Power - s.Last.PowerUsed)
-		case 5:
+		case 6:
 			v = int64(m.Arrivals - m.Departures)
 			str = fmt.Sprintf("%d (%d)", v, len(s.People))
-		case 7:
+		case 8:
 			have, total := techCount(s.Technology())
 			str = fmt.Sprintf("Tech %d/%d", have, total)
-		case 8:
-			v = int64(s.Last.ChemicalMade - s.Last.ChemicalDemand)
-			label(dst, "Chem", r.Min.X+4, mid+4, p.muted)
-		case 6:
+		case 7:
 			str = "Unemployed  --"
 			if len(s.People) > 0 {
 				str = fmt.Sprintf("Unemployed %.0f%%", 100*float64(jobseekers(s))/float64(len(s.People)))

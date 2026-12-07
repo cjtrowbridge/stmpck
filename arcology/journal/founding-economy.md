@@ -349,3 +349,7 @@ Firefox displayed pantry reservations and the wholesale delivery countdown. The 
 
 Build 77 corrects the stock readout on intensive facilities. The model already charges aquaculture three recycling and mycoculture one recycling per batch. Native tests checked the actual deductions, blocked batches without recycling and the inspected lines for both farms and hydroponics.
 Firefox confirmed the correct recycling quantities and stocks on both farm screens. The canonical pipeline published and verified Linux, WebAssembly and Android at 99882d3. A Pixel 4a running build 28 offered and downloaded the matching build 77 APK.
+
+### Food and chemical HUD totals
+
+Food shows its daily production surplus and current pantry stock. The chemical row shows its daily local production surplus and stored chemical units, with the bundled test-tube emoji above population. The rows below close up when chemical demand has not yet appeared. Native tests cover stock and surplus values and report targets in both layouts.

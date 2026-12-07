@@ -215,6 +215,8 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Show each farm’s actual input stock. [plans/past/farm-inputs.md](plans/past/farm-inputs.md)
 
+- [ ] Show food and chemical totals in the HUD. [plans/current/hud-stock.md](plans/current/hud-stock.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.
