@@ -43,7 +43,7 @@ Falling below the [civil unrest threshold](ECONOMY.md#civil-unrest-and-the-gover
 
 Each lobby serves the nearest three stories above and below by stairs. The playable founding shell has one street lobby.
 
-- [ ] Founding shell and utility room. [arcology/plans/current/founding-shell.md](plans/current/founding-shell.md)
+- [x] Founding shell and utility room. [arcology/plans/past/founding-shell.md](plans/past/founding-shell.md)
 
 ## Proposed scope
 
