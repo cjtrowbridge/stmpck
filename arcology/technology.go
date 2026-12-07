@@ -21,6 +21,8 @@ func (t TechnologyState) Unlocked(r Room) bool {
 		return t.Coop && t.Peak >= 100
 	case Datacenter:
 		return !t.Coop && t.Peak >= 100
+	case Hostel:
+		return t.Coop || t.Peak >= 200
 	case LargeBiogas:
 		return t.Peak >= 100 && t.Unlocked(Biogas)
 	case Biogas:

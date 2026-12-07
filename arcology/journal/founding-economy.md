@@ -315,3 +315,7 @@ The full Go suite passed. Firefox loaded pre-expansion coordinates under both ch
 At a peak population of 100 each charter can build one four-bay AI facility. Both cost $1 million and increase local food, water, recycling and electricity production. The partnership facility collects 90% of the increase in kind. Native tests cover both charters, four-cell placement, fractional entitlements across a save, employee deliveries over 64 days, water storage and facility removal. Reviewed the three Arcology preview styles and loop endpoints after canonical regeneration. The full manifest covers 105 images totaling 3,093,907 bytes.
 
 Firefox displayed the lab and datacenter under their respective charters and opened each production report from its fourth bay. The full Go suite passed. The canonical publish verified Linux, WebAssembly and Android at ede3b73. A Pixel 4a running build 28 offered the update and staged the matching build 71 APK.
+
+### Starting offices and hostels
+
+Both charters start with a contributed two-bay office beside their charter rooms. Native regressions verify the wider stair spacing, job assignments, housing placement, hostel construction cost, charter gates and occupancy. A fully occupied hostel bills $400 per night or $12,000 over a complete calendar month with monthly billing selected. Each hostel has its own rate. Reviewed the founding settlement in the wireframe, default and vivid preview posters and representative animation frames. Canonical capture generated 105 images totaling 3,084,290 bytes.

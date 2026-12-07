@@ -11,7 +11,7 @@ func TestTwoFoundingEconomies(t *testing.T) {
 		if !s.Build(Founding-1, Apartment) {
 			t.Fatal("housing")
 		}
-		if !coop && !s.Build(Founding+4, Franchise) {
+		if !coop && !s.Build(Founding+6, Franchise) {
 			t.Fatal("franchise")
 		}
 		s.NextDay()
@@ -92,7 +92,7 @@ func TestMonthlyGrossRent(t *testing.T) {
 		s.People = append(s.People, Resident{Home: Founding - 1, ID: i + 1, Cash: 5000})
 	}
 	s.Build(8, Lift)
-	s.Build(Founding+4, Franchise)
+	s.Build(Founding+6, Franchise)
 	total := 0
 	for i := 0; i < 31; i++ {
 		s.NextDay()
@@ -115,7 +115,7 @@ func TestGardenAndLiftProgression(t *testing.T) {
 				t.Fatal("west expansion", j)
 			}
 		}
-		if !s.Build(Founding+4, Apartment) {
+		if !s.Build(Founding+6, Apartment) {
 			t.Fatal("east expansion")
 		}
 		// Populate actual units at three per apartment. Leave one ready for arrival.
@@ -130,11 +130,11 @@ func TestGardenAndLiftProgression(t *testing.T) {
 				s.People = append(s.People, Resident{Home: j, Cash: 5000})
 			}
 		}
-		if s.Build((Street+1)*Cols+FirstCol+6, Lift) {
+		if s.Build((Street+1)*Cols+FirstCol+8, Lift) {
 			t.Fatal("early elevator")
 		}
 		s.NextDay()
-		if !s.LiftUnlocked || !s.Valid() || !s.Build((Street+1)*Cols+FirstCol+6, Lift) || !s.ShaftStop(FirstCol+6, Street) || s.Rooms[Founding-2*Cols] != Beds {
+		if !s.LiftUnlocked || !s.Valid() || !s.Build((Street+1)*Cols+FirstCol+8, Lift) || !s.ShaftStop(FirstCol+8, Street) || s.Rooms[Founding-2*Cols] != Beds {
 			t.Fatal("milestone or raised roof")
 		}
 		s.People = nil
@@ -175,7 +175,7 @@ func TestTerracedConstruction(t *testing.T) {
 
 func TestHousingAndPaidShiftsHaveRoomLimits(t *testing.T) {
 	s := New(true)
-	for j := 1; j <= 5; j++ {
+	for j := 1; j <= 8; j++ {
 		if !s.Build(Founding-j, Apartment) {
 			t.Fatal("home", j)
 		}
@@ -186,7 +186,7 @@ func TestHousingAndPaidShiftsHaveRoomLimits(t *testing.T) {
 			t.Fatal("farm", i)
 		}
 	}
-	for range 20 {
+	for range 25 {
 		s.NextDay()
 	}
 	homes, jobs := map[int]int{}, map[int]int{}
@@ -212,10 +212,10 @@ func TestHousingAndPaidShiftsHaveRoomLimits(t *testing.T) {
 			t.Fatal(homes)
 		}
 	}
-	if len(homes) != 5 || jobs[first] != 4 || jobs[second] != 4 || jobs[Founding+2] != 4 || seeking != 3 {
+	if len(homes) != 8 || jobs[first] != 4 || jobs[second] != 4 || jobs[Founding+2] != 4 || jobs[Founding+4] != 10 || seeking != 2 {
 		t.Fatal(homes, jobs, seeking)
 	}
-	if !s.Replace(Founding-1, Empty) || len(s.People) != 12 || s.Last.Departures != 3 {
+	if !s.Replace(Founding-1, Empty) || len(s.People) != 21 || s.Last.Departures != 3 {
 		t.Fatal("relocation exceeded capacity")
 	}
 }
@@ -223,7 +223,7 @@ func TestHousingAndPaidShiftsHaveRoomLimits(t *testing.T) {
 func TestApartmentFootprintsAndReplacements(t *testing.T) {
 	for _, room := range []Room{Apartment, OneBed, TwoBed, ThreeBed} {
 		s := New(true)
-		i := Founding + 4
+		i := Founding + 6
 		if !s.Build(i, room) || !s.Valid() || s.East != i%Cols+room.Width()-1 {
 			t.Fatalf("could not expand for %s", room.Name())
 		}

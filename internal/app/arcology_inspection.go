@@ -217,7 +217,14 @@ func (g *Game) inspectArc(id int) {
 					} else {
 						line("Unfitted floor space")
 					}
-				case a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed:
+				case a.Hostel, a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed:
+					if r == a.Hostel {
+						if s.MonthlyHostels[i] {
+							line("Rate: $300 per resident per month")
+						} else {
+							line("Rate: $10 per resident per night")
+						}
+					}
 					count, rent := 0, 0
 					for _, p := range s.People {
 						if p.Home == i {
@@ -410,6 +417,7 @@ const (
 	arcGarage
 	arcAddPassenger
 	arcAddFreight
+	arcHostelRate
 )
 
 func (g *Game) showArcInspection() {

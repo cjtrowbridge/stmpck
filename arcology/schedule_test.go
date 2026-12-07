@@ -10,7 +10,7 @@ func TestLeisureMilestonesAndAdmissions(t *testing.T) {
 	for _, coop := range []bool{true, false} {
 		for _, venue := range []Room{Pub, Theater} {
 			s := New(coop)
-			site := Founding + 4
+			site := Founding + 6
 			threshold := 15
 			if venue == Theater {
 				threshold = 20
@@ -69,7 +69,7 @@ func TestLeisureMilestonesAndAdmissions(t *testing.T) {
 func TestHousingCurveAndVacancies(t *testing.T) {
 	for j, r := range []Room{Apartment, OneBed, TwoBed, ThreeBed} {
 		s := New(true)
-		home := Founding + 4
+		home := Founding + 6
 		places := []int{3, 3, 6, 9}[j]
 		price := []int{400000, 450000, 625000, 800000}[j]
 		if s.Quote(r) != price || !s.Build(home, r) {
@@ -111,7 +111,7 @@ func TestEveningOnAnotherFloor(t *testing.T) {
 
 func TestLibraryRewardAndAccess(t *testing.T) {
 	s := New(true)
-	i := Founding + 4
+	i := Founding + 6
 	s.PeakResidents = 14
 	if s.Build(i, Library) {
 		t.Fatal("early library")
@@ -132,9 +132,12 @@ func TestLibraryRewardAndAccess(t *testing.T) {
 func TestEmploymentTenants(t *testing.T) {
 	for _, coop := range []bool{false, true} {
 		s := New(coop)
+		if !s.Replace(Founding+4, Empty) {
+			t.Fatal("clear starting office for tenant payroll test")
+		}
 		s.SetWage(1950)
 		s.SetRent(3100)
-		i := Founding + 4
+		i := Founding + 6
 		s.PeakResidents = 74
 		if s.Build(i, ArtistStudio) || s.Build(i, Office) {
 			t.Fatal("early tenants")
@@ -181,7 +184,7 @@ func TestLifetimePatrons(t *testing.T) {
 	for _, r := range []Room{Cafe, Library, Pub, Theater} {
 		s := New(true)
 		s.PeakResidents = 30
-		site := Founding + 4
+		site := Founding + 6
 		if !s.Build(site, r) {
 			t.Fatal(r)
 		}
@@ -210,8 +213,8 @@ func TestLifetimePatrons(t *testing.T) {
 		s := New(coop)
 		s.Build(Founding-1, Apartment)
 		if !coop {
-			s.Build(Founding+4, Franchise)
-			s.Build(Founding+5, Franchise)
+			s.Build(Founding+6, Franchise)
+			s.Build(Founding+7, Franchise)
 		}
 		for range 6 {
 			s.NextDay()
@@ -220,7 +223,7 @@ func TestLifetimePatrons(t *testing.T) {
 		for _, n := range s.Patrons {
 			total += n
 		}
-		if total != 15 || (coop && s.Patrons[Founding+2] != 15) || (!coop && (s.Patrons[Founding+4] == 0 || s.Patrons[Founding+5] == 0)) {
+		if total != 15 || (coop && s.Patrons[Founding+2] != 15) || (!coop && (s.Patrons[Founding+6] == 0 || s.Patrons[Founding+7] == 0)) {
 			t.Fatal("meal attribution", s.Patrons)
 		}
 	}

@@ -100,7 +100,7 @@ func (c *Collection) Demonstrate(n int) {
 		c.Arcology.Build(arcology.Founding-2, arcology.Biogas)
 	}
 	if n == 360 {
-		c.Arcology.Build(arcology.Founding+4, arcology.Recycler)
+		c.Arcology.Build(arcology.Founding+6, arcology.Recycler)
 	}
 	if n%24 == 0 {
 		c.Robinson.Demonstrate(n / 24)

@@ -15,7 +15,7 @@ func TestMonthlyCashAndTrade(t *testing.T) {
 		opening := cash()
 		s.Build(Founding-1, Apartment)
 		if !coop {
-			s.Build(Founding+4, Franchise)
+			s.Build(Founding+6, Franchise)
 		}
 		s.Build(Founding-Cols, Beds)
 		s.Replace(Founding-Cols, Tank)

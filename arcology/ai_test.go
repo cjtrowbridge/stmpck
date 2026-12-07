@@ -77,7 +77,7 @@ func TestAIHarvestReachesGrowers(t *testing.T) {
 		if !s.Build(Founding-Cols, Beds) || !s.Build(Founding-1, Apartment) {
 			t.Fatal("farm setup")
 		}
-		if !coop && !s.Build(Founding+4, Franchise) {
+		if !coop && !s.Build(Founding+6, Franchise) {
 			t.Fatal("franchise")
 		}
 		facility, base := Datacenter, 225

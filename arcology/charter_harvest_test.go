@@ -15,7 +15,7 @@ func TestCharterFarmEconomy(t *testing.T) {
 			if s.Cash != c.cash || !s.Build(Founding-Cols, garden) {
 				t.Fatal("founding balance or garden")
 			}
-			if !c.coop && !s.Build(Founding+4, Franchise) {
+			if !c.coop && !s.Build(Founding+6, Franchise) {
 				t.Fatal("outlet")
 			}
 			// One paid grower for 32 days, with a save and reload during a partial harvest.

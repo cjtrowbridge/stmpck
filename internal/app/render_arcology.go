@@ -123,7 +123,7 @@ func (g *Game) arcUse() {
 		g.arcAccounts(arcTrade)
 	case a.Well:
 		s.Redrill()
-	case a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed:
+	case a.Hostel, a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed:
 		g.arcCycle()
 	case a.Empty:
 		opts := s.Options(g.cursor)
@@ -184,7 +184,7 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 		if s.Export {
 			detail = "Trade policy: export surplus"
 		}
-	case a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed:
+	case a.Hostel, a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed:
 		homes := 0
 		for _, r := range s.People {
 			if r.Home == g.cursor {
@@ -388,6 +388,24 @@ func drawArcRoomArt(dst *ebiten.Image, r a.Room, x, floorY, rw, height float64, 
 		}
 	}
 	switch r {
+	case a.Hostel:
+		for j := 0; j < 5; j++ {
+			left := .035 + .19*float64(j)
+			b(left, .17, .012, .65, p.muted)
+			b(left+.15, .17, .012, .65, p.muted)
+			for k := 0; k < 2; k++ {
+				level := .35 + .34*float64(k)
+				b(left, level, .16, .048, p.muted)
+				b(left+.014, level-.06, .13, .06, p.b)
+				b(left+.016, level-.08, .033, .045, p.ink)
+				if asleep && present > j*2+k {
+					b(left+.052, level-.092, .084, .07, p.a)
+				}
+			}
+			for k := 0; k < 3; k++ {
+				b(left+.141, .42+.098*float64(k), .024, .024, p.ink)
+			}
+		}
 	case a.CommunityAILab:
 		wood, plaster, glow, leaf := rgb(0x815339), rgb(0xbb8863), rgb(0xffdb90), rgb(0x619b66)
 		if wire {
@@ -1333,7 +1351,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	if active {
 		g.drawArcHUD(dst, s, p)
 		hint := "Select a bay"
-		if !s.Has(a.Apartment) && !s.Has(a.OneBed) && !s.Has(a.TwoBed) && !s.Has(a.ThreeBed) {
+		if !s.Has(a.Apartment) && !s.Has(a.OneBed) && !s.Has(a.TwoBed) && !s.Has(a.ThreeBed) && !s.Has(a.Hostel) {
 			hint = "Build an apartment beside floor two"
 		} else if s.Day == 0 && (s.Coop || s.Has(a.Franchise)) {
 			hint = "Awaiting first arrival"

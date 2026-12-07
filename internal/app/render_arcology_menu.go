@@ -142,6 +142,12 @@ func (g *Game) arcModuleActions(items []arcEntry) []arcEntry {
 		case a.Center, a.Board:
 			add("Trade policy", a.Empty, arcTrade)
 			add("Budget", a.Empty, arcBudget)
+		case a.Hostel:
+			price := "Use $300 monthly rate"
+			if s.MonthlyHostels[g.cursor] {
+				price = "Use $10 nightly rate"
+			}
+			add(price, a.Empty, arcHostelRate)
 		case a.Well:
 			setting := "Off"
 			if s.AutoRedrill {
@@ -273,6 +279,19 @@ func (g *Game) chooseArcEntry(n int) {
 		s.AddCar(g.cursor%a.Cols, item.choice == arcAddFreight)
 	}
 	if item.choice == arcStop || item.choice == arcGarage || item.choice == arcAddPassenger || item.choice == arcAddFreight {
+		g.saveGames()
+		g.openArcMenu()
+		return
+	}
+	if item.choice == arcHostelRate && s.Rooms[g.cursor] == a.Hostel {
+		if s.MonthlyHostels[g.cursor] {
+			delete(s.MonthlyHostels, g.cursor)
+		} else {
+			if s.MonthlyHostels == nil {
+				s.MonthlyHostels = map[int]bool{}
+			}
+			s.MonthlyHostels[g.cursor] = true
+		}
 		g.saveGames()
 		g.openArcMenu()
 		return

@@ -20,6 +20,7 @@ var arcTabs = [...]struct {
 	{"Food", []a.Room{a.Beds, a.SolarGarden, a.Kitchen, a.Franchise, a.Cafe}},
 	{"Infrastructure", []a.Room{a.Tank, a.Well, a.Recycler, a.Biogas, a.LargeBiogas, a.Treatment, a.CommunityAILab, a.Datacenter, a.Utility, a.Stairwell, a.Lift, a.FreightShaft}},
 	{"Civic", []a.Room{a.Center, a.Board, a.Chamber, a.Pub, a.Theater, a.Library, a.ArtistStudio, a.Office}},
+	{"Hotel", []a.Room{a.Hostel}},
 }
 
 type arcBuilder struct {
@@ -30,7 +31,7 @@ type arcBuilder struct {
 	message       string
 	sites         []bool
 	visible       [len(arcTabs)][]a.Room
-	allowed       [a.Datacenter + 1]bool
+	allowed       [a.Hostel + 1]bool
 }
 
 func (g *Game) openBuilder() {
@@ -39,7 +40,7 @@ func (g *Game) openBuilder() {
 }
 func (g *Game) refreshBlueprints() {
 	b := &g.arcBuild
-	b.allowed = [a.Datacenter + 1]bool{}
+	b.allowed = [a.Hostel + 1]bool{}
 	s := &g.games.Arcology
 	b.sites = make([]bool, len(s.Rooms))
 	for i := range s.Rooms {
@@ -269,6 +270,9 @@ func (g *Game) drawBlueprintArt(dst *ebiten.Image, r a.Room, x, floor, width, he
 }
 
 func arcFlow(r a.Room) string {
+	if r == a.Hostel {
+		return "40 beds; $10/night or $300/month each"
+	}
 	if r.Housing() {
 		return fmt.Sprintf("Up to %d residents; earns rent", r.Places())
 	}

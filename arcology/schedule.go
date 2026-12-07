@@ -14,6 +14,9 @@ const (
 )
 
 func (r Room) Places() int {
+	if r == Hostel {
+		return 40
+	}
 	if r.Housing() {
 		return ApartmentPlaces * r.Width()
 	}

@@ -8,7 +8,7 @@ import (
 func TestFleetStopsAndApproach(t *testing.T) {
 	s := New(true)
 	s.PeakResidents = 50
-	col := FirstCol + 4
+	col := FirstCol + 6
 	bay := (Street-2)*Cols + col
 	if !s.Build(bay, Lift) || !s.Build(bay+1, FreightShaft) || !s.AddCar(col, false) || !s.AddCar(col+1, true) {
 		t.Fatal("install passenger and freight fleets")
@@ -46,10 +46,10 @@ func TestFleetStopsAndApproach(t *testing.T) {
 func TestParallelFreightAndGarage(t *testing.T) {
 	s := New(true)
 	s.PeakResidents = 50
-	col := FirstCol + 4
+	col := FirstCol + 6
 	garden := Founding - Cols
 	outlet := Founding + 2
-	if !s.Build(garden, Beds) || !s.Build(garden+4, FreightShaft) || !s.AddCar(col, true) {
+	if !s.Build(garden, Beds) || !s.Build(garden+6, FreightShaft) || !s.AddCar(col, true) {
 		t.Fatal("freight setup")
 	}
 	for range 2 {
@@ -74,11 +74,11 @@ func TestParallelFreightAndGarage(t *testing.T) {
 		t.Fatal("free frontage change")
 	}
 	s.PeakResidents = 14
-	if s.Build(Founding+5, Cafe) {
+	if s.Build(Founding+7, Cafe) {
 		t.Fatal("early café")
 	}
 	s.PeakResidents = 15
-	if !s.Build(Founding+5, Cafe) || Cafe.Width() != 1 || Cafe.LeisureReward() == 0 {
+	if !s.Build(Founding+7, Cafe) || Cafe.Width() != 1 || Cafe.LeisureReward() == 0 {
 		t.Fatal("café unlock")
 	}
 }
@@ -86,7 +86,7 @@ func TestParallelFreightAndGarage(t *testing.T) {
 func TestHeightMilestoneAndShaftExclusion(t *testing.T) {
 	s := New(true)
 	s.PeakResidents = 49
-	col := FirstCol + 4
+	col := FirstCol + 6
 	if !s.Build((Street-3)*Cols+col, Apartment) || s.Build(col, Apartment) || s.Build(col, Stairwell) || !s.Build(col, Beds) {
 		t.Fatal("three enclosed floors plus roof")
 	}
@@ -113,8 +113,8 @@ func TestSharedFreightMigrationCompletesDelivery(t *testing.T) {
 	s := New(true)
 	s.PeakResidents = 50
 	garden := Founding - Cols
-	col := FirstCol + 4
-	if !s.Build(garden, Beds) || !s.Build(garden+4, Lift) || !s.Build(Founding-1, Apartment) {
+	col := FirstCol + 6
+	if !s.Build(garden, Beds) || !s.Build(garden+6, Lift) || !s.Build(Founding-1, Apartment) {
 		t.Fatal("setup")
 	}
 	s.Cars[col].Freight = true
@@ -136,7 +136,7 @@ func TestSharedFreightMigrationCompletesDelivery(t *testing.T) {
 
 func TestDirectionalPassengerStops(t *testing.T) {
 	s := New(true)
-	col := FirstCol + 4
+	col := FirstCol + 6
 	s.LiftUnlocked = true
 	if !s.Build(col, Lift) {
 		t.Fatal("shaft")
@@ -187,7 +187,7 @@ func TestDirectionalPassengerStops(t *testing.T) {
 
 func TestDirectionalFreightAndOverflow(t *testing.T) {
 	s := New(true)
-	col := FirstCol + 4
+	col := FirstCol + 6
 	s.LiftUnlocked = true
 	if !s.Build(col, FreightShaft) {
 		t.Fatal("shaft")

@@ -38,8 +38,8 @@ func TestArcologyFoundingInput(t *testing.T) {
 		g.openArcMenu()
 		g.chooseArcEntry(0)
 		if charter == 0 {
-			tap(arcology.Founding + 4)
-			tap(arcology.Founding + 4)
+			tap(arcology.Founding + 6)
+			tap(arcology.Founding + 6)
 			if !g.arcMenu {
 				t.Fatal("missing double-tap menu")
 			}
@@ -168,17 +168,18 @@ func TestFoundingShellHitTargets(t *testing.T) {
 		g.width, g.height = size[0], size[1]
 		x, y, w, h := g.gameRect()
 		x, y, w, h = arcGridFrame(x, y, w, h)
+		x, y, w, h = settlementFrame(&g.games.Arcology, x, y, w, h)
 		at := func(u, v float64) { g.expansionTap(x+w*u, y+h*v) }
 		middle := arcTop + arcHeight*3.5/arcology.Rows
 		at(arcLeft+arcBay/2, middle)
 		if !g.arcFocus || g.cursor != arcology.Founding || g.games.Arcology.Rooms[g.cursor] != arcology.Utility {
 			t.Fatal("utility room hit", size)
 		}
-		at(.09, middle)
+		at(arcBayLeft(&g.games.Arcology, g.games.Arcology.West-1)+arcBay/2, middle)
 		if !g.arcFocus || len(g.games.Arcology.Options(g.cursor)) == 0 {
 			t.Fatal("missing expansion bay")
 		}
-		at(.91, middle)
+		at(arcBayLeft(&g.games.Arcology, g.games.Arcology.East+1)+arcBay/2, middle)
 		if !g.arcFocus || len(g.games.Arcology.Options(g.cursor)) == 0 {
 			t.Fatal("missing expansion bay")
 		}
@@ -236,7 +237,7 @@ func TestArcologySideModulesReachRoof(t *testing.T) {
 	{
 		roof := arcology.Street - 1
 		y := arcTop + float64(roof)*arcHeight/arcology.Rows
-		for _, u := range []float64{arcShellLeft + arcStairWidth/2, 1 - arcShellLeft - arcStairWidth/2} {
+		for _, u := range []float64{arcShellLeft + arcStairWidth/2, arcBayLeft(s, s.StairEast) + 1.5*arcBay} {
 			target := arcTarget(s, u, y+.0001)
 			if u < .5 && target != westStair || u > .5 && target != eastStair || arcTarget(s, u, y-arcHeight/arcology.Rows-.0001) != -1 {
 				t.Fatal("roof landing", roof, target)
@@ -528,7 +529,7 @@ func TestBudgetResetsIndependently(t *testing.T) {
 
 func TestExpandedFoundingStairTargets(t *testing.T) {
 	s := arcology.New(true)
-	for _, j := range []int{-1, 4, -2, 5} {
+	for _, j := range []int{-1, 6, -2, 7} {
 		if !s.Build(arcology.Founding+j, arcology.Apartment) {
 			t.Fatal("expansion")
 		}

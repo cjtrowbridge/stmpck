@@ -44,6 +44,7 @@ const (
 	LargeBiogas
 	CommunityAILab
 	Datacenter
+	Hostel
 )
 const ApartmentPlaces = 3
 const FarmJobs = 4
@@ -56,7 +57,7 @@ const Street = 4
 const FirstCol = (Cols - 4) / 2
 const Founding = (Street-1)*Cols + FirstCol
 
-var names = [...]string{"Open bay", "Elevator shaft", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Studio apt", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine", "1b apt", "2b apt", "3b apt", "Solarpunk rooftop garden", "Pub", "Movie theater", "Library", "Artist studios", "Office space", "Stairwell", "Freight shaft", "Cafe", "Large biogas reactor", "Community AI lab", "Datacenter"}
+var names = [...]string{"Open bay", "Elevator shaft", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Studio apt", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine", "1b apt", "2b apt", "3b apt", "Solarpunk rooftop garden", "Pub", "Movie theater", "Library", "Artist studios", "Office space", "Stairwell", "Freight shaft", "Cafe", "Large biogas reactor", "Community AI lab", "Datacenter", "Hostel"}
 var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10, 0, 0, 10, 1}
 
 func (r Room) Name() string { return names[r] }
@@ -81,6 +82,7 @@ type Ledger struct {
 	Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int
 }
 type Settlement struct {
+	MonthlyHostels   map[int]bool `json:",omitempty"`
 	AICarry          [4]AIFraction
 	UpperRows        int  `json:",omitempty"`
 	FullStairwells   bool `json:",omitempty"`
@@ -132,7 +134,7 @@ type Settlement struct {
 }
 
 func New(coop bool) Settlement {
-	s := Settlement{Rooms: make([]Room, Cells), Paid: make([]int, Cells), GardenPower: make([]uint8, Cells), StairWest: FirstCol, StairEast: FirstCol + 3, LayoutVersion: 3, West: FirstCol, East: FirstCol + 3, Coop: coop, Export: true, Cash: 10_000_000, BudgetVersion: 1}
+	s := Settlement{Rooms: make([]Room, Cells), Paid: make([]int, Cells), GardenPower: make([]uint8, Cells), StairWest: FirstCol, StairEast: FirstCol + 5, LayoutVersion: 3, West: FirstCol, East: FirstCol + 5, Coop: coop, Export: true, Cash: 10_000_000, BudgetVersion: 1}
 	s.appendGround()
 	if !coop {
 		s.ShopCash = 50_000
@@ -140,6 +142,7 @@ func New(coop bool) Settlement {
 	s.FullStairwells = true
 	s.WellYieldVersion = 1
 	s.Rooms[Founding] = Utility
+	s.Rooms[Founding+4] = Office
 	s.fillLobby()
 	s.GarageBays = 1 << FirstCol
 	if coop {
@@ -213,7 +216,7 @@ func (r Room) Width() int {
 	switch r {
 	case Kitchen, Chamber, TwoBed, Library, ArtistStudio, Office, LargeBiogas:
 		return 2
-	case ThreeBed, Pub, Theater:
+	case ThreeBed, Pub, Theater, Hostel:
 		return 3
 	case CommunityAILab, Datacenter:
 		return 4
@@ -226,7 +229,7 @@ func (r Room) Height() int {
 	}
 	return 1
 }
-func (r Room) Housing() bool { return r == Apartment || r >= OneBed && r <= ThreeBed }
+func (r Room) Housing() bool { return r == Apartment || r == Hostel || r >= OneBed && r <= ThreeBed }
 func (s *Settlement) RoomName(i int) string {
 	if s.IsGarage(i) {
 		return "Garage"
@@ -362,7 +365,7 @@ func (s *Settlement) Options(i int) []Room {
 			rooms = append(rooms, r)
 		}
 	}
-	for _, r := range []Room{OneBed, TwoBed, ThreeBed, Pub, Theater, Library, ArtistStudio, Office, Cafe} {
+	for _, r := range []Room{OneBed, TwoBed, ThreeBed, Pub, Theater, Library, ArtistStudio, Office, Cafe, Hostel} {
 		if tech.Unlocked(r) && s.fits(i, r) {
 			rooms = append(rooms, r)
 		}
@@ -489,12 +492,12 @@ func (s *Settlement) NextDay() {
 	m := s.accounts()
 	s.Last = Ledger{}
 	l := &s.Last
-	counts := [Datacenter + 1]int{}
+	counts := [Hostel + 1]int{}
 	for _, r := range s.Rooms {
 		counts[r]++
 	}
 	// One arriving household can fill a connected apartment each day.
-	if counts[Apartment]+counts[OneBed]+counts[TwoBed]+counts[ThreeBed] > 0 {
+	if counts[Apartment]+counts[OneBed]+counts[TwoBed]+counts[ThreeBed]+counts[Hostel] > 0 {
 		occupancy := make([]int, len(s.Rooms))
 		for _, p := range s.People {
 			occupancy[p.Home]++
@@ -663,6 +666,12 @@ func (s *Settlement) NextDay() {
 		rent = rentDaily / n
 		if tenant < rentDaily%n {
 			rent++
+		}
+		if s.Rooms[p.Home] == Hostel {
+			rent = 10
+			if s.MonthlyHostels[p.Home] {
+				rent = dailyCharge(300)
+			}
 		}
 		if p.SpendingMonth != m.Month {
 			p.SpendingMonth = m.Month
@@ -913,7 +922,7 @@ func (s *Settlement) RivalTick() bool {
 	case 0:
 		s.Build(s.UpperRows*Cols+Founding-1, Apartment)
 		if !s.Coop {
-			s.Build(s.UpperRows*Cols+Founding+4, Franchise)
+			s.Build((s.LobbyRow()-1)*Cols+s.StairEast+1, Franchise)
 		}
 	case 1:
 		s.Build(s.RoofDeckAt(FirstCol)*Cols+FirstCol, Beds)

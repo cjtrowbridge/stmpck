@@ -172,6 +172,7 @@ func (s *Settlement) Replace(i int, r Room) bool {
 			s.AutoRedrill = false
 		}
 		delete(s.Patrons, i)
+		delete(s.MonthlyHostels, i)
 		if old.LeisureReward() > 0 {
 			for n := range s.People {
 				p := &s.People[n]
@@ -308,6 +309,13 @@ func (s *Settlement) ExpandSky() int {
 			p.Delivery.Outlet += bays
 		}
 		p.Travel.Destination += rows
+	}
+	if len(s.MonthlyHostels) > 0 {
+		moved := make(map[int]bool, len(s.MonthlyHostels))
+		for i, v := range s.MonthlyHostels {
+			moved[i+bays] = v
+		}
+		s.MonthlyHostels = moved
 	}
 	if len(s.Patrons) > 0 {
 		m := make(map[int]uint64, len(s.Patrons))

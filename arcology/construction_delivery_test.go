@@ -13,10 +13,10 @@ func TestDeliveryReachesOutlet(t *testing.T) {
 		s.Build(garden, Beds)
 		if mode > 0 {
 			s.LiftUnlocked = true
-			s.Build(Founding-Cols+4, Lift)
+			s.Build(Founding-Cols+6, Lift)
 		}
 		if mode == 2 {
-			s.Build(Founding-Cols+5, FreightShaft)
+			s.Build(Founding-Cols+7, FreightShaft)
 		}
 		s.People = []Resident{{Home: Founding - 1, Job: "Roof grower", Travel: Passenger{Level: -2}}}
 		s.DayTick = shiftStart
@@ -87,12 +87,12 @@ func TestLegacyApartmentCreditAndUnaffordableReplacement(t *testing.T) {
 }
 
 func TestInteriorRoofConnectsClosestStairs(t *testing.T) {
-	for _, offset := range []int{1, 2} {
+	for _, offset := range []int{1, 4} {
 		s := New(true)
 		origin := Founding - Cols
 		edge, side := 0, 0
-		if offset == 2 {
-			edge, side = 3, 1
+		if offset == 4 {
+			edge, side = 5, 1
 		}
 		if !s.Build(origin+edge, Tank) || !s.Build(origin+offset, Beds) || s.StairRise != [2]int{} {
 			t.Fatal("outdoor equipment raised stairs")
