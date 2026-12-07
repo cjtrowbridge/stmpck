@@ -101,3 +101,5 @@ The Pixel 4a running code 28 offered the update and staged the APK matching the 
 ## Roof gardens and elevator access
 
 Roof equipment now occupies the deck between the final stair landings. Planting a garden leaves the stair height unchanged. New floors carry installed gardens and tanks to the new deck, including those loaded from older saves. The utility column accepts ordinary stair-served construction. Elevators unlock permanently upon reaching 151 residents and require a paid street installation before any shaft extension. Existing installed elevators retain service.
+
+Firefox played through both charters, planting directly on the slab between the landings, inspecting the utility room, building an apartment above it, and confirming the garden moved up. The canonical pipeline verified the published Linux, WebAssembly and Android artifacts at 6d8888f. The Pixel 4a running code 28 offered the update to 0.8.13-dev (code 39) and staged the matching APK.
