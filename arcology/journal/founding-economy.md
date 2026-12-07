@@ -45,3 +45,9 @@ A new arrival walks in from the street. Residents call the car for travel to an 
 Native tests covered an empty extended shaft, first arrival, FIFO boarding, overflow across multiple trips, return to work and a saved occupied car. Reviewed the community center in portrait and a morning queue of five residents while four others were in transit.
 
 The canonical pipeline published and verified Linux amd64, WebAssembly and Android arm64 artifacts at e9f08de (Android 0.8.5-dev, code 31). Firefox extended the lift in an empty settlement, confirmed the parked car, built upstairs apartments and observed the first resident delivered there. The Pixel 4a running code 28 showed the update offer with the staged APK hash matching public main.
+
+## Lobby stairs and apartment access
+
+The floor-wide construction check used to reject the apartment bay above the community center until a lift stop was purchased. The street lobby now includes switchback stairs serving up to three stories above and below. The founding shell has two upper fit-out floors, the roof and one basement. Stair-served housing pays the normal apartment price. Residents walk between unconnected lift stops and can reach jobs on the roof. A pair of working lift stops still serves trips between them.
+
+The native suite passed both charter openings, apartment construction above and below street level, stair commutes, roof travel, save/resume on the stairs and existing lift dispatch tests. Reviewed the live 393×812 portrait view of a resident climbing to the home above the community center.

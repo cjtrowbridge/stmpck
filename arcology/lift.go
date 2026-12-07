@@ -1,9 +1,10 @@
 package arcology
 
 const (
-	FloorTicks   = 54
-	EntryWalk    = 60
-	liftCapacity = 4
+	FloorTicks      = 54
+	EntryWalk       = 60
+	StairFloorTicks = 72
+	liftCapacity    = 4
 )
 
 // The zero value places a resident at street level, including on legacy saves.
@@ -11,14 +12,27 @@ type Passenger struct {
 	Level            int // Floor relative to the street.
 	Destination      int // Absolute floor for an outstanding trip.
 	EntryTicks, Wait int
+	StairTick        int // One-based progress between adjacent landings.
 	Riding           bool
+}
+
+// The opening settlement has one lobby, at street level.
+func LobbyStairs(floor int) bool {
+	return floor >= 0 && floor < Rows && floor >= Street-3 && floor <= Street+3
 }
 
 func (s *Settlement) request(p *Resident, floor int) {
 	t := &p.Travel
-	if t.Level+Street != floor && s.Rooms[floor*Cols] == Lift {
+	from := t.Level + Street
+	if from == floor {
+		return
+	}
+	if s.Rooms[from*Cols] == Lift && s.Rooms[floor*Cols] == Lift {
 		t.Destination = floor
 		t.Wait = 1
+	} else if LobbyStairs(from) && LobbyStairs(floor) {
+		t.Destination = floor
+		t.StairTick = 1
 	}
 }
 
@@ -36,12 +50,7 @@ func (s *Settlement) workFloor(p *Resident) int {
 	}
 	for i, r := range s.Rooms {
 		if r == room {
-			floor := i / Cols
-			// Roof workers walk the remaining stairs from the highest served landing.
-			for floor < Street && s.Rooms[floor*Cols] != Lift {
-				floor++
-			}
-			return floor
+			return i / Cols
 		}
 	}
 	return p.Home / Cols
@@ -55,6 +64,19 @@ func (s *Settlement) tickLift() {
 		p := &s.People[i]
 		t := &p.Travel
 		switch {
+		case t.StairTick > 0:
+			t.StairTick++
+			if t.StairTick > StairFloorTicks {
+				if t.Destination < t.Level+Street {
+					t.Level--
+				} else {
+					t.Level++
+				}
+				t.StairTick = 1
+				if t.Level+Street == t.Destination {
+					t.StairTick = 0
+				}
+			}
 		case t.Riding:
 			if s.CarPosition == (t.Destination-Street)*FloorTicks {
 				t.Riding = false
@@ -127,11 +149,17 @@ func (s *Settlement) validLift() bool {
 	aboard, destination := 0, -1
 	for _, p := range s.People {
 		t := p.Travel
-		if t.Level < low-Street || t.Level > high-Street || t.Wait < 0 || t.Wait > 100*DayTicks || t.EntryTicks < 0 || t.EntryTicks > EntryWalk {
+		if t.Level < -Street || t.Level >= Rows-Street || (!LobbyStairs(t.Level+Street) && (t.Level < low-Street || t.Level > high-Street)) || t.Wait < 0 || t.Wait > 100*DayTicks || t.EntryTicks < 0 || t.EntryTicks > EntryWalk {
+			return false
+		}
+		if t.StairTick < 0 || t.StairTick > StairFloorTicks {
+			return false
+		}
+		if t.StairTick > 0 && (!LobbyStairs(t.Destination) || !LobbyStairs(t.Level+Street) || t.Level+Street == t.Destination || t.Riding || t.Wait != 0 || t.EntryTicks != 0) {
 			return false
 		}
 		if t.Riding || t.Wait > 0 {
-			if t.Destination < low || t.Destination > high || t.EntryTicks != 0 || t.Destination == t.Level+Street {
+			if t.Level < low-Street || t.Level > high-Street || t.Destination < low || t.Destination > high || t.EntryTicks != 0 || t.Destination == t.Level+Street {
 				return false
 			}
 		}

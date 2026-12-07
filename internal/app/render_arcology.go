@@ -81,7 +81,7 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 	case a.Empty:
 		opts := s.Options(g.cursor)
 		if len(opts) == 0 {
-			detail = "Extend the lift to this floor"
+			detail = "Extend the shaft from the lobby first"
 		} else {
 			v := opts[g.arcChoice%len(opts)]
 			name := v.Name()
@@ -359,11 +359,46 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	shaft := arcLeft + cw/2
 	point := func(i int) (float64, float64) { return arcLeft + (float64(i%4)+.5)*cw, arcTop + (float64(i/4)+.8)*ch }
 	lerp := func(from, to, f float64) float64 { return from + (to-from)*min(1., max(0., f)) }
+	// Alternate the direction of successive flights so adjacent landings meet.
+	stairX := func(row int, progress float64) float64 {
+		// Three short switchbacks fit beside the shaft in a tall portrait bay.
+		k := progress * 3
+		leg := min(2, int(k))
+		run := k - float64(leg)
+		if (row+leg)%2 != 0 {
+			run = 1 - run
+		}
+		return arcLeft + (.015+.255*run)*cw
+	}
+	for row := 0; row < a.Rows-1; row++ {
+		if !a.LobbyStairs(row) || !a.LobbyStairs(row+1) {
+			continue
+		}
+		for step := 0; step < 12; step++ {
+			k := float64(step) / 12
+			u0, u1 := stairX(row, k), stairX(row, float64(step+1)/12)
+			v := arcTop + (float64(row)+.82+k)*ch
+			line(dst, x+u0*w, y+v*h, x+u1*w, y+v*h, 1.5, p.muted)
+			line(dst, x+u1*w, y+v*h, x+u1*w, y+(v+ch/12)*h, 1, p.muted)
+			if step%4 == 0 {
+				end := stairX(row, float64(step+4)/12)
+				line(dst, x+u0*w, y+(v-.055*ch)*h, x+end*w, y+(v+(.333-.055)*ch)*h, 1, p.muted)
+			}
+		}
+	}
 	var queue []a.Passenger
 	aboard := 0
 	for _, resident := range s.People {
 		tr := resident.Travel
 		switch {
+		case tr.StairTick > 0:
+			row := tr.Level + a.Street
+			progress := float64(tr.StairTick-1) / a.StairFloorTicks
+			if tr.Destination < row {
+				row--
+				progress = 1 - progress
+			}
+			person(stairX(row, progress), arcTop+(float64(row)+.82+progress)*ch)
 		case tr.Wait > 0:
 			queue = append(queue, tr)
 		case tr.Riding:

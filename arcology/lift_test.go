@@ -73,3 +73,55 @@ func TestLiftBoardsOldestFirst(t *testing.T) {
 		}
 	}
 }
+
+func TestLobbyStairs(t *testing.T) {
+	for _, coop := range []bool{true, false} {
+		for _, home := range []int{5, 9, 17} {
+			s := New(coop)
+			before := s.Cash
+			if !s.Build(home, Apartment) || s.Cash != before-s.Quote(Apartment) {
+				t.Fatal("stair-accessible housing", home)
+			}
+			if !coop {
+				s.Build(15, Franchise)
+			}
+			s.NextDay()
+			for range EntryWalk + 15 {
+				s.Tick()
+			}
+			if s.People[0].Travel.StairTick == 0 {
+				t.Fatal("arrival did not take stairs")
+			}
+			raw, err := json.Marshal(s)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var resumed Settlement
+			if err = json.Unmarshal(raw, &resumed); err != nil || !resumed.Valid() {
+				t.Fatal("save on stairs", err)
+			}
+			for resumed.DayTick < DayTicks/3 {
+				resumed.Tick()
+			}
+			if resumed.People[0].Travel.Level != home/Cols-Street {
+				t.Fatal("arrival missed home")
+			}
+			for resumed.DayTick < DayTicks*3/4 {
+				resumed.Tick()
+			}
+			if resumed.People[0].Travel.Level != 0 || resumed.CarPosition != 0 || !resumed.Valid() {
+				t.Fatal("commute missed street")
+			}
+		}
+	}
+	s := New(true)
+	s.Build(9, Apartment)
+	s.Build(0, Beds)
+	s.NextDay()
+	for s.DayTick < DayTicks*3/4 {
+		s.Tick()
+	}
+	if s.People[0].Travel.Level != -Street || !s.Valid() {
+		t.Fatal("roof grower missed third flight")
+	}
+}

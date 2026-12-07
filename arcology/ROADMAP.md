@@ -39,6 +39,10 @@ Falling below the [civil unrest threshold](ECONOMY.md#civil-unrest-and-the-gover
 
 - [x] Passenger-driven lift service and community center layout. [arcology/plans/past/lift-service.md](plans/past/lift-service.md)
 
+- [ ] Lobby stairs and apartment access. [arcology/plans/current/lobby-stairs.md](plans/current/lobby-stairs.md)
+
+Each lobby serves the nearest three stories above and below by stairs. The playable founding shell has one street lobby.
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

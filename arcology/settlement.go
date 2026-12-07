@@ -92,9 +92,6 @@ func (s *Settlement) Options(i int) []Room {
 	if row == 0 {
 		return []Room{Beds, Tank}
 	}
-	if row == Rows-1 && col > 0 && !s.Has(Well) && s.Rooms[row*Cols] != Lift {
-		return []Room{Well}
-	}
 	if col == 0 {
 		toward := i + Cols
 		if row > Street {
@@ -105,7 +102,7 @@ func (s *Settlement) Options(i int) []Room {
 		}
 		return nil
 	}
-	if s.Rooms[row*Cols] != Lift {
+	if !LobbyStairs(row) && s.Rooms[row*Cols] != Lift {
 		return nil
 	}
 	rooms := []Room{Apartment}
@@ -113,7 +110,11 @@ func (s *Settlement) Options(i int) []Room {
 		rooms = append(rooms, Franchise)
 	}
 	if row == 4 && !s.Has(Well) {
-		rooms = append(rooms, Well)
+		if s.Rooms[row*Cols] != Lift {
+			rooms = append([]Room{Well}, rooms...)
+		} else {
+			rooms = append(rooms, Well)
+		}
 	}
 	if s.Harvested {
 		rooms = append(rooms, Recycler)

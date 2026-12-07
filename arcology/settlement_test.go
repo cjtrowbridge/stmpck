@@ -5,7 +5,7 @@ import "testing"
 func TestTwoFoundingEconomies(t *testing.T) {
 	for _, coop := range []bool{false, true} {
 		s := New(coop)
-		if s.Build(9, Apartment) || s.Build(15, Recycler) {
+		if s.Build(8, Apartment) || s.Build(15, Recycler) {
 			t.Fatal("premature construction")
 		}
 		if !s.Build(8, Lift) || !s.Build(9, Apartment) {

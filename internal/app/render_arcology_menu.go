@@ -43,7 +43,7 @@ func (g *Game) openArcMenu() {
 			add(r.Name()+"   "+arcDollars(s.Quote(r)), r, 0)
 		}
 		if len(g.arcItems) == 0 {
-			add("Extend the lift to reach this floor", a.Empty, 0)
+			add("Extend the shaft from the lobby first", a.Empty, 0)
 		}
 	case a.Center, a.Board:
 		if s.Export {
