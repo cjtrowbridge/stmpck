@@ -28,7 +28,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
-
-- [Build four intensive production modules at 200 residents](../../arcology/plans/current/intensive-industry.md)
-
-- [Grow, dry and deliver spirulina](../../arcology/plans/current/spirulina.md)

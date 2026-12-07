@@ -203,9 +203,9 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Increase default co-op basic rent. [plans/past/coop-basic-rent.md](plans/past/coop-basic-rent.md)
 
-- [ ] Build four intensive production modules at 200 residents. [plans/current/intensive-industry.md](plans/current/intensive-industry.md)
+- [x] Build four intensive production modules at 200 residents. [plans/past/intensive-industry.md](plans/past/intensive-industry.md)
 
-- [ ] Grow, dry and deliver spirulina. [plans/current/spirulina.md](plans/current/spirulina.md)
+- [x] Grow, dry and deliver spirulina. [plans/past/spirulina.md](plans/past/spirulina.md)
 
 ## Proposed scope
 
