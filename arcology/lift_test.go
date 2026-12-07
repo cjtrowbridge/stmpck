@@ -7,6 +7,7 @@ import (
 
 func TestLiftServesPassengerDemand(t *testing.T) {
 	s := New(true)
+	s.Build(Street*Cols, Lift)
 	s.Build(8, Lift)
 	s.Build(9, Apartment)
 	for range DayTicks - 1 {
@@ -54,6 +55,7 @@ func TestLiftServesPassengerDemand(t *testing.T) {
 }
 func TestLiftBoardsOldestFirst(t *testing.T) {
 	s := New(true)
+	s.Build(Street*Cols, Lift)
 	s.Build(8, Lift)
 	for i := 0; i < 6; i++ {
 		s.People = append(s.People, Resident{Travel: Passenger{Wait: 30 + i, Destination: 2}})
@@ -123,5 +125,34 @@ func TestLobbyStairs(t *testing.T) {
 	}
 	if s.People[0].Travel.Level != -Street || !s.Valid() {
 		t.Fatal("roof grower missed third flight")
+	}
+}
+
+func TestUtilityRoomAndOptionalLift(t *testing.T) {
+	for _, coop := range []bool{false, true} {
+		s := New(coop)
+		if !s.Valid() || s.Rooms[Street*Cols] != Utility || s.Has(Lift) || s.Build(8, Lift) {
+			t.Fatal("invalid founding shell")
+		}
+		s.NextDay()
+		if s.Last.PowerUsed != 3 || s.Last.Power != 0 {
+			t.Fatal("founding utility load", s.Last)
+		}
+		cash := s.Cash
+		if !s.Build(Street*Cols, Lift) || s.Build(Street*Cols, Lift) || s.Cash != cash-s.Quote(Lift) || !s.Build(8, Lift) || !s.Valid() {
+			t.Fatal("install and extend")
+		}
+		s.NextDay()
+		if s.Last.PowerUsed != 5 {
+			t.Fatal("lift and landing load", s.Last)
+		}
+		// The previous release stored its street machinery as the room itself.
+		s.Rooms[Street*Cols] = Lift
+		s.StreetLift = false
+		data, _ := json.Marshal(s)
+		var old Settlement
+		if err := json.Unmarshal(data, &old); err != nil || !old.Valid() || old.Rooms[12] != Utility || !old.LiftStop(Street) || !old.LiftStop(2) {
+			t.Fatal("legacy lift lost", err)
+		}
 	}
 }

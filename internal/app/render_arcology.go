@@ -5,13 +5,15 @@ import (
 	"ebe-boilerplate/internal/menu"
 	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"golang.org/x/image/font/basicfont"
 	"image/color"
 	"math"
 	"slices"
 )
 
-const arcLeft, arcTop, arcWidth, arcHeight = .035, .10, .93, .82
+const arcLeft, arcTop, arcWidth, arcHeight = 1.0 / 6, .10, 2.0 / 3, .82
 
 func arcCell(u, v float64) int {
 	u = (u - arcLeft) / arcWidth
@@ -167,6 +169,12 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 		detail = fmt.Sprintf("Import %d   Export %d   Duties $%d", l.Imported, l.Exported, l.Duties)
 	case a.Biogas, a.Treatment, a.Recycler:
 		detail = fmt.Sprintf("Treated %d   Recycling %d   Power %d", l.Treated, s.Recycling, l.Power)
+	case a.Utility:
+		cx := float64(g.width) / 2
+		centered(dst, "Utility room  /  last day", cx, y+14, p.ink)
+		centered(dst, fmt.Sprintf("Power  %d generated   %d used", l.Power, l.PowerUsed), cx, y+32, p.ink)
+		centered(dst, fmt.Sprintf("Grid in/out %d/%d   Food in/out %d/%d", max(0, l.PowerUsed-l.Power), max(0, l.Power-l.PowerUsed), l.Imported, l.Exported), cx, y+52, p.a)
+		return
 	case a.Lift:
 		detail = "Select a bay beside the lift"
 		count, wait := 0, 0
@@ -202,14 +210,14 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	box(0, ground, 1, 1-ground, p.background)
 	box(0, ground-.009, 1, .015, p.muted)
 	cw, ch := arcWidth/a.Cols, arcHeight/a.Rows
-	// The founding shell supports the roof before its open floors are fitted out.
-	roof := arcTop + ch
-	for col := 0; col <= a.Cols; col++ {
-		u := arcLeft + float64(col)*cw
-		box(u, roof, .006, ground-roof, p.muted)
-	}
-	for level := 0; level < 3; level++ {
-		box(arcLeft, roof+float64(level)*ch, arcWidth, .009, p.muted)
+	// The basement is one continuous concrete shell even before any fit-outs.
+	concrete := color.RGBA{116, 119, 119, 255}
+	box(arcLeft, ground, arcWidth, ch, concrete)
+	box(arcLeft+.006, ground+.006, arcWidth-.012, ch-.013, color.RGBA{76, 79, 79, 255})
+	hovered := -1
+	if active && !g.touch && !g.arcMenu && !g.Settings {
+		mx, my := g.local(ebiten.CursorPosition())
+		hovered = arcCell((float64(mx)-x)/w, (float64(my)-y)/h)
 	}
 	for i, r := range s.Rooms {
 		u, v := arcLeft+float64(i%4)*cw, arcTop+float64(i/4)*ch
@@ -219,14 +227,28 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			ah = math.Min(ah, aw/1.4)
 		}
 		b := func(dx, dy, dw, dh float64, c color.Color) {
-			rect(dst, x+u*w+(cw*w-aw)/2+dx*aw, y+v*h+(ch*h-ah)/2+dy*ah, dw*aw, dh*ah, c)
+			inset, available := 0., 1.
+			if i%a.Cols == 0 {
+				inset, available = .28, .72
+			} else if i%a.Cols == a.Cols-1 {
+				available = .72
+			}
+			if r == a.Utility && s.StreetLift {
+				inset, available = .70, .30
+			}
+			rect(dst, x+u*w+(cw*w-aw)/2+(inset+dx*available)*aw, y+v*h+(ch*h-ah)/2+dy*ah*.85, dw*available*aw, dh*.85*ah, c)
 		}
 		if r == a.Empty {
-			if active {
-				if len(s.Options(i)) > 0 {
-					mx, my := x+(u+cw/2)*w, y+(v+ch/2)*h
-					line(dst, mx-4, my, mx+4, my, 1, p.muted)
-					line(dst, mx, my-4, mx, my+4, 1, p.muted)
+			if active && (hovered == i || (g.arcFocus && g.cursor == i)) {
+				left, top := x+u*w+1, y+v*h+1
+				right, bottom := x+(u+cw)*w-2, y+(v+ch)*h-2
+				for dx := left; dx <= right; dx += 4 {
+					rect(dst, dx, top, 1, 1, p.muted)
+					rect(dst, dx, bottom, 1, 1, p.muted)
+				}
+				for dy := top; dy <= bottom; dy += 4 {
+					rect(dst, left, dy, 1, 1, p.muted)
+					rect(dst, right, dy, 1, 1, p.muted)
 				}
 			}
 		} else {
@@ -296,6 +318,17 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				b(.15, .52, .70, .18, p.b)
 				b(.31, .54, .075, .065, p.ink)
 				b(.62, .63, .075, .065, p.ink)
+			case a.Utility:
+				// Switchgear, status lamps and a pair of utility pipes.
+				b(.31, .18, .60, .57, p.muted)
+				for j := 0; j < 3; j++ {
+					k := .35 + .18*float64(j)
+					b(k, .25, .13, .36, p.panel)
+					b(k+.025, .30, .08, .07, p.a)
+					b(k+.04, .47, .04, .08, p.ink)
+				}
+				b(.39, .75, .055, .10, p.b)
+				b(.78, .75, .055, .10, p.b)
 			case a.Lift:
 				// Rails and car span all connected lift bays below.
 			case a.Franchise:
@@ -312,25 +345,40 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				}
 			}
 		}
-		if active && r != a.Empty && r != a.Lift && ch*h >= 44 {
-			name := r.Name()
-			if r == a.Center && float64(len(name)*7+6) > cw*w && cw*w >= 69 {
-				nx := x + (u+cw/2)*w
-				ny := y + (v+ch)*h - 8
-				rect(dst, nx-34, ny-18, 68, 24, p.panel)
-				centered(dst, "Community", nx, ny-12, p.ink)
-				centered(dst, "center", nx, ny, p.ink)
-			} else if r == a.Apartment {
-				name = "Homes"
+		if active && r != a.Empty && r != a.Lift && ch*h >= 30 {
+			names := []string{r.Name()}
+			if r == a.Center && cw*w < 120 {
+				names = []string{"Community", "center"}
 			}
-			if float64(len(name)*7+6) <= cw*w {
-				nx := x + (u+cw/2)*w
-				ny := y + (v+ch)*h - 8
-				rect(dst, nx-float64(len(name)*7+4)/2, ny-6, float64(len(name)*7+4), 13, p.panel)
-				centered(dst, name, nx, ny, p.ink)
+			if r == a.Apartment {
+				names = []string{"Homes"}
+			}
+			if r == a.Utility && cw*w < 96 {
+				names = []string{"Utility", "room"}
+			}
+			width := cw*w - 4
+			if i%a.Cols == 0 || i%a.Cols == a.Cols-1 {
+				width *= .72
+			}
+			cx := x + (u+cw/2)*w
+			if i%a.Cols == 0 {
+				cx += .14 * cw * w
+			} else if i%a.Cols == a.Cols-1 {
+				cx -= .14 * cw * w
+			}
+			for n, name := range names {
+				scale := min(1., width/float64(len(name)*7), ch*h/(float64(len(names))*45))
+				ny := y + (v+ch)*h - 2 - float64(len(names)-1-n)*12*scale
+				left := cx - float64(len(name)*7)*scale/2
+				rect(dst, left-1, ny-11*scale, float64(len(name)*7)*scale+2, 12*scale, p.panel)
+				op := &ebiten.DrawImageOptions{}
+				op.GeoM.Scale(scale, scale)
+				op.GeoM.Translate(left, ny-1)
+				op.ColorScale.ScaleWithColor(p.ink)
+				text.DrawWithOptions(dst, name, basicfont.Face7x13, op)
 			}
 		}
-		if active && i == g.cursor {
+		if active && r != a.Empty && i == g.cursor {
 			vector.StrokeRect(dst, float32(x+u*w+1), float32(y+v*h+1), float32(cw*w-2), float32(ch*h-2), 2, p.a, false)
 		}
 	}
@@ -344,16 +392,19 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	top := arcTop + float64(first)*ch
 	height := float64(last-first+1) * ch
 	mid := arcLeft + cw/2
-	box(mid-.23*cw, top, .46*cw, height, p.panel)
-	for _, side := range []float64{-.23, .21} {
-		box(mid+side*cw, top, .02*cw, height, p.muted)
-	}
 	floor := float64(a.Street) + float64(s.CarPosition)/a.FloorTicks
 	car := arcTop + (floor+.22)*ch
-	box(mid-.012*cw, top, .024*cw, car-top, p.muted)
-	box(mid-.19*cw, car, .38*cw, .55*ch, p.b)
-	box(mid-.15*cw, car+.09*ch, .30*cw, .41*ch, p.muted)
-	box(mid-.01*cw, car+.09*ch, .02*cw, .41*ch, p.panel)
+	if s.StreetLift {
+		box(mid-.23*cw, top, .46*cw, height, p.panel)
+		for _, side := range []float64{-.23, .21} {
+			box(mid+side*cw, top, .02*cw, height, p.muted)
+		}
+
+		box(mid-.012*cw, top, .024*cw, car-top, p.muted)
+		box(mid-.19*cw, car, .38*cw, .55*ch, p.b)
+		box(mid-.15*cw, car+.09*ch, .30*cw, .41*ch, p.muted)
+		box(mid-.01*cw, car+.09*ch, .02*cw, .41*ch, p.panel)
+	}
 	t := float64(s.DayTick) / a.DayTicks
 	person := func(u, v float64) { dot(u, v-.026, .008, p.b); box(u-.007, v-.020, .014, .020, p.ink) }
 	shaft := arcLeft + cw/2
@@ -368,21 +419,35 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		if (row+leg)%2 != 0 {
 			run = 1 - run
 		}
-		return arcLeft + (.015+.255*run)*cw
+		return arcLeft + .015*cw + run*min(.255*cw, ch*h*.24/w)
+	}
+	stairWidth := min(.255*cw, ch*h*.24/w)
+	for _, left := range []float64{arcLeft + .015*cw, arcLeft + arcWidth - .015*cw - stairWidth} {
+		box(left, arcTop+.76*ch, stairWidth, 4.06*ch, p.panel)
+		box(left, arcTop+.76*ch, .002, 4.06*ch, p.edge)
+		box(left+stairWidth, arcTop+.76*ch, .002, 4.06*ch, p.edge)
 	}
 	for row := 0; row < a.Rows-1; row++ {
 		if !a.LobbyStairs(row) || !a.LobbyStairs(row+1) {
 			continue
 		}
-		for step := 0; step < 12; step++ {
-			k := float64(step) / 12
-			u0, u1 := stairX(row, k), stairX(row, float64(step+1)/12)
-			v := arcTop + (float64(row)+.82+k)*ch
-			line(dst, x+u0*w, y+v*h, x+u1*w, y+v*h, 1.5, p.muted)
-			line(dst, x+u1*w, y+v*h, x+u1*w, y+(v+ch/12)*h, 1, p.muted)
-			if step%4 == 0 {
-				end := stairX(row, float64(step+4)/12)
-				line(dst, x+u0*w, y+(v-.055*ch)*h, x+end*w, y+(v+(.333-.055)*ch)*h, 1, p.muted)
+		for _, right := range []bool{false, true} {
+			side := func(u float64) float64 {
+				if right {
+					return 1 - u
+				}
+				return u
+			}
+			for step := 0; step < 12; step++ {
+				k := float64(step) / 12
+				u0, u1 := side(stairX(row, k)), side(stairX(row, float64(step+1)/12))
+				v := arcTop + (float64(row)+.82+k)*ch
+				line(dst, x+u0*w, y+v*h, x+u1*w, y+v*h, 1.5, p.muted)
+				line(dst, x+u1*w, y+v*h, x+u1*w, y+(v+ch/12)*h, 1, p.muted)
+				if step%4 == 0 {
+					end := side(stairX(row, float64(step+4)/12))
+					line(dst, x+u0*w, y+(v-.055*ch)*h, x+end*w, y+(v+(.333-.055)*ch)*h, 1, p.muted)
+				}
 			}
 		}
 	}
@@ -398,13 +463,24 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				row--
 				progress = 1 - progress
 			}
-			person(stairX(row, progress), arcTop+(float64(row)+.82+progress)*ch)
+			stair := stairX(row, progress)
+			if resident.Home%a.Cols >= a.Cols/2 {
+				stair = 1 - stair
+			}
+			person(stair, arcTop+(float64(row)+.82+progress)*ch)
 		case tr.Wait > 0:
 			queue = append(queue, tr)
 		case tr.Riding:
 			aboard++
 		case tr.EntryTicks > 0:
-			u := lerp(.015, shaft, 1-float64(tr.EntryTicks)/a.EntryWalk)
+			entry := stairX(a.Street, 0)
+			if resident.Home%a.Cols >= a.Cols/2 {
+				entry = 1 - entry
+			}
+			if s.LiftStop(resident.Home/a.Cols) && s.StreetLift {
+				entry = shaft
+			}
+			u := lerp(.015, entry, 1-float64(tr.EntryTicks)/a.EntryWalk)
 			person(u, ground-.012)
 		}
 	}
@@ -450,10 +526,10 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		dot(u+.038, v-.012, .007, p.ink)
 	}
 	if s.Last.Imported > 0 {
-		cart(.005+.18*t, ground, p.b)
+		cart(lerp(.005, shaft, t), ground, p.b)
 	}
 	if s.Last.Exported > 0 {
-		cart(shaft+.75*t, ground, p.a)
+		cart(lerp(shaft, .95, t), ground, p.a)
 	}
 	if s.Last.Harvest > 0 && s.Last.Served > 0 {
 		bed, kitchen := -1, -1

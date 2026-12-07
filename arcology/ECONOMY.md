@@ -4,12 +4,12 @@ The [founding charter](README.md#founding-charter) determines the first structur
 
 ## Construction budget trial
 
-New settlements use constant US dollars. Founders contribute the shell, street lift and both charter rooms. The partnership starts with $5 million in cash and the co-op starts with $3 million. Construction and daily operations draw on the same municipal treasury. The franchise operator has its own $50,000 opening account. Existing saves keep their original prices and balances.
+New settlements use constant US dollars. Founders contribute the shell, two stairwells, utility room, empty basement and both charter rooms. The partnership starts with $5 million in cash and the co-op starts with $3 million. Construction and daily operations draw on the same municipal treasury. The franchise operator has its own $50,000 opening account. Existing saves keep their original prices and balances.
 
 | Project in the existing shell | Installed project allowance |
 | --- | ---: |
 | Twelve two-person apartments occupying 9,000 gross square feet | $1,800,000 |
-| One additional lift stop | $150,000 |
+| Street lift installation or one additional stop | $150,000 |
 | Franchise kitchen and counter | $480,000 |
 | Rooftop tank with 12 cubic meters of storage | $24,000 |
 | Well with casing and pump | $12,000 plus $600 per meter drilled |
@@ -110,3 +110,5 @@ Generate a compact fact record from the simulation before writing a headline. Gi
 A proposed development experiment would give a local `qwen3.5:0.8b` model a few fact-record/headline pairs, then compare its headlines on unseen records with the template output. Check numerical accuracy, invented events or causes, readable variety, latency, disk size and working memory. The model package alone is on the order of a gigabyte. Templates provide a small offline path for the game. No inference trial or on-device performance result has been recorded. [Model listing](https://ollama.com/library/qwen3.5/tags)
 
 **Candidate first dilemma:** a grain shipment arrives at both settlements at a higher price. At Grist’s counter, follow the effects on meal prices, wages, duties and dividends. At the cafeteria, inspect the reserves and watch members decide whether to bring planting forward or postpone housing. Follow one worker’s budget in each settlement, the rival’s response and the resulting headline. This single event exercises both openings before regional expansion.
+
+The utility room reports the last completed day in prototype energy units. Each fitted room and each resident uses one unit per day. Each unit of water pumped, sewage treated and garbage processed uses one more, as does the street lift installation. Biogas produces one unit per treated load. The grid supplies any shortfall and receives any surplus. Food imports and exports are shown separately in meals. These flows carry no new tariff in the opening prototype.

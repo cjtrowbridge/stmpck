@@ -14,7 +14,7 @@ func NewDemonstrations() Collection {
 	c.Bloom = BloomDemonstration(0)
 	c.Arcology = arcology.New(true)
 	c.Rival = arcology.New(false)
-	c.Arcology.Build(8, arcology.Lift)
+
 	c.Arcology.Build(9, arcology.Apartment)
 	c.Arcology.Build(0, arcology.Beds)
 	c.Arcology.Build(3, arcology.Tank)

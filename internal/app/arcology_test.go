@@ -132,3 +132,27 @@ func TestArcologyCellMenu(t *testing.T) {
 		t.Fatal("back should dismiss menu")
 	}
 }
+
+func TestFoundingShellHitTargets(t *testing.T) {
+	g := &Game{games: play.NewCollection()}
+	g.Selected = play.ArcologyID
+	g.games.Arcology = arcology.New(true)
+	for _, size := range [][2]int{{393, 812}, {800, 450}} {
+		g.width, g.height = size[0], size[1]
+		x, y, w, h := g.gameRect()
+		at := func(u, v float64) { g.expansionTap(x+w*u, y+h*v) }
+		middle := arcTop + arcHeight*3.5/arcology.Rows
+		at(1./6+1./12, middle)
+		if !g.arcFocus || g.cursor != 12 || g.games.Arcology.Rooms[g.cursor] != arcology.Utility {
+			t.Fatal("utility room hit", size)
+		}
+		at(.09, middle)
+		if g.arcFocus {
+			t.Fatal("ground selected bay")
+		}
+		at(.91, middle)
+		if g.arcFocus {
+			t.Fatal("ground selected bay")
+		}
+	}
+}

@@ -126,6 +126,9 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	if !g.Settings {
 		g.drawSparkles(screen, p)
 	}
+	if g.arcMenu && !g.Settings {
+		g.drawArcMenu(screen, p)
+	}
 	if g.Settings {
 		g.drawSettings(screen, p)
 	}

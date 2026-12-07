@@ -8,7 +8,7 @@ func TestTwoFoundingEconomies(t *testing.T) {
 		if s.Build(8, Apartment) || s.Build(15, Recycler) {
 			t.Fatal("premature construction")
 		}
-		if !s.Build(8, Lift) || !s.Build(9, Apartment) {
+		if !s.Build(Street*Cols, Lift) || !s.Build(8, Lift) || !s.Build(9, Apartment) {
 			t.Fatal("housing")
 		}
 		if !coop && !s.Build(15, Franchise) {

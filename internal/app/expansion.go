@@ -91,6 +91,7 @@ func (g *Game) expansionDirection(d int) {
 			return
 		}
 		g.arcTapTime = time.Time{}
+		g.arcFocus = true
 		x, y := g.cursor%4, g.cursor/4
 		g.cursor = max(0, min(3, x+[4]int{-1, 0, 1, 0}[d])) + 4*max(0, min(4, y+[4]int{0, -1, 0, 1}[d]))
 		g.arcChoice = 0

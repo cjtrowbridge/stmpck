@@ -12,10 +12,10 @@ const TreatmentLoads = 120
 const TankUnits = 12
 
 // Fit-outs use the existing structure and service connections. The founding
-// shell, street lift, charter rooms and roof beds are contributed assets.
+// shell, utility room, charter rooms and roof beds are contributed assets.
 var projectCosts = [...]int{
 	Lift: 150_000, Apartment: 1_800_000, Tank: 24_000, Recycler: 180_000,
-	Biogas: 380_000, Treatment: 300_000, Franchise: 480_000,
+	Biogas: 380_000, Treatment: 300_000, Franchise: 480_000, Utility: 0,
 }
 
 func (s *Settlement) Quote(r Room) int {
@@ -50,6 +50,10 @@ func (s *Settlement) UnmarshalJSON(data []byte) error {
 		return errors.New("invalid settlement balance")
 	}
 	*s = Settlement(record.saved)
+	if s.Rooms[Street*Cols] == Lift {
+		s.Rooms[Street*Cols] = Utility
+		s.StreetLift = true
+	}
 	s.Cash += record.Capital
 	return nil
 }

@@ -21,13 +21,20 @@ func LobbyStairs(floor int) bool {
 	return floor >= 0 && floor < Rows && floor >= Street-3 && floor <= Street+3
 }
 
+func (s *Settlement) LiftStop(row int) bool {
+	if row == Street {
+		return s.StreetLift
+	}
+	return s.Rooms[row*Cols] == Lift
+}
+
 func (s *Settlement) request(p *Resident, floor int) {
 	t := &p.Travel
 	from := t.Level + Street
 	if from == floor {
 		return
 	}
-	if s.Rooms[from*Cols] == Lift && s.Rooms[floor*Cols] == Lift {
+	if s.LiftStop(from) && s.LiftStop(floor) {
 		t.Destination = floor
 		t.Wait = 1
 	} else if LobbyStairs(from) && LobbyStairs(floor) {
@@ -136,6 +143,9 @@ func (s *Settlement) tickLift() {
 }
 
 func (s *Settlement) validLift() bool {
+	if !s.StreetLift && (s.CarPosition != 0 || s.Has(Lift)) {
+		return false
+	}
 	low, high := Street, Street
 	for low > 0 && s.Rooms[(low-1)*Cols] == Lift {
 		low--
@@ -159,7 +169,7 @@ func (s *Settlement) validLift() bool {
 			return false
 		}
 		if t.Riding || t.Wait > 0 {
-			if t.Level < low-Street || t.Level > high-Street || t.Destination < low || t.Destination > high || t.EntryTicks != 0 || t.Destination == t.Level+Street {
+			if !s.StreetLift || t.Level < low-Street || t.Level > high-Street || t.Destination < low || t.Destination > high || t.EntryTicks != 0 || t.Destination == t.Level+Street {
 				return false
 			}
 		}

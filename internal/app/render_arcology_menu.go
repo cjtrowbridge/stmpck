@@ -16,6 +16,7 @@ type arcEntry struct {
 }
 
 func (g *Game) tapArcCell(i int, now time.Time) {
+	g.arcFocus = i >= 0
 	if i < 0 {
 		g.arcTapTime = time.Time{}
 		return
@@ -38,6 +39,10 @@ func (g *Game) openArcMenu() {
 		g.arcItems = append(g.arcItems, arcEntry{label, build, choice})
 	}
 	switch s.Rooms[g.cursor] {
+	case a.Utility:
+		if !s.StreetLift {
+			add("Install lift   "+arcDollars(s.Quote(a.Lift)), a.Lift, 0)
+		}
 	case a.Empty:
 		for _, r := range s.Options(g.cursor) {
 			add(r.Name()+"   "+arcDollars(s.Quote(r)), r, 0)

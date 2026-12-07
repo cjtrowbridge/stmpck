@@ -20,14 +20,15 @@ const (
 	Biogas
 	Treatment
 	Franchise
+	Utility
 )
 const Cols = 4
 const Rows = 5
 const Cells = Cols * Rows
 const Street = 3
 
-var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber", "Community center", "Cafeteria", "Apartments", "Roof beds", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch"}
-var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10}
+var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber", "Community center", "Cafeteria", "Apartments", "Roof beds", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room"}
+var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10, 0}
 
 func (r Room) Name() string { return names[r] }
 
@@ -36,8 +37,9 @@ type Resident struct {
 	ID, Home, Cash, Wage, Rent, Meal, Hungry int
 	Job                                      string
 }
-type Ledger struct{ Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power int }
+type Ledger struct{ Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int }
 type Settlement struct {
+	StreetLift                                                                   bool
 	CarPosition                                                                  int // Distance from street level in lift ticks, positive downward.
 	BudgetVersion                                                                int
 	DayTick                                                                      int
@@ -56,7 +58,7 @@ func New(coop bool) Settlement {
 	if !coop {
 		s.ShopCash = 50_000
 	}
-	s.Rooms[12] = Lift
+	s.Rooms[Street*Cols] = Utility
 	if coop {
 		s.Cash = 3_000_000
 		s.Rooms[13] = Center
@@ -68,6 +70,9 @@ func New(coop bool) Settlement {
 	return s
 }
 func (s *Settlement) Has(r Room) bool {
+	if r == Lift && s.StreetLift {
+		return true
+	}
 	for _, v := range s.Rooms {
 		if v == r {
 			return true
@@ -85,6 +90,9 @@ func (s *Settlement) DrillCost() int {
 	return 6_000 + max(0, depth-s.WellDepth)*600 + depth*100
 }
 func (s *Settlement) Options(i int) []Room {
+	if i == Street*Cols && s.Rooms[i] == Utility && !s.StreetLift {
+		return []Room{Lift}
+	}
 	if i < 0 || i >= Cells || s.Rooms[i] != Empty {
 		return nil
 	}
@@ -97,7 +105,7 @@ func (s *Settlement) Options(i int) []Room {
 		if row > Street {
 			toward = i - Cols
 		}
-		if s.Rooms[toward] == Lift {
+		if s.LiftStop(toward / Cols) {
 			return []Room{Lift}
 		}
 		return nil
@@ -131,7 +139,11 @@ func (s *Settlement) Options(i int) []Room {
 func (s *Settlement) Build(i int, r Room) bool {
 	for _, v := range s.Options(i) {
 		if v == r && s.commitProject(s.Quote(r)) {
-			s.Rooms[i] = r
+			if i == Street*Cols && r == Lift {
+				s.StreetLift = true
+			} else {
+				s.Rooms[i] = r
+			}
 			if r == Well {
 				s.WellDepth = s.Table() + 3
 			}
@@ -167,7 +179,7 @@ func (s *Settlement) NextDay() {
 	s.Day++
 	s.Last = Ledger{}
 	l := &s.Last
-	counts := [Franchise + 1]int{}
+	counts := [Utility + 1]int{}
 	for _, r := range s.Rooms {
 		counts[r]++
 	}
@@ -326,13 +338,18 @@ func (s *Settlement) NextDay() {
 		l.Recovered += l.Treated
 	}
 	s.Recycling += l.Recovered
+	// Prototype electricity units for lighting occupied rooms, households and operating machinery.
+	l.PowerUsed = Cells - counts[Empty] + len(s.People) + l.Pumped + l.Treated + sorted
+	if s.StreetLift {
+		l.PowerUsed++
+	}
 }
 func (s *Settlement) Valid() bool {
-	if !s.validLift() || s.DayTick < 0 || s.DayTick >= DayTicks || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.Rooms[12] != Lift {
+	if !s.validLift() || s.DayTick < 0 || s.DayTick >= DayTicks || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.Rooms[Street*Cols] != Utility {
 		return false
 	}
 	for _, r := range s.Rooms {
-		if r > Franchise {
+		if r > Utility {
 			return false
 		}
 	}
@@ -348,7 +365,6 @@ func (s *Settlement) Valid() bool {
 func (s *Settlement) RivalDay() {
 	switch s.Day {
 	case 0:
-		s.Build(8, Lift)
 		s.Build(9, Apartment)
 		if !s.Coop {
 			s.Build(15, Franchise)

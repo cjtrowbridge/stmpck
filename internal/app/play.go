@@ -155,6 +155,7 @@ func (g *Game) startGame() {
 		g.resumeMenu = false
 		g.setup = false
 		if g.Selected == play.ArcologyID && g.games.Arcology.Day == 0 {
+			g.arcFocus = false
 			g.cursor = 15
 			g.arcChoice = 0
 		}
@@ -195,6 +196,7 @@ func (g *Game) startGame() {
 		g.shoreMenu, g.shoreChoice = false, 0
 	}
 	if g.Selected == play.ArcologyID {
+		g.arcFocus = false
 		g.cursor = 15
 		g.arcChoice = 0
 	}

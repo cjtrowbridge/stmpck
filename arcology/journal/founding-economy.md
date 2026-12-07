@@ -53,3 +53,9 @@ The floor-wide construction check used to reject the apartment bay above the com
 The native suite passed both charter openings, apartment construction above and below street level, stair commutes, roof travel, save/resume on the stairs and existing lift dispatch tests. Reviewed the live 393×812 portrait view of a resident climbing to the home above the community center.
 
 The canonical pipeline published and verified Linux amd64, WebAssembly and Android arm64 artifacts at 241721b (Android 0.8.6-dev, code 32). Firefox built the apartment above the community center from its cell menu for $1.8M and observed the first resident arrive upstairs with the lift still parked at street level. The Pixel 4a running code 28 displayed the update offer and staged the same APK bytes as public main.
+
+## Founding shell and utility room
+
+Both charters open with two stairwells, a continuous empty concrete basement and a utility room at the street end beside the community center or boardroom. New settlements buy the street lift and subsequent stops separately. Saves from the previous version retain installed machinery and gain the utility inspector. The centered shell takes up two-thirds of the scene. Empty bays gain a dotted boundary on hover, click, tap or keyboard selection. The modal draws above the shared header and compact room labels fit the narrower bays.
+
+The native suite passed both charter configurations, power use, lift purchase and extension, legacy migration, and phone/desktop hit testing. Reviewed live 393×812 and 800×450 layouts.

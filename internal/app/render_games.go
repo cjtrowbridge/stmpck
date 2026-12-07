@@ -370,9 +370,7 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 		rect(dst, x+4, y, w-8, 48, p.panel)
 		centered(dst, name, x+w/2, y+24, p.ink)
 	}
-	if g.arcMenu {
-		g.drawArcMenu(dst, p)
-	}
+
 	if g.saveFailed.Load() {
 		label(dst, "Save unavailable - keep app open", 18, menu.Header+12, p.ink)
 	}
