@@ -7,6 +7,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"math"
+	"time"
 )
 
 func (g *Game) expansionAction(slot int) bool {
@@ -23,13 +24,16 @@ func (g *Game) expansionAction(slot int) bool {
 		}
 		return true
 	}
-	if g.Selected == play.ArcologyID && slot >= 2 {
-		if !g.paused {
+	if g.Selected == play.ArcologyID {
+		g.arcTapTime = time.Time{}
+		if slot == 0 {
+			g.arcMenu = false
+			return false
+		}
+		if !g.paused && !g.arcMenu {
 			if slot == 3 {
-				g.games.Arcology.NextDay()
-				g.games.Rival.RivalDay()
-				g.games.Arcology.Motion = 0
-			} else {
+				g.openArcMenu()
+			} else if slot == 2 {
 				g.arcUse()
 			}
 		}
@@ -78,6 +82,15 @@ func (g *Game) expansionAction(slot int) bool {
 }
 func (g *Game) expansionDirection(d int) {
 	if g.Selected == play.ArcologyID {
+		if g.arcMenu {
+			delta := 1
+			if d < 2 {
+				delta = -1
+			}
+			g.arcMenuRow = max(0, min(len(g.arcItems)-1, g.arcMenuRow+delta))
+			return
+		}
+		g.arcTapTime = time.Time{}
 		x, y := g.cursor%4, g.cursor/4
 		g.cursor = max(0, min(3, x+[4]int{-1, 0, 1, 0}[d])) + 4*max(0, min(4, y+[4]int{0, -1, 0, 1}[d]))
 		g.arcChoice = 0
@@ -141,7 +154,11 @@ func (g *Game) expansionDirection(d int) {
 }
 func (g *Game) expansionConfirm() {
 	if g.Selected == play.ArcologyID {
-		g.arcCycle()
+		if g.arcMenu {
+			g.chooseArcEntry(g.arcMenuRow)
+		} else {
+			g.openArcMenu()
+		}
 		return
 	}
 	if g.Selected == play.RobinsonID {
@@ -190,15 +207,7 @@ func (g *Game) expansionTap(x, y float64) {
 	}
 	switch g.Selected {
 	case play.ArcologyID:
-		i := arcCell(u, v)
-		if i >= 0 {
-			if g.cursor == i {
-				g.arcCycle()
-			} else {
-				g.cursor = i
-				g.arcChoice = 0
-			}
-		}
+		g.tapArcCell(arcCell(u, v), time.Now())
 	case play.RobinsonID:
 		first, rows := g.shoreRows()
 		g.cursor = (first+int(v*float64(rows)))*robinson.Width + int(u*robinson.Width)
@@ -258,6 +267,9 @@ func (g *Game) expansionSwipe(x, y float64) {
 		return
 	}
 	switch g.Selected {
+	case play.ArcologyID:
+		g.arcTapTime = time.Time{}
+		return
 	case play.DriftID:
 		g.games.Drift.Thrust = false
 	case play.ClusterID:
@@ -295,10 +307,11 @@ func heldDirection() (left, right, up, down bool) {
 }
 func (g *Game) updateExpansion() bool {
 	if g.Selected == play.ArcologyID {
-		if g.games.Arcology.Motion < 90 {
-			g.games.Arcology.Motion++
+		if g.games.Arcology.Tick() {
+			g.games.Rival.RivalDay()
+			return true
 		}
-		return false
+		return g.games.Arcology.DayTick%60 == 0
 	}
 	switch g.Selected {
 	case play.DriftID:
@@ -360,8 +373,11 @@ func (g *Game) deductionDigitRect(digit int) (x, y, w, h float64) {
 }
 func (g *Game) expansionFooter(names []string) {
 	if g.Selected == play.ArcologyID {
-		names[2] = g.arcVerb()
-		names[3] = "Next day"
+		names[1] = ""
+		if !g.paused {
+			names[2] = g.arcVerb()
+			names[3] = "Cell actions"
+		}
 		return
 	}
 	if g.Selected == play.RobinsonID {

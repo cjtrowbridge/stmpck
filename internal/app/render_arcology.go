@@ -98,7 +98,7 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 			title = fmt.Sprintf("%s   %s", name, arcDollars(s.Quote(v)))
 			detail = "Build in selected bay"
 			if len(opts) > 1 {
-				detail = "Tap bay or Enter to change blueprint"
+				detail = "Double-tap for blueprints"
 			}
 			if s.Cash < s.Quote(v) {
 				detail = "Insufficient cash"
@@ -150,7 +150,7 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 		if s.Harvested {
 			switch g.arcChoice % 3 {
 			case 0:
-				title = "Roof beds / tap for unlocks"
+				title = "Roof beds / harvest"
 			case 1:
 				title = "Available: recycling center"
 				detail = "Add water for charter sewage works"
@@ -236,11 +236,6 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				b(.24, .34, .48, .33, p.panel)
 				b(.24, .52, .48, .15, p.a)
 				b(.12, .73, .72, .07, p.b)
-			case a.Lift:
-				b(.21, .05, .035, .84, p.muted)
-				b(.74, .05, .035, .84, p.muted)
-				b(.28, .31, .4, .45, p.a)
-				b(.35, .35, .26, .23, p.panel)
 			case a.Apartment:
 				for j := 0; j < 3; j++ {
 					k := .09 + .29*float64(j)
@@ -256,7 +251,44 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 					b(.1+.27*float64(j), .3+.08*float64(j), .2, .38, p.a)
 				}
 				b(.07, .74, .84, .07, p.b)
-			case a.Kitchen, a.Franchise:
+			case a.Kitchen:
+				// Steam above a lidded pot, a serving counter and a dining booth.
+				b(.06, .53, .43, .25, p.b)
+				b(.04, .49, .47, .05, p.ink)
+				b(.13, .33, .23, .15, p.muted)
+				b(.10, .29, .29, .04, p.ink)
+				b(.21, .25, .06, .04, p.ink)
+				b(.14, .12, .025, .10, p.a)
+				b(.30, .08, .025, .13, p.a)
+				b(.56, .55, .39, .06, p.ink)
+				b(.73, .61, .05, .20, p.muted)
+				for _, seat := range []float64{.53, .88} {
+					b(seat, .63, .09, .08, p.b)
+					b(seat, .70, .04, .12, p.muted)
+				}
+				b(.61, .51, .10, .025, p.a)
+				b(.81, .51, .10, .025, p.a)
+			case a.Center:
+				// Framed print, community noticeboard and chairs facing a speaker.
+				b(.08, .12, .31, .29, p.b)
+				b(.11, .16, .25, .21, p.panel)
+				b(.14, .27, .10, .07, p.a)
+				b(.24, .20, .09, .14, p.muted)
+				b(.55, .12, .36, .27, p.muted)
+				for j := 0; j < 3; j++ {
+					b(.58+.10*float64(j), .16+.04*float64(j%2), .07, .12, p.ink)
+				}
+				b(.13, .54, .16, .20, p.b)
+				b(.10, .50, .22, .05, p.ink)
+				b(.18, .41, .07, .08, p.a)
+				for _, seat := range []float64{.45, .65, .82} {
+					b(seat, .62, .12, .11, p.a)
+					b(seat+.08, .52, .04, .12, p.a)
+					b(seat+.02, .73, .04, .08, p.muted)
+				}
+			case a.Lift:
+				// Rails and car span all connected lift bays below.
+			case a.Franchise:
 				b(.12, .21, .76, .17, p.b)
 				for j := 0; j < 3; j++ {
 					b(.18+float64(j)*.25, .36, .12, .10, p.a)
@@ -270,7 +302,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				}
 			}
 		}
-		if active && r != a.Empty && ch*h >= 44 {
+		if active && r != a.Empty && r != a.Lift && ch*h >= 44 {
 			name := r.Name()
 			if r == a.Center {
 				name = "Commons"
@@ -288,7 +320,35 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			vector.StrokeRect(dst, float32(x+u*w+1), float32(y+v*h+1), float32(cw*w-2), float32(ch*h-2), 2, p.a, false)
 		}
 	}
-	t := float64(s.Motion) / 90
+	first, last := a.Street, a.Street
+	for row := 0; row < a.Rows; row++ {
+		if s.Rooms[row*a.Cols] == a.Lift {
+			first = min(first, row)
+			last = max(last, row)
+		}
+	}
+	top := arcTop + float64(first)*ch
+	height := float64(last-first+1) * ch
+	mid := arcLeft + cw/2
+	box(mid-.23*cw, top, .46*cw, height, p.panel)
+	for _, side := range []float64{-.23, .21} {
+		box(mid+side*cw, top, .02*cw, height, p.muted)
+	}
+	// Each floor-to-floor leg takes one second including a brief stop.
+	stops := last - first
+	floor := float64(first)
+	if stops > 0 {
+		period := 2 * stops * 60
+		tick := ((s.Day%period)*a.DayTicks + s.DayTick) % period
+		step := float64(tick/60) + min(1., max(0., float64(tick%60-9)/42))
+		floor += float64(stops) - math.Abs(float64(stops)-step)
+	}
+	car := arcTop + (floor+.22)*ch
+	box(mid-.012*cw, top, .024*cw, car-top, p.muted)
+	box(mid-.19*cw, car, .38*cw, .55*ch, p.b)
+	box(mid-.15*cw, car+.09*ch, .30*cw, .41*ch, p.muted)
+	box(mid-.01*cw, car+.09*ch, .02*cw, .41*ch, p.panel)
+	t := float64(s.DayTick) / a.DayTicks
 	person := func(u, v float64) { dot(u, v-.026, .008, p.b); box(u-.007, v-.020, .014, .020, p.ink) }
 	shaft := arcLeft + cw/2
 	point := func(i int) (float64, float64) { return arcLeft + (float64(i%4)+.5)*cw, arcTop + (float64(i/4)+.8)*ch }
@@ -332,12 +392,12 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		}
 	}
 	if active {
-		centered(dst, fmt.Sprintf("Day %d   %d residents   Cash %s", s.Day, len(s.People), arcDollars(s.Cash)), x+w/2, y+10, p.ink)
+		centered(dst, fmt.Sprintf("Day %d  %02d:%02d   %d residents   %s", s.Day, s.DayTick*24/a.DayTicks, s.DayTick*1440/a.DayTicks%60, len(s.People), arcDollars(s.Cash)), x+w/2, y+10, p.ink)
 		hint := "Select a bay"
-		if s.Day == 0 && !s.Has(a.Apartment) {
+		if !s.Has(a.Apartment) {
 			hint = "Build apartments for the first arrivals"
 		} else if s.Day == 0 && (s.Coop || s.Has(a.Franchise)) {
-			hint = "Next day: welcome your first resident"
+			hint = "Awaiting first arrival"
 		} else if s.Day == 0 {
 			hint = "Open a franchise to serve meals"
 		} else if s.Last.Harvest > 0 {

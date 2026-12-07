@@ -35,7 +35,11 @@ Falling below the [civil unrest threshold](ECONOMY.md#civil-unrest-and-the-gover
 
 - [x] Settlement view and treasury. [arcology/plans/past/settlement-view.md](plans/past/settlement-view.md)
 
+- [ ] Real-time settlement and cell actions. [arcology/plans/current/real-time-cells.md](plans/current/real-time-cells.md)
+
 ## Proposed scope
+
+- [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.
 
 - [ ] Build an inhabited arcology in side view, with floor space for homes, production, storage and stations. Connect floors with passenger and freight lifts.
 - [ ] Build a second arcology at a site with different resources. A river dam and a stone quarry are one candidate pairing.

@@ -5,6 +5,7 @@ import (
 	"ebe-boilerplate/internal/play"
 	"ebe-boilerplate/internal/storage"
 	"testing"
+	"time"
 )
 
 func TestArcologyFoundingInput(t *testing.T) {
@@ -31,9 +32,15 @@ func TestArcologyFoundingInput(t *testing.T) {
 		if charter == 0 {
 			tap(15)
 			tap(15)
-			g.gameAction(2)
+			if !g.arcMenu {
+				t.Fatal("missing double-tap menu")
+			}
+			g.direction(3)
+			g.confirmGame()
 		}
-		g.gameAction(3)
+		for n := 0; n < arcology.DayTicks; n++ {
+			g.updateExpansion()
+		}
 		if g.games.Arcology.Last.Imported != 1 || g.games.Arcology.Last.Served != 1 {
 			t.Fatal("first shipment", g.games.Arcology)
 		}
@@ -41,7 +48,9 @@ func TestArcologyFoundingInput(t *testing.T) {
 		g.gameAction(2)
 		tap(13)
 		g.gameAction(2)
-		g.gameAction(3)
+		for n := 0; n < arcology.DayTicks; n++ {
+			g.updateExpansion()
+		}
 		if !g.games.Arcology.Harvested || g.games.Arcology.Last.Exported <= 0 || g.games.Rival.Day != 2 {
 			t.Fatal("harvest or rival")
 		}
@@ -94,5 +103,32 @@ func TestCharterComparison(t *testing.T) {
 		if g.choosingCharter() {
 			t.Fatal("resume opened charter screen")
 		}
+	}
+}
+
+func TestArcologyCellMenu(t *testing.T) {
+	g := &Game{width: 393, height: 812, store: &storage.Store{Root: t.TempDir()}, games: play.NewCollection()}
+	g.Selected = play.ArcologyID
+	g.games.Arcology = arcology.New(true)
+	now := time.Unix(100, 0)
+	g.tapArcCell(9, now)
+	g.tapArcCell(0, now.Add(100*time.Millisecond))
+	g.tapArcCell(0, now.Add(time.Second))
+	if g.arcMenu {
+		t.Fatal("unrelated taps opened menu")
+	}
+	g.tapArcCell(0, now.Add(1200*time.Millisecond))
+	if !g.arcMenu || g.games.Arcology.Rooms[0] != arcology.Empty {
+		t.Fatal("double tap should only open menu")
+	}
+	r, h := g.arcMenuLayout()
+	g.playTap(float64(r.Min.X+12), float64(r.Min.Y+40+h+h/2))
+	if g.arcMenu || g.games.Arcology.Rooms[0] != arcology.Tank {
+		t.Fatal("tapped blueprint was not built")
+	}
+	g.gameAction(3)
+	g.Back()
+	if g.arcMenu || g.Selected != play.ArcologyID {
+		t.Fatal("back should dismiss menu")
 	}
 }

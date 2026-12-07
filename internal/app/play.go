@@ -5,6 +5,7 @@ import (
 	"image"
 	"math"
 	"math/rand/v2"
+	"time"
 
 	"ebe-boilerplate/internal/menu"
 	"ebe-boilerplate/internal/play"
@@ -56,11 +57,22 @@ func (g *Game) Flush() {
 		}
 	}
 }
-func (g *Game) Suspend()   { g.pendingSuspend.Store(true); g.Flush() }
-func (g *Game) pauseGame() { g.games.Pause(); g.paused = true; g.aiClock = 0; g.saveGames() }
+func (g *Game) Suspend() { g.pendingSuspend.Store(true); g.Flush() }
+func (g *Game) pauseGame() {
+	g.arcMenu = false
+	g.arcTapTime = time.Time{}
+	g.games.Pause()
+	g.paused = true
+	g.aiClock = 0
+	g.saveGames()
+}
 func (g *Game) Back() {
 	if g.Settings {
 		g.Settings = false
+		return
+	}
+	if g.arcMenu {
+		g.arcMenu = false
 		return
 	}
 	if g.salvagePanelOpen() {
@@ -428,6 +440,11 @@ func (g *Game) optionCount() int {
 	return len(g.setupLabels())
 }
 func (g *Game) playTap(x, y float64) {
+	if g.arcMenu {
+		g.arcMenuTap(x, y)
+		g.saveGames()
+		return
+	}
 	if g.choosingCharter() {
 		g.charterTap(int(x), int(y))
 		return
@@ -480,6 +497,9 @@ func (g *Game) playTap(x, y float64) {
 	}
 	if y >= float64(g.height-62) {
 		slot := int(x * 4 / float64(g.width))
+		if g.Selected == play.ArcologyID && !g.setup {
+			slot = []int{0, 2, 3}[max(0, min(2, int(x*3/float64(g.width))))]
+		}
 		if g.setup && slot == 0 && (g.resumeMenu || g.optionCount() == 1) {
 			return
 		}
@@ -643,7 +663,7 @@ func (g *Game) updatePlay(up, down, left, right, enter bool) {
 	if changed {
 		g.snapshot()
 		g.saveClock++
-		if g.Selected == play.LinearID || g.saveClock >= 30 || g.games.Snake.Over && g.Selected == play.SnakeID || !g.games.Bounce.Running && g.Selected == play.BounceID {
+		if (g.Selected == play.ArcologyID && g.games.Arcology.DayTick == 0) || g.Selected == play.LinearID || g.saveClock >= 30 || g.games.Snake.Over && g.Selected == play.SnakeID || !g.games.Bounce.Running && g.Selected == play.BounceID {
 			g.saveClock = 0
 			g.Flush()
 		}

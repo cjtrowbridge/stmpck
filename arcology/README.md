@@ -4,11 +4,11 @@ Arcology is a building game about a region of inhabited arcologies. The player b
 
 ## Play the opening
 
-Compare the investor-led partnership and the resident-owned co-op, select a charter and use its founding button to start. The street lift serves the founding rooms. Select an empty bay beside the lift and press Build, or extend the lift into an adjoining floor. Tap a selected bay again or press Enter to cycle its available blueprints. Arrow keys select bays, N activates the selected action and V advances a day. The footer offers the same actions by touch.
+Compare the investor-led partnership and the resident-owned co-op, select a charter and use its founding button to start. The street lift serves the founding rooms. Select an empty bay beside the lift and press Build, or extend the lift into an adjoining floor. Double-tap or double-click a bay to open its cell actions. The Cell actions button, Enter and V open the same menu. Use the arrow keys to select a bay or menu item, Enter to choose, and N for the selected bay’s quick action.
 
-Build apartments for arrivals. A partnership also needs a franchise to serve meals. Advance one day to see the first food delivery, then plant roof beds and follow the next harvest to the kitchen. Select an apartment to inspect residents, jobs, wages, meal prices and rent. Select the boardroom or community center to change between storing and exporting surplus and see how many residents live in the rival settlement.
+Build apartments for arrivals. A partnership also needs a franchise to serve meals. Each day takes twelve seconds of active play. Watch for the first food delivery, then plant roof beds and follow the next harvest to the kitchen. Select an apartment to inspect residents, jobs, wages, meal prices and rent. Select the boardroom or community center to change between storing and exporting surplus and see how many residents live in the rival settlement.
 
-The displayed cash balance pays for construction and operations. The [construction budget trial](ECONOMY.md#construction-budget-trial) lists project costs, assumptions and household rates. Daily turns, prices and production rates are prototype values. The opening includes working wells, rain tanks, recycling centers and the charter’s sewage facility. Intensive farm construction, civil unrest and regional expansion belong to later releases. Progress saves on the device.
+The displayed cash balance pays for construction and operations. The [construction budget trial](ECONOMY.md#construction-budget-trial) lists project costs, assumptions and household rates. Daily settlement intervals, prices and production rates are prototype values. The opening includes working wells, rain tanks, recycling centers and the charter’s sewage facility. Intensive farm construction, civil unrest and regional expansion belong to later releases. Progress saves on the device.
 
 ## Founding charter
 

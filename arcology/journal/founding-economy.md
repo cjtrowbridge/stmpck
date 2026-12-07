@@ -29,3 +29,9 @@ The portrait screenshot on the Pixel 4a exposed the fixed-width scene, unused sp
 Buildings, well drilling and operations use settlement cash. New co-ops open with $3M, partnerships with $5M. A release-28 save combines both municipal accounts on decode. A double round-trip test checks a $3.15M combined balance for the player and rival. Earlier prices and independent franchise funds are preserved.
 
 Release 2001874 published verified Linux, WebAssembly and Android 0.8.3-dev (29) artifacts. Firefox bought the initially selected apartments, confirmed $1,200,000 remaining in a new co-op, advanced a day and verified the operating transactions and cash persisted after reload.
+
+## Real-time settlement and cell actions
+
+The daily books now close every twelve seconds of active simulation. Both charters use the same clock, which stops when play pauses. Cell menus keep their options in place while time passes. The co-op cafeteria has a serving counter, steaming pot and dining booth. The community center has a noticeboard, framed print and gathering space. A single lift car travels along the connected shaft. Sentiment-driven exhibitions are scheduled in the game roadmap.
+
+The native suite passed. The 393×812 renderer showed the clock, distinct founding rooms, shaft and three-button toolbar. Wireframe, default and vivid gallery stills and sampled animation frames were reviewed.

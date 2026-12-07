@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"ebe-boilerplate/internal/menu"
 	"ebe-boilerplate/internal/play"
@@ -57,6 +58,11 @@ type Game struct {
 	width, height             int
 	charterScroll             int
 	arcChoice                 int
+	arcMenu                   bool
+	arcMenuRow                int
+	arcItems                  []arcEntry
+	arcLastCell               int
+	arcTapTime                time.Time
 	tick                      float64
 	sparkleSeed               uint64
 	pressed                   bool
@@ -402,6 +408,10 @@ func (g *Game) activate(x, y float64) {
 		if y >= 100 && row >= 0 && row < len(g.mockOptions) && x >= 16 && x <= float64(g.width-16) {
 			g.mockOptions[row] = !g.mockOptions[row]
 		}
+		return
+	}
+	if g.arcMenu {
+		g.playTap(x, y)
 		return
 	}
 	if g.salvagePanelOpen() {

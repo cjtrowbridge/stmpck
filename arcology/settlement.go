@@ -1,4 +1,4 @@
-// Package arcology models the opening settlement in daily turns.
+// Package arcology models the opening settlement and its daily accounts.
 package arcology
 
 import "fmt"
@@ -38,7 +38,7 @@ type Resident struct {
 type Ledger struct{ Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power int }
 type Settlement struct {
 	BudgetVersion                                                                int
-	Motion                                                                       int
+	DayTick                                                                      int
 	Coop                                                                         bool
 	Rooms                                                                        [Cells]Room
 	People                                                                       []Resident
@@ -143,6 +143,19 @@ func (s *Settlement) Redrill() bool {
 	}
 
 	s.WellDepth = s.Table() + 3
+	return true
+}
+
+// A day spans twelve seconds at the simulation's fixed 60 updates per second.
+const DayTicks = 720
+
+func (s *Settlement) Tick() bool {
+	s.DayTick++
+	if s.DayTick < DayTicks {
+		return false
+	}
+	s.DayTick = 0
+	s.NextDay()
 	return true
 }
 func (s *Settlement) NextDay() {
@@ -311,7 +324,7 @@ func (s *Settlement) NextDay() {
 	s.Recycling += l.Recovered
 }
 func (s *Settlement) Valid() bool {
-	if s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.Rooms[12] != Lift {
+	if s.DayTick < 0 || s.DayTick >= DayTicks || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.Rooms[12] != Lift {
 		return false
 	}
 	for _, r := range s.Rooms {
