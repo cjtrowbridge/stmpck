@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"image"
 	"math"
 	"time"
 )
@@ -285,6 +286,11 @@ func (g *Game) expansionTap(x, y float64) {
 		gx, gy, gw, gh := g.arcCamera.frame(bx, by, bw, bh)
 		gx, gy, gw, gh = settlementFrame(&g.games.Arcology, gx, gy, gw, gh)
 		v := (y - gy) / gh
+		arrow, i, stair := g.raiseArrow(x, y, gx, gy, gw, gh)
+		if image.Pt(int(x), int(y)).In(arrow) {
+			g.raiseTransport(i, stair)
+			return
+		}
 		target := arcTarget(&g.games.Arcology, (x-gx)/gw, v)
 		if target >= 0 && target < len(g.games.Arcology.Rooms) {
 			s := &g.games.Arcology

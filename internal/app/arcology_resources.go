@@ -10,7 +10,7 @@ import (
 var arcMetrics = [...]struct {
 	icon   string
 	report int
-}{{"1f4b0", arcBudget}, {"", arcBudget}, {"1f33e", arcTrade}, {"1f4a7", arcWater}, {"26a1", arcPower}, {"1f465", arcPopulation}, {"", arcPopulation}}
+}{{"1f4b0", arcBudget}, {"", arcBudget}, {"1f33e", arcTrade}, {"1f4a7", arcWater}, {"26a1", arcPower}, {"1f465", arcPopulation}, {"", arcPopulation}, {"", arcTech}}
 
 func (g *Game) metricRect(n int) image.Rectangle {
 	x, y, _, h := g.gameRect()
@@ -63,6 +63,9 @@ func (g *Game) drawArcHUD(dst *ebiten.Image, s *a.Settlement, p palette) {
 		case 5:
 			v = int64(m.Arrivals - m.Departures)
 			str = fmt.Sprintf("%d (%d)", v, len(s.People))
+		case 7:
+			have, total := techCount(s.Technology())
+			str = fmt.Sprintf("Tech %d/%d", have, total)
 		case 6:
 			str = "Unemployed  --"
 			if len(s.People) > 0 {

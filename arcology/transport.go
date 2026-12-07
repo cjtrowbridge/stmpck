@@ -18,8 +18,15 @@ func (s *Settlement) transportOptions(i int) []Room {
 	}
 	var opts []Room
 	for _, r := range []Room{Stairwell, Lift, FreightShaft} {
-		if (r == Lift || r == FreightShaft) && !s.liftAvailable() {
+		if (r == Lift || r == FreightShaft) && !s.liftAvailable() && !(s.Cars[col] != nil && s.BuiltStop(col, Street) && row >= Street-2) {
 			continue
+		}
+		if r == Lift || r == FreightShaft {
+			// The hoist occupies the bay immediately above the highest landing.
+			landing := min(row, Street)
+			if landing < s.TopLanding(col) && landing > 0 && s.Rooms[s.RoomAnchor((landing-1)*Cols+col)] != Empty {
+				continue
+			}
 		}
 		if s.Rooms[i] == r {
 			continue
@@ -157,4 +164,53 @@ func (s *Settlement) Stairs(row int) bool {
 
 func (s *Settlement) PassengerShaft(from, to, near int) int {
 	return s.routeShaft(from, to, near, false)
+}
+
+// TopLanding is the highest served shaft segment, including disabled stops.
+func (s *Settlement) TopLanding(col int) int {
+	if col < 0 || col >= Cols || (s.Cars[col] == nil && !(s.StreetLift && col == FirstCol)) {
+		return Street + 1
+	}
+	for row := 0; row <= Street; row++ {
+		if s.BuiltStop(col, row) {
+			return row
+		}
+	}
+	return Street + 1
+}
+
+// Existing buildings can have occupied bays directly over an older shaft.
+// Keep their landings and modules; house the winch in the first clear bay above.
+func (s *Settlement) MachineryRow(col int) int {
+	top := s.TopLanding(col)
+	if top > Street {
+		return Street + 1
+	}
+	for row := top - 1; row >= 0; row-- {
+		if s.Rooms[s.RoomAnchor(row*Cols+col)] == Empty {
+			return row
+		}
+	}
+	return -1
+}
+func (s *Settlement) MachineryAt(col, row int) bool {
+	return row >= -1 && row < Street && s.MachineryRow(col) == row
+}
+func (s *Settlement) FoundingStairTop(side int) int {
+	col := s.StairWest
+	if side == 1 {
+		col = s.StairEast
+	}
+	return max(0, min(Street-s.StairRise[side], max(Street-max(2, s.LegacyStairLevels), s.RoofDeckAt(col))))
+}
+func (s *Settlement) CanRaiseFoundingStair(side, top int) bool {
+	return side >= 0 && side < 2 && top > 0 && top == s.FoundingStairTop(side) && (top > Street-3 || s.liftAvailable())
+}
+func (s *Settlement) RaiseFoundingStair(side, top int) bool {
+	if !s.CanRaiseFoundingStair(side, top) || !s.commitProject(s.Quote(Stairwell)) {
+		return false
+	}
+	s.StairRise[side] = Street - top + 1
+	s.accounts().Construction += cents(s.Quote(Stairwell))
+	return true
 }

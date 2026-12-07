@@ -140,6 +140,9 @@ func (s *Settlement) Replace(i int, r Room) bool {
 		s.expandTo(i%Cols, r)
 		s.fillLobby()
 		old := s.Rooms[i]
+		if old == Well {
+			s.AutoRedrill = false
+		}
 		delete(s.Patrons, i)
 		if old.LeisureReward() > 0 {
 			for n := range s.People {

@@ -10,7 +10,7 @@ Act I starts in a biome with near-ideal conditions for exposed crops. When the p
 
 Either charter can build a rain catchment tank on the roof or drill a well underground from the start. Neither technology has prerequisites. The tank collects rain and occupies roof space that could otherwise grow food. A well extends down to the local water table. Some biomes have no water table and cannot supply a well.
 
-Pumping gradually lowers the local water table. When it falls below the bottom of the well, pumping stops until the player drills deeper. Show the well depth, current water-table depth and quoted cost before the player orders more drilling. The deeper the target, the higher the price. Drawdown rates and the drilling cost curve remain open.
+Pumping gradually lowers the local water table. When it falls below the bottom of the well, pumping stops until the player drills deeper. Show the well depth, current water-table depth and quoted cost before the player orders more drilling. The deeper the target, the higher the price. In Sacramento a well pumps up to 24 cubic meters per day. Full storage stops pumping. The optional Auto-redrill setting starts off. When enabled, the well commissions deeper drilling at the quoted cost as soon as the table is out of reach and the treasury can pay.
 
 ## Agricultural unlocks
 

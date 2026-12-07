@@ -35,6 +35,10 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		g.drawSettings(screen, palettes[1])
 		return
 	}
+	if g.tech.open {
+		g.drawTech(screen, p)
+		return
+	}
 	screen.Fill(p.background)
 	if g.salvagePanelOpen() {
 		g.drawSalvagePanel(screen, p)

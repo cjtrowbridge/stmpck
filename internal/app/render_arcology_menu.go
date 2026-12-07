@@ -54,7 +54,7 @@ func (g *Game) tapArcCell(i int, now time.Time) {
 	g.arcLastCell = i
 	g.arcTapTime = now
 	s := &g.games.Arcology
-	if g.arcStair != 0 || s.Rooms[g.cursor] != a.Empty {
+	if g.arcStair != 0 || s.MachineryAt(g.cursor%a.Cols, g.cursor/a.Cols) || s.Rooms[g.cursor] != a.Empty {
 		g.openArcMenu()
 		g.arcInspect.opened = now
 	}
@@ -83,7 +83,7 @@ func (g *Game) openArcMenu() {
 	g.arcReplacing = false
 	g.arcMenu = true
 	g.arcTapTime = time.Time{}
-	if g.arcStair != 0 || g.games.Arcology.Rooms[g.cursor] != a.Empty {
+	if g.arcStair != 0 || g.games.Arcology.MachineryAt(g.cursor%a.Cols, g.cursor/a.Cols) || g.games.Arcology.Rooms[g.cursor] != a.Empty {
 		g.inspectArc(0)
 		return
 	}
@@ -95,6 +95,12 @@ func (g *Game) openArcMenu() {
 func (g *Game) arcModuleActions(items []arcEntry) []arcEntry {
 	s := &g.games.Arcology
 	add := func(label string, build a.Room, choice int) { items = append(items, arcEntry{label, build, choice}) }
+	if r, _ := g.raiseChoice(g.cursor, g.arcStair); r != a.Empty {
+		add("Extend up one floor   "+arcDollars(s.Quote(r)), a.Empty, arcRaise)
+	}
+	if g.arcStair == 0 && s.MachineryAt(g.cursor%a.Cols, g.cursor/a.Cols) {
+		return items
+	}
 	if g.arcStair == 0 {
 		col, row := g.cursor%a.Cols, g.cursor/a.Cols
 		if s.BuiltStop(col, row) {
@@ -137,6 +143,11 @@ func (g *Game) arcModuleActions(items []arcEntry) []arcEntry {
 			add("Trade policy", a.Empty, arcTrade)
 			add("Budget", a.Empty, arcBudget)
 		case a.Well:
+			setting := "Off"
+			if s.AutoRedrill {
+				setting = "On"
+			}
+			add("Auto-redrill: "+setting, a.Empty, arcAutoDrill)
 			if s.WellDepth < s.Table() {
 				add("Redrill   "+arcDollars(s.DrillCost()), a.Empty, arcRedrill)
 			}
@@ -264,6 +275,16 @@ func (g *Game) chooseArcEntry(n int) {
 	if item.choice == arcStop || item.choice == arcGarage || item.choice == arcAddPassenger || item.choice == arcAddFreight {
 		g.saveGames()
 		g.openArcMenu()
+		return
+	}
+	if item.choice == arcAutoDrill {
+		s.AutoRedrill = !s.AutoRedrill
+		g.saveGames()
+		g.openArcMenu()
+		return
+	}
+	if item.choice == arcRaise {
+		g.raiseTransport(g.cursor, g.arcStair)
 		return
 	}
 	if item.choice == arcRedrill {

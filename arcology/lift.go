@@ -39,7 +39,7 @@ func (s *Settlement) legacyStop(row int) bool {
 	if row > Street {
 		step = -1
 	}
-	deck := s.RoofDeckAt(FirstCol)
+	deck := s.roofDeckWithoutHoist(FirstCol)
 	for floor := row; floor != Street && floor != Street-1; floor += step {
 		if floor == deck {
 			continue

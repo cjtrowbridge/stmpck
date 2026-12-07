@@ -80,6 +80,10 @@ func (g *Game) pauseGame() {
 	g.saveGames()
 }
 func (g *Game) Back() {
+	if g.tech.open {
+		g.closeTech()
+		return
+	}
 	if g.Settings {
 		g.Settings = false
 		return
@@ -497,7 +501,11 @@ func (g *Game) playTap(x, y float64) {
 		for i, m := range arcMetrics {
 			if image.Pt(int(x), int(y)).In(g.metricRect(i)) {
 				g.arcInspect.month = ""
-				g.inspectArc(m.report)
+				if m.report == arcTech {
+					g.openTech()
+				} else {
+					g.inspectArc(m.report)
+				}
 				return
 			}
 		}

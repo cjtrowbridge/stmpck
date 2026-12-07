@@ -28,3 +28,6 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
+- [Extend transport at its upper end](../../arcology/plans/current/shaft-heads.md)
+- [Increase well yield and offer automatic redrilling](../../arcology/plans/current/well-controls.md)
+- [Explore module unlocks in an illustrated technology tree](../../arcology/plans/current/technology-map.md)

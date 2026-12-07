@@ -61,6 +61,7 @@ type Game struct {
 	arcChoice                 int
 	arcSpeedMenu              bool
 	arcFrames                 int
+	tech                      techMap
 	arcBuild                  arcBuilder
 	arcMenu                   bool
 	arcCamera                 arcCamera
@@ -141,6 +142,17 @@ func (g *Game) Update() error {
 	}
 	if g.saveError.Load() != nil && inpututil.IsKeyJustPressed(ebiten.KeyF2) {
 		g.saveGames()
+		return nil
+	}
+	if g.tech.open {
+		g.techInput()
+		if !g.paused {
+			g.persistTick(g.updateExpansion())
+		}
+		return nil
+	}
+	if g.Selected == play.ArcologyID && !g.Settings && !g.setup && !g.arcMenu && !g.arcBuild.open && !g.arcBuild.placing && inpututil.IsKeyJustPressed(ebiten.KeyT) {
+		g.openTech()
 		return nil
 	}
 	if g.focusResume {

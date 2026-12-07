@@ -96,6 +96,9 @@ func (g *Game) inspectArc(id int) {
 	r := s.Rooms[i]
 	q := &g.arcInspect
 	q.title = s.RoomName(i)
+	if s.MachineryAt(i%a.Cols, i/a.Cols) {
+		q.title = "Elevator machinery"
+	}
 	if g.arcStair != 0 {
 		q.title = g.arcStairName()
 	}
@@ -208,7 +211,12 @@ func (g *Game) inspectArc(id int) {
 				}
 				switch r {
 				case a.Empty:
-					line("Unfitted floor space")
+					if s.MachineryAt(i%a.Cols, i/a.Cols) {
+						line("Hoist machinery above the last landing")
+						line("No boarding or unloading here")
+					} else {
+						line("Unfitted floor space")
+					}
 				case a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed:
 					count, rent := 0, 0
 					for _, p := range s.People {
@@ -294,7 +302,8 @@ func (g *Game) inspectArc(id int) {
 					line("Water reserve: %d m3", s.Water)
 				case a.Well:
 					line("Well depth / table: %d / %d m", s.WellDepth, s.Table())
-					line("Pumped: %d m3", l.Pumped)
+					line("Pumped: %d / %d m3 per day", l.Pumped, a.WellDailyYield)
+					line("Redrill cost: %s", arcDollars(s.DrillCost()))
 				case a.Recycler, a.Biogas, a.Treatment:
 					line("Settlement sewage treated: %d", l.Treated)
 					line("Material recovered: %d", l.Recovered)
@@ -369,6 +378,9 @@ const (
 	arcPlusSmall
 	arcPlusBig
 	arcModuleBack
+	arcAutoDrill
+	arcRaise
+	arcTech
 	arcRedrill
 	arcResetRate
 	arcStop

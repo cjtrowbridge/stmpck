@@ -260,7 +260,7 @@ func arcStairTopRow(s *a.Settlement, col int) int {
 	if col == s.StairEast {
 		side = 1
 	}
-	return max(0, min(a.Street-s.StairRise[side], max(a.Street-max(2, s.LegacyStairLevels), s.RoofDeckAt(col))))
+	return s.FoundingStairTop(side)
 }
 
 func arcTarget(s *a.Settlement, u, v float64) int {
@@ -773,6 +773,20 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		mx, my := g.local(ebiten.CursorPosition())
 		hovered = arcTarget(s, (float64(mx)-x)/w, (float64(my)-y)/h)
 	}
+	if active && !g.touch && !g.arcMenu && !g.arcBuild.open && !g.arcBuild.placing && !g.Settings {
+		mx, my := g.local(ebiten.CursorPosition())
+		arrow, _, _ := g.raiseArrow(float64(mx), float64(my), x, y, w, h)
+		if !arrow.Empty() {
+			defer func() {
+				ax, ay := float64(arrow.Min.X), float64(arrow.Min.Y)
+				z := float64(arrow.Dx())
+				rect(dst, ax, ay, z, z, p.edge)
+				line(dst, ax+.5*z, ay+.8*z, ax+.5*z, ay+.22*z, 2, p.ink)
+				line(dst, ax+.24*z, ay+.48*z, ax+.5*z, ay+.22*z, 2, p.ink)
+				line(dst, ax+.5*z, ay+.22*z, ax+.76*z, ay+.48*z, 2, p.ink)
+			}()
+		}
+	}
 	occupants := map[int]int{}
 	for n := range s.People {
 		resident := &s.People[n]
@@ -937,6 +951,19 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	rect(dst, x+arcBayLeft(s, s.West)*w, y+ground*h-slab, (arcBayLeft(s, s.East)-arcBayLeft(s, s.West)+cw)*w, slab, p.muted)
 	drawCar := func(col int) {
 		left := arcBayLeft(s, col)
+		head := s.MachineryRow(col)
+		if head < a.Street {
+			v := arcTop + float64(head)*ch
+			box(left, v, cw, ch, p.edge)
+			box(left+.06*cw, v+.07*ch, .88*cw, .83*ch, p.panel)
+			for _, offset := range []float64{.32, .68} {
+				vector.StrokeCircle(dst, float32(x+(left+offset*cw)*w), float32(y+(v+.44*ch)*h), float32(cw*w*.13), 2, p.muted, false)
+				box(left+(offset-.015)*cw, v+.55*ch, .03*cw, .45*ch, p.muted)
+			}
+			if showLabels {
+				arcModuleLabel(dst, []string{"Hoist"}, x+(left+.5*cw)*w, y+(v+.04*ch)*h, cw*w, ch*h*.35, p)
+			}
+		}
 		for row := firstRow; row < lastRow; row++ {
 			if !s.BuiltStop(col, row) {
 				continue

@@ -179,6 +179,12 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Keep annual accounting history. [plans/past/annual-accounts.md](plans/past/annual-accounts.md)
 
+- [ ] Extend transport at its upper end. [plans/current/shaft-heads.md](plans/current/shaft-heads.md)
+
+- [ ] Increase well yield and offer automatic redrilling. [plans/current/well-controls.md](plans/current/well-controls.md)
+
+- [ ] Explore module unlocks in an illustrated technology tree. [plans/current/technology-map.md](plans/current/technology-map.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

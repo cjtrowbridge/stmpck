@@ -109,3 +109,7 @@ The founding lobby includes a garage bay. Select any lobby or garage bay to swit
 Place an ordinary module in the open ground below a basement using the hammer or the bay menu. The module price includes the concrete shell and the connection to a stairwell. As each level opens, the next row becomes available for construction. Existing basement space remains usable.
 
 Both settlements retain budget and trade history by calendar year. The current month remains available for live reporting. Year-to-date figures include that month, and lifetime trade counts each transaction once.
+
+The upper end of a stairwell or elevator shows an up arrow on hover when another landing fits. Click it or choose **Extend up one floor** in the module report. Each extension costs the normal transport blueprint price. Passenger and freight elevators carry a hoist above the last served floor. Raising the hoist opens a landing beneath it. The machinery can sit above the permitted landing height. Older shafts with an occupied bay above their last stop keep that room and place the hoist in the next clear bay overhead.
+
+Select **Tech** in the stats grid or press **T** for the illustrated unlock tree. The count covers all playable blueprints across both charters, including options restricted to the other charter. The tree shows requirements separately from prices and build sites. Drag or use the arrow keys to pan. Pinch, use the wheel or use the zoom buttons to change scale.

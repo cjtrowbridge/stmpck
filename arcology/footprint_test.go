@@ -72,6 +72,9 @@ func TestExcavatedFloors(t *testing.T) {
 	}
 	row := s.Floors() - 1
 	i := row*Cols + FirstCol
+	if !s.Replace(Founding, Empty) {
+		t.Fatal("clear hoist site")
+	}
 	if !s.Build(i, Lift) || !s.ToggleStop(FirstCol, row) || s.ShaftStop(FirstCol, row) || !s.Stairs(row) {
 		t.Fatal("deep fit-out")
 	}

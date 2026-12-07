@@ -95,6 +95,8 @@ type Settlement struct {
 	Patrons                  map[int]uint64 `json:",omitempty"`
 	GardenPower              []uint8
 	Years                    []MonthAccounts `json:",omitempty"` // Closed months grouped by calendar year.
+	WellYieldVersion         int             `json:",omitempty"`
+	AutoRedrill              bool            `json:",omitempty"`
 	Months                   []MonthAccounts `json:",omitempty"`
 	// Heights above the lobby. Zero is the original, unextended shell.
 	AccessFloors                                                                 [Cols]int
@@ -128,6 +130,7 @@ func New(coop bool) Settlement {
 	if !coop {
 		s.ShopCash = 50_000
 	}
+	s.WellYieldVersion = 1
 	s.Rooms[Founding] = Utility
 	s.fillLobby()
 	s.GarageBays = 1 << FirstCol
@@ -153,7 +156,8 @@ func (s *Settlement) Has(r Room) bool {
 	return false
 }
 
-const waterPerMeter = 5478       // Four meters at 6 cubic meters per day lasts 3,652 pumping days.
+const WellDailyYield = 24
+const waterPerMeter = 21912      // Four meters at full yield lasts 3,652 pumping days.
 func (s *Settlement) Table() int { return 8 + s.Drawn/waterPerMeter }
 func (s *Settlement) DrillCost() int {
 	depth := s.Table() + 3
@@ -208,7 +212,7 @@ func (s *Settlement) fits(i int, r Room) bool {
 		return false
 	}
 	for j := 1; j < r.Width(); j++ {
-		if s.Rooms[i+j] != Empty || s.RoomAnchor(i+j) != i+j {
+		if s.MachineryAt((i+j)%Cols, i/Cols) || s.Rooms[i+j] != Empty || s.RoomAnchor(i+j) != i+j {
 			return false
 		}
 	}
@@ -218,6 +222,13 @@ func (s *Settlement) fits(i int, r Room) bool {
 // RoofDeckAt returns the outdoor bay above the local shell (-1 above the map).
 // Existing garden beds also establish a slab in older flat-roof settlements.
 func (s *Settlement) RoofDeckAt(col int) int {
+	deck := s.roofDeckWithoutHoist(col)
+	if head := s.MachineryRow(col); head < Street {
+		return min(deck, head-1)
+	}
+	return deck
+}
+func (s *Settlement) roofDeckWithoutHoist(col int) int {
 	for row := 0; row < Street; row++ {
 		r := s.Rooms[s.RoomAnchor(row*Cols+col)]
 		if r == Beds || r == Tank {
@@ -246,6 +257,21 @@ func (s *Settlement) Options(i int) []Room {
 		return nil
 	}
 	row, col := i/Cols, i%Cols
+	if s.MachineryAt(col, row) {
+		r := Lift
+		if s.FreightOnly(col) {
+			r = FreightShaft
+		}
+		if row < Street-2 && !s.liftAvailable() {
+			return nil
+		}
+		for _, opt := range s.transportOptions(i) {
+			if opt == r {
+				return []Room{r}
+			}
+		}
+		return nil
+	}
 	if row > s.BasementBottom(col)+1 {
 		return nil
 	}
@@ -275,40 +301,21 @@ func (s *Settlement) Options(i int) []Room {
 	if row == Street {
 		return append([]Room{Lobby, LobbySeating}, s.transportOptions(i)...)
 	}
+	tech := s.Technology()
 	rooms := []Room{Apartment}
-	if !s.Coop {
-		rooms = append(rooms, Franchise)
-	}
-	if !s.Has(Well) {
-		rooms = append(rooms, Well)
-	}
-	if s.Harvested {
-		rooms = append(rooms, Recycler)
-		if s.Has(Tank) || s.Has(Well) {
-			if s.Coop {
-				rooms = append(rooms, Biogas)
-			} else {
-				rooms = append(rooms, Treatment)
-			}
+	for _, r := range []Room{Franchise, Well, Recycler, Biogas, Treatment} {
+		if tech.Unlocked(r) && (r != Well || !s.Has(Well)) {
+			rooms = append(rooms, r)
 		}
 	}
 	rooms = append(rooms, s.transportOptions(i)...)
 	for _, r := range []Room{Utility, Center, Board, Kitchen, Chamber} {
-		if s.Has(r) || ((r == Center || r == Kitchen) && !s.Coop) || ((r == Board || r == Chamber) && s.Coop) {
-			continue
+		if tech.Unlocked(r) && !s.Has(r) && s.fits(i, r) {
+			rooms = append(rooms, r)
 		}
-		if !s.fits(i, r) {
-			continue
-		}
-		rooms = append(rooms, r)
 	}
-
 	for _, r := range []Room{OneBed, TwoBed, ThreeBed, Pub, Theater, Library, ArtistStudio, Office, Cafe} {
-		peak := max(s.PeakResidents, len(s.People))
-		if ((r == Pub || r == Library || r == Cafe) && peak < 15) || (r == Theater && peak < 20) || (r.TenantJobs() > 0 && peak < 75) {
-			continue
-		}
-		if s.fits(i, r) {
+		if tech.Unlocked(r) && s.fits(i, r) {
 			rooms = append(rooms, r)
 		}
 	}
@@ -462,8 +469,11 @@ func (s *Settlement) NextDay() {
 	if s.Day%3 != 0 {
 		l.Rain = min(space, 4*counts[Tank])
 	}
+	if counts[Well] > 0 && s.AutoRedrill && s.Table() > s.WellDepth {
+		s.Redrill()
+	}
 	if counts[Well] > 0 && s.Table() <= s.WellDepth {
-		l.Pumped = min(space-l.Rain, 6)
+		l.Pumped = max(0, min(space-l.Rain, WellDailyYield))
 		s.Drawn += l.Pumped
 	}
 	s.Water += l.Rain + l.Pumped

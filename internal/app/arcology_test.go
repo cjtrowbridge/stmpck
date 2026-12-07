@@ -430,6 +430,13 @@ func TestBlueprintAffordabilityAndIndicators(t *testing.T) {
 	for i, m := range arcMetrics {
 		r := g.metricRect(i)
 		g.playTap(float64(r.Min.X+3), float64(r.Min.Y+3))
+		if m.report == arcTech {
+			if !g.tech.open {
+				t.Fatal("technology map")
+			}
+			g.Back()
+			continue
+		}
 		if !g.arcMenu || g.arcInspect.resident != m.report {
 			t.Fatal("indicator", i)
 		}
@@ -611,4 +618,54 @@ func TestAnnualTradeNavigation(t *testing.T) {
 	selectPeriod(arcLater)
 	selectPeriod(arcLater)
 	check("Reporting month\t2026-02", "Monthly trade balance\t"+arcCents(400))
+}
+
+func TestTopModuleRaiseActions(t *testing.T) {
+	g := idleGame(t, play.ArcologyID)
+	s := &g.games.Arcology
+	col := s.StairWest
+	row := arcStairTopRow(s, col)
+	g.raiseTransport(row*arcology.Cols+col, westStair)
+	if arcStairTopRow(s, col) != row-1 {
+		t.Fatal("founding stair extension")
+	}
+	col = s.West - 1
+	i := (arcology.Street-1)*arcology.Cols + col
+	if !s.Build(i, arcology.Stairwell) {
+		t.Fatal("new stair")
+	}
+	g.raiseTransport(i, 0)
+	if s.Rooms[i-arcology.Cols] != arcology.Stairwell {
+		t.Fatal("new stair extension")
+	}
+}
+func TestTechnologyCatalogCoverage(t *testing.T) {
+	seen := map[arcology.Room]bool{}
+	for _, branch := range techBranches {
+		for _, r := range branch.rooms {
+			if seen[r] || arcFlow(r) == "" {
+				t.Fatal(r)
+			}
+			seen[r] = true
+		}
+	}
+	for _, tab := range arcTabs {
+		for _, r := range tab.rooms {
+			if !seen[r] {
+				t.Fatal("missing technology", r)
+			}
+		}
+	}
+	s := arcology.New(true)
+	state := s.Technology()
+	if state.Unlocked(arcology.Lift) || state.Unlocked(arcology.Board) || !state.Unlocked(arcology.Center) {
+		t.Fatal("founding tech")
+	}
+	s.Harvested = true
+	s.PeakResidents = 75
+	s.Build((arcology.Street+1)*arcology.Cols+s.West, arcology.Well)
+	state = s.Technology()
+	if !state.Unlocked(arcology.Office) || !state.Unlocked(arcology.Biogas) || state.Unlocked(arcology.Treatment) {
+		t.Fatal("late tech")
+	}
 }

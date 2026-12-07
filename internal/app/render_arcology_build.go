@@ -304,7 +304,7 @@ func arcFlow(r a.Room) string {
 	case a.Tank:
 		return "Rain to stored water"
 	case a.Well:
-		return "Power + groundwater to water"
+		return "Pumps up to 24 m3 of water per day"
 	case a.Recycler:
 		return "Power + garbage to recycling"
 	case a.Biogas:

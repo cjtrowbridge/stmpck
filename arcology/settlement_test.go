@@ -130,11 +130,11 @@ func TestGardenAndLiftProgression(t *testing.T) {
 				s.People = append(s.People, Resident{Home: j, Cash: 5000})
 			}
 		}
-		if s.Build((Street+1)*Cols+FirstCol, Lift) {
+		if s.Build((Street+1)*Cols+FirstCol+6, Lift) {
 			t.Fatal("early elevator")
 		}
 		s.NextDay()
-		if !s.LiftUnlocked || !s.Valid() || !s.Build((Street+1)*Cols+FirstCol, Lift) || !s.ShaftStop(FirstCol, Street) || s.Rooms[Founding-2*Cols] != Beds {
+		if !s.LiftUnlocked || !s.Valid() || !s.Build((Street+1)*Cols+FirstCol+6, Lift) || !s.ShaftStop(FirstCol+6, Street) || s.Rooms[Founding-2*Cols] != Beds {
 			t.Fatal("milestone or raised roof")
 		}
 		s.People = nil

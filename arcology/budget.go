@@ -125,6 +125,13 @@ func (s *Settlement) UnmarshalJSON(data []byte) error {
 		}
 		s.Drawn = s.Drawn * waterPerMeter / 24
 	}
+	if record.LayoutVersion >= 2 && s.WellYieldVersion == 0 {
+		if s.Drawn < 0 || s.Drawn > math.MaxInt/4 {
+			return errors.New("invalid historical groundwater draw")
+		}
+		s.Drawn *= 4
+	}
+	s.WellYieldVersion = 1
 	if s.LayoutVersion == 0 && s.Rooms[12] != Empty {
 		old := s.Rooms
 		s.Rooms, s.Paid, s.GardenPower = make([]Room, Cells), make([]int, Cells), make([]uint8, Cells)

@@ -292,3 +292,8 @@ Release screenshots matched cabin width and center at one and three cars in both
 
 Both settlements roll completed months into calendar-year totals. A copy of a 1,041,619-byte checkpoint encoded to 144,848 bytes after migration. Every numeric line item reconciled independently for each settlement and year, both live months matched, and a second load and save produced identical bytes.
 Firefox loaded a pre-migration save and persisted annual history for both settlements. Canonical publication verified public Linux, WebAssembly and Android artifacts at 4805f40. The Pixel 4a on build 28 offered the matching build 66 APK.
+
+## Shaft heads, well controls and technology map
+
+The highest served landing determines lift construction height. A separate overhead bay holds the hoist. Extending the shaft moves the machinery and opens the landing below. Stair and shaft extensions use the same project prices as the build catalog. Wells now yield up to 24 cubic meters daily and can automatically commission redrilling at the normal quote. An illustrated technology map shows playable module gates for both charters and the planned agricultural branches.
+The native suite passed. Canonical capture verified 105 bundled images totaling 3,093,907 bytes. Reviewed the three Arcology posters and both animation boundaries.
