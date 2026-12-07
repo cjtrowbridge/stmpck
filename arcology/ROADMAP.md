@@ -185,7 +185,7 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Explore module unlocks in an illustrated technology tree. [plans/past/technology-map.md](plans/past/technology-map.md)
 
-- [ ] Use the same stairs throughout the arcology. [plans/current/stairwell-parity.md](plans/current/stairwell-parity.md)
+- [x] Use the same stairs throughout the arcology. [plans/past/stairwell-parity.md](plans/past/stairwell-parity.md)
 
 ## Proposed scope
 

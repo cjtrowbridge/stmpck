@@ -28,4 +28,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
-- [Use the same stairs throughout the arcology](../../arcology/plans/current/stairwell-parity.md)

@@ -302,3 +302,4 @@ Firefox exercised the upper-end arrow, well setting, stats-grid entry, chart dra
 ## Constructed stairwells
 
 The founding and constructed stairs share the shaft renderer. Added stairs use their own roof landing for rider positioning, reach the existing basement through clear bays, and can extend with nearby floor construction. The technology map identifies the upper-floor unlock at 50 residents.
+Native tests and the release browser verified constructed stairs, including restoration and extension of an old shaft. Public Linux, WebAssembly and Android artifacts verified at 753fe1a. The Pixel 4a running build 28 offered the matching build 69 APK.
