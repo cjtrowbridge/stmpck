@@ -773,12 +773,25 @@ func (s *Settlement) Valid() bool {
 			return false
 		}
 	}
+	var freightCount, freightDirection [Cols][MaxCars]int
 	for _, p := range s.People {
 		if p.Shift > DayShift || p.VisitBay < 0 || p.VisitBay > len(s.Rooms) {
 			return false
 		}
 		if d := p.Delivery; d.Car < 0 || d.Car >= MaxCars || d.Freight && d.Car >= s.CarCount(d.Column(), true) || d.Shaft < 0 || d.Shaft > Cols || d.Amount < 0 || (d.Amount > 0 && (d.Garden < 0 || d.Garden >= len(s.Rooms) || d.Outlet < 0 || d.Outlet >= len(s.Rooms) || d.Stage < ToGarden || d.Stage > ToOutlet)) {
 			return false
+		}
+		if d := p.Delivery; d.Freight && d.Stage == InTransit && d.Walk > 0 {
+			if d.Amount <= 0 {
+				return false
+			}
+			col := d.Column()
+			dir := direction(d.Garden/Cols, d.Outlet/Cols)
+			freightCount[col][d.Car]++
+			if freightCount[col][d.Car] > LiftCapacity || (freightCount[col][d.Car] > 1 && freightDirection[col][d.Car] != dir) {
+				return false
+			}
+			freightDirection[col][d.Car] = dir
 		}
 		if p.Home < 0 || p.Home >= len(s.Rooms) || !s.Rooms[p.Home].Housing() {
 			return false

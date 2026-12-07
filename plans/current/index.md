@@ -28,3 +28,7 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
+
+- [Harvest freight](../../arcology/plans/current/harvest-freight.md)
+
+- [Elevator capacity](../../arcology/plans/current/elevator-capacity.md)

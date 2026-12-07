@@ -133,3 +133,107 @@ func TestSharedFreightMigrationCompletesDelivery(t *testing.T) {
 		t.Fatal("in-flight cargo lost")
 	}
 }
+
+func TestDirectionalPassengerStops(t *testing.T) {
+	s := New(true)
+	col := FirstCol + 4
+	s.LiftUnlocked = true
+	if !s.Build(col, Lift) {
+		t.Fatal("shaft")
+	}
+	// Seven leave the lobby together. One exits on floor three, where two
+	// more people want to go up and a third is waiting to go down.
+	for i := 0; i < 10; i++ {
+		origin, dest := Street, 0
+		if i == 0 {
+			dest = 2
+		}
+		if i >= 7 {
+			origin = 2
+		}
+		if i == 9 {
+			dest = 3
+		}
+		home := dest*Cols + FirstCol - 1
+		s.Rooms[home] = Apartment
+		s.People = append(s.People, Resident{Home: home, Travel: Passenger{Level: origin - Street, Destination: dest, Shaft: col + 1, Wait: 40 - i}})
+	}
+	s.tickLift()
+	for i := 0; i < 7; i++ {
+		if !s.People[i].Travel.Riding {
+			t.Fatal("mixed destinations failed to board", i)
+		}
+	}
+	raw, _ := json.Marshal(s)
+	var resumed Settlement
+	if json.Unmarshal(raw, &resumed) != nil || !resumed.Valid() {
+		t.Fatal("mixed destinations failed to resume")
+	}
+	for range 2 * FloorTicks {
+		resumed.tickLift()
+	}
+	if resumed.People[0].Travel.Riding || resumed.People[0].Travel.Level != -2 || !resumed.People[7].Travel.Riding || !resumed.People[8].Travel.Riding || resumed.People[9].Travel.Wait == 0 {
+		t.Fatal("intermediate exchange")
+	}
+	for range 8 * FloorTicks {
+		resumed.tickLift()
+	}
+	for i, p := range resumed.People {
+		if p.Travel.Riding || p.Travel.Wait != 0 || p.Travel.Level+Street != p.Home/Cols {
+			t.Fatal("unserved passenger", i)
+		}
+	}
+}
+
+func TestDirectionalFreightAndOverflow(t *testing.T) {
+	s := New(true)
+	col := FirstCol + 4
+	s.LiftUnlocked = true
+	if !s.Build(col, FreightShaft) {
+		t.Fatal("shaft")
+	}
+	s.StairRise = [2]int{4, 4}
+	garden := FirstCol
+	kitchen := Founding + 2
+	shop := Cols + FirstCol + 1
+	home := Founding - 1
+	s.Rooms[garden], s.Rooms[shop], s.Rooms[home] = Beds, Franchise, Apartment
+	for i := 0; i < 9; i++ {
+		outlet := kitchen
+		if i%2 == 0 {
+			outlet = shop
+		}
+		s.People = append(s.People, Resident{Home: home, Travel: Passenger{Level: -Street}, Delivery: Delivery{Amount: 3, Garden: garden, Outlet: outlet, Shaft: col + 1, Stage: InTransit, Freight: true, Elevator: true}})
+	}
+	for range Street * FloorTicks {
+		s.tickLift()
+		s.tickDeliveries()
+	}
+	for i, p := range s.People {
+		if i < 8 && (!p.Delivery.Freight || p.Delivery.Walk != 1) {
+			t.Fatal("mixed freight pickup", i)
+		}
+	}
+	if s.People[8].Delivery.Freight {
+		t.Fatal("overflow still waiting for freight")
+	}
+	raw, _ := json.Marshal(s)
+	var resumed Settlement
+	if json.Unmarshal(raw, &resumed) != nil || !resumed.Valid() {
+		t.Fatal("loaded car failed to resume")
+	}
+	for range FloorTicks {
+		resumed.tickLift()
+		resumed.tickDeliveries()
+	}
+	if resumed.People[0].Delivery.Stage != ToOutlet || resumed.People[1].Delivery.Stage != InTransit {
+		t.Fatal("deliveries missed individual stops")
+	}
+	for range DayTicks {
+		resumed.tickLift()
+		resumed.tickDeliveries()
+	}
+	if resumed.Food != 27 {
+		t.Fatal("lost or duplicated meals", resumed.Food)
+	}
+}

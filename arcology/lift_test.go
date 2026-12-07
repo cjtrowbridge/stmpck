@@ -59,7 +59,7 @@ func TestLiftBoardsOldestFirst(t *testing.T) {
 	s.LiftUnlocked = true
 	s.Build(Founding+4, Lift)
 	s.Build(Founding-Cols+4, Lift)
-	for i := 0; i < 6; i++ {
+	for i := 0; i < 10; i++ {
 		s.People = append(s.People, Resident{Travel: Passenger{Shaft: FirstCol + 5, Wait: 30 + i, Destination: Street - 1}})
 	}
 	s.tickLift()

@@ -293,8 +293,12 @@ func (g *Game) inspectArc(id int) {
 				case a.Lobby, a.LobbySeating:
 					line("Settlement arrivals / exits: %d / %d", l.Arrivals, l.Departures)
 				case a.Lift, a.FreightShaft:
-					line("Car floor: %.1f", 1-float64(s.Position(i%a.Cols, false))/a.FloorTicks)
-					line("Freight installed: %t", s.HasFreight(i%a.Cols))
+					col := i % a.Cols
+					freight := s.FreightOnly(col)
+					line("Capacity: %d riders per car", a.LiftCapacity)
+					for car := 0; car < s.CarCount(col, freight); car++ {
+						line("Car %d floor: %.1f", car+1, 1-float64(s.CarPositionAt(col, freight, car))/a.FloorTicks)
+					}
 				}
 			}
 		} else {

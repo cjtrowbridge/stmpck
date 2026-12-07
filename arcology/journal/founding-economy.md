@@ -264,3 +264,11 @@ Firefox placed studio apartments on B2 through B5 with the hammer and verified s
 The shared room and blueprint renderer draws a blue three-arrow recycling loop, a brown domed digester with a side inlet and a top outlet, and a band of blue water inside the rain tank. Wireframe uses its monochrome palette. The native suite passed. The canonical preview capture verified 105 images totaling 3,093,913 bytes. Reviewed all three Arcology posters and the boundaries of both animated loops.
 
 Firefox showed all three revised illustrations in placed modules and Infrastructure blueprints. The canonical pipeline verified the public Linux, WebAssembly and Android bytes at 5abaae5. A Pixel 4a on build 28 displayed the update offer and staged the matching build 62 APK.
+
+## Freight deliveries and directional boarding
+
+A 60-day replay of a copy of a working settlement reproduced freight congestion. Before the correction, enabling roof freight yielded 14,379 meals, 715 imports and ten employed growers at the end. Disabling that landing yielded 33,750 meals, zero imports and 48 growers. With the correction, both runs yielded 33,750 meals, zero imports and 48 growers. Wages and harvest yields use the same calculations as before.
+
+Both car types carry eight riders per car by direction and serve individual destinations. Freight users with no available seat can take a passenger lift or stairs with their loads. The full native suite passed, including en-route passenger boarding, intermediate exits, overflow, cargo conservation and live-trip save/resume.
+
+The canonical capture verified 105 images (3,093,913 bytes). Reviewed the three Arcology posters and both loop boundaries.

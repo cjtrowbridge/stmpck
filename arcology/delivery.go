@@ -50,14 +50,7 @@ func (s *Settlement) assignHarvest(amount int) {
 	}
 }
 func (s *Settlement) tickDeliveries() {
-	var riders [Cols][MaxCars]int
-	for i, p := range s.People {
-		d := p.Delivery
-		if d.Freight && d.Stage == InTransit && d.Walk > 0 {
-			riders[d.Column()][d.Car] = i + 1
-		}
-	}
-	var freightBusy [Cols][MaxCars]bool
+	freight := false
 	for i := range s.People {
 		p := &s.People[i]
 		d := &p.Delivery
@@ -102,39 +95,8 @@ func (s *Settlement) tickDeliveries() {
 			}
 		case InTransit:
 			if d.Freight {
-				col := d.Column()
-				if d.Walk == 0 {
-					d.Car = 0
-					for n := 1; n < s.CarCount(col, true); n++ {
-						if !freightBusy[col][d.Car] && riders[col][d.Car] == 0 {
-							break
-						}
-						d.Car = n
-					}
-				}
-				if freightBusy[col][d.Car] || (riders[col][d.Car] != 0 && i+1 != riders[col][d.Car]) {
-					continue
-				}
-				freightBusy[col][d.Car] = true
-				if !d.Elevator || d.Walk == 0 && (!s.ShaftStop(col, from) || !s.ShaftStop(col, to)) {
-					d.Freight = false
-					d.Elevator = false
-					continue
-				}
-				goal := (from - Street) * FloorTicks
-				if d.Walk > 0 {
-					goal = (to - Street) * FloorTicks
-				}
-				position := s.carPosition(col, true, d.Car)
-				*position += max(-1, min(1, goal-*position))
-				if *position != goal {
-					continue
-				}
-				if d.Walk == 0 {
-					d.Walk = 1
-					continue
-				}
-				t.Level = to - Street
+				freight = true
+				continue
 			} else {
 				if busy {
 					continue
@@ -151,6 +113,115 @@ func (s *Settlement) tickDeliveries() {
 			if d.Walk >= WalkTicks {
 				s.Food += d.Amount
 				*d = Delivery{}
+			}
+		}
+	}
+	if freight {
+		s.dispatchFreight()
+	}
+}
+
+type freightTrip struct {
+	riders                  [LiftCapacity]int
+	count, dir, pickup, end int
+	loaded                  bool
+}
+
+func (r *freightTrip) add(index, from, to int) {
+	dir := direction(from, to)
+	if r.count == 0 {
+		r.pickup = from
+		r.dir = dir
+		r.end = to
+	} else if (to-r.end)*dir > 0 {
+		r.end = to
+	}
+	r.riders[r.count] = index
+	r.count++
+}
+
+// Allocate each car once per tick. Only the car moves; each load retains its own outlet.
+func (s *Settlement) dispatchFreight() {
+	var trips [Cols][MaxCars]freightTrip
+	for i := range s.People {
+		d := &s.People[i].Delivery
+		if !d.Freight || d.Stage != InTransit || d.Walk == 0 {
+			continue
+		}
+		r := &trips[d.Column()][d.Car]
+		r.add(i, d.Garden/Cols, d.Outlet/Cols)
+		r.loaded = true
+	}
+	for i := range s.People {
+		d := &s.People[i].Delivery
+		if !d.Freight || d.Stage != InTransit || d.Walk > 0 {
+			continue
+		}
+		col, from, to := d.Column(), d.Garden/Cols, d.Outlet/Cols
+		best := -1
+		if s.ShaftStop(col, from) && s.ShaftStop(col, to) {
+			for j := 0; j < s.CarCount(col, true); j++ {
+				r := &trips[col][j]
+				if r.count >= LiftCapacity {
+					continue
+				}
+				if r.count > 0 {
+					if r.dir != direction(from, to) {
+						continue
+					}
+					if r.loaded {
+						delta := (from-Street)*FloorTicks - s.CarPositionAt(col, true, j)
+						if delta*r.dir < 0 || (r.end-from)*r.dir < 0 {
+							continue
+						}
+					} else if r.pickup != from {
+						continue
+					}
+				}
+				if best < 0 || r.count < trips[col][best].count {
+					best = j
+				}
+			}
+		}
+		if best < 0 {
+			passenger := s.PassengerShaft(from, to, d.Garden%Cols)
+			if passenger >= 0 || s.Stairs(from) && s.Stairs(to) {
+				d.Freight = false
+				d.Elevator = passenger >= 0
+				d.Shaft = passenger + 1
+				d.Car = 0
+			}
+			continue
+		}
+		d.Car = best
+		trips[col][best].add(i, from, to)
+	}
+	for col := range s.Cars {
+		for j := 0; j < s.CarCount(col, true); j++ {
+			r := &trips[col][j]
+			if r.count == 0 {
+				continue
+			}
+			pos := s.carPosition(col, true, j)
+			old := *pos
+			goal := r.pickup
+			if r.loaded {
+				goal = r.end
+			}
+			*pos += direction(old, (goal-Street)*FloorTicks)
+			for _, n := range r.riders[:r.count] {
+				p := &s.People[n]
+				d := &p.Delivery
+				from, to := d.Garden/Cols, d.Outlet/Cols
+				if d.Walk > 0 {
+					if *pos == (to-Street)*FloorTicks {
+						p.Travel.Level = to - Street
+						d.Stage = ToOutlet
+						d.Walk = 0
+					}
+				} else if old == (from-Street)*FloorTicks || *pos == (from-Street)*FloorTicks {
+					d.Walk = 1
+				}
 			}
 		}
 	}

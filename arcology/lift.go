@@ -4,7 +4,7 @@ const (
 	FloorTicks      = 54
 	EntryWalk       = 60
 	StairFloorTicks = 72
-	liftCapacity    = 4
+	LiftCapacity    = 8
 )
 
 // The zero value places a resident at street level, including on legacy saves.
@@ -185,16 +185,18 @@ func (s *Settlement) tickLift() {
 		}
 	}
 }
+func direction(from, to int) int { return max(-1, min(1, to-from)) }
+
 func (s *Settlement) dispatchCar(col, car int, position *int) {
-	oldest, target, aboard := -1, -1, 0
+	oldest, aboard, dir := -1, 0, 0
 	for i := range s.People {
-		t := s.People[i].Travel
+		t := &s.People[i].Travel
 		if t.Column() != col || t.Car != car {
 			continue
 		}
 		if t.Riding {
 			aboard++
-			target = t.Destination
+			dir = direction(t.Level+Street, t.Destination)
 		}
 		if t.Wait > 0 && (oldest < 0 || t.Wait > s.People[oldest].Travel.Wait) {
 			oldest = i
@@ -205,33 +207,38 @@ func (s *Settlement) dispatchCar(col, car int, position *int) {
 			return
 		}
 		first := s.People[oldest].Travel
-		target = first.Level + Street
-		if *position == first.Level*FloorTicks {
-			// Allow a short boarding interval, even when the car is already at this landing.
-			if first.Wait < 30 {
-				return
-			}
-			target = first.Destination
-			for aboard < liftCapacity {
-				next := -1
-				for i := range s.People {
-					t := s.People[i].Travel
-					if t.Column() == col && t.Car == car && t.Wait > 0 && t.Level == first.Level && t.Destination == target && (next < 0 || t.Wait > s.People[next].Travel.Wait) {
-						next = i
-					}
+		pickup := first.Level * FloorTicks
+		if *position != pickup {
+			*position += direction(*position, pickup)
+			return
+		}
+		if first.Wait < 30 {
+			return
+		}
+		dir = direction(first.Level+Street, first.Destination)
+	}
+	// Riders alight individually in tickLift. Fill open seats at each landing.
+	if *position%FloorTicks == 0 && s.ShaftStop(col, Street+*position/FloorTicks) {
+		for aboard < LiftCapacity {
+			next := -1
+			for i := range s.People {
+				t := &s.People[i].Travel
+				if t.Column() == col && t.Car == car && t.Wait > 0 && t.Level*FloorTicks == *position && direction(t.Level+Street, t.Destination) == dir && (next < 0 || t.Wait > s.People[next].Travel.Wait) {
+					next = i
 				}
-				if next < 0 {
-					break
-				}
-				t := &s.People[next].Travel
-				t.Wait = 0
-				t.Riding = true
-				aboard++
 			}
+			if next < 0 {
+				break
+			}
+			t := &s.People[next].Travel
+			t.Wait = 0
+			t.Riding = true
+			aboard++
 		}
 	}
-	goal := (target - Street) * FloorTicks
-	*position += max(-1, min(1, goal-*position))
+	if aboard > 0 {
+		*position += dir
+	}
 }
 
 func (s *Settlement) validLift() bool {
@@ -254,7 +261,7 @@ func (s *Settlement) validLift() bool {
 			}
 		}
 	}
-	var aboard, destinations [Cols][MaxCars]int
+	var aboard, directions [Cols][MaxCars]int
 	for _, p := range s.People {
 		t := p.Travel
 		if t.Car < 0 || t.Car >= MaxCars || t.OriginBay < 0 || t.OriginBay > Cols {
@@ -280,10 +287,10 @@ func (s *Settlement) validLift() bool {
 		if t.Riding {
 			col := t.Column()
 			aboard[col][t.Car]++
-			if t.Wait != 0 || aboard[col][t.Car] > liftCapacity || destinations[col][t.Car] != 0 && destinations[col][t.Car] != t.Destination+1 {
+			if t.Wait != 0 || aboard[col][t.Car] > LiftCapacity || directions[col][t.Car] != 0 && directions[col][t.Car] != direction(t.Level+Street, t.Destination) {
 				return false
 			}
-			destinations[col][t.Car] = t.Destination + 1
+			directions[col][t.Car] = direction(t.Level+Street, t.Destination)
 		}
 	}
 	return true

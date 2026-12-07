@@ -167,6 +167,10 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Give recycling, biogas and catchment distinct module illustrations. [plans/past/resource-art.md](plans/past/resource-art.md)
 
+- [ ] Keep rooftop harvest deliveries moving when freight cars are busy. [plans/current/harvest-freight.md](plans/current/harvest-freight.md)
+
+- [ ] Carry eight riders per elevator car. [plans/current/elevator-capacity.md](plans/current/elevator-capacity.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.
