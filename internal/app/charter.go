@@ -16,8 +16,8 @@ import (
 )
 
 var charters = [...]struct{ title, owners, opening string }{
-	{"Investor-led partnership", "Public funds and private investors finance the city. Larger shareholders have more say on the board.", "Start with a boardroom and chamber of commerce. Open a franchise to sell meals to residents."},
-	{"Resident-owned co-op", "Residents own the city together. Each member has one vote on community decisions.", "Start with a community center and cafeteria. The co-op pays for food so members eat free."},
+	{"Investor-led partnership", "Public funds and private investors finance the city. Larger shareholders have more say on the board.", "Start with a boardroom and chamber of commerce. Open a franchise to sell meals. Waste, fraud and abuse reduce farm output by 25%."},
+	{"Resident-owned co-op", "Residents own the city together. Each member has one vote on community decisions.", "Start with a community center and cafeteria. Members eat free. Stakeholder buy-in raises farm output by 25%."},
 }
 
 const charterIntro = "Found your first arcology in Sacramento, California. Your rival will use the other charter."

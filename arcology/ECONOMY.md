@@ -4,7 +4,7 @@ The [founding charter](README.md#founding-charter) determines the first structur
 
 ## Construction budget trial
 
-New settlements use constant US dollars. Founders contribute the shell, two stairwells, utility room, empty basement and both charter rooms. The partnership starts with $5 million in cash and the co-op starts with $3 million. Construction and daily operations draw on the same municipal treasury. The franchise operator has its own $50,000 opening account. Existing saves retain their balances and historical purchase prices for replacement credit.
+New settlements use constant US dollars. Founders contribute the shell, two stairwells, utility room, empty basement and both charter rooms. The partnership starts with $10 million in cash and the co-op starts with $5 million. Construction and daily operations draw on the same municipal treasury. The franchise operator has its own $50,000 opening account. Existing saves retain their balances and historical purchase prices for replacement credit.
 
 | Project in the existing shell | Installed project allowance |
 | --- | ---: |

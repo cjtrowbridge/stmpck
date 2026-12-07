@@ -77,6 +77,8 @@ type Ledger struct {
 	Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int
 }
 type Settlement struct {
+	HarvestRemainder int `json:",omitempty"` // Fraction of a meal in units of 1/64.
+
 	GarageBays    uint64                `json:",omitempty"`
 	ShaftServices map[int]*ShaftService `json:",omitempty"`
 
@@ -118,7 +120,7 @@ type Settlement struct {
 }
 
 func New(coop bool) Settlement {
-	s := Settlement{StairWest: FirstCol, StairEast: FirstCol + 3, LayoutVersion: 2, West: FirstCol, East: FirstCol + 3, Coop: coop, Export: true, Cash: 5_000_000, BudgetVersion: 1}
+	s := Settlement{StairWest: FirstCol, StairEast: FirstCol + 3, LayoutVersion: 2, West: FirstCol, East: FirstCol + 3, Coop: coop, Export: true, Cash: 10_000_000, BudgetVersion: 1}
 	if !coop {
 		s.ShopCash = 50_000
 	}
@@ -126,7 +128,7 @@ func New(coop bool) Settlement {
 	s.fillLobby()
 	s.GarageBays = 1 << FirstCol
 	if coop {
-		s.Cash = 3_000_000
+		s.Cash = 5_000_000
 		s.Rooms[Founding+1] = Center
 		s.Rooms[Founding+2] = Kitchen
 	} else {
@@ -538,7 +540,10 @@ func (s *Settlement) NextDay() {
 			l.Payroll += p.Wage
 		}
 	}
-	l.Harvest = growers * 150 / 16
+	// Sixteen growers produce 150 baseline meals per day. Keep partial
+	// meals across harvests so even a single grower gets the full adjustment.
+	yield := growers*150*s.farmQuarters() + s.HarvestRemainder
+	l.Harvest, s.HarvestRemainder = yield/64, yield%64
 	s.assignHarvest(l.Harvest)
 	if l.Harvest > 0 {
 		s.Harvested = true
@@ -697,7 +702,16 @@ func (s *Settlement) NextDay() {
 	m.GridIn += l.GridIn
 	m.GridOut += l.GridOut
 }
+func (s *Settlement) farmQuarters() int {
+	if s.Coop {
+		return 5
+	}
+	return 3
+}
 func (s *Settlement) Valid() bool {
+	if s.HarvestRemainder < 0 || s.HarvestRemainder >= 64 {
+		return false
+	}
 	if s.West < 0 || s.East >= Cols || s.StairWest < s.West || s.StairEast > s.East || s.StairWest > s.StairEast {
 		return false
 	}

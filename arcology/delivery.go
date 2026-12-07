@@ -40,7 +40,8 @@ func (s *Settlement) assignHarvest(amount int) {
 		if s.Rooms[garden] != Beds {
 			continue
 		}
-		load := min(10, s.RoofStock)
+		// A grower can carry a full day’s output, including a rounded-up meal.
+		load := min(max(10, (150*s.farmQuarters()+63)/64), s.RoofStock)
 		if load == 0 {
 			break
 		}

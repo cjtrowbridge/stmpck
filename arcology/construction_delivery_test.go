@@ -50,13 +50,13 @@ func TestDeliveryReachesOutlet(t *testing.T) {
 func TestReplacementCreditAndSupports(t *testing.T) {
 	s := New(true)
 	garden := Founding - Cols
-	if !s.Build(garden, Beds) || !s.Replace(garden, Tank) || s.Cash != 3_000_000-250-24_000+187 || s.CreditCents != 50 {
+	if !s.Build(garden, Beds) || !s.Replace(garden, Tank) || s.Cash != 5_000_000-250-24_000+187 || s.CreditCents != 50 {
 		t.Fatal("garden credit")
 	}
 	if !s.Build(Founding-1, Apartment) || s.Rooms[Founding-1+Cols] != Lobby {
 		t.Fatal("supported apartment")
 	}
-	if !s.Replace(Founding-1, Empty) || s.Cash != 3_000_000-250-24_000+187-100_000 {
+	if !s.Replace(Founding-1, Empty) || s.Cash != 5_000_000-250-24_000+187-100_000 {
 		t.Fatal("apartment credit")
 	}
 	if s.Build(Founding+Cols, Apartment) {

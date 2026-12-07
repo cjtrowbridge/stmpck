@@ -11,13 +11,13 @@ The [founding charter](README.md#founding-charter) is the first decision in ever
 | Investor-led public–private partnership | Resident-owned cooperative |
 | Resident-owned cooperative | Investor-led public–private partnership |
 
-The partnership starts with more capital and investment-weighted policy votes. The cooperative starts with less capital and one vote per resident member. These rules apply to both organizations. The construction-budget trial starts the partnership at $5 million and the co-op at $3 million. The first competitive encounter remains open.
+The partnership starts with more capital and investment-weighted policy votes. The cooperative starts with less capital and one vote per resident member. These rules apply to both organizations. The construction-budget trial starts the partnership at $10 million and the co-op at $5 million. The first competitive encounter remains open.
 
 ## Act I design
 
 The two life paths are solarpunk and cyberpunk. Either founding charter can pursue either path. Act I ends with the ability to establish and connect additional arcologies. The [Act I design](README.md#act-i) describes the ground-level passenger and cargo flows, narrow buildable footprint, residential views, underground uses and zoomable terrain cutaway. The exact site width and expansion threshold remain open.
 
-The [Act I resource design](RESOURCES.md) sets the agricultural unlocks. Rain catchment and well drilling are available at founding where the site permits. The first rooftop harvest opens mycoculture, chemical production, hydroponics and recycling centers. With either water source built and the harvest complete, co-ops unlock biogas and corporations unlock sewage treatment. Aquaculture requires the charter’s operating sewage facility, sufficient recycling capacity and water. Humidity capture is a later shared upgrade. In the near-ideal Act I biome, balance a full roof around the daily food needs of 150 residents under either charter. Later biomes have their own rooftop yields. Their exact values remain open. Per-bed yields, consumption rates, surplus handling and overflow consequences still need tuning.
+The [Act I resource design](RESOURCES.md) sets the agricultural unlocks. Rain catchment and well drilling are available at founding where the site permits. The first rooftop harvest opens mycoculture, chemical production, hydroponics and recycling centers. With either water source built and the harvest complete, co-ops unlock biogas and corporations unlock sewage treatment. Aquaculture requires the charter’s operating sewage facility, sufficient recycling capacity and water. Humidity capture is a later shared upgrade. In the near-ideal Act I biome, use 150 meals per day as the 16-grower baseline before the charter adjustment. Later biomes have their own rooftop yields. Their exact values remain open. Per-bed yields, consumption rates, surplus handling and overflow consequences still need tuning.
 
 ## Founding economy and simulation
 
@@ -156,6 +156,8 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 - [x] Exclusive freight shafts. [arcology/plans/past/exclusive-shafts.md](plans/past/exclusive-shafts.md)
 
 - [x] Elevator height milestone. [arcology/plans/past/height-milestone.md](plans/past/height-milestone.md)
+
+- [ ] Founding cash and agricultural productivity. [arcology/plans/current/charter-farm-economy.md](plans/current/charter-farm-economy.md)
 
 ## Proposed scope
 

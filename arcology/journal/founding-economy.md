@@ -232,3 +232,9 @@ Freight shafts occupy separate columns and use white rails and slatted cargo car
 The full native suite passed, including construction, independent shaft operations and the migration refund. A separate in-flight migration check delivered the original load. The canonical capture verified 105 images totaling 3,093,022 bytes. Reviewed Arcology's three posters and both animation boundaries.
 
 Firefox placed separate passenger and freight shafts at the 50-resident milestone, toggled landings, added cars and extended the white freight shaft to the fourth floor above the lobby. The canonical pipeline published and verified Linux, WebAssembly and Android release artifacts at 62fba10. The Pixel 4a on build 28 offered the update and staged the matching build 57 APK.
+
+## Founding cash and agricultural productivity
+
+New partnerships start with $10 million and resident co-ops with $5 million. Both ordinary and solarpunk beds apply charter productivity to staffed harvests. Partial meals carry over between days. A co-op grower can carry the full adjusted daily harvest to the outlet.
+
+The full native suite passed. The one-grower test measured 375 co-op meals and 225 partnership meals over 32 days for each garden type and verified deliveries and a validated save/resume. The canonical capture verified 105 images totaling 3,093,022 bytes. Reviewed the Arcology posters and loop boundaries for all three styles.

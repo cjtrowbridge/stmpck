@@ -260,6 +260,11 @@ func (g *Game) inspectArc(id int) {
 						}
 					}
 					line("Growers: %d of %d", workers, a.FarmJobs)
+					if s.Coop {
+						line("Farm output: +25%% (stakeholder buy-in)")
+					} else {
+						line("Farm output: -25%% (waste, fraud and abuse)")
+					}
 					line("Settlement harvest: %d meals", l.Harvest)
 					line("Unassigned rooftop meals: %d", s.RoofStock)
 					loads, meals := 0, 0
