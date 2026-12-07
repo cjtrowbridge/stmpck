@@ -82,3 +82,54 @@ func TestParallelFreightAndGarage(t *testing.T) {
 		t.Fatal("café unlock")
 	}
 }
+
+func TestHeightMilestoneAndShaftExclusion(t *testing.T) {
+	s := New(true)
+	s.PeakResidents = 49
+	col := FirstCol + 4
+	if !s.Build((Street-3)*Cols+col, Apartment) || s.Build(col, Apartment) || s.Build(col, Stairwell) || !s.Build(col, Beds) {
+		t.Fatal("three enclosed floors plus roof")
+	}
+	s.PeakResidents = 50
+	if !s.Build(col, Apartment) || !s.Build(col+1, Lift) || s.Build(col+1, FreightShaft) || s.Build(col+1, FreightLift) || !s.Build(col+2, FreightShaft) || s.Build(col+2, Lift) {
+		t.Fatal("height unlock or shaft overlap")
+	}
+	car := s.Cars[col+1]
+	car.Freight = true
+	s.ShaftServices = map[int]*ShaftService{col + 1: {Freight: []int{0}}}
+	raw, _ := json.Marshal(s)
+	var loaded Settlement
+	if err := json.Unmarshal(raw, &loaded); err != nil || !loaded.Valid() || loaded.HasFreight(col+1) || loaded.Cash != s.Cash+s.Quote(FreightLift)+ExtraCarCost {
+		t.Fatal("retire old shared upgrade", err)
+	}
+	raw, _ = json.Marshal(loaded)
+	var again Settlement
+	if json.Unmarshal(raw, &again) != nil || again.Cash != loaded.Cash {
+		t.Fatal("duplicate refund")
+	}
+}
+
+func TestSharedFreightMigrationCompletesDelivery(t *testing.T) {
+	s := New(true)
+	s.PeakResidents = 50
+	garden := Founding - Cols
+	col := FirstCol + 4
+	if !s.Build(garden, Beds) || !s.Build(garden+4, Lift) || !s.Build(Founding-1, Apartment) {
+		t.Fatal("setup")
+	}
+	s.Cars[col].Freight = true
+	s.Cars[col].FreightPosition = -FloorTicks
+	s.People = []Resident{{Home: Founding - 1, Travel: Passenger{Level: -2}, Delivery: Delivery{Garden: garden, Outlet: Founding + 2, Amount: 5, Stage: InTransit, Walk: 1, Elevator: true, Freight: true, Shaft: col + 1}}}
+	data, err := json.Marshal(s)
+	var resumed Settlement
+	if err != nil || json.Unmarshal(data, &resumed) != nil || !resumed.Valid() {
+		t.Fatal("load shared freight trip")
+	}
+	for range 400 {
+		resumed.tickLift()
+		resumed.tickDeliveries()
+	}
+	if resumed.Food != 5 || resumed.People[0].Delivery.Amount != 0 {
+		t.Fatal("in-flight cargo lost")
+	}
+}

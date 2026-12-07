@@ -41,14 +41,6 @@ func (s *Settlement) transportOptions(i int) []Room {
 }
 func (s *Settlement) buildTransport(i int, r Room) {
 	col, row := i%Cols, i/Cols
-	if r == FreightLift {
-		if car := s.Cars[col]; car != nil {
-			car.Freight = true
-		} else {
-			s.Freight = true
-		}
-		return
-	}
 	if r == Lift && s.StreetLift && col == FirstCol {
 		s.Rooms[i] = Lift
 		s.Paid[i] = s.Quote(r)
@@ -68,10 +60,7 @@ func (s *Settlement) buildTransport(i int, r Room) {
 	s.fillLobby()
 }
 func (s *Settlement) HasFreight(col int) bool {
-	if car := s.Cars[col]; car != nil {
-		return car.Freight || s.FreightOnly(col)
-	}
-	return col == FirstCol && s.Freight
+	return s.FreightOnly(col)
 }
 func (s *Settlement) FreightOnly(col int) bool {
 	return col >= 0 && col < Cols && s.Rooms[Street*Cols+col] == FreightShaft

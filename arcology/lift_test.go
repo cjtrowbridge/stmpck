@@ -205,7 +205,7 @@ func TestIndependentShaftsAndFixedStairs(t *testing.T) {
 	if !s.People[0].Travel.Riding || !s.People[1].Travel.Riding || s.Position(west, false) >= 0 || s.Position(east, false) >= 0 {
 		t.Fatal("independent cars failed to board")
 	}
-	if !s.Build((Street-1)*Cols+east, FreightLift) || s.HasFreight(west) || !s.HasFreight(east) {
+	if s.Build((Street-1)*Cols+east, FreightLift) || s.HasFreight(west) || s.HasFreight(east) {
 		t.Fatal("freight assignment")
 	}
 	raw, _ := json.Marshal(s)

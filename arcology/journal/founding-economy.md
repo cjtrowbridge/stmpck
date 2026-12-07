@@ -224,3 +224,9 @@ Firefox placed a stairwell and two passenger shafts on opposite sides using the 
 The simulation checks cover independent passenger dispatch, opposite approach directions, simultaneous freight pickups, disabled landings, in-flight save/resume, a free cosmetic garage toggle and the café milestone. The full native suite passed. The canonical capture regenerated 105 images totaling 3,093,022 bytes. Reviewed the Arcology wireframe, default and vivid posters and animated loop boundaries.
 
 Firefox placed both shaft types, toggled each landing off and on, added a second car to each, switched a bay between garage and lobby and built the café. Public build 56 at 8db9d0b passed remote byte verification for Linux, WebAssembly and Android. A Pixel 4a running build 28 displayed the update offer and staged the matching APK.
+
+## Exclusive freight shafts and height milestone
+
+Freight shafts occupy separate columns and use white rails and slatted cargo cars. Loading an older mixed shaft keeps passenger service, refunds its freight upgrade and extra freight cars once, and preserves cargo in transit. At 49 residents the third enclosed floor and its rooftop garden are available. At the 50-resident milestone the fourth floor and elevators unlock. Existing high floors stay in place.
+
+The full native suite passed, including construction, independent shaft operations and the migration refund. A separate in-flight migration check delivered the original load. The canonical capture verified 105 images totaling 3,093,022 bytes. Reviewed Arcology's three posters and both animation boundaries.

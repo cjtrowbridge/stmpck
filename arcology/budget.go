@@ -182,6 +182,40 @@ func (s *Settlement) UnmarshalJSON(data []byte) error {
 	s.PeakResidents = max(s.PeakResidents, len(s.People))
 	s.LiftUnlocked = s.liftAvailable()
 	s.Cash += record.Capital
+	// Shared freight upgrades were purchased separately from their host shaft.
+	// Return their full cost so the player chooses the dedicated shaft location.
+	for col := 0; col < Cols; col++ {
+		car := s.Cars[col]
+		legacy := col == FirstCol && s.Freight
+		if !legacy && (car == nil || !car.Freight) {
+			continue
+		}
+		if legacy {
+			s.Freight = false
+			s.FreightPosition = 0
+		}
+		if car != nil {
+			car.Freight = false
+			car.FreightPosition = 0
+		}
+		refund := s.Quote(FreightLift)
+		if service := s.ShaftServices[col]; service != nil {
+			refund += len(service.Freight) * ExtraCarCost
+			service.Freight = nil
+		}
+		s.Cash += refund
+		s.accounts().Refunds += cents(refund)
+		for i := range s.People {
+			d := &s.People[i].Delivery
+			if d.Column() == col && d.Freight {
+				d.Freight = false
+				d.Car = 0
+				if d.Stage == InTransit {
+					d.Walk = 0
+				}
+			}
+		}
+	}
 	return nil
 }
 

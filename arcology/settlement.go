@@ -240,8 +240,19 @@ func (s *Settlement) Options(i int) []Room {
 		return nil
 	}
 	row, col := i/Cols, i%Cols
-	if s.Rooms[i] == Lift && s.liftAvailable() && !s.HasFreight(col) {
-		return []Room{FreightLift}
+	if row < Street-3 && !s.liftAvailable() {
+		if col < s.West || col > s.East || row != s.RoofDeckAt(col) {
+			return nil
+		}
+		switch s.Rooms[i] {
+		case Empty:
+			return []Room{Beds, SolarGarden, Tank}
+		case Beds:
+			if s.GardenPower[i] != 3 {
+				return []Room{SolarGarden}
+			}
+		}
+		return nil
 	}
 	if s.Rooms[i] == Lobby || s.Rooms[i] == LobbySeating {
 		return s.transportOptions(i)
@@ -318,7 +329,7 @@ func (s *Settlement) Build(i int, r Room) bool {
 				s.Rooms[i] = Beds
 				s.GardenPower[i] = 3
 				s.Paid[i] += s.Quote(r)
-			} else if r == Lift || r == Stairwell || r == FreightLift || r == FreightShaft {
+			} else if r == Lift || r == Stairwell || r == FreightShaft {
 				s.buildTransport(i, r)
 			} else {
 				s.connectRoof(i, r)

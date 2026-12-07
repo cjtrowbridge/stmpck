@@ -629,7 +629,17 @@ func drawArcRoomArt(dst *ebiten.Image, r a.Room, x, floorY, rw, height float64, 
 			b(.65+.25*float64(n), .46, .07, .08, p.ink)
 			b(.64+.25*float64(n), .55, .09, .16, p.a)
 		}
-	case a.Lift, a.FreightShaft, a.FreightLift:
+	case a.FreightShaft:
+		if preview {
+			b(.26, 0, .04, .82, color.White)
+			b(.70, 0, .04, .82, color.White)
+			cy := .26 + .21*math.Sin(float64(tick)*math.Pi/120)
+			b(.30, cy, .4, .35, color.White)
+			for j := 0; j < 3; j++ {
+				b(.34, cy+.07+.08*float64(j), .32, .025, p.panel)
+			}
+		}
+	case a.Lift:
 		if preview {
 			b(.26, 0, .04, .82, p.muted)
 			b(.70, 0, .04, .82, p.muted)
@@ -881,8 +891,13 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			if s.ShaftStop(col, row) {
 				arcModuleLabel(dst, []string{arcFloorName(row)}, x+(left+.25*cw)*w, y+(top+.25*ch)*h, cw*w*.46, ch*h*.64, p)
 			}
-			box(left+.30*cw, top, .02*cw, ch, p.muted)
-			box(left+.68*cw, top, .02*cw, ch, p.muted)
+			rail := color.Color(p.muted)
+			if s.FreightOnly(col) {
+				rail = color.White
+				box(left, top, cw, .025*ch, rail)
+			}
+			box(left+.30*cw, top, .02*cw, ch, rail)
+			box(left+.68*cw, top, .02*cw, ch, rail)
 		}
 		total := s.CarCount(col, false) + s.CarCount(col, true)
 		lane := 0
@@ -892,10 +907,13 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				car := arcTop + (float64(a.Street)+pos+.45)*ch - slab/h
 				u := left + (.32+.36*float64(lane)/float64(total))*cw
 				wid := .36 * cw / float64(total)
-				box(u, car, wid, .55*ch, p.b)
 				if freight {
-					box(u+.12*wid, car+.10*ch, .76*wid, .30*ch, p.edge)
+					box(u, car, wid, .55*ch, color.White)
+					for j := 0; j < 3; j++ {
+						box(u+.12*wid, car+(.13+.10*float64(j))*ch, .76*wid, .04*ch, p.panel)
+					}
 				} else {
+					box(u, car, wid, .55*ch, p.b)
 					box(u+.12*wid, car+.08*ch, .76*wid, .35*ch, p.muted)
 					box(u+.48*wid, car+.08*ch, .05*wid, .35*ch, p.panel)
 				}

@@ -148,6 +148,7 @@ func TestTerracedConstruction(t *testing.T) {
 	for _, coop := range []bool{true, false} {
 		s := New(coop)
 		s.Cash = 30_000_000
+		s.PeakResidents = 50 // Exercise upper terraces after the height unlock.
 		i := Founding - Cols
 		for _, j := range []int{i, i + 1, i + 3} {
 			if !s.Build(j, Beds) {
