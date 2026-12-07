@@ -218,3 +218,7 @@ The Infrastructure catalog places additional stairwells and independently dispat
 The full native suite passed, including expansion on both sides, stair hit testing, concurrent passenger service, freight routing and save/resume. The canonical preview gate regenerated 105 images totaling 3,092,269 bytes. The wireframe, default and vivid posters and the first and last animated frames show the founding stairs and expanded structure.
 
 Firefox placed a stairwell and two passenger shafts on opposite sides using the illustrated Infrastructure tab. The founding stairwells stayed beside their original rooms. The canonical publication verified public Linux, WebAssembly and Android bytes at d2fb215. The Pixel 4a on build 28 offered the update and downloaded an APK with the same SHA-256 as public build 55.
+
+## Shaft service, garages and café
+
+The simulation checks cover independent passenger dispatch, opposite approach directions, simultaneous freight pickups, disabled landings, in-flight save/resume, a free cosmetic garage toggle and the café milestone. The full native suite passed. The canonical capture regenerated 105 images totaling 3,093,022 bytes. Reviewed the Arcology wireframe, default and vivid posters and animated loop boundaries.

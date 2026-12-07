@@ -21,7 +21,7 @@ func (r Room) Places() int {
 }
 func (r Room) LeisureReward() int {
 	switch r {
-	case Library:
+	case Library, Cafe:
 		return 1
 	case Pub, Theater:
 		return 2
@@ -39,6 +39,8 @@ func (r Room) TenantJobs() int {
 }
 func (r Room) EntryFee() int {
 	switch r {
+	case Cafe:
+		return 3
 	case Pub:
 		return 8
 	case Theater:

@@ -17,8 +17,8 @@ func (s *Settlement) transportOptions(i int) []Room {
 		return nil
 	}
 	var opts []Room
-	for _, r := range []Room{Stairwell, Lift} {
-		if r == Lift && !s.liftAvailable() {
+	for _, r := range []Room{Stairwell, Lift, FreightShaft} {
+		if (r == Lift || r == FreightShaft) && !s.liftAvailable() {
 			continue
 		}
 		if s.Rooms[i] == r {
@@ -54,7 +54,7 @@ func (s *Settlement) buildTransport(i int, r Room) {
 		s.Paid[i] = s.Quote(r)
 		return
 	}
-	if r == Lift && s.Cars[col] == nil {
+	if (r == Lift || r == FreightShaft) && s.Cars[col] == nil {
 		if s.Cars == nil {
 			s.Cars = make(map[int]*ElevatorCar)
 		}
@@ -69,21 +69,27 @@ func (s *Settlement) buildTransport(i int, r Room) {
 }
 func (s *Settlement) HasFreight(col int) bool {
 	if car := s.Cars[col]; car != nil {
-		return car.Freight
+		return car.Freight || s.FreightOnly(col)
 	}
 	return col == FirstCol && s.Freight
 }
+func (s *Settlement) FreightOnly(col int) bool {
+	return col >= 0 && col < Cols && s.Rooms[Street*Cols+col] == FreightShaft
+}
 func (s *Settlement) ShaftStop(col, row int) bool {
+	return s.BuiltStop(col, row) && (s.ShaftServices[col] == nil || s.ShaftServices[col].Disabled&(1<<row) == 0)
+}
+func (s *Settlement) BuiltStop(col, row int) bool {
 	if row < 0 || row >= Rows || col < 0 || col >= Cols {
 		return false
 	}
 	if s.Cars[col] != nil {
-		return s.Rooms[row*Cols+col] == Lift
+		return s.Rooms[row*Cols+col] == Lift || s.Rooms[row*Cols+col] == FreightShaft
 	}
 	return col == FirstCol && s.legacyStop(row)
 }
 func (s *Settlement) LiftStop(row int) bool {
-	if s.legacyStop(row) {
+	if s.StreetLift && s.ShaftStop(FirstCol, row) {
 		return true
 	}
 	for col := range s.Cars {
@@ -96,7 +102,7 @@ func (s *Settlement) LiftStop(row int) bool {
 func (s *Settlement) routeShaft(from, to, near int, freight bool) int {
 	best := -1
 	consider := func(col int) {
-		if s.ShaftStop(col, from) && s.ShaftStop(col, to) && (!freight || s.HasFreight(col)) && (best < 0 || absDistance(col, near) < absDistance(best, near) || absDistance(col, near) == absDistance(best, near) && col < best) {
+		if s.ShaftStop(col, from) && s.ShaftStop(col, to) && (freight && s.HasFreight(col) || !freight && !s.FreightOnly(col)) && (best < 0 || absDistance(col, near) < absDistance(best, near) || absDistance(col, near) == absDistance(best, near) && col < best) {
 			best = col
 		}
 	}

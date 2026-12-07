@@ -17,8 +17,8 @@ var arcTabs = [...]struct {
 	rooms []a.Room
 }{
 	{"Homes", []a.Room{a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed, a.Lobby, a.LobbySeating}},
-	{"Food", []a.Room{a.Beds, a.SolarGarden, a.Kitchen, a.Franchise}},
-	{"Infrastructure", []a.Room{a.Tank, a.Well, a.Recycler, a.Biogas, a.Treatment, a.Utility, a.Stairwell, a.Lift, a.FreightLift}},
+	{"Food", []a.Room{a.Beds, a.SolarGarden, a.Kitchen, a.Franchise, a.Cafe}},
+	{"Infrastructure", []a.Room{a.Tank, a.Well, a.Recycler, a.Biogas, a.Treatment, a.Utility, a.Stairwell, a.Lift, a.FreightShaft, a.FreightLift}},
 	{"Civic", []a.Room{a.Center, a.Board, a.Chamber, a.Pub, a.Theater, a.Library, a.ArtistStudio, a.Office}},
 }
 
@@ -30,7 +30,7 @@ type arcBuilder struct {
 	message       string
 	sites         [a.Cells]bool
 	visible       [len(arcTabs)][]a.Room
-	allowed       [a.Stairwell + 1]bool
+	allowed       [a.Cafe + 1]bool
 }
 
 func (g *Game) openBuilder() {
@@ -39,7 +39,7 @@ func (g *Game) openBuilder() {
 }
 func (g *Game) refreshBlueprints() {
 	b := &g.arcBuild
-	b.allowed = [a.Stairwell + 1]bool{}
+	b.allowed = [a.Cafe + 1]bool{}
 	s := &g.games.Arcology
 	for i := range s.Rooms {
 		b.sites[i] = false
@@ -297,6 +297,10 @@ func arcFlow(r a.Room) string {
 		return "Connects this landing to the lobby"
 	case a.Lift:
 		return "Passenger car from lobby to landing"
+	case a.Cafe:
+		return "$3 visit, low leisure reward"
+	case a.FreightShaft:
+		return "Dedicated cars for goods deliveries"
 	case a.FreightLift:
 		return "Shared shaft for freight transport"
 	case a.Tank:

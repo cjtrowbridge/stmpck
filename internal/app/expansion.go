@@ -286,6 +286,19 @@ func (g *Game) expansionTap(x, y float64) {
 		gx, gy, gw, gh = settlementFrame(&g.games.Arcology, gx, gy, gw, gh)
 		v := (y - gy) / gh
 		target := arcTarget(&g.games.Arcology, (x-gx)/gw, v)
+		if target >= 0 && target < arcology.Cells {
+			s := &g.games.Arcology
+			col, row := target%arcology.Cols, target/arcology.Cols
+			// The number and its empty backing remain the same touch target.
+			if s.BuiltStop(col, row) && (x-gx)/gw < arcBayLeft(s, col)+arcBay*.55 {
+				s.ToggleStop(col, row)
+				g.cursor = target
+				g.arcFocus = true
+				g.arcStair = 0
+				g.saveGames()
+				return
+			}
+		}
 		if target == eastStair || target == westStair {
 			row := int((v - arcTop) * arcology.Rows / arcHeight)
 			if row != g.cursor/arcology.Cols {

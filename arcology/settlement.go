@@ -39,6 +39,8 @@ const (
 	ArtistStudio
 	Office
 	Stairwell
+	FreightShaft
+	Cafe
 )
 const ApartmentPlaces = 3
 const FarmJobs = 4
@@ -51,7 +53,7 @@ const Street = 4
 const FirstCol = (Cols - 4) / 2
 const Founding = (Street-1)*Cols + FirstCol
 
-var names = [...]string{"Open bay", "Elevator shaft", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Studio apt", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine", "1b apt", "2b apt", "3b apt", "Solarpunk rooftop garden", "Pub", "Movie theater", "Library", "Artist studios", "Office space", "Stairwell"}
+var names = [...]string{"Open bay", "Elevator shaft", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Studio apt", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine", "1b apt", "2b apt", "3b apt", "Solarpunk rooftop garden", "Pub", "Movie theater", "Library", "Artist studios", "Office space", "Stairwell", "Freight shaft", "Café"}
 var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10, 0, 0, 10, 1}
 
 func (r Room) Name() string { return names[r] }
@@ -75,6 +77,9 @@ type Ledger struct {
 	Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int
 }
 type Settlement struct {
+	GarageBays    uint64                `json:",omitempty"`
+	ShaftServices map[int]*ShaftService `json:",omitempty"`
+
 	// Saved founding boundaries keep the original stairs at their built locations.
 	StairWest, StairEast int
 	Cars                 map[int]*ElevatorCar `json:",omitempty"`
@@ -119,6 +124,7 @@ func New(coop bool) Settlement {
 	}
 	s.Rooms[Founding] = Utility
 	s.fillLobby()
+	s.GarageBays = 1 << FirstCol
 	if coop {
 		s.Cash = 3_000_000
 		s.Rooms[Founding+1] = Center
@@ -178,6 +184,9 @@ func (r Room) Width() int {
 }
 func (r Room) Housing() bool { return r == Apartment || r >= OneBed && r <= ThreeBed }
 func (s *Settlement) RoomName(i int) string {
+	if s.IsGarage(i) {
+		return "Garage"
+	}
 	if s.Rooms[i] == Beds && s.GardenPower[i] == 3 {
 		return SolarGarden.Name()
 	}
@@ -274,9 +283,9 @@ func (s *Settlement) Options(i int) []Room {
 		rooms = append(rooms, r)
 	}
 
-	for _, r := range []Room{OneBed, TwoBed, ThreeBed, Pub, Theater, Library, ArtistStudio, Office} {
+	for _, r := range []Room{OneBed, TwoBed, ThreeBed, Pub, Theater, Library, ArtistStudio, Office, Cafe} {
 		peak := max(s.PeakResidents, len(s.People))
-		if ((r == Pub || r == Library) && peak < 15) || (r == Theater && peak < 20) || (r.TenantJobs() > 0 && peak < 75) {
+		if ((r == Pub || r == Library || r == Cafe) && peak < 15) || (r == Theater && peak < 20) || (r.TenantJobs() > 0 && peak < 75) {
 			continue
 		}
 		if s.fits(i, r) {
@@ -309,7 +318,7 @@ func (s *Settlement) Build(i int, r Room) bool {
 				s.Rooms[i] = Beds
 				s.GardenPower[i] = 3
 				s.Paid[i] += s.Quote(r)
-			} else if r == Lift || r == Stairwell || r == FreightLift {
+			} else if r == Lift || r == Stairwell || r == FreightLift || r == FreightShaft {
 				s.buildTransport(i, r)
 			} else {
 				s.connectRoof(i, r)
@@ -402,7 +411,7 @@ func (s *Settlement) NextDay() {
 	m := s.accounts()
 	s.Last = Ledger{}
 	l := &s.Last
-	counts := [Stairwell + 1]int{}
+	counts := [Cafe + 1]int{}
 	for _, r := range s.Rooms {
 		counts[r]++
 	}
@@ -710,10 +719,10 @@ func (s *Settlement) Valid() bool {
 				}
 			}
 		}
-		if s.Paid[i] < 0 || (i/Cols == Street && i%Cols >= s.West && i%Cols <= s.East && r != Lobby && r != LobbySeating && r != Lift && r != Stairwell) {
+		if s.Paid[i] < 0 || (i/Cols == Street && i%Cols >= s.West && i%Cols <= s.East && r != Lobby && r != LobbySeating && r != Lift && r != FreightShaft && r != Stairwell) {
 			return false
 		}
-		if r != Stairwell && r > LobbySeating && !r.Housing() && r.LeisureReward() == 0 && r.TenantJobs() == 0 {
+		if r != FreightShaft && r != Stairwell && r > LobbySeating && !r.Housing() && r.LeisureReward() == 0 && r.TenantJobs() == 0 {
 			return false
 		}
 	}
@@ -721,7 +730,7 @@ func (s *Settlement) Valid() bool {
 		if p.Shift > DayShift || p.VisitBay < 0 || p.VisitBay > Cells {
 			return false
 		}
-		if d := p.Delivery; d.Shaft < 0 || d.Shaft > Cols || d.Amount < 0 || (d.Amount > 0 && (d.Garden < 0 || d.Garden >= Cells || d.Outlet < 0 || d.Outlet >= Cells || d.Stage < ToGarden || d.Stage > ToOutlet)) {
+		if d := p.Delivery; d.Car < 0 || d.Car >= MaxCars || d.Freight && d.Car >= s.CarCount(d.Column(), true) || d.Shaft < 0 || d.Shaft > Cols || d.Amount < 0 || (d.Amount > 0 && (d.Garden < 0 || d.Garden >= Cells || d.Outlet < 0 || d.Outlet >= Cells || d.Stage < ToGarden || d.Stage > ToOutlet)) {
 			return false
 		}
 		if p.Home < 0 || p.Home >= Cells || !s.Rooms[p.Home].Housing() {

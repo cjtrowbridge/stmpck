@@ -87,6 +87,31 @@ func (g *Game) openArcMenu() {
 		g.arcItems = append(g.arcItems, arcEntry{label, build, choice})
 	}
 	if g.arcStair == 0 {
+		col, row := g.cursor%a.Cols, g.cursor/a.Cols
+		if s.BuiltStop(col, row) {
+			toggle := "Enable"
+			if s.ShaftStop(col, row) {
+				toggle = "Disable"
+			}
+			add(fmt.Sprintf("%s floor %s", toggle, arcFloorName(row)), a.Empty, arcStop)
+			for _, freight := range []bool{false, true} {
+				n := s.CarCount(col, freight)
+				if n > 0 && n < a.MaxCars {
+					name, action := "passenger", arcAddPassenger
+					if freight {
+						name, action = "freight", arcAddFreight
+					}
+					add(fmt.Sprintf("Add %s car (%d/%d)  %s", name, n, a.MaxCars, arcDollars(a.ExtraCarCost)), a.Empty, action)
+				}
+			}
+		}
+		if s.Rooms[g.cursor] == a.Lobby || s.Rooms[g.cursor] == a.LobbySeating {
+			style := "Garage"
+			if s.IsGarage(g.cursor) {
+				style = "Lobby"
+			}
+			add("Show as "+style+"  (free)", a.Empty, arcGarage)
+		}
 		switch s.Rooms[g.cursor] {
 		case a.Lift, a.Lobby, a.LobbySeating:
 			for _, r := range s.Options(g.cursor) {
@@ -121,7 +146,7 @@ func (g *Game) openArcMenu() {
 				g.arcItems[len(g.arcItems)-1].label = "Details: " + reason
 			}
 			add("Residents", a.Empty, arcRoster)
-			if s.Rooms[g.cursor] != a.Lift && s.Rooms[g.cursor] != a.Stairwell {
+			if s.Rooms[g.cursor] != a.Lift && s.Rooms[g.cursor] != a.Stairwell && s.Rooms[g.cursor] != a.FreightShaft {
 				add("Replace", a.Empty, -2)
 			}
 			if s.Rooms[g.cursor] == a.Lobby || s.Rooms[g.cursor] == a.LobbySeating {
@@ -225,6 +250,19 @@ func (g *Game) chooseArcEntry(n int) {
 	if item.choice == arcTrade || item.choice == arcBudget {
 		g.arcInspect.month = ""
 		g.arcAccounts(item.choice)
+		return
+	}
+	switch item.choice {
+	case arcStop:
+		s.ToggleStop(g.cursor%a.Cols, g.cursor/a.Cols)
+	case arcGarage:
+		s.ToggleGarage(g.cursor)
+	case arcAddPassenger, arcAddFreight:
+		s.AddCar(g.cursor%a.Cols, item.choice == arcAddFreight)
+	}
+	if item.choice == arcStop || item.choice == arcGarage || item.choice == arcAddPassenger || item.choice == arcAddFreight {
+		g.saveGames()
+		g.openArcMenu()
 		return
 	}
 	if item.choice == arcRedrill {

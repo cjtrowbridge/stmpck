@@ -9,6 +9,8 @@ const (
 
 // The zero value places a resident at street level, including on legacy saves.
 type Passenger struct {
+	Car, Approach    int `json:",omitempty"`
+	OriginBay        int `json:",omitempty"`
 	Shaft            int `json:",omitempty"`
 	StairBay         int `json:",omitempty"`
 	Level            int // Floor relative to the street.
@@ -56,11 +58,34 @@ func (s *Settlement) request(p *Resident, floor int) {
 		return
 	}
 	near := p.Home % Cols
+	if t.OriginBay > 0 {
+		near = t.OriginBay - 1
+
+	}
 	if d := p.Delivery; d.Amount > 0 && d.Stage == InTransit {
 		near = d.Garden % Cols
 	}
 	if col := s.routeShaft(from, floor, near, false); col >= 0 {
 		t.Shaft = col + 1
+		t.Approach = -1
+		if near > col {
+			t.Approach = 1
+		}
+		t.Car = 0
+		if cars := s.CarCount(col, false); cars > 1 {
+			var load [MaxCars]int
+			for _, other := range s.People {
+				u := other.Travel
+				if u.Column() == col && (u.Wait > 0 || u.Riding) {
+					load[u.Car]++
+				}
+			}
+			for n := 1; n < cars; n++ {
+				if load[n] < load[t.Car] {
+					t.Car = n
+				}
+			}
+		}
 		t.Destination = floor
 		t.Wait = 1
 	} else if s.Stairs(from) && s.Stairs(floor) {
@@ -120,7 +145,7 @@ func (s *Settlement) tickLift() {
 				}
 			}
 		case t.Riding:
-			if s.Position(t.Column(), false) == (t.Destination-Street)*FloorTicks {
+			if s.CarPositionAt(t.Column(), false, t.Car) == (t.Destination-Street)*FloorTicks {
 				t.Riding = false
 				t.Level = t.Destination - Street
 			}
@@ -129,6 +154,7 @@ func (s *Settlement) tickLift() {
 		case t.EntryTicks > 0:
 			t.EntryTicks--
 			if t.EntryTicks == 0 {
+				t.OriginBay = s.West + 1
 				s.request(p, p.Home/Cols)
 			}
 		case s.DeliveryActive(p):
@@ -137,23 +163,33 @@ func (s *Settlement) tickLift() {
 			dest := s.Destination(p)
 			if t.Level+Street != dest/Cols {
 				s.request(p, dest/Cols)
-			} else if p.VisitBay == dest+1 && !p.Admitted {
-				s.admit(p, dest)
+			} else {
+				t.OriginBay = dest%Cols + 1
+				if p.VisitBay == dest+1 && !p.Admitted {
+					s.admit(p, dest)
+				}
 			}
 		}
 	}
-	if s.StreetLift {
-		s.dispatchCar(FirstCol, &s.CarPosition)
+	run := func(col int) {
+		for n := 0; n < s.CarCount(col, false); n++ {
+			s.dispatchCar(col, n, s.carPosition(col, false, n))
+		}
 	}
-	for col, car := range s.Cars {
-		s.dispatchCar(col, &car.Position)
+	if s.StreetLift {
+		run(FirstCol)
+	}
+	for col := range s.Cars {
+		if !s.FreightOnly(col) {
+			run(col)
+		}
 	}
 }
-func (s *Settlement) dispatchCar(col int, position *int) {
+func (s *Settlement) dispatchCar(col, car int, position *int) {
 	oldest, target, aboard := -1, -1, 0
 	for i := range s.People {
 		t := s.People[i].Travel
-		if t.Column() != col {
+		if t.Column() != col || t.Car != car {
 			continue
 		}
 		if t.Riding {
@@ -180,7 +216,7 @@ func (s *Settlement) dispatchCar(col int, position *int) {
 				next := -1
 				for i := range s.People {
 					t := s.People[i].Travel
-					if t.Column() == col && t.Wait > 0 && t.Level == first.Level && t.Destination == target && (next < 0 || t.Wait > s.People[next].Travel.Wait) {
+					if t.Column() == col && t.Car == car && t.Wait > 0 && t.Level == first.Level && t.Destination == target && (next < 0 || t.Wait > s.People[next].Travel.Wait) {
 						next = i
 					}
 				}
@@ -199,29 +235,35 @@ func (s *Settlement) dispatchCar(col int, position *int) {
 }
 
 func (s *Settlement) validLift() bool {
+	if !s.validServices() {
+		return false
+	}
 	if !s.StreetLift && s.CarPosition != 0 {
 		return false
 	}
 	for col, car := range s.Cars {
-		if car == nil || col < 0 || col >= Cols || s.Rooms[Street*Cols+col] != Lift {
+		if car == nil || col < 0 || col >= Cols || (s.Rooms[Street*Cols+col] != Lift && !s.FreightOnly(col)) {
 			return false
 		}
 		for _, pos := range []int{car.Position, car.FreightPosition} {
 			if pos < -Street*FloorTicks || pos >= (Rows-Street-1)*FloorTicks+1 {
 				return false
 			}
-			if !s.ShaftStop(col, Street+pos/FloorTicks) {
+			if !s.BuiltStop(col, Street+pos/FloorTicks) {
 				return false
 			}
 		}
 	}
-	var aboard, destinations [Cols]int
+	var aboard, destinations [Cols][MaxCars]int
 	for _, p := range s.People {
 		t := p.Travel
+		if t.Car < 0 || t.Car >= MaxCars || t.OriginBay < 0 || t.OriginBay > Cols {
+			return false
+		}
 		if t.Shaft < 0 || t.Shaft > Cols || t.StairBay < 0 || t.StairBay > Cols {
 			return false
 		}
-		if t.Level < -Street || t.Level >= Rows-Street || (!s.Stairs(t.Level+Street) && !s.LiftStop(t.Level+Street)) || t.Wait < 0 || t.Wait > 100*DayTicks || t.EntryTicks < 0 || t.EntryTicks > EntryWalk {
+		if t.Level < -Street || t.Level >= Rows-Street || (!s.Stairs(t.Level+Street) && !s.BuiltStop(t.Column(), t.Level+Street)) || t.Wait < 0 || t.Wait > 100*DayTicks || t.EntryTicks < 0 || t.EntryTicks > EntryWalk {
 			return false
 		}
 		if t.StairTick < 0 || t.StairTick > StairFloorTicks {
@@ -231,17 +273,17 @@ func (s *Settlement) validLift() bool {
 			return false
 		}
 		if t.Riding || t.Wait > 0 {
-			if !s.ShaftStop(t.Column(), t.Level+Street) || !s.ShaftStop(t.Column(), t.Destination) || t.EntryTicks != 0 || t.Destination == t.Level+Street {
+			if t.Car >= s.CarCount(t.Column(), false) || s.FreightOnly(t.Column()) || !s.BuiltStop(t.Column(), t.Level+Street) || !s.BuiltStop(t.Column(), t.Destination) || t.EntryTicks != 0 || t.Destination == t.Level+Street {
 				return false
 			}
 		}
 		if t.Riding {
 			col := t.Column()
-			aboard[col]++
-			if t.Wait != 0 || aboard[col] > liftCapacity || destinations[col] != 0 && destinations[col] != t.Destination+1 {
+			aboard[col][t.Car]++
+			if t.Wait != 0 || aboard[col][t.Car] > liftCapacity || destinations[col][t.Car] != 0 && destinations[col][t.Car] != t.Destination+1 {
 				return false
 			}
-			destinations[col] = t.Destination + 1
+			destinations[col][t.Car] = t.Destination + 1
 		}
 	}
 	return true

@@ -9,6 +9,7 @@ const (
 )
 
 type Delivery struct {
+	Car                                 int `json:",omitempty"`
 	Shaft                               int `json:",omitempty"`
 	Amount, Garden, Outlet, Stage, Walk int
 	Freight, Elevator                   bool
@@ -48,14 +49,14 @@ func (s *Settlement) assignHarvest(amount int) {
 	}
 }
 func (s *Settlement) tickDeliveries() {
-	var riders [Cols]int
+	var riders [Cols][MaxCars]int
 	for i, p := range s.People {
 		d := p.Delivery
 		if d.Freight && d.Stage == InTransit && d.Walk > 0 {
-			riders[d.Column()] = i + 1
+			riders[d.Column()][d.Car] = i + 1
 		}
 	}
-	var freightBusy [Cols]bool
+	var freightBusy [Cols][MaxCars]bool
 	for i := range s.People {
 		p := &s.People[i]
 		d := &p.Delivery
@@ -101,11 +102,20 @@ func (s *Settlement) tickDeliveries() {
 		case InTransit:
 			if d.Freight {
 				col := d.Column()
-				if freightBusy[col] || (riders[col] != 0 && i+1 != riders[col]) {
+				if d.Walk == 0 {
+					d.Car = 0
+					for n := 1; n < s.CarCount(col, true); n++ {
+						if !freightBusy[col][d.Car] && riders[col][d.Car] == 0 {
+							break
+						}
+						d.Car = n
+					}
+				}
+				if freightBusy[col][d.Car] || (riders[col][d.Car] != 0 && i+1 != riders[col][d.Car]) {
 					continue
 				}
-				freightBusy[col] = true
-				if !d.Elevator || !s.ShaftStop(col, from) || !s.ShaftStop(col, to) {
+				freightBusy[col][d.Car] = true
+				if !d.Elevator || d.Walk == 0 && (!s.ShaftStop(col, from) || !s.ShaftStop(col, to)) {
 					d.Freight = false
 					d.Elevator = false
 					continue
@@ -114,10 +124,7 @@ func (s *Settlement) tickDeliveries() {
 				if d.Walk > 0 {
 					goal = (to - Street) * FloorTicks
 				}
-				position := &s.FreightPosition
-				if car := s.Cars[col]; car != nil {
-					position = &car.FreightPosition
-				}
+				position := s.carPosition(col, true, d.Car)
 				*position += max(-1, min(1, goal-*position))
 				if *position != goal {
 					continue

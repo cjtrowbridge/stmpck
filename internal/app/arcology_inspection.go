@@ -39,11 +39,11 @@ func arcLocation(s *a.Settlement, p *a.Resident) int {
 	if t.Riding || t.Wait > 0 || (d.Amount > 0 && d.Freight && d.Stage == a.InTransit && d.Walk > 0) {
 		col := t.Column()
 		if t.Riding {
-			row = a.Street + s.Position(col, false)/a.FloorTicks
+			row = a.Street + s.CarPositionAt(col, false, t.Car)/a.FloorTicks
 		}
 		if d.Freight && d.Walk > 0 {
 			col = d.Column()
-			row = a.Street + s.Position(col, true)/a.FloorTicks
+			row = a.Street + s.CarPositionAt(col, true, d.Car)/a.FloorTicks
 		}
 		return row*a.Cols + col
 	}
@@ -284,7 +284,7 @@ func (g *Game) inspectArc(id int) {
 					line("Recycling stock: %d", s.Recycling)
 				case a.Lobby, a.LobbySeating:
 					line("Settlement arrivals / exits: %d / %d", l.Arrivals, l.Departures)
-				case a.Lift:
+				case a.Lift, a.FreightShaft:
 					line("Car floor: %.1f", 1-float64(s.Position(i%a.Cols, false))/a.FloorTicks)
 					line("Freight installed: %t", s.HasFreight(i%a.Cols))
 				}
@@ -350,6 +350,10 @@ const (
 	arcModuleBack
 	arcRedrill
 	arcResetRate
+	arcStop
+	arcGarage
+	arcAddPassenger
+	arcAddFreight
 )
 
 func (g *Game) showArcInspection() {

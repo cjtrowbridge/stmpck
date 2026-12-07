@@ -17,7 +17,7 @@ func (s *Settlement) Replacements(i int) []Room {
 		return nil
 	}
 	old := s.Rooms[i]
-	if old == Empty || old == Lift || old == Stairwell {
+	if old == Empty || old == Lift || old == FreightShaft || old == Stairwell {
 		return nil
 	}
 	if old == Lobby {
@@ -42,7 +42,7 @@ func (s *Settlement) Replacements(i int) []Room {
 		if r.Housing() && household > r.Places() {
 			continue
 		}
-		if r != old && r != Lift && r != FreightLift && r != Stairwell {
+		if r != old && r != Lift && r != FreightLift && r != FreightShaft && r != Stairwell {
 			result = append(result, r)
 		}
 	}

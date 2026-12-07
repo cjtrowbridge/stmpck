@@ -33,6 +33,12 @@ func arcGridFrame(x, y, w, h float64) (float64, float64, float64, float64) {
 	return x + (w-fw)/2, y + (h-fh)/2, fw, fh
 }
 
+func arcFloorName(row int) string {
+	if row > a.Street {
+		return fmt.Sprintf("B%d", row-a.Street)
+	}
+	return fmt.Sprint(a.Street - row + 1)
+}
 func arcModuleLabel(dst *ebiten.Image, names []string, cx, top, width, height float64, p palette) float64 {
 	scale := min(1., height*.35/(float64(len(names))*12))
 	for _, name := range names {
@@ -225,7 +231,7 @@ func (g *Game) arcDetails(dst *ebiten.Image, y float64, p palette) {
 		centered(dst, fmt.Sprintf("Grid in/out %d/%d   Food in/out %d/%d", l.GridIn, l.GridOut, l.Imported, l.Exported), cx, y+52, p.a)
 		return
 	case a.Lift:
-		detail = "Select a bay beside the lift"
+		detail = "Select a floor number to toggle service"
 		count, wait := 0, 0
 		for _, resident := range s.People {
 			tr := resident.Travel
@@ -610,7 +616,20 @@ func drawArcRoomArt(dst *ebiten.Image, r a.Room, x, floorY, rw, height float64, 
 		for n := 0; n < 10; n++ {
 			b(.06+.088*float64(n), .86-.079*float64(n), .094, .055, p.muted)
 		}
-	case a.Lift, a.FreightLift:
+	case a.Cafe:
+		b(.09, .12, .42, .28, p.muted)
+		b(.13, .17, .34, .18, p.panel)
+		b(.06, .53, .52, .29, p.b)
+		b(.04, .49, .56, .06, p.ink)
+		b(.13, .31, .18, .17, p.muted)
+		b(.18, .41, .06, .06, p.ink)
+		b(.69, .55, .25, .05, p.b)
+		b(.80, .59, .035, .23, p.muted)
+		for n := 0; n < min(present, 2); n++ {
+			b(.65+.25*float64(n), .46, .07, .08, p.ink)
+			b(.64+.25*float64(n), .55, .09, .16, p.a)
+		}
+	case a.Lift, a.FreightShaft, a.FreightLift:
 		if preview {
 			b(.26, 0, .04, .82, p.muted)
 			b(.70, 0, .04, .82, p.muted)
@@ -700,6 +719,37 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			occupants[loc]++
 		}
 	}
+	// Garage doors sit behind the freight lane. Lobby walls and all occupants draw in front.
+	garageCol := a.FirstCol
+	for c := s.West; c <= s.East; c++ {
+		if s.IsGarage(a.Street*a.Cols + c) {
+			u := arcBayLeft(s, c)
+			box(u, ground-ch, cw, ch, p.edge)
+			box(u+.07*cw, ground-.82*ch, .86*cw, .82*ch, p.panel)
+			for n := 0; n < 4; n++ {
+				box(u+.07*cw, ground-(.81-.055*float64(n))*ch, .86*cw, .025*ch, p.muted)
+			}
+			garageCol = c
+		}
+	}
+	t := float64(s.DayTick) / a.DayTicks
+	dock := arcBayLeft(s, garageCol) + cw*.5
+	truck := func(u float64) {
+		box(u-.30*cw, ground-.31*ch, .44*cw, .22*ch, p.muted)
+		box(u+.14*cw, ground-.24*ch, .16*cw, .15*ch, p.b)
+		box(u+.19*cw, ground-.22*ch, .08*cw, .06*ch, p.panel)
+		for _, dx := range []float64{-.21, .21} {
+			dot(u+dx*cw, ground-.085*ch, .006, p.ink)
+		}
+	}
+	if s.Last.Imported > 0 {
+		left := arcBayLeft(s, s.West) - 2*cw
+		truck(left + (dock-left)*t)
+	}
+	if s.Last.Exported > 0 {
+		right := arcBayLeft(s, s.East) + 3*cw
+		truck(dock + (right-dock)*t)
+	}
 	for i, r := range s.Rooms {
 		col := i % a.Cols
 		if col < s.West-1 || col > s.East+1 {
@@ -738,6 +788,15 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 
 			return arcModuleLabel(dst, names, x+(u+roomWidth/2)*w, y+v*h+slab+1, rw, rh, p)
 		}
+		if s.IsGarage(i) {
+			if showLabels {
+				drawLabel()
+			}
+			continue
+		}
+		if r == a.Lobby || r == a.LobbySeating {
+			box(u, v, cw, ch, p.panel)
+		}
 		if r == a.Empty {
 			if i/a.Cols < a.Street && i/a.Cols >= a.Street-s.AccessFloors[col] {
 				wood := color.Color(color.RGBA{95, 66, 50, 255})
@@ -771,7 +830,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				}
 				g.gameBox(dst, x+u*w, y+v*h, roomWidth*w-1, ch*h-1, wallColor)
 			}
-			if showLabels && r != a.Lift && (r != a.Lobby || col == (s.West+s.East)/2) {
+			if showLabels && !s.BuiltStop(col, i/a.Cols) && r != a.Lift && r != a.FreightShaft && (r != a.Lobby || col == (s.West+s.East)/2) {
 				labelHeight = drawLabel()
 			}
 			rect(dst, x+u*w, floorY, rw, slab, p.muted)
@@ -812,38 +871,35 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	}
 	rect(dst, x+arcBayLeft(s, s.West)*w, y+ground*h-slab, (arcBayLeft(s, s.East)-arcBayLeft(s, s.West)+cw)*w, slab, p.muted)
 	drawCar := func(col int) {
-		first, last := a.Street, a.Street
+		left := arcBayLeft(s, col)
 		for row := 0; row < a.Rows; row++ {
+			if !s.BuiltStop(col, row) {
+				continue
+			}
+			top := arcTop + float64(row)*ch
+			box(left, top, cw, ch, p.panel)
 			if s.ShaftStop(col, row) {
-				first = min(first, row)
-				last = max(last, row)
+				arcModuleLabel(dst, []string{arcFloorName(row)}, x+(left+.25*cw)*w, y+(top+.25*ch)*h, cw*w*.46, ch*h*.64, p)
 			}
+			box(left+.30*cw, top, .02*cw, ch, p.muted)
+			box(left+.68*cw, top, .02*cw, ch, p.muted)
 		}
-		top := arcTop + float64(first)*ch
-		height := float64(last-first+1) * ch
-		mid := arcBayLeft(s, col) + cw/2
-		floor := float64(a.Street) + float64(s.Position(col, false))/a.FloorTicks
-		car := arcTop + (floor+1-.55)*ch - slab/h
-		{
-			box(mid-.23*cw, top, .46*cw, height, p.panel)
-			for _, side := range []float64{-.23, .21} {
-				box(mid+side*cw, top, .02*cw, height, p.muted)
-			}
-
-			if s.HasFreight(col) {
-				fu := mid + .32*cw
-				fy := arcTop + (float64(a.Street+1)+float64(s.Position(col, true))/a.FloorTicks)*ch - slab/h
-				box(fu-.10*cw, top, .20*cw, height, p.edge)
-				box(fu-.09*cw, fy-.48*ch, .18*cw, .48*ch, p.b)
-			}
-			box(mid-.012*cw, top, .024*cw, car-top, p.muted)
-			box(mid-.19*cw, car, .38*cw, .55*ch, p.b)
-			box(mid-.15*cw, car+.09*ch, .30*cw, .41*ch, p.muted)
-			box(mid-.01*cw, car+.09*ch, .02*cw, .41*ch, p.panel)
-		}
-		if showLabels {
-			for row := first; row <= last; row++ {
-				arcModuleLabel(dst, []string{"Elevator"}, x+mid*w, y+(arcTop+float64(row)*ch)*h+slab+1, cw*w, ch*h, p)
+		total := s.CarCount(col, false) + s.CarCount(col, true)
+		lane := 0
+		for _, freight := range []bool{false, true} {
+			for n := 0; n < s.CarCount(col, freight); n++ {
+				pos := float64(s.CarPositionAt(col, freight, n)) / a.FloorTicks
+				car := arcTop + (float64(a.Street)+pos+.45)*ch - slab/h
+				u := left + (.32+.36*float64(lane)/float64(total))*cw
+				wid := .36 * cw / float64(total)
+				box(u, car, wid, .55*ch, p.b)
+				if freight {
+					box(u+.12*wid, car+.10*ch, .76*wid, .30*ch, p.edge)
+				} else {
+					box(u+.12*wid, car+.08*ch, .76*wid, .35*ch, p.muted)
+					box(u+.48*wid, car+.08*ch, .05*wid, .35*ch, p.panel)
+				}
+				lane++
 			}
 		}
 	}
@@ -853,9 +909,9 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	for col := range s.Cars {
 		drawCar(col)
 	}
-	t := float64(s.DayTick) / a.DayTicks
+
 	person := func(u, v float64) { dot(u, v-.026, .008, p.b); box(u-.007, v-.020, .014, .020, p.ink) }
-	shaft := arcBayLeft(s, a.FirstCol) + cw/2
+
 	point := func(i int) (float64, float64) {
 		return arcBayLeft(s, i%a.Cols) + cw/2, arcTop + (float64(i/a.Cols)+1)*ch
 	}
@@ -964,7 +1020,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		}
 	}
 	var queue []a.Passenger
-	var aboard [a.Cols]int
+
 	for _, resident := range s.People {
 		tr := resident.Travel
 		d := resident.Delivery
@@ -973,7 +1029,15 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			col = d.Column()
 		}
 		shaft := arcBayLeft(s, col) + cw/2
-		car := arcTop + (float64(a.Street)+float64(s.Position(col, false))/a.FloorTicks+1-.55)*ch - slab/h
+		total := s.CarCount(col, false) + s.CarCount(col, true)
+		lane := tr.Car
+		if d.Freight && d.Stage >= a.ToShaft {
+			lane = s.CarCount(col, false) + d.Car
+		}
+		if total > 0 {
+			shaft = arcBayLeft(s, col) + (.32+.36*(float64(lane)+.5)/float64(total))*cw
+		}
+		car := arcTop + (float64(a.Street)+float64(s.CarPositionAt(col, false, tr.Car))/a.FloorTicks+1-.55)*ch - slab/h
 		routeTop := min(tr.Level+a.Street, tr.Destination)
 		if d.Amount > 0 {
 			routeTop = min(d.Garden/a.Cols, d.Outlet/a.Cols, routeTop)
@@ -1006,9 +1070,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			bx, by := point(d.Garden)
 			kx, ky := point(d.Outlet)
 			transport := shaft
-			if d.Freight {
-				transport += .32 * cw
-			}
+
 			if !d.Elevator {
 				transport = travelX(d.Garden/a.Cols, 0)
 			}
@@ -1026,7 +1088,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 					}
 					u, v = travelX(row, f), stairY(landing, row, f)
 				} else if d.Freight && d.Walk > 0 {
-					v = arcTop + (float64(a.Street+1)+float64(s.Position(col, true))/a.FloorTicks)*ch
+					v = arcTop + (float64(a.Street+1)+float64(s.CarPositionAt(col, true, d.Car))/a.FloorTicks)*ch
 				} else if tr.Riding {
 					v = car + .50*ch
 				} else {
@@ -1056,11 +1118,11 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		case tr.Wait > 0:
 			queue = append(queue, tr)
 		case tr.Riding:
-			aboard[col]++
+			person(shaft, car+.41*ch)
 		case tr.EntryTicks > 0:
 			entry := travelX(a.Street, 0)
 
-			if c := s.PassengerShaft(a.Street, resident.Home/a.Cols, resident.Home%a.Cols); c >= 0 {
+			if c := s.PassengerShaft(a.Street, resident.Home/a.Cols, s.West); c >= 0 {
 				entry = arcBayLeft(s, c) + cw/2
 			}
 			u := lerp(.015, entry, 1-float64(tr.EntryTicks)/a.EntryWalk)
@@ -1072,26 +1134,26 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			}
 		}
 	}
-	for col, n := range aboard {
-		mid := arcBayLeft(s, col) + cw/2
-		car := arcTop + (float64(a.Street)+float64(s.Position(col, false))/a.FloorTicks+1-.55)*ch - slab/h
-		for i := 0; i < n; i++ {
-			dot(mid+(.08*float64(i)-.12)*cw, car+.26*ch, .005, p.ink)
-		}
-	}
 	slices.SortStableFunc(queue, func(l, r a.Passenger) int { return r.Wait - l.Wait })
-	var counts [a.Cols][a.Rows]int
+	var counts [a.Cols][a.Rows][2]int
 	for _, tr := range queue {
-		row := tr.Level + a.Street
-		col := tr.Column()
-		mid := arcBayLeft(s, col) + cw/2
-		n := counts[col][row]
-		counts[col][row]++
-		if n >= 12 {
+		row, col := tr.Level+a.Street, tr.Column()
+		side := 0
+		if tr.Approach > 0 {
+			side = 1
+		}
+		slot := counts[col][row][side]
+		counts[col][row][side]++
+		if slot >= 8 {
 			continue
 		}
-		u := mid + (.31+.095*float64(n))*cw
-		v := arcTop + (float64(row)+1)*ch - slab/h
+		// Form short ranks inside the approach-side landing, including at end bays.
+		offset := .26 - .066*float64(slot%4)
+		if side == 1 {
+			offset = 1 - offset
+		}
+		u := arcBayLeft(s, col) + offset*cw
+		v := arcTop + (float64(row)+1-.26*float64(slot/4))*ch - slab/h
 		age := min(1., float64(tr.Wait-1)/240)
 		shade := color.RGBA{R: uint8(235 * age), A: 255}
 		if g.Theme == menu.Wireframe {
@@ -1101,32 +1163,23 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		// Pale silhouettes keep freshly queued passengers visible on dark landings.
 		box(u-.028*cw, v-.18*ch, .056*cw, .18*ch, p.ink)
 		box(u-.020*cw, v-.16*ch, .04*cw, .15*ch, shade)
-		dot(u, v-.21*ch, .010, p.ink)
-		dot(u, v-.21*ch, .0075, shade)
+		dot(u, v-.21*ch, .0032, p.ink)
+		dot(u, v-.21*ch, .0024, shade)
 	}
 	if showLabels {
 		for col, levels := range counts {
-			mid := arcBayLeft(s, col) + cw/2
-			for row, n := range levels {
-				if n > 12 {
-					label(dst, fmt.Sprintf("+%d", n-12), int(x+(mid+1.5*cw)*w), int(y+(arcTop+(float64(row)+1)*ch)*h), p.ink)
+			for row, sides := range levels {
+				for side, n := range sides {
+					if n > 8 {
+						u := arcBayLeft(s, col) + (.02+.50*float64(side))*cw
+						arcModuleLabel(dst, []string{fmt.Sprintf("+%d", n-8)}, x+(u+.22*cw)*w, y+(arcTop+(float64(row)+.15)*ch)*h, .42*cw*w, .35*ch*h, p)
+					}
 				}
 			}
 		}
 	}
 	if s.Last.Departures > 0 {
 		person(.25+.73*t, ground-.012)
-	}
-	cart := func(u, v float64, c color.Color) {
-		box(u, v-.046, .047, .027, c)
-		dot(u+.009, v-.012, .007, p.ink)
-		dot(u+.038, v-.012, .007, p.ink)
-	}
-	if s.Last.Imported > 0 {
-		cart(lerp(.005, shaft, t), ground, p.b)
-	}
-	if s.Last.Exported > 0 {
-		cart(lerp(shaft, .95, t), ground, p.a)
 	}
 	if active {
 		g.drawArcHUD(dst, s, p)

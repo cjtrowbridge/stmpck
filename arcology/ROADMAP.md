@@ -147,6 +147,12 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Player-placed vertical access. [arcology/plans/past/vertical-access.md](plans/past/vertical-access.md)
 
+- [ ] Passenger and freight shaft service. [arcology/plans/current/shaft-service.md](plans/current/shaft-service.md)
+
+- [ ] Garage frontage. [arcology/plans/current/garage-frontage.md](plans/current/garage-frontage.md)
+
+- [ ] Neighborhood café. [arcology/plans/current/neighborhood-cafe.md](plans/current/neighborhood-cafe.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.
