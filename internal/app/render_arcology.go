@@ -824,7 +824,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		cart(lerp(shaft, .95, t), ground, p.a)
 	}
 	if active {
-		centered(dst, fmt.Sprintf("Day %d  %02d:%02d   %d residents   %s", s.Day, s.DayTick*24/a.DayTicks, s.DayTick*1440/a.DayTicks%60, len(s.People), arcMoney(s.Cash, s.CreditCents)), viewX+viewW/2, viewY+10, p.ink)
+		centered(dst, fmt.Sprintf("%s  %02d:%02d   %d residents   %s", s.CalendarDate(), s.DayTick*24/a.DayTicks, s.DayTick*1440/a.DayTicks%60, len(s.People), arcMoney(s.Cash, s.CreditCents)), viewX+viewW/2, viewY+10, p.ink)
 		hint := "Select a bay"
 		if !s.Has(a.Apartment) {
 			hint = "Build a basic apartment beside floor two"

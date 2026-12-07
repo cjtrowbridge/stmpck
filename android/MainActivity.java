@@ -81,6 +81,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        Stmpckmobile.resume();
         if (game != null) game.resumeGame();
         if (updater != null) updater.resume();
     }

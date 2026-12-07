@@ -23,6 +23,7 @@ func Back() { game.RequestBack() }
 
 // Suspend saves the last immutable game snapshot before the native view stops.
 func Suspend() { game.Suspend() }
+func Resume()  { game.Resume() }
 
 // Updater is implemented by the Android Activity; it returns without blocking.
 type Updater interface{ CheckForUpdate() }

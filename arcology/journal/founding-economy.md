@@ -113,3 +113,7 @@ A grower picks up a load on the roof, walks to the stairs or shaft, travels to a
 Firefox played both charters from founding through a garden-to-tank replacement, the $187.50 credit, an outward apartment build and a grower's delivery to the pantry. The partnership also built its franchise. Native tests covered loaded passenger and freight trips, and the race-enabled rules, UI and save suites passed. The canonical pipeline regenerated 105 images totaling 2,951,385 bytes and verified public Linux, WebAssembly and Android artifacts for release 45ee99a (0.8.14-dev, code 40).
 
 The Pixel 4a running code 28 offered the update and staged the byte-identical code 40 APK after its download cache refreshed.
+
+## Settlement clock and speed
+
+Arcology opens an existing settlement directly and only advances while active. The speed selector freezes the clock while open and persists the selected rate. Both simulations run the original fixed-step rules at that rate. The local calendar anchor is ten calendar years before founding, with February 29 clamped to February 28 when needed. Older saves receive an anchor on first opening and retain elapsed days. Gallery capture images remain byte-identical. Calendar, persistence, speed and race tests passed.

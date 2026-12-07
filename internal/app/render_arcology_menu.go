@@ -53,7 +53,24 @@ func (g *Game) tapArcCell(i int, now time.Time) {
 	g.arcLastCell = i
 	g.arcTapTime = now
 }
+func (g *Game) openArcSpeedMenu() {
+	g.arcMenu, g.arcSpeedMenu, g.arcReplacing = true, true, false
+	g.arcItems = g.arcItems[:0]
+	for i, rate := range a.Speeds {
+		label := fmt.Sprintf("%d×", rate)
+		if rate == 1 {
+			label += "  (default)"
+		}
+		if rate == g.games.Arcology.Rate() {
+			g.arcMenuRow = i
+			label += "  ·  current"
+		}
+		g.arcItems = append(g.arcItems, arcEntry{label: label, choice: rate})
+	}
+	g.arcItems = append(g.arcItems, arcEntry{label: "Cancel"})
+}
 func (g *Game) openArcMenu() {
+	g.arcSpeedMenu = false
 	s := &g.games.Arcology
 	g.arcReplacing = false
 	g.arcItems = g.arcItems[:0]
@@ -100,6 +117,9 @@ func (g *Game) openArcMenu() {
 		if s.Rooms[g.cursor] != a.Empty {
 			add("Inspect "+s.Rooms[g.cursor].Name(), a.Empty, -1)
 			add("Replace", a.Empty, -2)
+			if s.Rooms[g.cursor] == a.Lobby || s.Rooms[g.cursor] == a.LobbySeating {
+				add("Found a new settlement…", a.Empty, -4)
+			}
 		}
 	} else if g.stairExtension() >= 0 {
 		add("Replace", a.Empty, -2)
@@ -126,6 +146,18 @@ func (g *Game) chooseArcEntry(n int) {
 	}
 	item := g.arcItems[n]
 	s := &g.games.Arcology
+	if g.arcSpeedMenu {
+		if item.choice > 0 {
+			s.Speed = item.choice
+		}
+		g.arcMenu, g.arcSpeedMenu = false, false
+		return
+	}
+	if item.choice == -4 {
+		g.arcMenu = false
+		g.prepareNewGame()
+		return
+	}
 	if item.choice == -2 {
 		g.arcReplacing = true
 		g.arcItems = g.arcItems[:0]
@@ -197,6 +229,9 @@ func (g *Game) drawArcMenu(dst *ebiten.Image, p palette) {
 		name = g.arcStairName()
 	}
 	title := fmt.Sprintf("%s  /  Cell actions", name)
+	if g.arcSpeedMenu {
+		title = "Choose game speed"
+	}
 	funds := s.Cash
 	if g.arcReplacing {
 		title = "Replace   /   Credit " + arcMoney(s.Refund(g.cursor), s.RefundCents(g.cursor))

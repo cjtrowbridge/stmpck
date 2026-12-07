@@ -282,3 +282,31 @@ func TestArcologyZoomAnchorsRoom(t *testing.T) {
 		}
 	}
 }
+
+func TestArcologySpeedAndReturn(t *testing.T) {
+	g := idleGame(t, play.ArcologyID)
+	g.arcMenu = false
+	g.startArcClock()
+	start := g.games.Arcology.CalendarStart
+	g.gameAction(0)
+	if !g.arcMenu || !g.arcSpeedMenu || g.paused {
+		t.Fatal("speed chooser")
+	}
+	g.updatePlay(false, false, false, false, false)
+	if g.games.Arcology.DayTick != 0 {
+		t.Fatal("clock advanced in speed dialog")
+	}
+	g.chooseArcEntry(len(arcology.Speeds) - 1)
+	for range 8 {
+		g.updateExpansion()
+	}
+	if g.games.Arcology.Day != 1 || g.games.Arcology.DayTick != 80 || g.games.Rival.DayTick != 80 {
+		t.Fatal("100x simulation clocks")
+	}
+	g.Back()
+	g.galleryOrder = []int{play.ArcologyID}
+	g.Open(0)
+	if g.paused || g.setup || g.resumeMenu || g.games.Arcology.Rate() != 100 || start != g.games.Arcology.CalendarStart || g.games.Arcology.DayTick != 80 {
+		t.Fatal("return changed or stopped settlement")
+	}
+}

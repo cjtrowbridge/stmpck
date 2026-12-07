@@ -28,8 +28,10 @@ func (g *Game) expansionAction(slot int) bool {
 	if g.Selected == play.ArcologyID {
 		g.arcTapTime = time.Time{}
 		if slot == 0 {
-			g.arcMenu = false
-			return false
+			if !g.arcMenu {
+				g.openArcSpeedMenu()
+			}
+			return true
 		}
 		if !g.paused && !g.arcMenu {
 			if slot == 3 {
@@ -347,11 +349,12 @@ func heldDirection() (left, right, up, down bool) {
 }
 func (g *Game) updateExpansion() bool {
 	if g.Selected == play.ArcologyID {
-		g.games.Rival.RivalTick()
-		if g.games.Arcology.Tick() {
-			return true
+		for range g.games.Arcology.Rate() {
+			g.games.Rival.RivalTick()
+			g.games.Arcology.Tick()
 		}
-		return g.games.Arcology.DayTick%60 == 0
+		g.arcFrames = (g.arcFrames + 1) % 60
+		return g.arcFrames == 0
 	}
 	switch g.Selected {
 	case play.DriftID:
@@ -413,6 +416,7 @@ func (g *Game) deductionDigitRect(digit int) (x, y, w, h float64) {
 }
 func (g *Game) expansionFooter(names []string) {
 	if g.Selected == play.ArcologyID {
+		names[0] = fmt.Sprintf("Speed %d×", g.games.Arcology.Rate())
 		names[1] = ""
 		if !g.paused {
 			names[2] = g.arcVerb()

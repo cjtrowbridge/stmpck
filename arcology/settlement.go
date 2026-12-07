@@ -45,6 +45,8 @@ type Resident struct {
 }
 type Ledger struct{ Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int }
 type Settlement struct {
+	CalendarStart                                                                string
+	Speed                                                                        int
 	LegacyStairLevels                                                            int
 	CreditCents                                                                  int
 	LayoutVersion, West, East                                                    int

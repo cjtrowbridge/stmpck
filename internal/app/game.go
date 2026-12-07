@@ -43,6 +43,7 @@ type Game struct {
 	mergeQueue                                                      []int
 	demoMergeAnimation                                              int
 	pendingBack                                                     atomic.Uint32
+	away                                                            atomic.Bool
 	pendingSuspend                                                  atomic.Bool
 	focusResume                                                     bool
 	saveSnapshot                                                    atomic.Pointer[[]byte]
@@ -58,6 +59,8 @@ type Game struct {
 	width, height             int
 	charterScroll             int
 	arcChoice                 int
+	arcSpeedMenu              bool
+	arcFrames                 int
 	arcMenu                   bool
 	arcCamera                 arcCamera
 	pinch                     pinchGesture
@@ -112,13 +115,14 @@ func (g *Game) Update() error {
 		g.pressed = false
 	}
 	suspended := g.pendingSuspend.Swap(false)
-	if suspended || !ebiten.IsFocused() {
+	inactive := !ebiten.IsFocused() || (g.Selected == play.ArcologyID && g.away.Load())
+	if suspended || inactive {
 		if !g.paused && g.Selected >= 0 {
 			g.focusResume = g.Selected == play.SalvageID && !g.Settings && !g.setup && !g.restartConfirm
 			g.pauseGame()
 		}
 		g.pressed = false
-		if !ebiten.IsFocused() {
+		if inactive {
 			return nil
 		}
 	}
@@ -133,6 +137,9 @@ func (g *Game) Update() error {
 	}
 	if g.Settings && !g.wasSettings && g.Selected >= 0 {
 		g.pauseGame()
+	}
+	if g.Selected == play.ArcologyID && !g.Settings && !g.setup && !g.restartConfirm {
+		g.paused = false
 	}
 	g.wasSettings = g.Settings
 	if g.wheelCooldown > 0 {

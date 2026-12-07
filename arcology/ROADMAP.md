@@ -67,6 +67,8 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Employee harvest delivery. [arcology/plans/past/harvest-delivery.md](plans/past/harvest-delivery.md)
 
+- [ ] Settlement clock, speed and automatic pause. [arcology/plans/current/settlement-clock.md](plans/current/settlement-clock.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

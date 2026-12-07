@@ -58,9 +58,12 @@ func (g *Game) Flush() {
 		}
 	}
 }
-func (g *Game) Suspend() { g.pendingSuspend.Store(true); g.Flush() }
+func (g *Game) Suspend() { g.away.Store(true); g.pendingSuspend.Store(true); g.Flush() }
+func (g *Game) Resume()  { g.away.Store(false) }
 func (g *Game) pauseGame() {
-	g.arcMenu = false
+	if g.Selected != play.ArcologyID {
+		g.arcMenu = false
+	}
 	g.arcTapTime = time.Time{}
 	g.games.Pause()
 	g.paused = true
@@ -73,6 +76,7 @@ func (g *Game) Back() {
 		return
 	}
 	if g.arcMenu {
+		g.arcSpeedMenu = false
 		g.arcMenu = false
 		return
 	}
@@ -128,6 +132,9 @@ func (g *Game) Open(row int) {
 	}
 	g.restartConfirm = false
 	g.pressed = false
+	if id == play.ArcologyID && g.resumeMenu {
+		g.startGame()
+	}
 }
 func (g *Game) SetTab(tab int) { g.State.SetTab(tab); g.galleryOrder = g.State.Order() }
 
@@ -156,7 +163,8 @@ func (g *Game) startGame() {
 		}
 		g.resumeMenu = false
 		g.setup = false
-		if g.Selected == play.ArcologyID && g.games.Arcology.Day == 0 {
+		if g.Selected == play.ArcologyID {
+			g.startArcClock()
 			g.arcStair = 0
 			g.arcFocus = false
 			g.cursor = arcology.Founding - 1
@@ -199,6 +207,7 @@ func (g *Game) startGame() {
 		g.shoreMenu, g.shoreChoice = false, 0
 	}
 	if g.Selected == play.ArcologyID {
+		g.startArcClock()
 		g.arcStair = 0
 		g.arcFocus = false
 		g.cursor = arcology.Founding - 1
@@ -206,6 +215,12 @@ func (g *Game) startGame() {
 	}
 	g.aiClock = 0
 	g.saveGames()
+}
+func (g *Game) startArcClock() {
+	g.games.Arcology.StartCalendar(time.Now())
+	g.games.Rival.CalendarStart = g.games.Arcology.CalendarStart
+	g.arcFrames = 0
+	g.arcSpeedMenu = false
 }
 func (g *Game) shoreWide() bool {
 	return g.Selected == play.RobinsonID && g.width > g.height && g.width >= 600
@@ -617,7 +632,7 @@ func (g *Game) updatePlay(up, down, left, right, enter bool) {
 		g.symbols = !g.symbols
 	}
 
-	if g.setup || g.paused || g.restartConfirm {
+	if g.setup || g.paused || g.restartConfirm || (g.arcMenu && g.arcSpeedMenu) {
 		return
 	}
 	if g.Selected == play.DeductionID {
