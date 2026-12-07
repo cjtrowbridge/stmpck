@@ -212,8 +212,16 @@ func TestArcologySideModulesReachRoof(t *testing.T) {
 		y := arcTop + float64(roof)*arcHeight/arcology.Rows
 		for _, u := range []float64{arcShellLeft + arcStairWidth/2, 1 - arcShellLeft - arcStairWidth/2} {
 			target := arcTarget(s, u, y+.0001)
-			if u < .5 && target != westStair || u > .5 && target != eastStair || arcTarget(s, u, y-.0001) != -1 {
+			if u < .5 && target != westStair || u > .5 && target != eastStair || arcTarget(s, u, y-arcHeight/arcology.Rows-.0001) != -1 {
 				t.Fatal("roof landing", roof, target)
+			}
+			for floor := roof - 1; floor < arcology.Rows; floor++ {
+				for _, fraction := range []float64{.001, .5, .999} {
+					v := arcTop + (float64(floor)+fraction)*arcHeight/arcology.Rows
+					if arcTarget(s, u, v) != target {
+						t.Fatal("incomplete stairwell module", roof, floor, v)
+					}
+				}
 			}
 			if arcCell(u, y+.0001) != -1 {
 				t.Fatal("stairwell overlaps a room bay")

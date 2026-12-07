@@ -226,8 +226,10 @@ func arcRoofRow(s *a.Settlement) int {
 	}
 	return a.Street
 }
+func arcStairTopRow(s *a.Settlement) int { return max(a.Street-3, arcRoofRow(s)-1) }
+
 func arcTarget(s *a.Settlement, u, v float64) int {
-	top := arcTop + float64(arcRoofRow(s))*arcHeight/a.Rows
+	top := arcTop + float64(arcStairTopRow(s))*arcHeight/a.Rows
 	if v >= top && v < arcTop+arcHeight {
 		if u >= arcShellLeft && u < arcLeft {
 			return westStair
@@ -260,7 +262,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	box(arcLeft+.006, ground+.006, arcWidth-.012, ch-.013, color.RGBA{76, 79, 79, 255})
 	enclosed := arcRoofRow(s)
 	// Rooftop planters and tanks sit above the weatherproof slab.
-	landing := max(a.Street-3, enclosed-1)
+	landing := arcStairTopRow(s)
 	roofY := arcTop + float64(enclosed)*ch
 	box(arcLeft, roofY, arcWidth, ground-roofY, p.panel)
 	wall := max(1.25, min(3., cw*w*.045))
@@ -505,7 +507,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		}
 		return v
 	}
-	stairTop := stairY(landing, 0)
+	stairTop := arcTop + float64(landing)*ch
 	bottom := arcTop + arcHeight
 	for n, left := range []float64{arcShellLeft, arcLeft + arcWidth} {
 		box(left, stairTop, arcStairWidth, bottom-stairTop, p.panel)
@@ -523,6 +525,21 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			outer += arcStairWidth - wall/w
 		}
 		rect(dst, x+outer*w, y+stairTop*h, wall, (bottom-stairTop)*h, p.muted)
+		// The top story encloses the landing, with a door opening onto the roof.
+		inner := left + arcStairWidth - wall/w
+		if n == 1 {
+			inner = left
+		}
+		rect(dst, x+left*w, y+stairTop*h, arcStairWidth*w, slab, p.ink)
+		roofDoorH := min(.68*ch*h, arcStairWidth*w*1.5)
+		landingY := y + stairY(landing, 0)*h
+		rect(dst, x+inner*w, y+stairTop*h, wall, landingY-(y+stairTop*h)-roofDoorH, p.muted)
+		doorW := arcStairWidth * w * .43
+		doorX := x + (left+arcStairWidth/2)*w - doorW/2
+		rect(dst, doorX, landingY-roofDoorH, doorW, roofDoorH, p.muted)
+		rect(dst, doorX+wall, landingY-roofDoorH+wall, doorW-2*wall, roofDoorH-wall, p.edge)
+		rect(dst, doorX+doorW*.63, landingY-roofDoorH*.45, wall, wall, p.ink)
+
 		if active && g.arcStair == westStair+n {
 			vector.StrokeRect(dst, float32(x+left*w+1), float32(y+stairTop*h+1), float32(arcStairWidth*w-2), float32((bottom-stairTop)*h-2), 2, p.a, false)
 		}

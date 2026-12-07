@@ -99,7 +99,7 @@ func (g *Game) expansionDirection(d int) {
 			}
 			return
 		}
-		if y >= arcRoofRow(&g.games.Arcology) {
+		if y >= arcStairTopRow(&g.games.Arcology) {
 			if d == 0 && x == 0 {
 				g.arcStair = westStair
 				return
