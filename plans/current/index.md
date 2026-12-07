@@ -28,7 +28,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
-- [Unlock continuing vertical expansion](../../arcology/plans/current/vertical-growth.md)
-- [Animate the hoist drum from car travel](../../arcology/plans/current/hoist-drum.md)
-- [Branch the tech tree from the chosen charter](../../arcology/plans/current/charter-tree.md)
-- [Build a two-story large biogas reactor](../../arcology/plans/current/large-biogas.md)
