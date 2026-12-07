@@ -91,9 +91,9 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Settlement indicators and founding trade defaults. [arcology/plans/past/settlement-indicators.md](plans/past/settlement-indicators.md)
 
-- [ ] Apartment and workplace capacity. [arcology/plans/current/module-capacity.md](plans/current/module-capacity.md)
+- [x] Apartment and workplace capacity. [arcology/plans/past/module-capacity.md](plans/past/module-capacity.md)
 
-- [ ] Rooftop solar and turbine artwork. [arcology/plans/current/renewable-art.md](plans/current/renewable-art.md)
+- [x] Rooftop solar and turbine artwork. [arcology/plans/past/renewable-art.md](plans/past/renewable-art.md)
 
 ## Proposed scope
 
