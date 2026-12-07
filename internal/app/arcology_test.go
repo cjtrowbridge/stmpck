@@ -289,11 +289,17 @@ func TestArcologySquareGridFrame(t *testing.T) {
 
 func TestArcologyZoomAnchorsRoom(t *testing.T) {
 	var c arcCamera
+	if !c.showLabels() {
+		t.Fatal("missing initial labels")
+	}
 	x, y, w, h := c.frame(6, 82, 381, 602)
 	u, v := arcLeft+arcWidth*.83, arcTop+arcHeight*.71
 	px, py := x+u*w, y+v*h
 	for _, step := range []struct{ factor, want float64 }{{1.2, 1.2}, {10, 3}, {.01, .5}, {2, 1}} {
 		c.zoom(u, v, step.factor)
+		if c.showLabels() != (step.want >= 1) {
+			t.Fatal("map label visibility", step)
+		}
 		nx, ny, nw, nh := c.frame(6, 82, 381, 602)
 		if math.Abs((px-nx)/nw-u) > 1e-9 || math.Abs((py-ny)/nh-v) > 1e-9 || math.Abs(nw/w-step.want) > 1e-9 || math.Abs(nh/h-step.want) > 1e-9 {
 			t.Fatalf("lost room anchor or scale at %v: %+v", step, c)

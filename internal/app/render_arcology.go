@@ -354,6 +354,16 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			return
 		}
 		dst = dst.SubImage(bounds).(*ebiten.Image)
+	}
+	drawArcSky(dst, s, viewX, viewY, viewW, viewH, p, g.Theme == menu.Wireframe)
+	_, skyY, _, skyH := arcGridFrame(viewX, viewY, viewW, viewH)
+	const ground = arcTop + arcHeight*(a.Street+1)/a.Rows
+	for i := 0; i < 48; i++ {
+		u := float64(i) / 48
+		ridge := skyY + (ground-.25+.06*math.Sin(8*u)+.045*math.Cos(16*u))*skyH
+		rect(dst, viewX+u*viewW, ridge, viewW/48, viewY+viewH-ridge, p.edge)
+	}
+	if active {
 		x, y, w, h = g.arcCamera.frame(x, y, w, h)
 	} else {
 		x, y, w, h = arcGridFrame(x, y, w, h)
@@ -366,14 +376,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	dot := func(u, v, r float64, c color.Color) {
 		vector.FillCircle(dst, float32(x+u*w), float32(y+v*h), float32(r*math.Min(w, h)), c, false)
 	}
-	drawArcSky(dst, s, viewX, viewY, viewW, viewH, p, g.Theme == menu.Wireframe)
-	ground := arcTop + arcHeight*(a.Street+1)/a.Rows
 	groundY := y + ground*h
-	for i := 0; i < 48; i++ {
-		u := float64(i) / 48
-		hill := (.25 - .06*math.Sin(8*u) - .045*math.Cos(16*u)) * h
-		rect(dst, viewX+u*viewW, groundY-hill, viewW/48, hill, p.edge)
-	}
 	if groundY < viewY+viewH {
 		rect(dst, viewX, groundY, viewW, viewY+viewH-groundY, p.background)
 	}
@@ -392,6 +395,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	}
 	wall := max(1.25, min(3., cw*w*.045))
 	slab := max(1.5, min(4., ch*h*.055))
+	showLabels := active && g.arcCamera.showLabels()
 	hovered := -1
 	if active && !g.touch && !g.arcMenu && !g.Settings {
 		mx, my := g.local(ebiten.CursorPosition())
@@ -494,7 +498,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			if r != a.Lobby && r != a.LobbySeating && r != a.Beds && r != a.Tank {
 				g.gameBox(dst, x+u*w, y+v*h, roomWidth*w-1, ch*h-1, p.edge)
 			}
-			if active && r != a.Lift && (r != a.Lobby || col == (s.West+s.East)/2) {
+			if showLabels && r != a.Lift && (r != a.Lobby || col == (s.West+s.East)/2) {
 				labelHeight = drawLabel()
 			}
 			rect(dst, x+u*w, floorY, rw, slab, p.muted)
@@ -732,7 +736,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		rect(dst, doorX+wall, landingY-roofDoorH+wall, doorW-2*wall, roofDoorH-wall, p.edge)
 		rect(dst, doorX+doorW*.63, landingY-roofDoorH*.45, wall, wall, p.ink)
 
-		if active {
+		if showLabels {
 			direction := "West"
 			if n == 1 {
 				direction = "East"
@@ -774,7 +778,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			}
 		}
 	}
-	if active {
+	if showLabels {
 		for row := first; row <= last; row++ {
 			if s.LiftStop(row) {
 				arcModuleLabel(dst, []string{"Lift"}, x+mid*w, y+(arcTop+float64(row)*ch)*h+slab+1, cw*w, ch*h, p)
@@ -902,7 +906,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		dot(u, v-.21*ch, .010, p.ink)
 		dot(u, v-.21*ch, .0075, shade)
 	}
-	if active {
+	if showLabels {
 		for row, n := range counts {
 			if n > 12 {
 				label(dst, fmt.Sprintf("+%d", n-12), int(x+(mid+1.5*cw)*w), int(y+(arcTop+(float64(row)+1)*ch)*h), p.ink)

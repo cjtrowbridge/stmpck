@@ -97,6 +97,10 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Sacramento constellation sky and lunar phases. [arcology/plans/past/sacramento-sky.md](plans/past/sacramento-sky.md)
 
+- [ ] Viewport-fixed sky and zoom-sensitive map labels. [arcology/plans/current/sky-zoom.md](plans/current/sky-zoom.md)
+
+- [ ] Drag the Arcology map. [arcology/plans/current/drag-pan.md](plans/current/drag-pan.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

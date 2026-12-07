@@ -306,6 +306,16 @@ func (g *Game) Update() error {
 		}
 		fx, fy := float64(x), float64(y)
 		g.travel = math.Max(g.travel, math.Hypot(fx-g.sx, fy-g.sy))
+		if (g.gesture == "arc-map" || g.gesture == "arc-pan") && g.travel >= 12 && !g.Settings && !g.arcMenu && !g.arcBuild.open && !g.arcBuild.placing && g.Selected == play.ArcologyID && !g.setup && !g.restartConfirm {
+			fromX, fromY := g.lx, g.ly
+			if g.gesture == "arc-map" {
+				fromX, fromY = g.sx, g.sy
+				g.gesture = "arc-pan"
+				g.arcTapTime = time.Time{}
+			}
+			_, _, fw, fh := arcGridFrame(g.gameRect())
+			g.arcCamera.pan((fx-fromX)/fw, (fy-fromY)/fh)
+		}
 		if g.gesture == "" && g.travel >= 12 {
 			g.gesture = menu.Gesture(fx-g.sx, fy-g.sy)
 		}
@@ -412,6 +422,9 @@ func (g *Game) begin(x, y float64) {
 		bx, by, bw, bh := g.gameRect()
 		u, v := (x-bx)/bw, (y-by)/bh
 		if u >= 0 && u < 1 && v >= 0 && v < 1 {
+			if g.Selected == play.ArcologyID && !g.arcMenu && !g.arcBuild.open && !g.arcBuild.placing && !g.restartConfirm {
+				g.gesture = "arc-map"
+			}
 			if g.Selected == play.PlanetsID {
 				g.planetDragFrom = g.games.Planets.At(u, v)
 			}

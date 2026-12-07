@@ -16,6 +16,23 @@ type pinchGesture struct {
 
 type arcCamera struct{ scale, left, top float64 }
 
+// Leave room to drag at the default scale while keeping part of the map in reach.
+func (c *arcCamera) constrain() {
+	low, high := min(0., 1-c.scale)-.45, max(0., 1-c.scale)+.45
+	c.left = max(low, min(high, c.left))
+	c.top = max(low, min(high, c.top))
+}
+func (c *arcCamera) pan(dx, dy float64) {
+	if c.scale == 0 {
+		c.scale = 1
+	}
+	c.left += dx
+	c.top += dy
+	c.constrain()
+}
+
+func (c arcCamera) showLabels() bool { return c.scale == 0 || c.scale >= 1-1e-12 }
+
 func (c arcCamera) frame(x, y, w, h float64) (float64, float64, float64, float64) {
 	x, y, w, h = arcGridFrame(x, y, w, h)
 	if c.scale == 0 {
@@ -31,12 +48,10 @@ func (c *arcCamera) zoom(u, v, factor float64) {
 		c.scale = 1
 	}
 	z := max(.5, min(3., c.scale*factor))
-	shift := func(pos, offset float64) float64 {
-		next := pos - (pos-offset)*z/c.scale
-		return max(min(0., 1-z), min(max(0., 1-z), next))
-	}
-	c.left, c.top = shift(u, c.left), shift(v, c.top)
+	c.left = u - (u-c.left)*z/c.scale
+	c.top = v - (v-c.top)*z/c.scale
 	c.scale = z
+	c.constrain()
 }
 
 func (g *Game) mapZoomInput() bool {
