@@ -67,7 +67,7 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Employee harvest delivery. [arcology/plans/past/harvest-delivery.md](plans/past/harvest-delivery.md)
 
-- [ ] Settlement clock, speed and automatic pause. [arcology/plans/current/settlement-clock.md](plans/current/settlement-clock.md)
+- [x] Settlement clock, speed and automatic pause. [arcology/plans/past/settlement-clock.md](plans/past/settlement-clock.md)
 
 ## Proposed scope
 
