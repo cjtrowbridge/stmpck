@@ -8,8 +8,8 @@ import (
 func TestLiftServesPassengerDemand(t *testing.T) {
 	s := New(true)
 	s.LiftUnlocked = true
-	s.Build(Founding, Lift)
-	s.Build(Founding-Cols, Lift)
+	s.Build(Founding+4, Lift)
+	s.Build(Founding-Cols+4, Lift)
 	s.Build(Founding-1, Apartment)
 	for range DayTicks - 1 {
 		s.Tick()
@@ -27,7 +27,7 @@ func TestLiftServesPassengerDemand(t *testing.T) {
 	for range 40 {
 		s.Tick()
 	}
-	if !s.People[0].Travel.Riding || s.CarPosition >= 0 {
+	if !s.People[0].Travel.Riding || s.Position(FirstCol+4, false) >= 0 {
 		t.Fatal("arrival did not board")
 	}
 	data, _ := json.Marshal(s)
@@ -43,7 +43,7 @@ func TestLiftServesPassengerDemand(t *testing.T) {
 	}
 	for range 30 {
 		copy.Tick()
-		if copy.CarPosition != -FloorTicks {
+		if copy.Position(FirstCol+4, false) != -FloorTicks {
 			t.Fatal("unrequested movement")
 		}
 	}
@@ -57,10 +57,10 @@ func TestLiftServesPassengerDemand(t *testing.T) {
 func TestLiftBoardsOldestFirst(t *testing.T) {
 	s := New(true)
 	s.LiftUnlocked = true
-	s.Build(Founding, Lift)
-	s.Build(Founding-Cols, Lift)
+	s.Build(Founding+4, Lift)
+	s.Build(Founding-Cols+4, Lift)
 	for i := 0; i < 6; i++ {
-		s.People = append(s.People, Resident{Travel: Passenger{Wait: 30 + i, Destination: Street - 1}})
+		s.People = append(s.People, Resident{Travel: Passenger{Shaft: FirstCol + 5, Wait: 30 + i, Destination: Street - 1}})
 	}
 	s.tickLift()
 	for i, p := range s.People {
@@ -149,14 +149,15 @@ func TestUtilityRoomAndOptionalLift(t *testing.T) {
 		}
 		s.LiftUnlocked = true
 		cash := s.Cash
-		if !s.Build(Founding, Lift) || s.Build(Founding, Lift) || s.Cash != cash-s.Quote(Lift) || !s.Build(Founding-Cols, Lift) || !s.Valid() {
+		if s.Build(Founding, Lift) || !s.Build(Founding+4, Lift) || s.Build(Founding+4, Lift) || s.Cash != cash-s.Quote(Lift) || !s.Build(Founding-Cols+4, Lift) || !s.Valid() {
 			t.Fatal("install and extend")
 		}
 		s.NextDay()
-		if s.Last.PowerUsed != 9 {
+		if s.Last.PowerUsed != 10 {
 			t.Fatal("lift and landing load", s.Last)
 		}
 		// The previous release stored its street machinery as the room itself.
+		s.StairEast = 0
 		s.Rooms[Founding] = Lift
 		s.StreetLift = false
 		data, _ := json.Marshal(s)
@@ -174,5 +175,42 @@ func TestLegacyRoofOnLoad(t *testing.T) {
 	var got Settlement
 	if err := json.Unmarshal(data, &got); err != nil || got.Rooms[Founding-Cols] != Beds || got.Rooms[Founding-Cols+3] != Tank || !got.Valid() {
 		t.Fatal("legacy founding roof", err)
+	}
+}
+
+func TestIndependentShaftsAndFixedStairs(t *testing.T) {
+	s := New(true)
+	s.PeakResidents = 50
+	west, east := FirstCol-1, FirstCol+4
+	if !s.Build((Street-1)*Cols+west, Lift) || !s.Build((Street-1)*Cols+east, Lift) || s.Build(Founding, Lift) {
+		t.Fatal("independent shafts require clear bays")
+	}
+	if !s.Build((Street-2)*Cols+west-1, Stairwell) || !s.Build((Street-1)*Cols+east+1, Apartment) || !s.Build((Street-1)*Cols+west-2, Apartment) {
+		t.Fatal("expansion")
+	}
+	if s.StairWest != FirstCol || s.StairEast != FirstCol+3 || s.StairColumn(Street, Street-2, west-2) != west-1 {
+		t.Fatal("stairs shifted or failed to serve new wing")
+	}
+	for _, home := range []int{west - 2, east + 1} {
+		p := Resident{Home: (Street-1)*Cols + home}
+		s.request(&p, Street-1)
+		s.People = append(s.People, p)
+	}
+	if s.People[0].Travel.Column() != west || s.People[1].Travel.Column() != east {
+		t.Fatal("wrong queues")
+	}
+	for range 35 {
+		s.tickLift()
+	}
+	if !s.People[0].Travel.Riding || !s.People[1].Travel.Riding || s.Position(west, false) >= 0 || s.Position(east, false) >= 0 {
+		t.Fatal("independent cars failed to board")
+	}
+	if !s.Build((Street-1)*Cols+east, FreightLift) || s.HasFreight(west) || !s.HasFreight(east) {
+		t.Fatal("freight assignment")
+	}
+	raw, _ := json.Marshal(s)
+	var resumed Settlement
+	if err := json.Unmarshal(raw, &resumed); err != nil || !resumed.Valid() || resumed.Position(east, false) != s.Position(east, false) {
+		t.Fatal("multiple shaft save", err)
 	}
 }

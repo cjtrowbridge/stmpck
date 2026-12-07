@@ -518,3 +518,21 @@ func TestBudgetResetsIndependently(t *testing.T) {
 		}
 	}
 }
+
+func TestExpandedFoundingStairTargets(t *testing.T) {
+	s := arcology.New(true)
+	for _, j := range []int{-1, 4, -2, 5} {
+		if !s.Build(arcology.Founding+j, arcology.Apartment) {
+			t.Fatal("expansion")
+		}
+	}
+	y := arcTop + arcHeight*3.5/arcology.Rows
+	for col := s.West; col <= s.East; col++ {
+		if hit := arcTarget(&s, arcBayLeft(&s, col)+arcBay/2, y); hit != (arcology.Street-1)*arcology.Cols+col {
+			t.Fatal("bay", col, hit)
+		}
+	}
+	if arcTarget(&s, arcBayLeft(&s, s.StairWest)-arcBay/2, y) != westStair || arcTarget(&s, arcBayLeft(&s, s.StairEast)+1.5*arcBay, y) != eastStair {
+		t.Fatal("founding stair hit after expanding")
+	}
+}

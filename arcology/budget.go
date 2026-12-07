@@ -14,7 +14,7 @@ const TankUnits = 12
 // Fit-outs use the existing structure and service connections. The founding
 // shell, utility room and charter rooms are contributed assets.
 var projectCosts = [...]int{
-	Lift: 150_000, OneBed: 450_000, TwoBed: 625_000, ThreeBed: 800_000, Pub: 240_000, Theater: 360_000, Library: 180_000, ArtistStudio: 320_000, Office: 400_000, SolarGarden: 18_000, Apartment: 400_000, Beds: 250, FreightLift: 240_000, LobbySeating: 5_000, Lobby: 0, Tank: 24_000, Recycler: 180_000,
+	Stairwell: 35_000, Lift: 150_000, OneBed: 450_000, TwoBed: 625_000, ThreeBed: 800_000, Pub: 240_000, Theater: 360_000, Library: 180_000, ArtistStudio: 320_000, Office: 400_000, SolarGarden: 18_000, Apartment: 400_000, Beds: 250, FreightLift: 240_000, LobbySeating: 5_000, Lobby: 0, Tank: 24_000, Recycler: 180_000,
 	Biogas: 380_000, Treatment: 300_000, Franchise: 480_000, Utility: 0,
 }
 
@@ -165,11 +165,14 @@ func (s *Settlement) UnmarshalJSON(data []byte) error {
 		}
 		s.LegacyStairLevels = Street - s.RoofDeckRow()
 	}
-	if s.Rooms[Founding] == Lift {
-		s.Rooms[Founding] = Utility
-		s.StreetLift = true
-	}
+	if s.StairEast == 0 {
+		s.StairWest, s.StairEast = s.West, s.East
+		if s.Rooms[Founding] == Lift {
+			s.Rooms[Founding] = Utility
+			s.StreetLift = true
+		}
 
+	}
 	for i := range s.People {
 		p := &s.People[i]
 		if p.Shift == OffShift && (p.Job == "Cafeteria crew" || p.Job == "Franchise crew" || p.Job == "Roof grower") {

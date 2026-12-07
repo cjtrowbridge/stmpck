@@ -18,8 +18,8 @@ var arcTabs = [...]struct {
 }{
 	{"Homes", []a.Room{a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed, a.Lobby, a.LobbySeating}},
 	{"Food", []a.Room{a.Beds, a.SolarGarden, a.Kitchen, a.Franchise}},
-	{"Infrastructure", []a.Room{a.Tank, a.Well, a.Recycler, a.Biogas, a.Treatment, a.Utility}},
-	{"Civic", []a.Room{a.Center, a.Board, a.Chamber, a.Lift, a.FreightLift, a.Pub, a.Theater, a.Library, a.ArtistStudio, a.Office}},
+	{"Infrastructure", []a.Room{a.Tank, a.Well, a.Recycler, a.Biogas, a.Treatment, a.Utility, a.Stairwell, a.Lift, a.FreightLift}},
+	{"Civic", []a.Room{a.Center, a.Board, a.Chamber, a.Pub, a.Theater, a.Library, a.ArtistStudio, a.Office}},
 }
 
 type arcBuilder struct {
@@ -30,7 +30,7 @@ type arcBuilder struct {
 	message       string
 	sites         [a.Cells]bool
 	visible       [len(arcTabs)][]a.Room
-	allowed       [a.Office + 1]bool
+	allowed       [a.Stairwell + 1]bool
 }
 
 func (g *Game) openBuilder() {
@@ -39,7 +39,7 @@ func (g *Game) openBuilder() {
 }
 func (g *Game) refreshBlueprints() {
 	b := &g.arcBuild
-	b.allowed = [a.Office + 1]bool{}
+	b.allowed = [a.Stairwell + 1]bool{}
 	s := &g.games.Arcology
 	for i := range s.Rooms {
 		b.sites[i] = false
@@ -143,9 +143,12 @@ func (g *Game) buildTarget(x, y float64) int {
 	gx, gy, gw, gh = settlementFrame(s, gx, gy, gw, gh)
 	i := arcTarget(s, (x-gx)/gw, (y-gy)/gh)
 	if i == westStair || i == eastStair {
-		col := s.West - 1
+		col := s.StairWest - 1
 		if i == eastStair {
-			col = s.East + 1
+			col = s.StairEast + 1
+		}
+		if col >= s.West && col <= s.East {
+			return -1
 		}
 		row := int(((y-gy)/gh - arcTop) * a.Rows / arcHeight)
 		if col >= 0 && col < a.Cols && row >= 0 && row < a.Rows {
@@ -290,8 +293,10 @@ func arcFlow(r a.Room) string {
 		return "Power for community services"
 	case a.Chamber, a.Board:
 		return "Power for commerce and governance"
+	case a.Stairwell:
+		return "Connects this landing to the lobby"
 	case a.Lift:
-		return "Power for passenger transport"
+		return "Passenger car from lobby to landing"
 	case a.FreightLift:
 		return "Shared shaft for freight transport"
 	case a.Tank:

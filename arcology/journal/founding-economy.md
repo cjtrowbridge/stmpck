@@ -210,3 +210,9 @@ The library admits residents without a fee and awards one point. The pub and the
 The native suite passed, covering free visits with an empty wallet, paid rewards across saves, both population gates, two-bay placement, five and ten job limits, employer pay, co-op lease income, and independent resets. Canonical preview generation verified 105 images totaling 3,093,685 bytes. Reviewed the three Arcology posters and both animation boundaries.
 
 Firefox placed the library, artist studios and office from the Civic catalog using a saved settlement with the 75-resident milestone. The canonical pipeline published and verified public Linux, WebAssembly and Android artifacts at bdf2d15. The Pixel 4a running build 28 offered the update and staged the matching build 54 APK.
+
+## Player-placed vertical access
+
+The Infrastructure catalog places additional stairwells and independently dispatched elevator shafts in clear columns. A selected landing connects to the lobby. Placed shafts keep their own freight upgrade, position and passenger queue. Existing sites retain the stair locations they had when saved. Both charters retain the 50-resident elevator milestone.
+
+The full native suite passed, including expansion on both sides, stair hit testing, concurrent passenger service, freight routing and save/resume. The canonical preview gate regenerated 105 images totaling 3,092,269 bytes. The wireframe, default and vivid posters and the first and last animated frames show the founding stairs and expanded structure.

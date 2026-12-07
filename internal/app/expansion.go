@@ -126,31 +126,30 @@ func (g *Game) expansionDirection(d int) {
 		g.arcTapTime = time.Time{}
 		g.arcFocus = true
 		x, y := g.cursor%arcology.Cols, g.cursor/arcology.Cols
+		s := &g.games.Arcology
 		if g.arcStair != 0 {
-			s := &g.games.Arcology
-			if (d == 0 && g.arcStair == westStair && s.West > 0) || (d == 2 && g.arcStair == eastStair && s.East < arcology.Cols-1) {
-				col := s.West - 1
-				if d == 2 {
-					col = s.East + 1
-				}
-				g.cursor = y*arcology.Cols + col
-				g.arcStair = 0
+			col := s.StairWest
+			if g.arcStair == eastStair {
+				col = s.StairEast + 1
+			}
+			if d == 0 {
+				col--
+			} else if d != 2 {
 				return
 			}
-			if (d == 2 && g.arcStair == westStair) || (d == 0 && g.arcStair == eastStair) {
+			if col >= 0 && col < arcology.Cols {
+				g.cursor = s.RoomAnchor(y*arcology.Cols + col)
 				g.arcStair = 0
 			}
 			return
 		}
-		{
-			if d == 0 && x == g.games.Arcology.West && y >= arcStairTopRow(&g.games.Arcology, x) {
-				g.arcStair = westStair
-				return
-			}
-			if d == 2 && y >= arcStairTopRow(&g.games.Arcology, g.games.Arcology.East) && g.games.Arcology.RoomAnchor(y*arcology.Cols+g.games.Arcology.East) == g.cursor {
-				g.arcStair = eastStair
-				return
-			}
+		if (d == 0 && x == s.StairWest || d == 2 && x == s.StairWest-1) && y >= arcStairTopRow(s, s.StairWest) {
+			g.arcStair = westStair
+			return
+		}
+		if (d == 0 && x == s.StairEast+1 || d == 2 && s.RoomAnchor(y*arcology.Cols+s.StairEast) == g.cursor) && y >= arcStairTopRow(s, s.StairEast) {
+			g.arcStair = eastStair
+			return
 		}
 		g.cursor = max(0, min(arcology.Cols-1, x+[4]int{-1, 0, 1, 0}[d])) + arcology.Cols*max(0, min(arcology.Rows-1, y+[4]int{0, -1, 0, 1}[d]))
 		g.cursor = g.games.Arcology.RoomAnchor(g.cursor)

@@ -28,9 +28,9 @@ func (g *Game) tapArcCell(i int, now time.Time) {
 	if i == westStair || i == eastStair {
 		g.arcStair = i
 		s := &g.games.Arcology
-		col := s.West
+		col := s.StairWest
 		if i == eastStair {
-			col = s.East
+			col = s.StairEast
 		}
 		g.cursor = s.RoomAnchor(g.cursor/a.Cols*a.Cols + col)
 	} else {
@@ -88,7 +88,7 @@ func (g *Game) openArcMenu() {
 	}
 	if g.arcStair == 0 {
 		switch s.Rooms[g.cursor] {
-		case a.Utility:
+		case a.Lift, a.Lobby, a.LobbySeating:
 			for _, r := range s.Options(g.cursor) {
 				add("Install "+r.Name()+"   "+arcDollars(s.Quote(r)), r, 0)
 			}
@@ -121,7 +121,9 @@ func (g *Game) openArcMenu() {
 				g.arcItems[len(g.arcItems)-1].label = "Details: " + reason
 			}
 			add("Residents", a.Empty, arcRoster)
-			add("Replace", a.Empty, -2)
+			if s.Rooms[g.cursor] != a.Lift && s.Rooms[g.cursor] != a.Stairwell {
+				add("Replace", a.Empty, -2)
+			}
 			if s.Rooms[g.cursor] == a.Lobby || s.Rooms[g.cursor] == a.LobbySeating {
 				add("New Game", a.Empty, -4)
 			}
@@ -140,11 +142,11 @@ func (g *Game) openArcMenu() {
 }
 func (g *Game) stairExtension() int {
 	s := &g.games.Arcology
-	col := s.West - 1
+	col := s.StairWest - 1
 	if g.arcStair == eastStair {
-		col = s.East + 1
+		col = s.StairEast + 1
 	}
-	if col < 0 || col >= a.Cols {
+	if col < 0 || col >= a.Cols || col >= s.West && col <= s.East {
 		return -1
 	}
 	return g.cursor/a.Cols*a.Cols + col

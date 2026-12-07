@@ -9,6 +9,7 @@ const (
 )
 
 type Delivery struct {
+	Shaft                               int `json:",omitempty"`
 	Amount, Garden, Outlet, Stage, Walk int
 	Freight, Elevator                   bool
 }
@@ -47,15 +48,14 @@ func (s *Settlement) assignHarvest(amount int) {
 	}
 }
 func (s *Settlement) tickDeliveries() {
-	rider := -1
+	var riders [Cols]int
 	for i, p := range s.People {
 		d := p.Delivery
 		if d.Freight && d.Stage == InTransit && d.Walk > 0 {
-			rider = i
-			break
+			riders[d.Column()] = i + 1
 		}
 	}
-	freightBusy := false
+	var freightBusy [Cols]bool
 	for i := range s.People {
 		p := &s.People[i]
 		d := &p.Delivery
@@ -85,8 +85,13 @@ func (s *Settlement) tickDeliveries() {
 			}
 			d.Walk = 0
 			d.Stage = ToShaft
-			d.Elevator = s.LiftStop(from) && s.LiftStop(to)
-			d.Freight = d.Elevator && s.Freight
+			col := s.routeShaft(from, to, d.Garden%Cols, true)
+			d.Freight = col >= 0
+			if col < 0 {
+				col = s.routeShaft(from, to, d.Garden%Cols, false)
+			}
+			d.Shaft = col + 1
+			d.Elevator = col >= 0
 		case ToShaft:
 			d.Walk++
 			if d.Walk >= WalkTicks {
@@ -95,11 +100,12 @@ func (s *Settlement) tickDeliveries() {
 			}
 		case InTransit:
 			if d.Freight {
-				if freightBusy || (rider >= 0 && i != rider) {
+				col := d.Column()
+				if freightBusy[col] || (riders[col] != 0 && i+1 != riders[col]) {
 					continue
 				}
-				freightBusy = true
-				if !d.Elevator || !s.LiftStop(from) || !s.LiftStop(to) {
+				freightBusy[col] = true
+				if !d.Elevator || !s.ShaftStop(col, from) || !s.ShaftStop(col, to) {
 					d.Freight = false
 					d.Elevator = false
 					continue
@@ -108,8 +114,12 @@ func (s *Settlement) tickDeliveries() {
 				if d.Walk > 0 {
 					goal = (to - Street) * FloorTicks
 				}
-				s.FreightPosition += max(-1, min(1, goal-s.FreightPosition))
-				if s.FreightPosition != goal {
+				position := &s.FreightPosition
+				if car := s.Cars[col]; car != nil {
+					position = &car.FreightPosition
+				}
+				*position += max(-1, min(1, goal-*position))
+				if *position != goal {
 					continue
 				}
 				if d.Walk == 0 {

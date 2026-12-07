@@ -17,7 +17,7 @@ func (s *Settlement) Replacements(i int) []Room {
 		return nil
 	}
 	old := s.Rooms[i]
-	if old == Empty {
+	if old == Empty || old == Lift || old == Stairwell {
 		return nil
 	}
 	if old == Lobby {
@@ -42,7 +42,7 @@ func (s *Settlement) Replacements(i int) []Room {
 		if r.Housing() && household > r.Places() {
 			continue
 		}
-		if r != old && r != Lift && r != FreightLift {
+		if r != old && r != Lift && r != FreightLift && r != Stairwell {
 			result = append(result, r)
 		}
 	}
@@ -158,27 +158,48 @@ func (s *Settlement) connectRoof(i int, r Room) {
 		return
 	}
 	last := col + r.Width() - 1
-	side, start, end := 0, s.West, col
-	if s.East-last < col-s.West {
-		side, start, end = 1, last+1, s.East+1
+	side := 0
+	anchor := s.StairWest
+	if absDistance(last, s.StairEast) < absDistance(col, s.StairWest) {
+		side = 1
+		anchor = s.StairEast
+	}
+	start, end := min(anchor, col), max(anchor+1, last+1)
+	for c := s.West; c <= s.East; c++ {
+		if s.Rooms[Street*Cols+c] == Stairwell && absDistance(c, col) < absDistance(anchor, col) {
+			clear := true
+			for level := row; level < Street; level++ {
+				r := s.Rooms[s.RoomAnchor(level*Cols+c)]
+				if r != Empty && r != Stairwell {
+					clear = false
+					break
+				}
+			}
+			if clear {
+				anchor = c
+				side = -1
+				start, end = min(c, col), max(c+1, last+1)
+			}
+		}
 	}
 	for c := start; c < end; c++ {
+		if c >= col && c <= last {
+			continue
+		}
 		s.raiseGarden(row*Cols + c)
 		s.AccessFloors[c] = max(s.AccessFloors[c], Street-row)
+	}
+	if side < 0 {
+		for level := row; level < Street; level++ {
+			s.Rooms[level*Cols+anchor] = Stairwell
+		}
+		return
 	}
 	s.StairRise[side] = max(s.StairRise[side], min(Street, Street-row+1))
 }
 
-// Side stairwells move outward with a wider lobby. Carry their access floors
-// across the added bays so established upper corridors still meet a landing.
 func (s *Settlement) expandTo(col int, r Room) {
 	last := col + r.Width() - 1
-	for c := s.West - 1; c >= col; c-- {
-		s.AccessFloors[c] = max(0, s.StairRise[0]-1)
-	}
-	for c := s.East + 1; c <= last; c++ {
-		s.AccessFloors[c] = max(0, s.StairRise[1]-1)
-	}
 	s.West = min(s.West, col)
 	s.East = max(s.East, last)
 }

@@ -13,10 +13,10 @@ func TestDeliveryReachesOutlet(t *testing.T) {
 		s.Build(garden, Beds)
 		if mode > 0 {
 			s.LiftUnlocked = true
-			s.Build(Founding, Lift)
+			s.Build(Founding-Cols+4, Lift)
 		}
 		if mode == 2 {
-			s.Build(Founding, FreightLift)
+			s.Build(Founding+4, FreightLift)
 		}
 		s.People = []Resident{{Home: Founding - 1, Job: "Roof grower", Travel: Passenger{Level: -2}}}
 		s.DayTick = shiftStart

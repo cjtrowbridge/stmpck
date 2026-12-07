@@ -28,19 +28,24 @@ func arcLocation(s *a.Settlement, p *a.Resident) int {
 	t, d := p.Travel, p.Delivery
 	row := t.Level + a.Street
 	if t.StairTick > 0 {
+		if t.StairBay > 0 {
+			return row*a.Cols + t.StairBay - 1
+		}
 		if arcEastStairs(s, p, min(t.Destination, row)) {
 			return eastStair
 		}
 		return westStair
 	}
 	if t.Riding || t.Wait > 0 || (d.Amount > 0 && d.Freight && d.Stage == a.InTransit && d.Walk > 0) {
+		col := t.Column()
 		if t.Riding {
-			row = a.Street + s.CarPosition/a.FloorTicks
+			row = a.Street + s.Position(col, false)/a.FloorTicks
 		}
 		if d.Freight && d.Walk > 0 {
-			row = a.Street + s.FreightPosition/a.FloorTicks
+			col = d.Column()
+			row = a.Street + s.Position(col, true)/a.FloorTicks
 		}
-		return row*a.Cols + a.FirstCol
+		return row*a.Cols + col
 	}
 	if t.EntryTicks > 0 {
 		return a.Street*a.Cols + s.West
@@ -61,14 +66,14 @@ func arcLocation(s *a.Settlement, p *a.Resident) int {
 	return -1
 }
 func arcEastStairs(s *a.Settlement, p *a.Resident, top int) bool {
-	west, east := arcStairTopRow(s, s.West), arcStairTopRow(s, s.East)
+	west, east := arcStairTopRow(s, s.StairWest), arcStairTopRow(s, s.StairEast)
 	if top < west {
 		return true
 	}
 	if top < east {
 		return false
 	}
-	return p.Home%a.Cols-s.West > s.East-p.Home%a.Cols
+	return p.Home%a.Cols-s.StairWest > s.StairEast-p.Home%a.Cols
 }
 func (g *Game) inspectArc(id int) {
 	if id <= arcWater && id >= arcRents {
@@ -174,9 +179,9 @@ func (g *Game) inspectArc(id int) {
 			line("%s", arcBayName(i))
 			l := s.Last
 			if g.arcStair != 0 {
-				col := s.West
+				col := s.StairWest
 				if g.arcStair == eastStair {
-					col = s.East
+					col = s.StairEast
 				}
 				line("Basement to floor %d", a.Street-arcStairTopRow(s, col)+1)
 			} else {
@@ -280,8 +285,8 @@ func (g *Game) inspectArc(id int) {
 				case a.Lobby, a.LobbySeating:
 					line("Settlement arrivals / exits: %d / %d", l.Arrivals, l.Departures)
 				case a.Lift:
-					line("Car floor: %.1f", 1-float64(s.CarPosition)/a.FloorTicks)
-					line("Freight installed: %t", s.Freight)
+					line("Car floor: %.1f", 1-float64(s.Position(i%a.Cols, false))/a.FloorTicks)
+					line("Freight installed: %t", s.HasFreight(i%a.Cols))
 				}
 			}
 		} else {
