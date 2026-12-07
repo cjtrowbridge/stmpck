@@ -348,3 +348,4 @@ Firefox displayed pantry reservations and the wholesale delivery countdown. The 
 ### Farm input stocks
 
 Build 77 corrects the stock readout on intensive facilities. The model already charges aquaculture three recycling and mycoculture one recycling per batch. Native tests checked the actual deductions, blocked batches without recycling and the inspected lines for both farms and hydroponics.
+Firefox confirmed the correct recycling quantities and stocks on both farm screens. The canonical pipeline published and verified Linux, WebAssembly and Android at 99882d3. A Pixel 4a running build 28 offered and downloaded the matching build 77 APK.

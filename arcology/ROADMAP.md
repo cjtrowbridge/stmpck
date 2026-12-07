@@ -213,7 +213,7 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Order meals between deliveries. [plans/past/outlet-orders.md](plans/past/outlet-orders.md)
 
-- [ ] Show each farm’s actual input stock. [plans/current/farm-inputs.md](plans/current/farm-inputs.md)
+- [x] Show each farm’s actual input stock. [plans/past/farm-inputs.md](plans/past/farm-inputs.md)
 
 ## Proposed scope
 
