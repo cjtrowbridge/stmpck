@@ -293,7 +293,6 @@ const (
 	arcInfoLine = -10 - iota
 	arcPrevPage
 	arcNextPage
-	arcActions
 	arcRoster
 	arcInspectRoom
 	arcTrade
@@ -331,8 +330,6 @@ func (g *Game) showArcInspection() {
 		g.arcItems = append(g.arcItems, arcEntry{label: "Back to budget", choice: arcBudget})
 	} else if q.resident > 0 {
 		g.arcItems = append(g.arcItems, arcEntry{label: "Back to module", choice: arcRoster})
-	} else {
-		g.arcItems = append(g.arcItems, arcEntry{label: "Cell actions", choice: arcActions})
 	}
 	g.arcItems = append(g.arcItems, arcEntry{label: "Close", choice: -1})
 	g.arcMenuRow = 0

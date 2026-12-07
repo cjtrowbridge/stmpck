@@ -29,6 +29,10 @@ func (g *Game) expansionAction(slot int) bool {
 		if g.arcBuild.open || g.arcBuild.placing {
 			return true
 		}
+		if slot == 4 && !g.arcMenu {
+			g.games.Arcology.DontPause = !g.games.Arcology.DontPause
+			return true
+		}
 		if slot == 1 && !g.arcMenu {
 			g.openBuilder()
 			return true
@@ -474,11 +478,11 @@ func (g *Game) deductionDigitRect(digit int) (x, y, w, h float64) {
 }
 func (g *Game) expansionFooter(names []string) {
 	if g.Selected == play.ArcologyID {
-		names[0] = fmt.Sprintf("Speed %dx", g.games.Arcology.Rate())
-		names[1] = "Build"
+		names[0] = "Don't Pause"
+		names[1] = fmt.Sprintf("Speed %dx", g.games.Arcology.Rate())
+		names[3] = "Build"
 		if !g.paused {
 			names[2] = g.arcVerb()
-			names[3] = "Cell actions"
 		}
 		return
 	}

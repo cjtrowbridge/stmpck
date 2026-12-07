@@ -73,3 +73,13 @@ func TestSolarTrackAcrossSeasons(t *testing.T) {
 		}
 	}
 }
+
+func TestMountainSnowSeason(t *testing.T) {
+	s := New(true)
+	for date, want := range map[string]bool{"2016-08-31": false, "2016-09-01": true, "2017-02-28": true, "2017-03-01": false} {
+		s.CalendarStart = date
+		if s.Sky().SnowSeason != want {
+			t.Fatal(date)
+		}
+	}
+}

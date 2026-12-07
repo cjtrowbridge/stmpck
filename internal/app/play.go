@@ -554,6 +554,9 @@ func (g *Game) playTap(x, y float64) {
 			return
 		}
 		if slot >= 0 && slot < 4 {
+			if g.Selected == play.ArcologyID && !g.setup && !g.restartConfirm {
+				slot = [...]int{4, 0, 2, 1}[slot]
+			}
 			g.gameAction(slot)
 		}
 		return
@@ -641,6 +644,9 @@ func (g *Game) updatePlay(up, down, left, right, enter bool) {
 	if enter {
 		g.confirmGame()
 	}
+	if g.Selected == play.ArcologyID && !g.setup && !g.restartConfirm && inpututil.IsKeyJustPressed(ebiten.KeyP) {
+		g.gameAction(4)
+	}
 	if inpututil.IsKeyJustPressed(ebiten.KeySpace) {
 		g.gameAction(0)
 	}
@@ -711,6 +717,10 @@ func (g *Game) updatePlay(up, down, left, right, enter bool) {
 		}
 		changed = b.Tick()
 	}
+	g.persistTick(changed)
+}
+
+func (g *Game) persistTick(changed bool) {
 	if changed {
 		g.snapshot()
 		g.saveClock++

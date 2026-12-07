@@ -37,13 +37,7 @@ var starPoints = func() [len(arcStars)]skyStar {
 	return points
 }()
 
-func drawArcSky(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, p palette, wire bool) {
-	// At high simulation speeds even a single sunset could flash several times a second.
-	if s.Rate() >= 5 {
-		rect(dst, x, y, w, h, p.panel)
-		return
-	}
-	sky := s.Sky()
+func drawArcSky(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, p palette, wire bool, sky a.NightSky) {
 	dark := min(1., max(0., -sky.Sun.Height()/.23))
 	night := rgb(0x101829)
 	day := skyMix(p.panel, rgb(0x6891a5), .55)
@@ -52,6 +46,10 @@ func drawArcSky(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, p palett
 		day = p.panel
 	}
 	bg := skyMix(day, night, dark)
+	if s.Rate() >= 5 {
+		// Hold the large sky field at dusk while the small celestial details follow the clock.
+		bg = skyMix(day, night, .80)
+	}
 	rect(dst, x, y, w, h, bg)
 	scale := math.Min(w*.38, h*.27)
 	cx, cy := x+w*.50, y+h*.15
@@ -123,4 +121,69 @@ func drawArcMoon(dst *ebiten.Image, x, y, r, lit, angle float64, ink color.RGBA)
 	}
 	path.Close()
 	vector.FillPath(dst, &path, nil, &vector.DrawPathOptions{ColorScale: colorScale(ink), AntiAlias: true})
+}
+
+// Profiles are sampled in viewport space so the horizon stays continuous across pans.
+func drawArcHills(dst *ebiten.Image, x, w, y, h, bottom, dx, dy float64, sky a.NightSky, p palette, wire bool, speed int) {
+	const samples = 72
+	shade := .34 * min(1., max(0., -sky.Sun.Height()/.23))
+	if speed >= 5 {
+		shade = .24
+	}
+	layers := [...]struct {
+		base, speed float64
+		tint        uint32
+	}{
+		{.43, 0, 0x879bad}, {.51, .13, 0x657f86}, {.58, .29, 0x547969}, {.67, .52, 0x80ad4d},
+	}
+	for depth, layer := range layers {
+		var outline, snow vector.Path
+		var cap [samples + 1]float32
+		for i := 0; i <= samples; i++ {
+			u := float64(i) / samples
+			t := u - dx*layer.speed/w
+			var relief float64
+			switch depth {
+			case 0:
+				relief = .085*math.Abs(math.Sin(11*t+.4)) + .033*math.Abs(math.Sin(28*t+.8))
+			case 1:
+				relief = .037*math.Sin(10*t) + .018*math.Cos(23*t)
+			case 2:
+				relief = .030*math.Cos(9*t+1) + .015*math.Sin(16*t)
+			case 3:
+				relief = .043*math.Cos(6*t-.5) + .014*math.Sin(10*t)
+			}
+			top := y + h*(layer.base+relief+.12*layer.speed*math.Tanh(dy/h*4))
+			px, py := float32(x+w*u), float32(top)
+			if i == 0 {
+				outline.MoveTo(px, py)
+			} else {
+				outline.LineTo(px, py)
+			}
+			if depth == 0 && sky.SnowSeason {
+				if i == 0 {
+					snow.MoveTo(px, py)
+				} else {
+					snow.LineTo(px, py)
+				}
+				cap[i] = float32(top + h*max(0., .046-relief+.008*math.Sin(57*t)))
+			}
+		}
+		outline.LineTo(float32(x+w), float32(bottom))
+		outline.LineTo(float32(x), float32(bottom))
+		outline.Close()
+		ink := rgb(layer.tint)
+		if wire {
+			ink = skyMix(p.edge, p.background, .19*float64(depth))
+		}
+		ink = skyMix(ink, p.background, shade)
+		vector.FillPath(dst, &outline, nil, &vector.DrawPathOptions{ColorScale: colorScale(ink)})
+		if depth == 0 && sky.SnowSeason {
+			for i := samples; i >= 0; i-- {
+				snow.LineTo(float32(x+w*float64(i)/samples), cap[i])
+			}
+			snow.Close()
+			vector.FillPath(dst, &snow, nil, &vector.DrawPathOptions{ColorScale: colorScale(skyMix(p.ink, ink, .2+shade))})
+		}
+	}
 }

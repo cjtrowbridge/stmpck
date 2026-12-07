@@ -365,7 +365,15 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 			continue
 		}
 		rect(dst, x+4, y, w-8, 48, p.panel)
-		if g.Selected == play.ArcologyID && !g.setup && i == 1 {
+		if g.Selected == play.ArcologyID && !g.setup && !g.restartConfirm && i == 0 {
+			cx := x + w/2 - 6
+			vector.StrokeRect(dst, float32(cx), float32(y+6), 12, 12, 1, p.ink, false)
+			if g.games.Arcology.DontPause {
+				line(dst, cx+2, y+12, cx+5, y+15, 2, p.a)
+				line(dst, cx+5, y+15, cx+10, y+8, 2, p.a)
+			}
+			centered(dst, name, x+w/2, y+32, p.ink)
+		} else if g.Selected == play.ArcologyID && !g.setup && !g.restartConfirm && i == 3 {
 			emoji(dst, "1f528", x+w/2, y+24, 24)
 		} else {
 			centered(dst, name, x+w/2, y+24, p.ink)

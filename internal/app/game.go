@@ -118,6 +118,14 @@ func (g *Game) Update() error {
 	}
 	suspended := g.pendingSuspend.Swap(false)
 	inactive := !ebiten.IsFocused() || (g.Selected == play.ArcologyID && g.away.Load())
+	if inactive && !suspended && !g.away.Load() && g.Selected == play.ArcologyID && g.games.Arcology.DontPause && !g.Settings && !g.setup && !g.restartConfirm {
+		g.pressed = false
+		g.arcTapTime = time.Time{}
+		if !g.paused && !(g.arcMenu && g.arcSpeedMenu) {
+			g.persistTick(g.updateExpansion())
+		}
+		return nil
+	}
 	if suspended || inactive {
 		if g.arcBuild.placing {
 			g.arcBuild = arcBuilder{}

@@ -208,8 +208,6 @@ func (g *Game) chooseArcEntry(n int) {
 				}
 				g.arcAccounts(g.arcInspect.resident)
 			}
-		case arcActions:
-			g.openArcMenu()
 		case -1:
 			g.arcMenu = false
 		default:

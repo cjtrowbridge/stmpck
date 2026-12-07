@@ -440,3 +440,26 @@ func TestBlueprintAffordabilityAndIndicators(t *testing.T) {
 		g.arcMenu = false
 	}
 }
+
+func TestArcologyToolbarTargets(t *testing.T) {
+	g := idleGame(t, play.ArcologyID)
+	g.width, g.height = 480, 800
+	y := float64(g.height - 30)
+	g.playTap(float64(g.width)/8, y)
+	if !g.games.Arcology.DontPause {
+		t.Fatal("left checkbox")
+	}
+	saved, err := g.store.Load()
+	if err != nil || !saved.Arcology.DontPause {
+		t.Fatal("background preference save", err)
+	}
+	g.playTap(float64(g.width)*3/8, y)
+	if !g.arcSpeedMenu || !g.arcMenu {
+		t.Fatal("speed control")
+	}
+	g.Back()
+	g.playTap(float64(g.width)*7/8, y)
+	if !g.arcBuild.open {
+		t.Fatal("right hammer")
+	}
+}

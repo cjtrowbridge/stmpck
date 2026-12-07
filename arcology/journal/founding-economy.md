@@ -178,3 +178,9 @@ Both charters can build the four apartment layouts. The larger units span contig
 The full native suite passed, including apartment expansion, occupied replacements, garden power, lift eligibility, the seasonal solar track and lunar limb orientation. Canonical capture verified 105 assets totaling 3,083,040 bytes. Visually reviewed Arcology's three posters and the first and last frames of both animations.
 
 Firefox placed a three-bedroom apartment across three bays from the Homes tab and a solarpunk garden from the Food tab. The saved settlement contained both generators at the selected roof bay and recorded the $18,000 purchase. The canonical pipeline published and verified Linux, WebAssembly and Android at ba0c492. The Pixel 4a running build 28 offered the update and staged the APK with the same SHA-256 as public build 50.
+
+## Accelerated sky, seasonal hills and background play
+
+The star chart and ecliptic bodies continue to use the settlement clock at every speed. At 5× and above the large sky field holds a dusk color while stars appear through simulated night. Four procedural landscape profiles range from fixed alpine peaks to rolling green foreground hills. The rear peaks carry snow from September through February. The left toolbar checkbox saves the active settlement's focus preference. Background ticks advance both settlements without accepting input. Actual suspension and app closure stop play.
+
+Native tests passed, including seasonal boundaries, sky positions, toolbar targets and the saved checkbox. Canonical capture verified 105 images totaling 3,088,558 bytes. Reviewed the Arcology posters and the start and end of both animation sheets.

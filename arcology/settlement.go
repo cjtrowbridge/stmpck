@@ -65,6 +65,7 @@ type Ledger struct {
 }
 type Settlement struct {
 	HourlyCents, MonthlyRent int
+	DontPause                bool `json:",omitempty"`
 	RentSet                  bool
 	GardenPower              [Cells]uint8
 	Months                   []MonthAccounts `json:",omitempty"`

@@ -21,6 +21,7 @@ func (v SkyDirection) Chart() (float64, float64) { return v.Y / (1 + v.Z), v.X /
 type NightSky struct {
 	SinTime, CosTime float64
 	Sun, Moon        SkyDirection
+	SnowSeason       bool
 	Lit              float64
 	LimbAngle        float64 // Screen angle towards the Sun at the Moon on the chart.
 }
@@ -40,8 +41,11 @@ func (v NightSky) ecliptic(lon, lat float64) SkyDirection {
 
 // Days since J2000. The settlement clock uses 24-hour Pacific standard days.
 func (s *Settlement) Sky() NightSky {
-	d := float64(s.civilDate().Unix())/86400 - 10957.5 + 8.0/24 + float64(s.DayTick)/DayTicks
-	return skyAt(d)
+	date := s.civilDate()
+	d := float64(date.Unix())/86400 - 10957.5 + 8.0/24 + float64(s.DayTick)/DayTicks
+	sky := skyAt(d)
+	sky.SnowSeason = date.Month() >= 9 || date.Month() <= 2
+	return sky
 }
 
 func skyAt(d float64) NightSky {

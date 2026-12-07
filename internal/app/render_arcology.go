@@ -533,14 +533,17 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		}
 		dst = dst.SubImage(bounds).(*ebiten.Image)
 	}
-	drawArcSky(dst, s, viewX, viewY, viewW, viewH, p, g.Theme == menu.Wireframe)
-	_, skyY, _, skyH := arcGridFrame(viewX, viewY, viewW, viewH)
-	const ground = arcTop + arcHeight*(a.Street+1)/a.Rows
-	for i := 0; i < 48; i++ {
-		u := float64(i) / 48
-		ridge := skyY + (ground-.25+.06*math.Sin(8*u)+.045*math.Cos(16*u))*skyH
-		rect(dst, viewX+u*viewW, ridge, viewW/48, viewY+viewH-ridge, p.edge)
+	sky := s.Sky()
+	wire := g.Theme == menu.Wireframe
+	drawArcSky(dst, s, viewX, viewY, viewW, viewH, p, wire, sky)
+	_, skyY, fw, skyH := arcGridFrame(viewX, viewY, viewW, viewH)
+	var dx, dy float64
+	if active && g.arcCamera.scale != 0 {
+		dx = (g.arcCamera.left + (g.arcCamera.scale-1)/2) * fw
+		dy = (g.arcCamera.top + (g.arcCamera.scale-1)/2) * skyH
 	}
+	drawArcHills(dst, viewX, viewW, skyY, skyH, viewY+viewH, dx, dy, sky, p, wire, s.Rate())
+	const ground = arcTop + arcHeight*(a.Street+1)/a.Rows
 	if active {
 		x, y, w, h = g.arcCamera.frame(x, y, w, h)
 	} else {

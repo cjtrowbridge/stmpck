@@ -9,7 +9,7 @@ func installLifecycle(g *Game) {
 	hidden := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if js.Global().Get("document").Get("hidden").Bool() {
 			g.Suspend()
-		} else if js.Global().Get("document").Call("hasFocus").Bool() {
+		} else {
 			g.Resume()
 		}
 		return nil
@@ -17,7 +17,7 @@ func installLifecycle(g *Game) {
 	closing := js.FuncOf(func(this js.Value, args []js.Value) any { g.Suspend(); return nil })
 	js.Global().Get("document").Call("addEventListener", "visibilitychange", hidden)
 	js.Global().Call("addEventListener", "pagehide", closing)
-	js.Global().Call("addEventListener", "blur", closing)
+
 	returning := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !js.Global().Get("document").Get("hidden").Bool() {
 			g.Resume()

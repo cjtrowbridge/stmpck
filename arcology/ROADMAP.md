@@ -111,6 +111,12 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Elevator unlock at fifty residents. [arcology/plans/past/fifty-residents.md](plans/past/fifty-residents.md)
 
+- [ ] Night sky at accelerated speeds. [arcology/plans/current/fast-night-sky.md](plans/current/fast-night-sky.md)
+
+- [ ] Seasonal mountain parallax. [arcology/plans/current/mountain-parallax.md](plans/current/mountain-parallax.md)
+
+- [ ] Optional background play and toolbar. [arcology/plans/current/background-play.md](plans/current/background-play.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.
