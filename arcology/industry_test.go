@@ -89,10 +89,12 @@ func TestIntensiveInputsAndImports(t *testing.T) {
 		s.Rooms[sites[j]] = r
 	}
 	identity := func(_, n, _ int) int { return n }
+	s.Chemicals = 2
 	s.Water = 10
 	s.Recycling = 4
 	power := s.runIndustry(sites, 4, identity)
-	if power != 18 || s.Chemicals != 6 || s.Water != 0 || s.Recycling != 0 || s.Last.Harvest != 144 || s.accounts().ChemicalImports != 0 {
+	s.finishBatches()
+	if power != 18 || s.Chemicals != 8 || s.Water != 0 || s.Recycling != 0 || s.Last.Harvest != 144 || s.accounts().ChemicalImports != 0 {
 		t.Fatal("local production", power, s.Last.Harvest)
 	}
 	s.Chemicals = 1
@@ -100,5 +102,25 @@ func TestIntensiveInputsAndImports(t *testing.T) {
 	s.runIndustry(sites, 1, identity)
 	if s.Cash != 4988 || s.Chemicals != 0 || s.accounts().ChemicalImports != 1 || s.accounts().ChemicalPurchases != 1200 || s.accounts().ImportValue != 1200 {
 		t.Fatal("chemical import")
+	}
+}
+
+func TestChemicalStockTradeAndDemand(t *testing.T) {
+	s := New(true)
+	s.Rooms[0], s.Rooms[1] = ChemicalFactory, Hydroponics
+	identity := func(_, n, _ int) int { return n }
+	s.Water = 5
+	s.runIndustry([]int{0, 1}, 2, identity)
+	l := &s.Last
+	if !s.ChemicalMarket || l.ChemicalDemand != 2 || l.ChemicalIn != 2 || l.ChemicalUsed != 2 || l.ChemicalMade != 0 {
+		t.Fatal("before release", *l)
+	}
+	s.ExportChemicals = true
+	cash := s.Cash
+	s.releaseIndustryFood()
+	s.releaseIndustryFood()
+	m := s.accounts()
+	if l.ChemicalMade != 8 || s.Chemicals != 2 || l.ChemicalOut != 6 || s.Cash != cash+60 || m.ChemicalSales != 6000 || m.ChemicalPurchases != 2400 || m.ExportValue != 6000 || l.FoodTradeDollars != 0 {
+		t.Fatal("settled", *l, *m)
 	}
 }

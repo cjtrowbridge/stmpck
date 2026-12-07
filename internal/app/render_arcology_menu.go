@@ -216,6 +216,9 @@ func (g *Game) chooseArcEntry(n int) {
 			g.openArcMenu()
 		case arcWages, arcRents:
 			g.inspectArc(item.choice)
+		case arcChemicalPolicy:
+			s.ExportChemicals = !s.ExportChemicals
+			g.inspectArc(arcChemicals)
 		case arcResetRate:
 			if g.arcInspect.resident == arcWages {
 				s.HourlyCents = 0
@@ -375,7 +378,7 @@ func (g *Game) chooseArcEntry(n int) {
 func (g *Game) arcMenuLayout() (image.Rectangle, int) {
 	w := min(380, g.width-16)
 	limit := 44
-	if g.arcInspect.title != "" && (g.arcInspect.resident == arcBudget || g.arcInspect.resident == arcTrade) {
+	if g.arcInspect.title != "" && (isFlowReport(g.arcInspect.resident) || g.arcInspect.resident == arcBudget || g.arcInspect.resident == arcTrade) {
 		w = min(520, g.width-16)
 		limit = 28
 	}
@@ -435,7 +438,7 @@ func (g *Game) drawArcMenu(dst *ebiten.Image, p palette) {
 		if n == g.arcMenuRow {
 			bg = p.edge
 		}
-		if (g.arcInspect.resident == arcTrade || g.arcInspect.resident == arcBudget) && g.arcInspect.title != "" && item.choice == arcInfoLine {
+		if (isFlowReport(g.arcInspect.resident) || g.arcInspect.resident == arcTrade || g.arcInspect.resident == arcBudget) && g.arcInspect.title != "" && item.choice == arcInfoLine {
 			name, value, has := strings.Cut(item.label, "\t")
 			indent := 18
 			ink := p.muted

@@ -8,6 +8,8 @@ import (
 // Goods cross the settlement boundary regardless of who paid. The budget
 // includes only the settlement treasury. Monetary entries are in cents.
 type MonthAccounts struct {
+	ChemicalSales                                  int64 `json:",omitempty"`
+	ChemicalExports                                int   `json:",omitempty"`
 	ChemicalPurchases                              int64 `json:",omitempty"`
 	ChemicalImports                                int   `json:",omitempty"`
 	CommercialRent                                 int64 `json:",omitempty"`
@@ -34,6 +36,8 @@ func cents(dollars int) int64 { return int64(dollars) * 100 }
 func (m *MonthAccounts) add(v MonthAccounts) {
 	m.CommercialRent += v.CommercialRent
 	m.Admissions += v.Admissions
+	m.ChemicalSales += v.ChemicalSales
+	m.ChemicalExports += v.ChemicalExports
 	m.ChemicalPurchases += v.ChemicalPurchases
 	m.ChemicalImports += v.ChemicalImports
 	m.Arrivals += v.Arrivals

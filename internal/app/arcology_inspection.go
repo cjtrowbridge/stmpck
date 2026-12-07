@@ -83,7 +83,7 @@ func arcEastStairs(s *a.Settlement, p *a.Resident, top int) bool {
 	return p.Home%a.Cols-s.StairWest > s.StairEast-p.Home%a.Cols
 }
 func (g *Game) inspectArc(id int) {
-	if id <= arcWater && id >= arcRents {
+	if isFlowReport(id) || id <= arcWater && id >= arcRents {
 		g.arcResourceReport(id)
 		return
 	}
@@ -436,6 +436,9 @@ const (
 	arcAddPassenger
 	arcAddFreight
 	arcHostelRate
+	arcFood
+	arcChemicals
+	arcChemicalPolicy
 )
 
 func (g *Game) showArcInspection() {
@@ -444,7 +447,7 @@ func (g *Game) showArcInspection() {
 	if q.resident == 0 {
 		size = max(1, min(16, (g.height-58)/30-len(q.actions)-3))
 	}
-	if q.resident == arcTrade || q.resident == arcBudget {
+	if isFlowReport(q.resident) || q.resident == arcTrade || q.resident == arcBudget {
 		size = max(1, (g.height-58)/25-4)
 	}
 	q.page = min(q.page, (len(q.lines)-1)/size)
@@ -523,7 +526,10 @@ func (g *Game) arcAccounts(kind int) {
 			}
 			amount(fmt.Sprintf("Grid power (%d units)", m.GridIn), m.GridCosts)
 			info("EXPORTS")
-			amount(fmt.Sprintf("Food (%d meals)", m.ExportMeals), m.ExportValue)
+			amount(fmt.Sprintf("Food (%d meals)", m.ExportMeals), m.ExportValue-m.ChemicalSales)
+			if m.ChemicalExports > 0 {
+				amount(fmt.Sprintf("Chemicals (%d units)", m.ChemicalExports), m.ChemicalSales)
+			}
 			amount(fmt.Sprintf("Grid power (%d units)", m.GridOut), m.GridSales)
 			amount(period+" trade balance", m.ExportValue+m.GridSales-m.ImportValue-m.GridCosts)
 			var all int64
@@ -539,7 +545,10 @@ func (g *Game) arcAccounts(kind int) {
 			}
 			info("INCOME")
 			amount("Rent", m.Rent)
-			amount("Food exports", m.ExportValue)
+			amount("Food exports", m.ExportValue-m.ChemicalSales)
+			if m.ChemicalSales > 0 {
+				amount("Chemical exports", m.ChemicalSales)
+			}
 			amount("Local food sales", m.LocalSales)
 			if s.Coop {
 				amount("Leisure admissions", m.Admissions)

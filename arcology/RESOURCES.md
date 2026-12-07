@@ -32,7 +32,7 @@ Either life path can pursue aquaculture under its charter. The harvest and water
 
 ### Intensive production balance
 
-Peak population unlocks all five blueprints for both charters. Place the blueprint by its bottom-left bay. Each facility employs one paid day-shift operator and can run one batch per day with the following initial values. Stored materials carry over between days. Food follows the charter yield and installed AI productivity rules. Operators take harvests to a cafeteria or franchise by the available delivery route. Spirulina trays become ready at midday.
+Peak population unlocks all five blueprints for both charters. Place the blueprint by its bottom-left bay. Each facility employs one paid day-shift operator and can run one batch per day with the following initial values. Stored materials carry over between days. Food follows the charter yield and installed AI productivity rules. Operators take harvests to a cafeteria or franchise by the available delivery route. At midday, operators can collect packed food and dried spirulina. Chemical drums enter stock at midday. Hydroponics draws on finished stock and buys any shortfall at $12 per unit. The chemical report can enable surplus sales at $10 per unit while reserving one day of hydroponic demand.
 
 | Facility | Width × height | Fit-out | Water (m³) | Other input | Base output | Electricity |
 |---|---|---:|---:|---|---|---:|
@@ -44,12 +44,14 @@ Peak population unlocks all five blueprints for both charters. Place the bluepri
 
 ## What the player can inspect
 
+The food, water and electricity HUD rows open daily statements. Chemical accounting appears when hydroponics first needs chemicals. Each statement reports local sources, demand or consumption, physical trade and the cash value of that resource’s net trade. Food distinguishes meals still in production, waiting for pickup, being carried and already in the pantry. Water currently comes from wells and rain catchment, so water trade is zero.
+
 Show each facility’s input and output alongside the arcology total for the same period. Suggested display units are below. Storage and throughput answer different questions. Ten tons in a bin can cover a shortfall today even while daily demand exceeds daily processing capacity.
 
 | Flow | Figures to show |
 | --- | --- |
-| Food | Tons harvested, imported, eaten and exported per day, tons in storage, and residents actually fed. Show rooftop area planted and expected output at full staffing in the local biome. |
-| Chemicals | Tons produced, imported and consumed per day, and stock available to hydroponics. |
+| Food | Meals harvested, imported, eaten and exported per day, meals in storage, and residents actually fed. Show rooftop area planted and expected output at full staffing in the local biome. |
+| Chemicals | Units produced, imported, consumed and exported per day, and stock available to hydroponics. |
 | Water | Rain collected, well water pumped, imports, farm and sewage-facility demand, and recovered humidity in cubic meters per day. Show stored water separately and count recirculated water only once when calculating fresh intake. |
 | Sewage | Volume generated per resident per day, total inflow, sewage processing throughput, free holding capacity and overflow volume. |
 | Garbage, compost and Recycling | Tons of each feedstock received and processed per day, processing capacity in tons per day, tons of Recycling produced by each source, and tons drawn by aquaculture. |

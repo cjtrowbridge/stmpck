@@ -15,8 +15,9 @@ var recipes = [...]Recipe{
 }
 
 const ChemicalPrice = 12
+const ChemicalSalePrice = 10
 
-type ProductionBatch struct{ Output, Ready, Drying int }
+type ProductionBatch struct{ Output, Ready, Drying, Packing int }
 
 func (r Room) Industry() bool { return r >= Mycoculture && r <= Spirulina }
 func (r Room) Recipe() Recipe { return recipes[r-Mycoculture] }
@@ -29,64 +30,85 @@ func (s *Settlement) runIndustry(sites []int, staffed int, produce func(int, int
 		s.Production = make(map[int]ProductionBatch)
 	}
 	power := 0
-	// Manufacture first so imported chemicals only cover the actual shortfall.
-	for _, manufacturing := range []bool{true, false} {
-		for n, i := range sites {
-			r := s.Rooms[i]
-			if (r == ChemicalFactory) != manufacturing {
-				continue
-			}
-			recipe := r.Recipe()
-			b := s.Production[i]
-			b.Ready += b.Drying // also handles whole-day simulation advances
-			b.Output, b.Drying = 0, 0
-			deficit := max(0, recipe.Chemicals-s.Chemicals)
-			cost := deficit * ChemicalPrice
-			if n < staffed && s.Water >= recipe.Water && s.Recycling >= recipe.Recycling && s.Cash >= cost {
-				if cost > 0 {
-					m := s.accounts()
-					s.Cash -= cost
-					m.ChemicalImports += deficit
-					m.ChemicalPurchases += cents(cost)
-					m.ImportValue += cents(cost)
-				}
-				s.Water -= recipe.Water
-				s.Recycling -= recipe.Recycling
-				s.Chemicals += deficit - recipe.Chemicals
-				power += recipe.Power
-				if r == Hydroponics && i/Cols > s.LobbyRow() {
-					power += 4
-				}
-				if manufacturing {
-					b.Output = produce(AIChemicals, recipe.Output, recipe.Output)
-					s.Chemicals += b.Output
-				} else {
-					meals := recipe.Output * s.farmQuarters() / 4
-					b.Output = produce(AIFood, meals, meals)
-					if r == Spirulina {
-						b.Drying = b.Output
-					} else {
-						b.Ready += b.Output
-					}
-					s.Last.Harvest += b.Output
-				}
-			}
-			s.Production[i] = b
+	// Staffed facilities draw chemicals from finished stock before purchasing imports.
+	for n, i := range sites {
+		r := s.Rooms[i]
+
+		recipe := r.Recipe()
+		b := s.Production[i]
+		if recipe.Chemicals > 0 {
+			s.ChemicalMarket = true
+			s.Last.ChemicalDemand += recipe.Chemicals
 		}
+		b.Output, b.Drying = 0, 0
+		deficit := max(0, recipe.Chemicals-s.Chemicals)
+		cost := deficit * ChemicalPrice
+		if n < staffed && s.Water >= recipe.Water && s.Recycling >= recipe.Recycling && s.Cash >= cost {
+			if cost > 0 {
+				m := s.accounts()
+				s.Cash -= cost
+				m.ChemicalImports += deficit
+				m.ChemicalPurchases += cents(cost)
+				m.ImportValue += cents(cost)
+			}
+			s.Last.IndustryWater += recipe.Water
+			s.Last.ChemicalIn += deficit
+			s.Last.ChemicalUsed += recipe.Chemicals
+			s.Water -= recipe.Water
+			s.Recycling -= recipe.Recycling
+			s.Chemicals += deficit - recipe.Chemicals
+			power += recipe.Power
+			if r == Hydroponics && i/Cols > s.LobbyRow() {
+				power += 4
+			}
+			if r == ChemicalFactory {
+				b.Output = produce(AIChemicals, recipe.Output, recipe.Output)
+				b.Packing = b.Output
+			} else {
+				meals := recipe.Output * s.farmQuarters() / 4
+				b.Output = produce(AIFood, meals, meals)
+				if r == Spirulina {
+					b.Drying = b.Output
+				} else {
+					b.Packing = b.Output
+				}
+				s.Last.IndoorMeals[r-Mycoculture] += b.Output
+				s.Last.Harvest += b.Output
+			}
+		}
+		s.Production[i] = b
 	}
 	s.dispatchIndustryFood()
 	return power
 }
 
-func (s *Settlement) releaseIndustryFood() {
-	if len(s.Production) == 0 {
-		return
-	}
+func (s *Settlement) finishBatches() {
 	for i, b := range s.Production {
-		if b.Drying > 0 {
-			b.Ready += b.Drying
-			b.Drying = 0
-			s.Production[i] = b
+		if b.Packing == 0 && b.Drying == 0 {
+			continue
+		}
+		if s.Rooms[i] == ChemicalFactory {
+			s.Chemicals += b.Packing
+			s.Last.ChemicalMade += b.Packing
+		} else {
+			b.Ready += b.Packing + b.Drying
+		}
+		b.Packing, b.Drying = 0, 0
+		s.Production[i] = b
+	}
+}
+func (s *Settlement) releaseIndustryFood() {
+	s.finishBatches()
+	if s.ExportChemicals {
+		n := max(0, s.Chemicals-s.Last.ChemicalDemand)
+		if n > 0 {
+			s.Chemicals -= n
+			s.Last.ChemicalOut += n
+			s.Cash += n * ChemicalSalePrice
+			m := s.accounts()
+			m.ChemicalExports += n
+			m.ChemicalSales += cents(n * ChemicalSalePrice)
+			m.ExportValue += cents(n * ChemicalSalePrice)
 		}
 	}
 	s.dispatchIndustryFood()

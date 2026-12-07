@@ -333,3 +333,7 @@ Firefox displayed $1,693 and $1,193 in the respective founding budgets. The cano
 The peak of 200 opens five blueprints under either charter. Model tests exercise the full footprints including obstruction and removal, locally manufactured and imported chemicals, water and Recycling consumption, and a spirulina batch dried through a save and delivered to the cafeteria by its operator. The full Go suite passed. Reviewed all three Arcology preview styles and representative loop frames after canonical capture. The checked manifest covers 105 images totaling 3,084,290 bytes.
 
 Firefox purchased the spirulina bioreactor from Food, showed the moving vat and filling trays and opened the production report from its upper right bay with 70 meals drying. The canonical pipeline verified the public Linux, WebAssembly and Android artifacts at 827d387. The Pixel 4a running build 28 offered the update and staged the matching build 74 APK.
+
+### Industry cycles and resource statements
+
+Reviewed a twelve-second sequence from the actual room renderer showing all five facilities processing, moving finished output and resetting their equipment. The Arcology gallery still depicts the founding settlement. Reviewed its three styles and both loop endpoints. The native suite covers noon release, delivery through a save, finished chemical inventory, import costs, export receipts, repeated collection, conditional HUD access and food-specific trade totals. Release verification is recorded in the two mapped plans.

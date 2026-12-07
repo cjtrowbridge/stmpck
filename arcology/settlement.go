@@ -82,18 +82,23 @@ type Resident struct {
 	Job                                       string
 }
 type Ledger struct {
+	IndoorMeals                                                              [5]int
+	FoodDemand, FoodTradeDollars, ProcessWater, IndustryWater, IndustryPower int
+	ChemicalMade, ChemicalUsed, ChemicalDemand, ChemicalIn, ChemicalOut      int
+
 	AI                                                                                                                                                     [AIKinds]AIOutput
 	GridIn, GridOut, GridShort, WaterNet, FoodNet, SolarPower, WindPower                                                                                   int
 	Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int
 }
 type Settlement struct {
-	Chemicals        int                     `json:",omitempty"`
-	Production       map[int]ProductionBatch `json:",omitempty"`
-	MonthlyHostels   map[int]bool            `json:",omitempty"`
-	AICarry          [AIKinds]AIFraction
-	UpperRows        int  `json:",omitempty"`
-	FullStairwells   bool `json:",omitempty"`
-	HarvestRemainder int  `json:",omitempty"` // Fraction of a meal in units of 1/64.
+	ChemicalMarket, ExportChemicals bool                    `json:",omitempty"`
+	Chemicals                       int                     `json:",omitempty"`
+	Production                      map[int]ProductionBatch `json:",omitempty"`
+	MonthlyHostels                  map[int]bool            `json:",omitempty"`
+	AICarry                         [AIKinds]AIFraction
+	UpperRows                       int  `json:",omitempty"`
+	FullStairwells                  bool `json:",omitempty"`
+	HarvestRemainder                int  `json:",omitempty"` // Fraction of a meal in units of 1/64.
 
 	GarageBays    uint64                `json:",omitempty"`
 	ShaftServices map[int]*ShaftService `json:",omitempty"`
@@ -515,6 +520,7 @@ func (s *Settlement) Tick() bool {
 	return true
 }
 func (s *Settlement) NextDay() {
+	s.releaseIndustryFood()
 	rates := s.dailyRates()
 	s.Day++
 	m := s.accounts()
@@ -666,6 +672,7 @@ func (s *Settlement) NextDay() {
 	if l.Harvest > 0 {
 		s.Harvested = true
 	}
+	l.FoodDemand = len(s.People)
 	industryPower := s.runIndustry(facilities, operators, produce)
 	diners := 0
 	if counts[Kitchen] > 0 || counts[Franchise] > 0 {
@@ -797,6 +804,13 @@ func (s *Settlement) NextDay() {
 		l.Treated = min(s.Water*20, s.Sewage, plants*TreatmentLoads+largeCapacity)
 		s.Water -= (l.Treated + 19) / 20
 	}
+	if s.BudgetVersion == 0 {
+		l.ProcessWater = l.Treated
+	} else {
+		l.ProcessWater = (l.Treated + 19) / 20
+	}
+	l.IndustryPower = industryPower
+	l.FoodTradeDollars = l.Exported*rates.exportPrice - l.Imported*rates.food
 	s.Sewage -= l.Treated
 	sorted := min(counts[Recycler]*6, s.Garbage)
 	s.Garbage -= sorted
@@ -813,7 +827,7 @@ func (s *Settlement) NextDay() {
 		l.PowerUsed++
 	}
 	l.WaterNet = s.Water - waterBefore
-	l.FoodNet = l.Harvest - len(s.People)
+	l.FoodNet = l.Harvest - l.FoodDemand
 	for _, equipment := range s.GardenPower {
 		if equipment&1 != 0 {
 			l.SolarPower += 12
@@ -855,7 +869,7 @@ func (s *Settlement) Valid() bool {
 		return false
 	}
 	for i, b := range s.Production {
-		if i < 0 || i >= len(s.Rooms) || !s.Rooms[i].Industry() || b.Ready < 0 || b.Drying < 0 || b.Output < 0 {
+		if i < 0 || i >= len(s.Rooms) || !s.Rooms[i].Industry() || b.Packing < 0 || b.Ready < 0 || b.Drying < 0 || b.Output < 0 {
 			return false
 		}
 	}

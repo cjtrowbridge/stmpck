@@ -10,9 +10,12 @@ import (
 var arcMetrics = [...]struct {
 	icon   string
 	report int
-}{{"1f4b0", arcBudget}, {"", arcBudget}, {"1f33e", arcTrade}, {"1f4a7", arcWater}, {"26a1", arcPower}, {"1f465", arcPopulation}, {"", arcPopulation}, {"", arcTech}}
+}{{"1f4b0", arcBudget}, {"", arcBudget}, {"1f33e", arcFood}, {"1f4a7", arcWater}, {"26a1", arcPower}, {"1f465", arcPopulation}, {"", arcPopulation}, {"", arcTech}, {"", arcChemicals}}
 
 func (g *Game) metricRect(n int) image.Rectangle {
+	if arcMetrics[n].report == arcChemicals && !g.games.Arcology.ChemicalMarket {
+		return image.Rectangle{}
+	}
 	x, y, _, h := g.gameRect()
 	height := min(21, max(14, int(h)/len(arcMetrics)))
 	left, top := int(x)+3, int(y)+2
@@ -38,6 +41,9 @@ func (g *Game) drawArcHUD(dst *ebiten.Image, s *a.Settlement, p palette) {
 	}
 	for i, metric := range arcMetrics {
 		r := g.metricRect(i)
+		if r.Empty() {
+			continue
+		}
 		rect(dst, float64(r.Min.X), float64(r.Min.Y), float64(r.Dx()), float64(r.Dy()-1), p.background)
 		mid := (r.Min.Y + r.Max.Y) / 2
 		if metric.icon != "" {
@@ -66,6 +72,9 @@ func (g *Game) drawArcHUD(dst *ebiten.Image, s *a.Settlement, p palette) {
 		case 7:
 			have, total := techCount(s.Technology())
 			str = fmt.Sprintf("Tech %d/%d", have, total)
+		case 8:
+			v = int64(s.Last.ChemicalMade - s.Last.ChemicalDemand)
+			label(dst, "Chem", r.Min.X+4, mid+4, p.muted)
 		case 6:
 			str = "Unemployed  --"
 			if len(s.People) > 0 {
@@ -95,21 +104,93 @@ func (g *Game) arcResourceReport(kind int) {
 	info := func(label string, v int) { add(fmt.Sprintf("%s   %d", label, v), arcInfoLine) }
 	l := s.Last
 	switch kind {
-	case arcPower:
-		q.title = "Electric grid"
-		info("Solar", l.SolarPower)
-		info("Wind", l.WindPower)
-		info("Biogas", l.Power-l.SolarPower-l.WindPower)
-		info("Demand", l.PowerUsed)
-		info("Imported", l.GridIn)
-		info("Exported", l.GridOut)
-		info("Unmet demand", l.GridShort)
-	case arcWater:
-		q.title = "Water"
-		info("Reserve (m3)", s.Water)
-		info("Rain collected", l.Rain)
-		info("Pumped", l.Pumped)
-		info("Net change", l.WaterNet)
+	case arcFood, arcWater, arcPower, arcChemicals:
+		q.title = map[int]string{arcFood: "Food / meals", arcWater: "Water / m3", arcPower: "Electricity / grid units", arcChemicals: "Chemicals / units"}[kind]
+		heading := func(text string) { add(text, arcInfoLine) }
+		row := func(name string, value int) { add(fmt.Sprintf("%s\t%d", name, value), arcInfoLine) }
+		sold, bought, tradeValue := 0, 0, 0
+		heading("Daily account   " + s.CalendarDate())
+		switch kind {
+		case arcFood:
+			totalIndoor := 0
+			for _, v := range l.IndoorMeals {
+				totalIndoor += v
+			}
+			row("Roof gardens", l.Harvest-totalIndoor)
+			for _, r := range []a.Room{a.Mycoculture, a.Hydroponics, a.Aquaculture, a.Spirulina} {
+				row(r.Name(), l.IndoorMeals[r-a.Mycoculture])
+			}
+			row("Total local harvest", l.Harvest)
+			row("Consumption (meals eaten)", -l.Served)
+			row("Local output less consumption", l.Harvest-l.Served)
+			row("Unserved demand", max(0, l.FoodDemand-l.Served))
+			row("Local surplus vs demand", l.FoodNet)
+			pending, pickup, transit := 0, s.RoofStock, 0
+			for i, b := range s.Production {
+				if s.Rooms[i] != a.ChemicalFactory {
+					pending += b.Packing + b.Drying
+					pickup += b.Ready
+				}
+			}
+			for _, p := range s.People {
+				if p.Delivery.Stage == a.ToGarden {
+					pickup += p.Delivery.Amount
+				} else {
+					transit += p.Delivery.Amount
+				}
+			}
+			heading("STOCK NOW")
+			row("In production", pending)
+			row("Awaiting pickup", pickup)
+			row("In transit", transit)
+			row("Pantry", s.Food)
+			sold, bought, tradeValue = l.Exported, l.Imported, l.FoodTradeDollars
+		case arcWater:
+			row("Rain catchment", l.Rain)
+			row("Wells", l.Pumped)
+			row("Total local supply", l.Rain+l.Pumped)
+			row("Indoor production", -l.IndustryWater)
+			row("Sewage processing", -l.ProcessWater)
+			row("Total consumed", -(l.IndustryWater + l.ProcessWater))
+			row("Local water surplus", l.WaterNet)
+			row("Stored now", s.Water)
+		case arcPower:
+			row("Solar", l.SolarPower)
+			row("Wind", l.WindPower)
+			row("Biogas", l.Power-l.SolarPower-l.WindPower)
+			row("Total local generation", l.Power)
+			row("Industrial processes", -l.IndustryPower)
+			row("Other grid demand", -(l.PowerUsed - l.IndustryPower))
+			row("Total demand", -l.PowerUsed)
+			row("Electricity consumed", -(l.PowerUsed - l.GridShort))
+			row("Local surplus", l.Power-l.PowerUsed)
+			row("Unmet demand", l.GridShort)
+			sold, bought, tradeValue = l.GridOut, l.GridIn, l.GridOut-l.GridIn
+		case arcChemicals:
+			row("Chemical factories", l.ChemicalMade)
+			row("Total local production", l.ChemicalMade)
+			row("Hydroponic demand", l.ChemicalDemand)
+			row("Actually consumed", -l.ChemicalUsed)
+			row("Local surplus vs demand", l.ChemicalMade-l.ChemicalDemand)
+			row("Stored now", s.Chemicals)
+			sold, bought = l.ChemicalOut, l.ChemicalIn
+			tradeValue = sold*a.ChemicalSalePrice - bought*a.ChemicalPrice
+		}
+		heading("TRADE")
+		row("Imported", bought)
+		row("Total exported", sold)
+		row("Net exports", sold-bought)
+		add("Trade balance\t"+arcCents(int64(tradeValue)*100), arcInfoLine)
+		if kind == arcFood {
+			add("Trade policy", arcTrade)
+		}
+		if kind == arcChemicals {
+			action := "Export surplus chemicals"
+			if s.ExportChemicals {
+				action = "Store surplus chemicals"
+			}
+			add(action, arcChemicalPolicy)
+		}
 	case arcPopulation:
 		q.title = "Population"
 		info("Residents", len(s.People))
@@ -151,4 +232,8 @@ func (g *Game) arcResourceReport(kind int) {
 	g.arcSpeedMenu = false
 	g.arcReplacing = false
 	g.showArcInspection()
+}
+
+func isFlowReport(kind int) bool {
+	return kind == arcFood || kind == arcWater || kind == arcPower || kind == arcChemicals
 }

@@ -270,7 +270,7 @@ func (g *Game) drawBlueprintArt(dst *ebiten.Image, r a.Room, x, floor, width, he
 	if r.LeisureReward() > 0 {
 		people = 4
 	}
-	drawArcRoomArt(dst, art, x, floor, width, height, p, power, int(g.tick), g.Theme == menu.Wireframe, false, true, true, people, false)
+	drawArcRoomArt(dst, art, x, floor, width, height, p, power, int(g.tick), g.Theme == menu.Wireframe, false, true, true, false, people, false)
 }
 
 func arcFlow(r a.Room) string {

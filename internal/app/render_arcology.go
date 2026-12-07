@@ -335,7 +335,7 @@ func drawGardenPower(dst *ebiten.Image, x, y, w, h float64, upgrades uint8, tick
 	}
 }
 
-func drawArcRoomArt(dst *ebiten.Image, r a.Room, x, floorY, rw, height float64, p palette, upgrades uint8, tick int, wire, shaft, preview, producing bool, present int, asleep bool) {
+func drawArcRoomArt(dst *ebiten.Image, r a.Room, x, floorY, rw, height float64, p palette, upgrades uint8, tick int, wire, shaft, preview, producing, waiting bool, present int, asleep bool) {
 	// The lowest part of each illustration rests on the module floor.
 	base := .82
 	switch r {
@@ -388,85 +388,8 @@ func drawArcRoomArt(dst *ebiten.Image, r a.Room, x, floorY, rw, height float64, 
 		}
 	}
 	switch r {
-	case a.Spirulina:
-		leaf, deep, foam, steel := rgb(0x5eb43a), rgb(0x205e3d), rgb(0xb9e467), rgb(0x708482)
-		if wire {
-			leaf, deep, foam, steel = p.muted, p.background, p.ink, p.edge
-		}
-		b(.06, .06, .58, .73, steel)
-		b(.08, .10, .54, .64, deep)
-		b(.10, .17, .50, .55, leaf)
-		for band := 0; band < 3; band++ {
-			for n := 0; n < 13; n++ {
-				dx := float64(n) / 12
-				dy := .25 + .164*float64(band) + .035*math.Sin(dx*2*math.Pi+float64(tick)*2*math.Pi/90+float64(band))
-				b(.10+dx*.46, dy, .045, .016, foam)
-			}
-		}
-		b(.09, .015, .52, .045, steel)
-		b(.61, .16, .27, .035, steel)
-		b(.85, .16, .035, .07, steel)
-		b(.69, .26, .025, .55, steel)
-		b(.94, .26, .025, .55, steel)
-		for n := 0; n < 4; n++ {
-			top := .32 + float64(n)*.14
-			b(.68, top, .30, .018, steel)
-		}
-		if preview || producing {
-			phase := float64(tick%a.DayTicks) / a.DayTicks
-			if phase < .5 {
-				trays := min(4, int(phase*16)+1)
-				for n := 0; n < trays; n++ {
-					top := .32 + float64(n)*.14
-					shade := leaf
-					if phase > .30 {
-						shade = foam
-					}
-					b(.71, top-.023, .22, .022, shade)
-				}
-				if phase < .25 {
-					b(.855, .22, .018, .08+.14*float64(trays-1), leaf)
-				}
-			} else if phase < .64 {
-				b(.71+(phase-.5)*1.2, .75, .12, .05, foam)
-			}
-		}
-	case a.Mycoculture, a.Hydroponics, a.Aquaculture, a.ChemicalFactory:
-		for n := 0; n < 4; n++ {
-			dx := .03 + .24*float64(n)
-			switch r {
-			case a.Mycoculture:
-				for k := 0; k < 2; k++ {
-					y := .38 + float64(k)*.36
-					b(dx, y, .21, .04, p.muted)
-					for j := 0; j < 3; j++ {
-						u := dx + .025 + float64(j)*.062
-						b(u, y-.08, .018, .08, p.ink)
-						b(u-.018, y-.106, .055, .035, p.b)
-					}
-				}
-			case a.Hydroponics:
-				b(dx, .1, .20, .035, p.ink)
-				b(dx, .68, .21, .08, p.muted)
-				for j := 0; j < 4; j++ {
-					u := dx + .02 + float64(j)*.045
-					b(u, .48, .01, .20, p.a)
-					b(u-.014, .50, .045, .06, p.a)
-				}
-			case a.Aquaculture:
-				b(dx, .28, .22, .48, p.muted)
-				b(dx+.01, .32, .20, .40, p.a)
-				u := dx + .06 + .04*math.Sin(float64(tick)/40+float64(n))
-				b(u, .5, .065, .05, p.background)
-				b(u-.018, .49, .018, .07, p.background)
-			case a.ChemicalFactory:
-				b(dx, .24, .18, .50, p.edge)
-				b(dx+.025, .19, .13, .06, p.muted)
-				b(dx+.06, .09, .027, .12, p.muted)
-				b(dx+.06, .08, .23, .026, p.muted)
-				b(dx+.03, .36, .018, .27, p.b)
-			}
-		}
+	case a.Spirulina, a.Mycoculture, a.Aquaculture, a.Hydroponics, a.ChemicalFactory:
+		drawIndustryCycle(dst, r, x, floorY-height, rw, height, p, tick, wire, preview, producing, waiting)
 	case a.Hostel:
 		for j := 0; j < 5; j++ {
 			left := .035 + .19*float64(j)
@@ -934,8 +857,12 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		}
 	}
 	occupants := map[int]int{}
+	waiting := map[int]bool{}
 	for n := range s.People {
 		resident := &s.People[n]
+		if d := resident.Delivery; d.Amount > 0 && d.Stage == a.ToGarden {
+			waiting[d.Garden] = true
+		}
 		loc := arcLocation(s, resident)
 		if loc >= 0 && loc < len(s.Rooms) {
 			occupants[loc]++
@@ -1069,7 +996,11 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 				roomPalette.b = skyMix(p.b, p.background, .53)
 				roomPalette.muted = skyMix(p.muted, p.background, .55)
 			}
-			drawArcRoomArt(dst, r, x+u*w, floorY, rw, max(1., rh-slab*2-labelHeight-2), roomPalette, s.GardenPower[i], s.DayTick, g.Theme == menu.Wireframe, s.StreetLift, false, s.Production[i].Output > 0, occupants[i], s.Sleeping())
+			artTick := s.DayTick
+			if r.Industry() {
+				artTick += (s.Day % 2) * a.DayTicks
+			}
+			drawArcRoomArt(dst, r, x+u*w, floorY, rw, max(1., rh-slab*2-labelHeight-2), roomPalette, s.GardenPower[i], artTick, g.Theme == menu.Wireframe, s.StreetLift, false, s.Production[i].Output > 0, s.Production[i].Ready > 0 || waiting[i], occupants[i], s.Sleeping())
 			if s.Fault(i) != "" {
 				if active && rw >= 14 && rh >= 16 {
 					label(dst, "!", int(x+(u+roomWidth)*w)-10, int(y+v*h)+13, p.ink)

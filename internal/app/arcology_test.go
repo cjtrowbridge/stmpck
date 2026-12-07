@@ -428,6 +428,7 @@ func TestBlueprintAffordabilityAndIndicators(t *testing.T) {
 		t.Fatal("stale quote spent cash")
 	}
 	g.Back()
+	s.ChemicalMarket = true
 	for i, m := range arcMetrics {
 		r := g.metricRect(i)
 		g.playTap(float64(r.Min.X+3), float64(r.Min.Y+3))
@@ -690,5 +691,24 @@ func TestTechnologyCatalogCoverage(t *testing.T) {
 	state = s.Technology()
 	if !state.Unlocked(arcology.Office) || !state.Unlocked(arcology.Biogas) || state.Unlocked(arcology.Treatment) {
 		t.Fatal("late tech")
+	}
+}
+
+func TestFoodStatementSeparatesHarvestFromTrade(t *testing.T) {
+	g := idleGame(t, play.ArcologyID)
+	s := &g.games.Arcology
+	if !g.metricRect(len(arcMetrics) - 1).Empty() {
+		t.Fatal("chemical indicator before demand")
+	}
+	s.Last = arcology.Ledger{Harvest: 90, IndoorMeals: [5]int{20, 0, 30, 10, 10}, Served: 25, FoodDemand: 25, FoodNet: 65, Exported: 7, Imported: 2, FoodTradeDollars: 19, ChemicalOut: 9}
+	g.inspectArc(arcFood)
+	rows := map[string]bool{}
+	for _, line := range g.arcInspect.lines {
+		rows[line.label] = true
+	}
+	for _, want := range []string{"Roof gardens\t20", "Total local harvest\t90", "Consumption (meals eaten)\t-25", "Local output less consumption\t65", "Total exported\t7", "Net exports\t5", "Trade balance\t" + arcCents(1900)} {
+		if !rows[want] {
+			t.Error("missing", want)
+		}
 	}
 }
