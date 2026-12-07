@@ -159,7 +159,7 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Founding cash and agricultural productivity. [arcology/plans/past/charter-farm-economy.md](plans/past/charter-farm-economy.md)
 
-- [ ] Extend basements through normal module placement. [plans/current/basement-excavation.md](plans/current/basement-excavation.md)
+- [x] Extend basements through normal module placement. [plans/past/basement-excavation.md](plans/past/basement-excavation.md)
 
 - [x] Charge commercial tenants twice the three-bedroom rent. [plans/past/commercial-leases.md](plans/past/commercial-leases.md)
 

@@ -256,3 +256,5 @@ Firefox excavated B2 through B7 through the live menu and verified each saved fl
 Build 61 replaces the separate basement purchase with ordinary placement in open ground. A successful build extends the concrete shell and a stair connection for the quoted module price. Build 60 settlements retain their purchased floors and cash. The native suite passed, including deep construction and save/resume, build 60 migration, failed purchases and nine levels alternating between the hammer and bay menus.
 
 The canonical capture verified all 105 images, totaling 3,093,028 bytes. Reviewed the three Arcology posters and both animation boundaries.
+
+Firefox placed studio apartments on B2 through B5 with the hammer and verified saved prices and the stair-side footprint. The canonical pipeline verified Linux, WebAssembly and Android artifacts on public main at 8cb2cba. The Pixel 4a on build 28 displayed the update offer and staged the matching build 61 APK.
