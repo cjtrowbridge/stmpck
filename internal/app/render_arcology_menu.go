@@ -15,8 +15,25 @@ type arcEntry struct {
 	choice int
 }
 
+func (g *Game) arcStairName() string {
+	if g.arcStair == westStair {
+		return "West stairwell"
+	}
+	return "East stairwell"
+}
+
 func (g *Game) tapArcCell(i int, now time.Time) {
-	i = g.games.Arcology.RoomAnchor(i)
+	g.arcStair = 0
+	if i == westStair || i == eastStair {
+		g.arcStair = i
+		// Inward keyboard navigation returns to the room beside the lobby entrance.
+		g.cursor = a.Street * a.Cols
+		if i == eastStair {
+			g.cursor = g.games.Arcology.RoomAnchor(g.cursor + a.Cols - 1)
+		}
+	} else {
+		i = g.games.Arcology.RoomAnchor(i)
+	}
 	g.arcFocus = i >= 0
 	if i < 0 {
 		g.arcTapTime = time.Time{}
@@ -29,7 +46,9 @@ func (g *Game) tapArcCell(i int, now time.Time) {
 	if i != g.cursor {
 		g.arcChoice = 0
 	}
-	g.cursor = i
+	if g.arcStair == 0 {
+		g.cursor = i
+	}
 	g.arcLastCell = i
 	g.arcTapTime = now
 }
@@ -39,39 +58,41 @@ func (g *Game) openArcMenu() {
 	add := func(label string, build a.Room, choice int) {
 		g.arcItems = append(g.arcItems, arcEntry{label, build, choice})
 	}
-	switch s.Rooms[g.cursor] {
-	case a.Utility:
-		if !s.StreetLift {
-			add("Install lift   "+arcDollars(s.Quote(a.Lift)), a.Lift, 0)
-		}
-	case a.Empty:
-		for _, r := range s.Options(g.cursor) {
-			add(r.Name()+"   "+arcDollars(s.Quote(r)), r, 0)
-		}
-		if len(g.arcItems) == 0 {
-			add("Extend the shaft from the lobby first", a.Empty, 0)
-		}
-	case a.Center, a.Board:
-		if s.Export {
-			add("Store surplus", a.Empty, 0)
-		} else {
-			add("Export surplus", a.Empty, 0)
-		}
-	case a.Well:
-		if s.WellDepth < s.Table() {
-			add("Redrill   "+arcDollars(s.DrillCost()), a.Empty, 0)
-		}
-	case a.Apartment:
-		add("Next resident", a.Empty, 0)
-	case a.Beds:
-		if s.Harvested {
-			for n, v := range []string{"Inspect harvest", "Recycling designs", "Farm designs"} {
-				add(v, a.Empty, n)
+	if g.arcStair == 0 {
+		switch s.Rooms[g.cursor] {
+		case a.Utility:
+			if !s.StreetLift {
+				add("Install lift   "+arcDollars(s.Quote(a.Lift)), a.Lift, 0)
+			}
+		case a.Empty:
+			for _, r := range s.Options(g.cursor) {
+				add(r.Name()+"   "+arcDollars(s.Quote(r)), r, 0)
+			}
+			if len(g.arcItems) == 0 {
+				add("Extend the shaft from the lobby first", a.Empty, 0)
+			}
+		case a.Center, a.Board:
+			if s.Export {
+				add("Store surplus", a.Empty, 0)
+			} else {
+				add("Export surplus", a.Empty, 0)
+			}
+		case a.Well:
+			if s.WellDepth < s.Table() {
+				add("Redrill   "+arcDollars(s.DrillCost()), a.Empty, 0)
+			}
+		case a.Apartment:
+			add("Next resident", a.Empty, 0)
+		case a.Beds:
+			if s.Harvested {
+				for n, v := range []string{"Inspect harvest", "Recycling designs", "Farm designs"} {
+					add(v, a.Empty, n)
+				}
 			}
 		}
-	}
-	if s.Rooms[g.cursor] != a.Empty {
-		add("Inspect "+s.Rooms[g.cursor].Name(), a.Empty, -1)
+		if s.Rooms[g.cursor] != a.Empty {
+			add("Inspect "+s.Rooms[g.cursor].Name(), a.Empty, -1)
+		}
 	}
 	add("Close", a.Empty, -1)
 	g.arcMenu = true
@@ -121,7 +142,11 @@ func (g *Game) drawArcMenu(dst *ebiten.Image, p palette) {
 	rect(dst, x-2, y-2, w+4, float64(r.Dy()+4), p.muted)
 	rect(dst, x, y, w, float64(r.Dy()), p.background)
 	s := &g.games.Arcology
-	centered(dst, fmt.Sprintf("%s  /  Cell actions", s.Rooms[g.cursor].Name()), x+w/2, y+20, p.ink)
+	name := s.Rooms[g.cursor].Name()
+	if g.arcStair != 0 {
+		name = g.arcStairName()
+	}
+	centered(dst, fmt.Sprintf("%s  /  Cell actions", name), x+w/2, y+20, p.ink)
 	for n, item := range g.arcItems {
 		top := y + 40 + float64(n*row)
 		bg := p.panel

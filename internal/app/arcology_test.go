@@ -160,15 +160,15 @@ func TestFoundingShellHitTargets(t *testing.T) {
 func TestArcologyStairHeight(t *testing.T) {
 	for _, coop := range []bool{false, true} {
 		s := arcology.New(coop)
-		if arcTopLanding(&s) != arcology.Street {
+		if arcRoofRow(&s) != arcology.Street {
 			t.Fatal("stairs above unfitted lobby")
 		}
 		s.Build(9, arcology.Apartment)
-		if arcTopLanding(&s) != 2 {
+		if arcRoofRow(&s) != 2 {
 			t.Fatal("upstairs apartment needs landing")
 		}
 		s.Build(0, arcology.Beds)
-		if arcTopLanding(&s) != 0 {
+		if arcRoofRow(&s) != 1 {
 			t.Fatal("roof growing beds need access")
 		}
 	}
@@ -195,6 +195,35 @@ func TestArcologyTwoBayRooms(t *testing.T) {
 		s.Rooms[15] = arcology.Apartment
 		if s.RoomAnchor(15) != 15 {
 			t.Fatal("covered older apartment")
+		}
+	}
+}
+
+func TestArcologySideModulesReachRoof(t *testing.T) {
+	g := &Game{games: play.NewCollection()}
+	g.Selected = play.ArcologyID
+	s := &g.games.Arcology
+	*s = arcology.New(true)
+	s.Cash = 6_000_000
+	for roof := arcology.Street; roof >= 1; roof-- {
+		if roof < arcology.Street && !s.Build(roof*arcology.Cols+1, arcology.Apartment) {
+			t.Fatal("upper floor")
+		}
+		y := arcTop + float64(roof)*arcHeight/arcology.Rows
+		for _, u := range []float64{arcShellLeft + arcStairWidth/2, 1 - arcShellLeft - arcStairWidth/2} {
+			target := arcTarget(s, u, y+.0001)
+			if u < .5 && target != westStair || u > .5 && target != eastStair || arcTarget(s, u, y-.0001) != -1 {
+				t.Fatal("roof landing", roof, target)
+			}
+			if arcCell(u, y+.0001) != -1 {
+				t.Fatal("stairwell overlaps a room bay")
+			}
+			g.tapArcCell(target, time.Now())
+			g.openArcMenu()
+			if g.arcStair != target || len(g.arcItems) != 1 || g.arcItems[0].label != "Close" {
+				t.Fatal("room actions leaked into stairwell")
+			}
+			g.Back()
 		}
 	}
 }

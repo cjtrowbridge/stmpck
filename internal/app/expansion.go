@@ -93,6 +93,22 @@ func (g *Game) expansionDirection(d int) {
 		g.arcTapTime = time.Time{}
 		g.arcFocus = true
 		x, y := g.cursor%4, g.cursor/4
+		if g.arcStair != 0 {
+			if (d == 2 && g.arcStair == westStair) || (d == 0 && g.arcStair == eastStair) {
+				g.arcStair = 0
+			}
+			return
+		}
+		if y >= arcRoofRow(&g.games.Arcology) {
+			if d == 0 && x == 0 {
+				g.arcStair = westStair
+				return
+			}
+			if d == 2 && g.games.Arcology.RoomAnchor(y*4+3) == g.cursor {
+				g.arcStair = eastStair
+				return
+			}
+		}
 		g.cursor = max(0, min(3, x+[4]int{-1, 0, 1, 0}[d])) + 4*max(0, min(4, y+[4]int{0, -1, 0, 1}[d]))
 		g.cursor = g.games.Arcology.RoomAnchor(g.cursor)
 		g.arcChoice = 0
@@ -209,7 +225,7 @@ func (g *Game) expansionTap(x, y float64) {
 	}
 	switch g.Selected {
 	case play.ArcologyID:
-		g.tapArcCell(arcCell(u, v), time.Now())
+		g.tapArcCell(arcTarget(&g.games.Arcology, u, v), time.Now())
 	case play.RobinsonID:
 		first, rows := g.shoreRows()
 		g.cursor = (first+int(v*float64(rows)))*robinson.Width + int(u*robinson.Width)

@@ -49,6 +49,8 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Two-bay founding rooms. [arcology/plans/past/two-bay-rooms.md](plans/past/two-bay-rooms.md)
 
+- [ ] Stairwell modules and roof landings. [arcology/plans/current/stairwell-modules.md](plans/current/stairwell-modules.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

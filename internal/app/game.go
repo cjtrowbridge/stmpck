@@ -59,6 +59,7 @@ type Game struct {
 	charterScroll             int
 	arcChoice                 int
 	arcMenu                   bool
+	arcStair                  int
 	arcFocus                  bool
 	arcMenuRow                int
 	arcItems                  []arcEntry
