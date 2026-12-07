@@ -81,3 +81,5 @@ Release dbb901c passed public byte verification for Linux amd64, WebAssembly and
 ## Full-height rooftop stairwell enclosures
 
 The stairwells previously ended at the roof slab. The side modules now continue for one full cell above that slab, with walls, a cap and a door onto the deck. The final flight still arrives at deck height. Pointer selection, keyboard entry from the roof-level bay and the selection outline use the same top row. Native tests sampled the top, middle and bottom of every served level for both sides and all three supported roof heights. Reviewed the live portrait and landscape cutaways.
+
+Release 702d375 passed public artifact verification for Linux amd64, WebAssembly and Android arm64 (0.8.10-dev, code 36). Firefox opened the correct west and east inspectors by clicking above the roof slab, inside the rooftop enclosures. The Pixel 4a on code 28 displayed the update offer and staged the published APK.

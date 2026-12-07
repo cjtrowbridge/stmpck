@@ -51,7 +51,7 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Stairwell modules and roof landings. [arcology/plans/past/stairwell-modules.md](plans/past/stairwell-modules.md)
 
-- [ ] Full-height rooftop stairwell enclosures. [arcology/plans/current/roof-stairwell-enclosures.md](plans/current/roof-stairwell-enclosures.md)
+- [x] Full-height rooftop stairwell enclosures. [arcology/plans/past/roof-stairwell-enclosures.md](plans/past/roof-stairwell-enclosures.md)
 
 ## Proposed scope
 
