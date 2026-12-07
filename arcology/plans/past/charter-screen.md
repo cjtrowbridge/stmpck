@@ -4,4 +4,4 @@ This plan owns the [Explain the founding choice](../../ROADMAP.md#first-playable
 
 Check phone and desktop layout, pointer and keyboard selection, explicit founding and cancellation. Review previews, run the canonical publication pipeline and verify its public artifacts.
 
-Screen review and input checks passed. Canonical publication and public artifact verification are the remaining acceptance steps.
+Screen review and input checks passed. The canonical driver published and verified all three feasible artifacts in release d017c73. [Verification record](../../journal/founding-economy.md#founding-charter-comparison)

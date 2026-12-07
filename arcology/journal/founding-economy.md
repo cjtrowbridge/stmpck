@@ -11,3 +11,5 @@ Firefox exercised gallery intensity navigation, co-op selection, lift and apartm
 ## Founding charter comparison
 
 The initial screen now explains the goal and both charters before settlement creation. Phone-sized 393×812, compact 640×320 and desktop 800×450 logical layouts were visually reviewed. The shared Go suite passed, including pointer selection, keyboard choice, explicit founding and the saved-session entry. Canonical preview regeneration verified 105 assets with the same gallery PNG bytes as the prior release.
+
+Release d017c73 published verified Linux, WebAssembly and Android builds (0.8.1-dev, code 27). Firefox selected the co-op from the new screen, founded it, built housing and a farm, and resumed the settlement after reload.
