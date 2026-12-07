@@ -4,6 +4,7 @@ import (
 	"ebe-boilerplate/arcology"
 	"ebe-boilerplate/internal/play"
 	"ebe-boilerplate/internal/storage"
+	"math"
 	"testing"
 	"time"
 )
@@ -19,10 +20,12 @@ func TestArcologyFoundingInput(t *testing.T) {
 		g.option = charter
 		g.confirmGame()
 		x, y, w, h := g.gameRect()
+		bottom := y + h
+		x, y, w, h = arcGridFrame(x, y, w, h)
 		tap := func(i int) {
 			g.playTap(x+w*(arcLeft+(float64(i%4)+.5)*arcWidth/4), y+h*(arcTop+(float64(i/4)+.5)*arcHeight/5))
 		}
-		if g.cursor != 9 || y+h != float64(g.height-128) {
+		if g.cursor != 9 || bottom != float64(g.height-128) {
 			t.Fatal("opening selection or unused play area")
 		}
 		tap(8)
@@ -140,9 +143,10 @@ func TestFoundingShellHitTargets(t *testing.T) {
 	for _, size := range [][2]int{{393, 812}, {800, 450}} {
 		g.width, g.height = size[0], size[1]
 		x, y, w, h := g.gameRect()
+		x, y, w, h = arcGridFrame(x, y, w, h)
 		at := func(u, v float64) { g.expansionTap(x+w*u, y+h*v) }
 		middle := arcTop + arcHeight*3.5/arcology.Rows
-		at(1./6+1./12, middle)
+		at(arcLeft+arcWidth/(2*arcology.Cols), middle)
 		if !g.arcFocus || g.cursor != 12 || g.games.Arcology.Rooms[g.cursor] != arcology.Utility {
 			t.Fatal("utility room hit", size)
 		}
@@ -232,6 +236,30 @@ func TestArcologySideModulesReachRoof(t *testing.T) {
 				t.Fatal("room actions leaked into stairwell")
 			}
 			g.Back()
+		}
+	}
+}
+
+func TestArcologySquareGridFrame(t *testing.T) {
+	for _, size := range [][2]float64{{381, 602}, {788, 240}, {628, 110}, {96, 96}} {
+		x, y, w, h := arcGridFrame(6, 82, size[0], size[1])
+		bay := arcWidth * w / arcology.Cols
+		story := arcHeight * h / arcology.Rows
+		if math.Abs(bay-story) > 1e-9 || math.Abs(arcStairWidth*w-story) > 1e-9 {
+			t.Fatal("unequal module axes", size, bay, story)
+		}
+		s := arcology.New(true)
+		left, top := x+arcLeft*w, y+arcTop*h
+		target := func(px, py float64) int { return s.RoomAnchor(arcTarget(&s, (px-x)/w, (py-y)/h)) }
+		for row := 0; row < arcology.Rows; row++ {
+			for col := 0; col < arcology.Cols; col++ {
+				i := s.RoomAnchor(row*arcology.Cols + col)
+				for _, edge := range []float64{.01, .99} {
+					if target(left+(float64(col)+edge)*bay, top+(float64(row)+edge)*story) != i {
+						t.Fatal("missed cell boundary", size, row, col)
+					}
+				}
+			}
 		}
 	}
 }

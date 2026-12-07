@@ -225,7 +225,8 @@ func (g *Game) expansionTap(x, y float64) {
 	}
 	switch g.Selected {
 	case play.ArcologyID:
-		g.tapArcCell(arcTarget(&g.games.Arcology, u, v), time.Now())
+		gx, gy, gw, gh := arcGridFrame(bx, by, bw, bh)
+		g.tapArcCell(arcTarget(&g.games.Arcology, (x-gx)/gw, (y-gy)/gh), time.Now())
 	case play.RobinsonID:
 		first, rows := g.shoreRows()
 		g.cursor = (first+int(v*float64(rows)))*robinson.Width + int(u*robinson.Width)
