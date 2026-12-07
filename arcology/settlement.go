@@ -53,7 +53,7 @@ const Street = 4
 const FirstCol = (Cols - 4) / 2
 const Founding = (Street-1)*Cols + FirstCol
 
-var names = [...]string{"Open bay", "Elevator shaft", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Studio apt", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine", "1b apt", "2b apt", "3b apt", "Solarpunk rooftop garden", "Pub", "Movie theater", "Library", "Artist studios", "Office space", "Stairwell", "Freight shaft", "Café"}
+var names = [...]string{"Open bay", "Elevator shaft", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Studio apt", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine", "1b apt", "2b apt", "3b apt", "Solarpunk rooftop garden", "Pub", "Movie theater", "Library", "Artist studios", "Office space", "Stairwell", "Freight shaft", "Cafe"}
 var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10, 0, 0, 10, 1}
 
 func (r Room) Name() string { return names[r] }
@@ -92,7 +92,7 @@ type Settlement struct {
 	HourlyCents, MonthlyRent int
 	DontPause                bool `json:",omitempty"`
 	RentSet                  bool
-	GardenPower              [Cells]uint8
+	GardenPower              []uint8
 	Months                   []MonthAccounts `json:",omitempty"`
 	// Heights above the lobby. Zero is the original, unextended shell.
 	AccessFloors                                                                 [Cols]int
@@ -102,7 +102,7 @@ type Settlement struct {
 	LegacyStairLevels                                                            int
 	CreditCents                                                                  int
 	LayoutVersion, West, East                                                    int
-	Paid                                                                         [Cells]int
+	Paid                                                                         []int
 	Freight                                                                      bool
 	FreightPosition, RoofStock                                                   int
 	LiftUnlocked, StreetLift                                                     bool
@@ -110,7 +110,7 @@ type Settlement struct {
 	BudgetVersion                                                                int
 	DayTick                                                                      int
 	Coop                                                                         bool
-	Rooms                                                                        [Cells]Room
+	Rooms                                                                        []Room
 	People                                                                       []Resident
 	ShopCash                                                                     int
 	Day, Cash, Food, Water, Sewage, Garbage, Recycling, WellDepth, Drawn, Serial int
@@ -120,7 +120,7 @@ type Settlement struct {
 }
 
 func New(coop bool) Settlement {
-	s := Settlement{StairWest: FirstCol, StairEast: FirstCol + 3, LayoutVersion: 2, West: FirstCol, East: FirstCol + 3, Coop: coop, Export: true, Cash: 10_000_000, BudgetVersion: 1}
+	s := Settlement{Rooms: make([]Room, Cells), Paid: make([]int, Cells), GardenPower: make([]uint8, Cells), StairWest: FirstCol, StairEast: FirstCol + 3, LayoutVersion: 2, West: FirstCol, East: FirstCol + 3, Coop: coop, Export: true, Cash: 10_000_000, BudgetVersion: 1}
 	if !coop {
 		s.ShopCash = 50_000
 	}
@@ -162,7 +162,7 @@ func (s *Settlement) DrillCost() int {
 
 // An occupied eastern bay from an older save keeps its own fit-out.
 func (s *Settlement) RoomAnchor(i int) int {
-	if i >= 0 && i < Cells && s.Rooms[i] == Empty {
+	if i >= 0 && i < len(s.Rooms) && s.Rooms[i] == Empty {
 		for offset := 1; offset <= min(i%Cols, 2); offset++ {
 			r := s.Rooms[i-offset]
 			if r.Width() > offset {
@@ -238,7 +238,7 @@ func (s *Settlement) liftAvailable() bool {
 }
 
 func (s *Settlement) Options(i int) []Room {
-	if i < 0 || i >= Cells || s.RoomAnchor(i) != i {
+	if i < 0 || i >= len(s.Rooms) || s.RoomAnchor(i) != i {
 		return nil
 	}
 	row, col := i/Cols, i%Cols
@@ -430,7 +430,7 @@ func (s *Settlement) NextDay() {
 	}
 	// One arriving household can fill a connected apartment each day.
 	if counts[Apartment]+counts[OneBed]+counts[TwoBed]+counts[ThreeBed] > 0 {
-		occupancy := [Cells]int{}
+		occupancy := make([]int, len(s.Rooms))
 		for _, p := range s.People {
 			occupancy[p.Home]++
 		}
@@ -460,13 +460,14 @@ func (s *Settlement) NextDay() {
 	shiftPay := (8*s.WageRate() + 99) / 100
 	date := s.civilDate()
 	days := time.Date(date.Year(), date.Month()+1, 0, 0, 0, 0, 0, time.UTC).Day()
-	rentDaily := s.RentRate()*date.Day()/days - s.RentRate()*(date.Day()-1)/days
-	var occupants, seen [Cells]int
+	dailyCharge := func(monthly int) int { return monthly*date.Day()/days - monthly*(date.Day()-1)/days }
+	rentDaily := dailyCharge(s.RentRate())
+	occupants, seen := make([]int, len(s.Rooms)), make([]int, len(s.Rooms))
 	for _, p := range s.People {
 		occupants[p.Home]++
 	}
-	// Commercial tenants fund their own payroll and pay the cooperative a unit lease.
-	lease := (counts[ArtistStudio] + counts[Office]) * rentDaily
+	// Commercial tenants fund their own payroll and pay the cooperative twice the residential unit rate.
+	lease := (counts[ArtistStudio] + counts[Office]) * dailyCharge(s.CommercialRentRate())
 	if s.Coop {
 		s.Cash += lease
 		m.CommercialRent += cents(lease)
@@ -677,7 +678,7 @@ func (s *Settlement) NextDay() {
 	}
 	s.Recycling += l.Recovered
 	// Prototype electricity units for lighting occupied rooms, households and operating machinery.
-	l.PowerUsed = Cells - counts[Empty] + len(s.People) + l.Pumped + l.Treated + sorted
+	l.PowerUsed = len(s.Rooms) - counts[Empty] + len(s.People) + l.Pumped + l.Treated + sorted
 	if s.StreetLift {
 		l.PowerUsed++
 	}
@@ -709,6 +710,9 @@ func (s *Settlement) farmQuarters() int {
 	return 3
 }
 func (s *Settlement) Valid() bool {
+	if len(s.Rooms) < Cells || len(s.Rooms)%Cols != 0 || len(s.Rooms) != len(s.Paid) || len(s.Rooms) != len(s.GardenPower) {
+		return false
+	}
 	if s.HarvestRemainder < 0 || s.HarvestRemainder >= 64 {
 		return false
 	}
@@ -733,7 +737,7 @@ func (s *Settlement) Valid() bool {
 	if s.MonthlyRent < 0 || s.HourlyCents < 0 {
 		return false
 	}
-	if s.LayoutVersion != 2 || s.Freight && !s.StreetLift || s.CreditCents < 0 || s.CreditCents >= 100 || s.RoofStock < 0 || !s.validLift() || s.DayTick < 0 || s.DayTick >= DayTicks || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > Cells*24 || s.West < 0 || s.East >= Cols || s.West > FirstCol || s.East < FirstCol+3 {
+	if s.LayoutVersion != 2 || s.Freight && !s.StreetLift || s.CreditCents < 0 || s.CreditCents >= 100 || s.RoofStock < 0 || !s.validLift() || s.DayTick < 0 || s.DayTick >= DayTicks || s.BudgetVersion < 0 || s.BudgetVersion > 1 || s.Day < 0 || s.ShopCash < 0 || s.Cash < 0 || s.Food < 0 || s.Water < 0 || s.Drawn < 0 || s.Sewage < 0 || s.Garbage < 0 || s.Recycling < 0 || len(s.People) > len(s.Rooms)*24 || s.West < 0 || s.East >= Cols || s.West > FirstCol || s.East < FirstCol+3 {
 		return false
 	}
 	for i, r := range s.Rooms {
@@ -752,13 +756,13 @@ func (s *Settlement) Valid() bool {
 		}
 	}
 	for _, p := range s.People {
-		if p.Shift > DayShift || p.VisitBay < 0 || p.VisitBay > Cells {
+		if p.Shift > DayShift || p.VisitBay < 0 || p.VisitBay > len(s.Rooms) {
 			return false
 		}
-		if d := p.Delivery; d.Car < 0 || d.Car >= MaxCars || d.Freight && d.Car >= s.CarCount(d.Column(), true) || d.Shaft < 0 || d.Shaft > Cols || d.Amount < 0 || (d.Amount > 0 && (d.Garden < 0 || d.Garden >= Cells || d.Outlet < 0 || d.Outlet >= Cells || d.Stage < ToGarden || d.Stage > ToOutlet)) {
+		if d := p.Delivery; d.Car < 0 || d.Car >= MaxCars || d.Freight && d.Car >= s.CarCount(d.Column(), true) || d.Shaft < 0 || d.Shaft > Cols || d.Amount < 0 || (d.Amount > 0 && (d.Garden < 0 || d.Garden >= len(s.Rooms) || d.Outlet < 0 || d.Outlet >= len(s.Rooms) || d.Stage < ToGarden || d.Stage > ToOutlet)) {
 			return false
 		}
-		if p.Home < 0 || p.Home >= Cells || !s.Rooms[p.Home].Housing() {
+		if p.Home < 0 || p.Home >= len(s.Rooms) || !s.Rooms[p.Home].Housing() {
 			return false
 		}
 	}

@@ -1,0 +1,3 @@
+# Charge commercial tenants twice the three-bedroom rent
+
+The Arcology [roadmap](../../ROADMAP.md) requirement “Charge commercial tenants twice the three-bedroom rent” covers this change. Use the residential monthly rate for both leases, report the actual amount and verify both charter ledgers. Complete after regression checks, preview review and verified publication.

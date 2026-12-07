@@ -58,3 +58,29 @@ func TestWellPumpingInterval(t *testing.T) {
 		t.Fatal("fault did not track redrilling")
 	}
 }
+
+func TestExcavatedFloors(t *testing.T) {
+	s := New(true)
+	s.PeakResidents = 75
+	for row := Rows - 1; row < Rows+12; row++ {
+		balance := s.Cash
+		if !s.Excavate(row) || s.Cash != balance-s.ExcavationCost() || s.Excavate(row) {
+			t.Fatal("excavation", row)
+		}
+	}
+	row := s.Floors() - 1
+	i := row*Cols + FirstCol
+	if !s.Build(i, Lift) || !s.ToggleStop(FirstCol, row) || s.ShaftStop(FirstCol, row) || !s.Build(i+1, Apartment) || !s.Stairs(row) {
+		t.Fatal("deep fit-out")
+	}
+	s.NextDay()
+	raw, err := json.Marshal(s)
+	var loaded Settlement
+	if err != nil || json.Unmarshal(raw, &loaded) != nil || !loaded.Valid() || loaded.Rooms[i+1] != Apartment || loaded.ShaftStop(FirstCol, row) || !loaded.ToggleStop(FirstCol, row) || !loaded.ShaftStop(FirstCol, row) {
+		t.Fatal("deep save")
+	}
+	loaded.Cash = 0
+	if loaded.Excavate(row) || loaded.Floors() != s.Floors() {
+		t.Fatal("unfunded excavation")
+	}
+}

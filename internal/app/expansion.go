@@ -151,7 +151,7 @@ func (g *Game) expansionDirection(d int) {
 			g.arcStair = eastStair
 			return
 		}
-		g.cursor = max(0, min(arcology.Cols-1, x+[4]int{-1, 0, 1, 0}[d])) + arcology.Cols*max(0, min(arcology.Rows-1, y+[4]int{0, -1, 0, 1}[d]))
+		g.cursor = max(0, min(arcology.Cols-1, x+[4]int{-1, 0, 1, 0}[d])) + arcology.Cols*max(0, min(s.Floors()-1, y+[4]int{0, -1, 0, 1}[d]))
 		g.cursor = g.games.Arcology.RoomAnchor(g.cursor)
 		g.arcChoice = 0
 		return
@@ -286,7 +286,7 @@ func (g *Game) expansionTap(x, y float64) {
 		gx, gy, gw, gh = settlementFrame(&g.games.Arcology, gx, gy, gw, gh)
 		v := (y - gy) / gh
 		target := arcTarget(&g.games.Arcology, (x-gx)/gw, v)
-		if target >= 0 && target < arcology.Cells {
+		if target >= 0 && target < len(g.games.Arcology.Rooms) {
 			s := &g.games.Arcology
 			col, row := target%arcology.Cols, target/arcology.Cols
 			// The number and its empty backing remain the same touch target.

@@ -125,7 +125,8 @@ func (g *Game) arcResourceReport(kind int) {
 			add("Hourly rate   "+arcCents(int64(s.WageRate())), arcInfoLine)
 		} else {
 			q.title = "Apartment rent"
-			add("Monthly rent   "+arcDollars(s.RentRate()), arcInfoLine)
+			add("Monthly apartment rent   "+arcDollars(s.RentRate()), arcInfoLine)
+			add("Office / studio lease   "+arcDollars(s.CommercialRentRate()), arcInfoLine)
 		}
 		big, small := "$100", "$1"
 		if wage {

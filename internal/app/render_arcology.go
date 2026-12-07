@@ -22,8 +22,8 @@ const (
 	arcWidth      = arcShellWidth - 2*arcStairWidth
 	arcTop        = .10
 	arcHeight     = .82
-	westStair     = a.Cells
-	eastStair     = a.Cells + 1
+	westStair     = math.MaxInt - 1
+	eastStair     = math.MaxInt
 )
 
 // Fit the buildable grid with the same pixel pitch on both axes.
@@ -265,7 +265,7 @@ func arcStairTopRow(s *a.Settlement, col int) int {
 
 func arcTarget(s *a.Settlement, u, v float64) int {
 	row := int(math.Floor((v - arcTop) * a.Rows / arcHeight))
-	if row < 0 || row >= a.Rows {
+	if row < 0 || row >= s.Floors() {
 		return -1
 	}
 	col := s.West + int(math.Floor((u-arcLeft)/arcBay))
@@ -704,8 +704,8 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	cw, ch := arcBay, arcHeight/a.Rows
 	// The basement is one continuous concrete shell even before any fit-outs.
 	concrete := color.RGBA{116, 119, 119, 255}
-	box(arcBayLeft(s, s.West), ground, arcBayLeft(s, s.East)-arcBayLeft(s, s.West)+cw, ch, concrete)
-	box(arcBayLeft(s, s.West)+.006, ground+.006, arcBayLeft(s, s.East)-arcBayLeft(s, s.West)+cw-.012, ch-.013, color.RGBA{76, 79, 79, 255})
+	box(arcBayLeft(s, s.West), ground, arcBayLeft(s, s.East)-arcBayLeft(s, s.West)+cw, float64(s.Floors()-a.Street-1)*ch, concrete)
+	box(arcBayLeft(s, s.West)+.006, ground+.006, arcBayLeft(s, s.East)-arcBayLeft(s, s.West)+cw-.012, float64(s.Floors()-a.Street-1)*ch-.013, color.RGBA{76, 79, 79, 255})
 
 	// Rooftop planters and tanks sit above the weatherproof slab.
 	westLanding, eastLanding := arcStairTopRow(s, s.StairWest), arcStairTopRow(s, s.StairEast)
@@ -721,11 +721,11 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		mx, my := g.local(ebiten.CursorPosition())
 		hovered = arcTarget(s, (float64(mx)-x)/w, (float64(my)-y)/h)
 	}
-	var occupants [a.Cells]int
+	occupants := map[int]int{}
 	for n := range s.People {
 		resident := &s.People[n]
 		loc := arcLocation(s, resident)
-		if loc >= 0 && loc < a.Cells {
+		if loc >= 0 && loc < len(s.Rooms) {
 			occupants[loc]++
 		}
 	}
@@ -760,7 +760,10 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		right := arcBayLeft(s, s.East) + 3*cw
 		truck(dock + (right-dock)*t)
 	}
-	for i, r := range s.Rooms {
+	firstRow := min(s.Floors(), max(0, int(math.Floor(((viewY-y)/h-arcTop)/ch))-1))
+	lastRow := max(firstRow, min(s.Floors(), int(math.Ceil(((viewY+viewH-y)/h-arcTop)/ch))+1))
+	for i := firstRow * a.Cols; i < lastRow*a.Cols; i++ {
+		r := s.Rooms[i]
 		col := i % a.Cols
 		if col < s.West-1 || col > s.East+1 {
 			continue
@@ -867,7 +870,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		u := arcBayLeft(s, col)
 		top := s.RoofDeckAt(col) + 1
 		rect(dst, x+u*w, y+(arcTop+float64(top)*ch)*h-slab, cw*w, slab, p.ink)
-		for row := top; row < a.Rows; row++ {
+		for row := max(top, firstRow); row < lastRow; row++ {
 			v := arcTop + float64(row)*ch
 			i := row*a.Cols + col
 			rect(dst, x+u*w, y+(v+ch)*h-slab, cw*w, slab, p.muted)
@@ -882,7 +885,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	rect(dst, x+arcBayLeft(s, s.West)*w, y+ground*h-slab, (arcBayLeft(s, s.East)-arcBayLeft(s, s.West)+cw)*w, slab, p.muted)
 	drawCar := func(col int) {
 		left := arcBayLeft(s, col)
-		for row := 0; row < a.Rows; row++ {
+		for row := firstRow; row < lastRow; row++ {
 			if !s.BuiltStop(col, row) {
 				continue
 			}
@@ -958,7 +961,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		return v
 	}
 
-	bottom := arcTop + arcHeight
+	bottom := arcTop + float64(s.Floors())*ch
 	for n, left := range []float64{westLeft, eastLeft} {
 		landing := westLanding
 		if n == 1 {
@@ -966,7 +969,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		}
 		stairTop := arcTop + float64(landing)*ch
 		box(left, stairTop, arcStairWidth, bottom-stairTop, p.panel)
-		for row := landing; row < a.Rows; row++ {
+		for row := max(landing, firstRow); row < lastRow; row++ {
 			v := stairY(landing, row, 0)
 			ink := p.muted
 			if row == landing {
@@ -1006,7 +1009,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			vector.StrokeRect(dst, float32(x+left*w+1), float32(y+stairTop*h+1), float32(arcStairWidth*w-2), float32((bottom-stairTop)*h-2), 2, p.a, false)
 		}
 	}
-	for row := min(westLanding, eastLanding); row < a.Rows-1; row++ {
+	for row := max(firstRow, min(westLanding, eastLanding)); row < min(lastRow, s.Floors()-1); row++ {
 		if !s.Stairs(row) || !s.Stairs(row+1) {
 			continue
 		}
@@ -1146,22 +1149,22 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			u := lerp(.015, entry, 1-float64(tr.EntryTicks)/a.EntryWalk)
 			person(u, ground-.012)
 		default:
-			if loc := arcLocation(s, &resident); loc >= 0 && loc < a.Cells && !s.Rooms[loc].Housing() && s.Rooms[loc].LeisureReward() == 0 {
+			if loc := arcLocation(s, &resident); loc >= 0 && loc < len(s.Rooms) && !s.Rooms[loc].Housing() && s.Rooms[loc].LeisureReward() == 0 {
 				px, py := point(loc)
 				person(px+float64(resident.ID%5-2)*.12*cw, py-.006)
 			}
 		}
 	}
 	slices.SortStableFunc(queue, func(l, r a.Passenger) int { return r.Wait - l.Wait })
-	var counts [a.Cols][a.Rows][2]int
+	counts := map[[3]int]int{}
 	for _, tr := range queue {
 		row, col := tr.Level+a.Street, tr.Column()
 		side := 0
 		if tr.Approach > 0 {
 			side = 1
 		}
-		slot := counts[col][row][side]
-		counts[col][row][side]++
+		slot := counts[[3]int{col, row, side}]
+		counts[[3]int{col, row, side}]++
 		if slot >= 8 {
 			continue
 		}
@@ -1185,14 +1188,11 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		dot(u, v-.21*ch, .0024, shade)
 	}
 	if showLabels {
-		for col, levels := range counts {
-			for row, sides := range levels {
-				for side, n := range sides {
-					if n > 8 {
-						u := arcBayLeft(s, col) + (.02+.50*float64(side))*cw
-						arcModuleLabel(dst, []string{fmt.Sprintf("+%d", n-8)}, x+(u+.22*cw)*w, y+(arcTop+(float64(row)+.15)*ch)*h, .42*cw*w, .35*ch*h, p)
-					}
-				}
+		for key, n := range counts {
+			if n > 8 {
+				col, row, side := key[0], key[1], key[2]
+				u := arcBayLeft(s, col) + (.02+.50*float64(side))*cw
+				arcModuleLabel(dst, []string{fmt.Sprintf("+%d", n-8)}, x+(u+.22*cw)*w, y+(arcTop+(float64(row)+.15)*ch)*h, .42*cw*w, .35*ch*h, p)
 			}
 		}
 	}

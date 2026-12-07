@@ -56,6 +56,32 @@ func (s *Settlement) UnmarshalJSON(data []byte) error {
 		return errors.New("invalid settlement balance")
 	}
 	*s = Settlement(record.saved)
+	// Older saves omit unused equipment and price arrays.
+	n := len(s.Rooms)
+	if s.LayoutVersion < 2 {
+		minimum := 20
+		if s.LayoutVersion == 1 {
+			minimum = 16 * Rows
+		}
+		if n != 0 && n < minimum {
+			return errors.New("incomplete historical floor")
+		}
+		if n == 0 {
+			s.Rooms = make([]Room, Cells)
+			n = Cells
+		}
+	} else if n < Cells || n%Cols != 0 {
+		return errors.New("invalid settlement floor size")
+	}
+	if len(s.Paid) == 0 {
+		s.Paid = make([]int, n)
+	}
+	if len(s.GardenPower) == 0 {
+		s.GardenPower = make([]uint8, n)
+	}
+	if len(s.Paid) != n || len(s.GardenPower) != n {
+		return errors.New("inconsistent settlement floor sizes")
+	}
 	if s.LayoutVersion == 1 {
 		const oldCols = 16
 		const offset = FirstCol - 6
@@ -69,7 +95,7 @@ func (s *Settlement) UnmarshalJSON(data []byte) error {
 			return errors.New("invalid old settlement bounds")
 		}
 		oldRooms, oldPaid, oldPower, oldAccess := s.Rooms, s.Paid, s.GardenPower, s.AccessFloors
-		s.Rooms, s.Paid, s.GardenPower, s.AccessFloors = [Cells]Room{}, [Cells]int{}, [Cells]uint8{}, [Cols]int{}
+		s.Rooms, s.Paid, s.GardenPower, s.AccessFloors = make([]Room, Cells), make([]int, Cells), make([]uint8, Cells), [Cols]int{}
 		for i := 0; i < oldCols*Rows; i++ {
 			j := index(i)
 			s.Rooms[j], s.Paid[j], s.GardenPower[j] = oldRooms[i], oldPaid[i], oldPower[i]
@@ -101,7 +127,7 @@ func (s *Settlement) UnmarshalJSON(data []byte) error {
 	}
 	if s.LayoutVersion == 0 && s.Rooms[12] != Empty {
 		old := s.Rooms
-		s.Rooms = [Cells]Room{}
+		s.Rooms, s.Paid, s.GardenPower = make([]Room, Cells), make([]int, Cells), make([]uint8, Cells)
 		s.LayoutVersion, s.West, s.East = 2, FirstCol, FirstCol+3
 		index := func(i int) int {
 			row := i / 4
@@ -164,6 +190,9 @@ func (s *Settlement) UnmarshalJSON(data []byte) error {
 			}
 		}
 		s.LegacyStairLevels = Street - s.RoofDeckRow()
+	}
+	if len(s.Rooms) < Cells {
+		return errors.New("incomplete settlement floor")
 	}
 	if s.StairEast == 0 {
 		s.StairWest, s.StairEast = s.West, s.East

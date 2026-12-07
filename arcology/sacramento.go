@@ -77,5 +77,6 @@ func (s *Settlement) RentRate() int {
 	}
 	return s.MonthlyRent
 }
-func (s *Settlement) SetWage(rate int) { s.HourlyCents = max(s.MinimumWage(), rate) }
-func (s *Settlement) SetRent(rate int) { s.MonthlyRent = max(0, rate); s.RentSet = true }
+func (s *Settlement) CommercialRentRate() int { return 2 * s.RentRate() }
+func (s *Settlement) SetWage(rate int)        { s.HourlyCents = max(s.MinimumWage(), rate) }
+func (s *Settlement) SetRent(rate int)        { s.MonthlyRent = max(0, rate); s.RentSet = true }

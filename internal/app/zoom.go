@@ -1,6 +1,7 @@
 package app
 
 import (
+	"ebe-boilerplate/arcology"
 	"ebe-boilerplate/internal/play"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -14,13 +15,13 @@ type pinchGesture struct {
 	pinchSpan float64
 }
 
-type arcCamera struct{ scale, left, top float64 }
+type arcCamera struct{ scale, left, top, depth float64 }
 
 // Leave room to drag at the default scale while keeping part of the map in reach.
 func (c *arcCamera) constrain() {
 	low, high := min(0., 1-c.scale)-.45, max(0., 1-c.scale)+.45
 	c.left = max(low, min(high, c.left))
-	c.top = max(low, min(high, c.top))
+	c.top = max(low-c.depth*c.scale, min(high, c.top))
 }
 func (c *arcCamera) pan(dx, dy float64) {
 	if c.scale == 0 {
@@ -64,6 +65,7 @@ func (g *Game) mapZoomInput() bool {
 	bx, by, w, h := g.salvageRect()
 	if arc {
 		bx, by, w, h = g.gameRect()
+		g.arcCamera.depth = float64(g.games.Arcology.Floors()-arcology.Rows) * arcHeight / arcology.Rows
 	}
 	zoom := func(x, y, factor float64) {
 		if arc {

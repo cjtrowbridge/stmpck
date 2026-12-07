@@ -26,10 +26,10 @@ func LobbyStairs(floor int) bool {
 }
 
 func (s *Settlement) foundingStairs(row int) bool {
-	return (row >= 0 && row < Rows && row >= Street-max(s.StairRise[0], s.StairRise[1])) || LobbyStairs(row) || (row >= 0 && row < Street && Street-row <= s.LegacyStairLevels)
+	return (row >= 0 && row < s.Floors() && row >= Street-max(s.StairRise[0], s.StairRise[1])) || LobbyStairs(row) || (row >= 0 && row < Street && Street-row <= s.LegacyStairLevels)
 }
 func (s *Settlement) legacyStop(row int) bool {
-	if row < 0 || row >= Rows || !s.StreetLift {
+	if row < 0 || row >= s.Floors() || !s.StreetLift {
 		return false
 	}
 	if row == Street || row == Street-1 {
@@ -111,7 +111,7 @@ func (s *Settlement) Workplace(p *Resident) int {
 	default:
 		return p.Home
 	}
-	if i := p.WorkBay - 1; i >= 0 && i < Cells && s.Rooms[i] == room {
+	if i := p.WorkBay - 1; i >= 0 && i < len(s.Rooms) && s.Rooms[i] == room {
 		return i
 	}
 	if p.WorkBay != 0 {
@@ -246,7 +246,7 @@ func (s *Settlement) validLift() bool {
 			return false
 		}
 		for _, pos := range []int{car.Position, car.FreightPosition} {
-			if pos < -Street*FloorTicks || pos >= (Rows-Street-1)*FloorTicks+1 {
+			if pos < -Street*FloorTicks || pos >= (s.Floors()-Street-1)*FloorTicks+1 {
 				return false
 			}
 			if !s.BuiltStop(col, Street+pos/FloorTicks) {
@@ -263,7 +263,7 @@ func (s *Settlement) validLift() bool {
 		if t.Shaft < 0 || t.Shaft > Cols || t.StairBay < 0 || t.StairBay > Cols {
 			return false
 		}
-		if t.Level < -Street || t.Level >= Rows-Street || (!s.Stairs(t.Level+Street) && !s.BuiltStop(t.Column(), t.Level+Street)) || t.Wait < 0 || t.Wait > 100*DayTicks || t.EntryTicks < 0 || t.EntryTicks > EntryWalk {
+		if t.Level < -Street || t.Level >= s.Floors()-Street || (!s.Stairs(t.Level+Street) && !s.BuiltStop(t.Column(), t.Level+Street)) || t.Wait < 0 || t.Wait > 100*DayTicks || t.EntryTicks < 0 || t.EntryTicks > EntryWalk {
 			return false
 		}
 		if t.StairTick < 0 || t.StairTick > StairFloorTicks {

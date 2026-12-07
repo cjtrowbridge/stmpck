@@ -159,6 +159,12 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Founding cash and agricultural productivity. [arcology/plans/past/charter-farm-economy.md](plans/past/charter-farm-economy.md)
 
+- [ ] Excavate successive basement levels. [plans/current/basement-excavation.md](plans/current/basement-excavation.md)
+
+- [ ] Charge commercial tenants twice the three-bedroom rent. [plans/current/commercial-leases.md](plans/current/commercial-leases.md)
+
+- [ ] Display a readable Cafe label. [plans/current/cafe-label.md](plans/current/cafe-label.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

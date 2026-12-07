@@ -5,7 +5,8 @@ const ExtraCarCost = 60_000
 
 type ShaftService struct {
 	Disabled           uint8
-	Passenger, Freight []int // Positions of cars added after the original car.
+	DeepDisabled       map[int]bool `json:",omitempty"`
+	Passenger, Freight []int        // Positions of cars added after the original car.
 }
 
 func (s *Settlement) service(col int) *ShaftService {
@@ -75,7 +76,17 @@ func (s *Settlement) ToggleStop(col, row int) bool {
 	if !s.BuiltStop(col, row) {
 		return false
 	}
-	s.service(col).Disabled ^= 1 << row
+	v := s.service(col)
+	if row < 8 {
+		v.Disabled ^= 1 << row
+	} else if v.DeepDisabled[row] {
+		delete(v.DeepDisabled, row)
+	} else {
+		if v.DeepDisabled == nil {
+			v.DeepDisabled = make(map[int]bool)
+		}
+		v.DeepDisabled[row] = true
+	}
 	if !s.ShaftStop(col, row) {
 		for i := range s.People {
 			t := &s.People[i].Travel
@@ -103,7 +114,7 @@ func (s *Settlement) validServices() bool {
 		}
 		for _, cars := range [][]int{v.Passenger, v.Freight} {
 			for _, p := range cars {
-				if p < -Street*FloorTicks || p > (Rows-Street-1)*FloorTicks || !s.BuiltStop(col, Street+p/FloorTicks) {
+				if p < -Street*FloorTicks || p > (s.Floors()-Street-1)*FloorTicks || !s.BuiltStop(col, Street+p/FloorTicks) {
 					return false
 				}
 			}

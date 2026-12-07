@@ -66,10 +66,10 @@ func (s *Settlement) FreightOnly(col int) bool {
 	return col >= 0 && col < Cols && s.Rooms[Street*Cols+col] == FreightShaft
 }
 func (s *Settlement) ShaftStop(col, row int) bool {
-	return s.BuiltStop(col, row) && (s.ShaftServices[col] == nil || s.ShaftServices[col].Disabled&(1<<row) == 0)
+	return s.BuiltStop(col, row) && (s.ShaftServices[col] == nil || (s.ShaftServices[col].Disabled&(1<<row) == 0 && !s.ShaftServices[col].DeepDisabled[row]))
 }
 func (s *Settlement) BuiltStop(col, row int) bool {
-	if row < 0 || row >= Rows || col < 0 || col >= Cols {
+	if row < 0 || row >= s.Floors() || col < 0 || col >= Cols {
 		return false
 	}
 	if s.Cars[col] != nil {
@@ -144,7 +144,7 @@ func (s *Settlement) Stairs(row int) bool {
 	if s.foundingStairs(row) {
 		return true
 	}
-	if row < 0 || row >= Rows {
+	if row < 0 || row >= s.Floors() {
 		return false
 	}
 	for c := s.West; c <= s.East; c++ {

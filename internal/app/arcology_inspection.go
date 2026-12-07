@@ -17,7 +17,7 @@ type arcInspection struct {
 
 func arcBayName(i int) string {
 	if i/a.Cols > a.Street {
-		return fmt.Sprintf("basement, bay %d", i%a.Cols+1)
+		return fmt.Sprintf("B%d, bay %d", i/a.Cols-a.Street, i%a.Cols+1)
 	}
 	return fmt.Sprintf("floor %d, bay %d", a.Street-i/a.Cols+1, i%a.Cols+1)
 }
@@ -211,11 +211,7 @@ func (g *Game) inspectArc(id int) {
 					}
 					line("Employees: %d / %d", staff, r.TenantJobs())
 					line("Hourly pay: %s", arcCents(int64(s.TenantHourlyPay(r))))
-					unit := "2b apt"
-					if r == a.Office {
-						unit = "3b apt"
-					}
-					line("Co-op rent (%s): %s/month", unit, arcDollars(s.RentRate()))
+					line("Co-op lease (2x 3b rent): %s/month", arcDollars(s.CommercialRentRate()))
 				case a.Library, a.Pub, a.Theater:
 					line("Reward per visit: %d leisure points", r.LeisureReward())
 					line("Co-op admission: %s", arcDollars(r.EntryFee()))
@@ -359,6 +355,7 @@ const (
 	arcGarage
 	arcAddPassenger
 	arcAddFreight
+	arcExcavate
 )
 
 func (g *Game) showArcInspection() {

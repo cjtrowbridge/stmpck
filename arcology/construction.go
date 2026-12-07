@@ -1,5 +1,23 @@
 package arcology
 
+import "slices"
+
+func (s *Settlement) Floors() int { return len(s.Rooms) / Cols }
+
+func (s *Settlement) ExcavationCost() int { return (s.East - s.West + 1) * 35000 }
+
+// Excavating the next story leaves every existing room and resident index stable.
+func (s *Settlement) Excavate(row int) bool {
+	if row != s.Floors()-1 || row <= Street || !s.commitProject(s.ExcavationCost()) {
+		return false
+	}
+	s.accounts().Construction += cents(s.ExcavationCost())
+	s.Rooms = append(s.Rooms, make([]Room, Cols)...)
+	s.Paid = append(s.Paid, make([]int, Cols)...)
+	s.GardenPower = append(s.GardenPower, make([]uint8, Cols)...)
+	return true
+}
+
 func (s *Settlement) fillLobby() {
 	for col := s.West; col <= s.East; col++ {
 		i := Street*Cols + col
@@ -13,7 +31,7 @@ func (s *Settlement) Refund(i int) int      { return s.Paid[i]/4*3 + (s.Paid[i]%
 
 // Preview options without changing the settlement or its residents.
 func (s *Settlement) Replacements(i int) []Room {
-	if i < 0 || i >= Cells {
+	if i < 0 || i >= len(s.Rooms) {
 		return nil
 	}
 	old := s.Rooms[i]
@@ -27,6 +45,7 @@ func (s *Settlement) Replacements(i int) []Room {
 		return []Room{Lobby}
 	}
 	copy := *s
+	copy.Rooms = slices.Clone(s.Rooms)
 	copy.Rooms[i] = Empty
 	opts := copy.Options(i)
 	result := []Room{Empty}
@@ -61,7 +80,7 @@ func (s *Settlement) Replace(i int, r Room) bool {
 		}
 		if s.Rooms[i].Housing() && !r.Housing() {
 			// Move households to available homes, then count the displaced residents.
-			var used [Cells]int
+			used := make([]int, len(s.Rooms))
 			for _, p := range s.People {
 				if p.Home != i {
 					used[p.Home]++

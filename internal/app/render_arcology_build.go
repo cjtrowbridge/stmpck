@@ -28,7 +28,7 @@ type arcBuilder struct {
 	selected      a.Room
 	picked        time.Time
 	message       string
-	sites         [a.Cells]bool
+	sites         []bool
 	visible       [len(arcTabs)][]a.Room
 	allowed       [a.Cafe + 1]bool
 }
@@ -41,8 +41,8 @@ func (g *Game) refreshBlueprints() {
 	b := &g.arcBuild
 	b.allowed = [a.Cafe + 1]bool{}
 	s := &g.games.Arcology
+	b.sites = make([]bool, len(s.Rooms))
 	for i := range s.Rooms {
-		b.sites[i] = false
 		for _, r := range s.Options(i) {
 			b.allowed[r] = true
 			if r == b.selected {
@@ -151,7 +151,7 @@ func (g *Game) buildTarget(x, y float64) int {
 			return -1
 		}
 		row := int(((y-gy)/gh - arcTop) * a.Rows / arcHeight)
-		if col >= 0 && col < a.Cols && row >= 0 && row < a.Rows {
+		if col >= 0 && col < a.Cols && row >= 0 && row < s.Floors() {
 			return row*a.Cols + col
 		}
 		return -1
@@ -161,7 +161,7 @@ func (g *Game) buildTarget(x, y float64) int {
 func (g *Game) dropBlueprint(i int) {
 	b := &g.arcBuild
 	s := &g.games.Arcology
-	if i >= 0 && i < a.Cells && (s.Build(i, b.selected) || ((s.Rooms[i] == a.Lobby || s.Rooms[i] == a.LobbySeating) && s.Replace(i, b.selected))) {
+	if i >= 0 && i < len(s.Rooms) && (s.Build(i, b.selected) || ((s.Rooms[i] == a.Lobby || s.Rooms[i] == a.LobbySeating) && s.Replace(i, b.selected))) {
 		g.cursor = i
 		g.arcFocus = true
 		g.arcStair = 0
@@ -183,7 +183,7 @@ func (g *Game) drawBuilder(dst *ebiten.Image, p palette) {
 		x, y, w, h := g.gameRect()
 		gx, gy, gw, gh := g.arcCamera.frame(x, y, w, h)
 		gx, gy, gw, gh = settlementFrame(s, gx, gy, gw, gh)
-		for i := range s.Rooms {
+		for i := range b.sites {
 			if !b.sites[i] {
 				continue
 			}

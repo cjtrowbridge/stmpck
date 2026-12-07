@@ -240,3 +240,11 @@ New partnerships start with $10 million and resident co-ops with $5 million. Bot
 The full native suite passed. The one-grower test measured 375 co-op meals and 225 partnership meals over 32 days for each garden type and verified deliveries and a validated save/resume. The canonical capture verified 105 images totaling 3,093,022 bytes. Reviewed the Arcology posters and loop boundaries for all three styles.
 
 Firefox verified the charter screen and the saved player and rival balances after starting each charter. The canonical pipeline verified the public Linux, WebAssembly and Android artifacts at 8e3f9c2. A Pixel 4a on build 28 offered the update and staged the matching build 58 APK.
+
+## Commercial leases, Cafe lettering and basement excavation
+
+Each office and artist studio owes the cooperative twice the monthly residential unit rent. The rate editor and tenant inspection show the current lease. The module name uses the four letters supported by the bundled bitmap font. From any bay on the lowest basement, excavation buys another full-width concrete floor with stairs. The trial allowance is $35,000 per interior bay.
+
+The native suite verified billing for both charters, excavation through B14, deep elevator stop controls, daily simulation, and save compatibility. The app input check excavated nine successive floors and hit-tested each new floor at its camera position.
+
+The canonical preview capture verified 105 images (3,093,022 bytes). Reviewed the Arcology wireframe, default and vivid posters and the first and last frames of both loops.

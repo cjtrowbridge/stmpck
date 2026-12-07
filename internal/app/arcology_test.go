@@ -536,3 +536,28 @@ func TestExpandedFoundingStairTargets(t *testing.T) {
 		t.Fatal("founding stair hit after expanding")
 	}
 }
+
+func TestExcavateFromLowestBay(t *testing.T) {
+	g := &Game{width: 393, height: 812, store: &storage.Store{Root: t.TempDir()}, games: play.NewCollection()}
+	g.Selected = play.ArcologyID
+	g.games.Arcology = arcology.New(true)
+	s := &g.games.Arcology
+	for n := 0; n < 9; n++ {
+		i := (s.Floors()-1)*arcology.Cols + s.West
+		g.tapArcCell(i, time.Now())
+		if !g.arcMenu || g.arcItems[0].choice != arcExcavate {
+			t.Fatal("missing excavation action", n)
+		}
+		g.chooseArcEntry(0)
+		if g.arcMenu || g.cursor != i+arcology.Cols {
+			t.Fatal("failed to descend", n)
+		}
+		x, y, w, h := g.gameRect()
+		gx, gy, gw, gh := g.arcCamera.frame(x, y, w, h)
+		gx, gy, gw, gh = settlementFrame(s, gx, gy, gw, gh)
+		px, py := gx+gw*(arcBayLeft(s, s.West)+arcBay/2), gy+gh*(arcTop+(float64(s.Floors())-.5)*arcHeight/arcology.Rows)
+		if py < y || py >= y+h || g.buildTarget(px, py) != g.cursor {
+			t.Fatal("unreachable new level", n, py)
+		}
+	}
+}

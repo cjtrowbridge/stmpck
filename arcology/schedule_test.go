@@ -171,7 +171,7 @@ func TestEmploymentTenants(t *testing.T) {
 			t.Fatal("staff caps", artists, staff)
 		}
 		m := s.accounts()
-		if coop && (m.CommercialRent != 20000 || m.Payroll != cents(4*156)) || !coop && (s.LeisureCoopCash != 200 || m.CommercialRent != 0 || m.Payroll != 0) {
+		if coop && (m.CommercialRent != 40000 || m.Payroll != cents(4*156)) || !coop && (s.LeisureCoopCash != 400 || m.CommercialRent != 0 || m.Payroll != 0) {
 			t.Fatal("rent or payroll", m, s.LeisureCoopCash)
 		}
 	}

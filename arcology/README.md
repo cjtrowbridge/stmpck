@@ -99,6 +99,8 @@ Each settlement uses a seeded permutation of 8,192 given-name and surname combin
 
 At 15 residents, the Civic catalog also offers a two-bay library. A visit is free and earns one leisure point. Pub and theater visits each earn two. Resident details show monthly points and spending separately.
 
-At 75 residents, two-bay artist studios employ up to five artists, and two-bay offices employ up to ten office workers. Both pay an eight-hour day shift at double their base wage. Studios use the local basic wage and offices use the cooperative basic wage. The independent tenants fund payroll and pay rent to the co-op. Studios lease at the two-bedroom apartment rate and offices at the three-bedroom rate. The current rent policy sets one monthly rate for all apartment types. Each rate editor in Budget has a Reset to default button.
+At 75 residents, two-bay artist studios employ up to five artists, and two-bay offices employ up to ten office workers. Both pay an eight-hour day shift at double their base wage. Studios use the local basic wage and offices use the cooperative basic wage. The independent tenants fund payroll and pay rent to the co-op. Each studio and office pays twice the monthly rent of a three-bedroom apartment per module, regardless of staffing. The current rent policy sets one monthly rate for all apartment types. Each rate editor in Budget has a Reset to default button.
 
 The founding lobby includes a garage bay. Select any lobby or garage bay to switch its appearance for free. Freight traffic passes behind the lobby and in front of garage doors. A one-bay café unlocks in Food at fifteen residents. Construction costs $95,000. A $3 visit earns one leisure point.
+
+The lowest basement offers an excavation action. Each purchase extends the concrete shell and founding stairs down one story for $35,000 per current interior bay. B2 and deeper floors accept ordinary indoor fit-outs and shaft extensions.
