@@ -37,9 +37,12 @@ func charterBranches(coop bool) []techBranch {
 	branches = append(branches, techBranch{"100 residents", []a.Room{facility}})
 	if coop {
 		branches = append(branches, techBranch{"100 residents + biogas prerequisites", []a.Room{a.LargeBiogas}})
-	} else {
-		branches = append(branches, techBranch{"200 residents", []a.Room{a.Hostel}})
 	}
+	late := []a.Room{a.Mycoculture, a.ChemicalFactory, a.Hydroponics, a.Aquaculture, a.Spirulina}
+	if !coop {
+		late = append(late, a.Hostel)
+	}
+	branches = append(branches, techBranch{"200 residents", late})
 	return branches
 }
 
@@ -164,7 +167,7 @@ func (g *Game) paintTech(dst *ebiten.Image, t a.TechnologyState, p palette) {
 		y += 66*((len(b.rooms)+1)/2) + 16
 	}
 	label(dst, "Planned branches", 16, y+18, p.ink)
-	for i, l := range []string{"First harvest -> mycoculture, chemical factory and hydroponics", "Hydroponics needs water and imported or locally produced chemicals.", "Sewage processing + recycling throughput + water -> aquaculture", "Aquaculture -> aquaponics", "Hydroponics or aquaponics -> humidity capture"} {
+	for i, l := range []string{"Aquaculture -> aquaponics", "Hydroponics or aquaponics -> humidity capture"} {
 		label(dst, l, 24, y+42+i*22, p.muted)
 	}
 }

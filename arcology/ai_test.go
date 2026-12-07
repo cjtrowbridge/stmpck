@@ -44,7 +44,7 @@ func TestCharterAIProduction(t *testing.T) {
 		if coop {
 			fee = 0
 		}
-		for _, v := range s.Last.AI {
+		for _, v := range s.Last.AI[:AIPower+1] {
 			if v.Bonus != 10 || v.Fee != fee {
 				t.Fatal(v, coop)
 			}
@@ -65,7 +65,7 @@ func TestCharterAIProduction(t *testing.T) {
 			t.Fatal("remove facility")
 		}
 		s.NextDay()
-		if s.Last.AI != [4]AIOutput{} {
+		if s.Last.AI != [AIKinds]AIOutput{} {
 			t.Fatal("bonus after removal")
 		}
 	}

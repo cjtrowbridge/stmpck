@@ -141,7 +141,7 @@ func (s *Settlement) Replace(i int, r Room) bool {
 					if p.Home < 0 {
 						s.Last.Departures++
 						s.accounts().Departures++
-						s.RoofStock += p.Delivery.Amount
+						s.returnHarvest(p.Delivery)
 						continue
 					}
 				}
@@ -173,6 +173,10 @@ func (s *Settlement) Replace(i int, r Room) bool {
 		}
 		delete(s.Patrons, i)
 		delete(s.MonthlyHostels, i)
+		if batch, ok := s.Production[i]; ok {
+			s.Food += batch.Ready
+			delete(s.Production, i)
+		}
 		if old.LeisureReward() > 0 {
 			for n := range s.People {
 				p := &s.People[n]
@@ -309,6 +313,13 @@ func (s *Settlement) ExpandSky() int {
 			p.Delivery.Outlet += bays
 		}
 		p.Travel.Destination += rows
+	}
+	if len(s.Production) > 0 {
+		m := make(map[int]ProductionBatch, len(s.Production))
+		for i, b := range s.Production {
+			m[i+bays] = b
+		}
+		s.Production = m
 	}
 	if len(s.MonthlyHostels) > 0 {
 		moved := make(map[int]bool, len(s.MonthlyHostels))

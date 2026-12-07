@@ -53,6 +53,23 @@ func (s *Settlement) assignHarvest(amount int) {
 		s.RoofStock -= load
 	}
 }
+
+// Return interrupted shipments to their producer when that room still exists.
+func (s *Settlement) returnHarvest(d Delivery) {
+	if d.Amount == 0 {
+		return
+	}
+	if s.Rooms[d.Garden].Industry() {
+		if s.Production == nil {
+			s.Production = make(map[int]ProductionBatch)
+		}
+		b := s.Production[d.Garden]
+		b.Ready += d.Amount
+		s.Production[d.Garden] = b
+		return
+	}
+	s.RoofStock += d.Amount
+}
 func (s *Settlement) tickDeliveries() {
 	freight := false
 	for i := range s.People {
@@ -62,8 +79,8 @@ func (s *Settlement) tickDeliveries() {
 		if !s.DeliveryActive(p) {
 			continue
 		}
-		if s.Rooms[d.Garden] != Beds || (s.Rooms[d.Outlet] != Kitchen && s.Rooms[d.Outlet] != Franchise) {
-			s.RoofStock += d.Amount
+		if (s.Rooms[d.Garden] != Beds && !s.Rooms[d.Garden].Industry()) || (s.Rooms[d.Outlet] != Kitchen && s.Rooms[d.Outlet] != Franchise) {
+			s.returnHarvest(*d)
 			*d = Delivery{}
 			continue
 		}

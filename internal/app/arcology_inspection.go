@@ -303,6 +303,24 @@ func (g *Game) inspectArc(id int) {
 						}
 					}
 					line("This garden: %d loads, %d meals", loads, meals)
+				case a.Mycoculture, a.Hydroponics, a.ChemicalFactory, a.Aquaculture, a.Spirulina:
+					b := s.Production[i]
+					line("%d bays wide, %d floors high", r.Width(), r.Height())
+					line("One day-shift operator per batch")
+					line("Base output: %d per batch", r.Recipe().Output)
+					power := r.Recipe().Power
+					if r == a.Hydroponics && i/a.Cols > s.LobbyRow() {
+						power += 4
+					}
+					line("Power demand per batch: %d", power)
+					line("Last batch: %d units", b.Output)
+					line("Chemicals in stock: %d", s.Chemicals)
+					if r != a.ChemicalFactory {
+						line("Ready for delivery: %d meals", b.Ready)
+					}
+					if r == a.Spirulina {
+						line("Drying: %d meals", b.Drying)
+					}
 				case a.CommunityAILab, a.Datacenter:
 					if r == a.CommunityAILab {
 						line("Free community-owned AI for all producers")
@@ -311,7 +329,7 @@ func (g *Game) inspectArc(id int) {
 					}
 					line("Production bonus: 50%%")
 					line("Last day: extra / provider / kept locally")
-					for k, name := range []string{"Meals", "Water (m3)", "Recycling", "Electricity"} {
+					for k, name := range []string{"Meals", "Water (m3)", "Recycling", "Electricity", "Chemicals"} {
 						v := l.AI[k]
 						line("%s: %d / %d / %d", name, v.Bonus, v.Fee, v.Bonus-v.Fee)
 					}
@@ -499,7 +517,10 @@ func (g *Game) arcAccounts(kind int) {
 		amount := func(label string, v int64) { info(label + "\t" + arcCents(v)) }
 		if kind == arcTrade {
 			info("IMPORTS")
-			amount(fmt.Sprintf("Food (%d meals)", m.ImportMeals), m.ImportValue)
+			amount(fmt.Sprintf("Food (%d meals)", m.ImportMeals), m.ImportValue-m.ChemicalPurchases)
+			if m.ChemicalImports > 0 {
+				amount(fmt.Sprintf("Chemicals (%d units)", m.ChemicalImports), m.ChemicalPurchases)
+			}
 			amount(fmt.Sprintf("Grid power (%d units)", m.GridIn), m.GridCosts)
 			info("EXPORTS")
 			amount(fmt.Sprintf("Food (%d meals)", m.ExportMeals), m.ExportValue)
@@ -531,6 +552,9 @@ func (g *Game) arcAccounts(kind int) {
 			info("EXPENSES")
 			amount("Wages", m.Payroll)
 			amount("Food purchases", m.FoodPurchases)
+			if m.ChemicalPurchases > 0 {
+				amount("Chemical purchases", m.ChemicalPurchases)
+			}
 			amount("Grid purchases", m.GridCosts)
 			amount("Construction", m.Construction)
 			amount("Well drilling", m.Drilling)

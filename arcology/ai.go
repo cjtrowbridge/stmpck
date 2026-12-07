@@ -5,6 +5,8 @@ const (
 	AIWater
 	AIRecycling
 	AIPower
+	AIChemicals
+	AIKinds
 )
 
 type AIOutput struct{ Bonus, Fee int }

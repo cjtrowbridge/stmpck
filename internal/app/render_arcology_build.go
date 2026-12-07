@@ -17,8 +17,8 @@ var arcTabs = [...]struct {
 	rooms []a.Room
 }{
 	{"Homes", []a.Room{a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed, a.Lobby, a.LobbySeating}},
-	{"Food", []a.Room{a.Beds, a.SolarGarden, a.Kitchen, a.Franchise, a.Cafe}},
-	{"Infrastructure", []a.Room{a.Tank, a.Well, a.Recycler, a.Biogas, a.LargeBiogas, a.Treatment, a.CommunityAILab, a.Datacenter, a.Utility, a.Stairwell, a.Lift, a.FreightShaft}},
+	{"Food", []a.Room{a.Beds, a.SolarGarden, a.Kitchen, a.Franchise, a.Cafe, a.Mycoculture, a.Hydroponics, a.Aquaculture, a.Spirulina}},
+	{"Infrastructure", []a.Room{a.ChemicalFactory, a.Tank, a.Well, a.Recycler, a.Biogas, a.LargeBiogas, a.Treatment, a.CommunityAILab, a.Datacenter, a.Utility, a.Stairwell, a.Lift, a.FreightShaft}},
 	{"Civic", []a.Room{a.Center, a.Board, a.Chamber, a.Pub, a.Theater, a.Library, a.ArtistStudio, a.Office}},
 	{"Hotel", []a.Room{a.Hostel}},
 }
@@ -31,7 +31,7 @@ type arcBuilder struct {
 	message       string
 	sites         []bool
 	visible       [len(arcTabs)][]a.Room
-	allowed       [a.Hostel + 1]bool
+	allowed       [a.Spirulina + 1]bool
 }
 
 func (g *Game) openBuilder() {
@@ -40,7 +40,7 @@ func (g *Game) openBuilder() {
 }
 func (g *Game) refreshBlueprints() {
 	b := &g.arcBuild
-	b.allowed = [a.Hostel + 1]bool{}
+	b.allowed = [a.Spirulina + 1]bool{}
 	s := &g.games.Arcology
 	b.sites = make([]bool, len(s.Rooms))
 	for i := range s.Rooms {
@@ -256,6 +256,10 @@ func (g *Game) drawBuilder(dst *ebiten.Image, p palette) {
 }
 
 func (g *Game) drawBlueprintArt(dst *ebiten.Image, r a.Room, x, floor, width, height float64, p palette) {
+	if r.Height() > 1 {
+		width = min(width, height*float64(r.Width())/float64(r.Height()))
+		height = min(height, width*float64(r.Height())/float64(r.Width()))
+	}
 	art := r
 	power := uint8(0)
 	if r == a.SolarGarden {
@@ -266,10 +270,13 @@ func (g *Game) drawBlueprintArt(dst *ebiten.Image, r a.Room, x, floor, width, he
 	if r.LeisureReward() > 0 {
 		people = 4
 	}
-	drawArcRoomArt(dst, art, x, floor, width, height, p, power, int(g.tick), g.Theme == menu.Wireframe, false, true, people, false)
+	drawArcRoomArt(dst, art, x, floor, width, height, p, power, int(g.tick), g.Theme == menu.Wireframe, false, true, true, people, false)
 }
 
 func arcFlow(r a.Room) string {
+	if r.Industry() {
+		return r.Recipe().Description
+	}
 	if r == a.Hostel {
 		return "40 beds; $10/night or $300/month each"
 	}

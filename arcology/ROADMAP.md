@@ -17,7 +17,7 @@ The partnership starts with more capital and investment-weighted policy votes. T
 
 The two life paths are solarpunk and cyberpunk. Either founding charter can pursue either path. Act I ends with the ability to establish and connect additional arcologies. The [Act I design](README.md#act-i) describes the ground-level passenger and cargo flows, narrow buildable footprint, residential views, underground uses and zoomable terrain cutaway. The exact site width and expansion threshold remain open.
 
-The [Act I resource design](RESOURCES.md) sets the agricultural unlocks. Rain catchment and well drilling are available at founding where the site permits. The first rooftop harvest opens mycoculture, chemical production, hydroponics and recycling centers. With either water source built and the harvest complete, co-ops unlock biogas and corporations unlock sewage treatment. Aquaculture requires the charter’s operating sewage facility, sufficient recycling capacity and water. Humidity capture is a later shared upgrade. In the near-ideal Act I biome, use 150 meals per day as the 16-grower baseline before the charter adjustment. Later biomes have their own rooftop yields. Their exact values remain open. Per-bed yields, consumption rates, surplus handling and overflow consequences still need tuning.
+The [Act I resource design](RESOURCES.md) sets the agricultural unlocks. Rain catchment and well drilling are available at founding where the site permits. The first rooftop harvest opens recycling centers. At a peak population of 200 both charters unlock mycoculture, chemical production, hydroponics, aquaculture and spirulina. With either water source built and the harvest complete, co-ops unlock biogas and corporations unlock sewage treatment. Aquaculture and spirulina consume stored Recycling and water. Humidity capture is a later shared upgrade. In the near-ideal Act I biome, use 150 meals per day as the 16-grower baseline before the charter adjustment. Later biomes have their own rooftop yields. Their exact values remain open. Per-bed yields, consumption rates, surplus handling and overflow consequences still need tuning.
 
 ## Founding economy and simulation
 
@@ -202,6 +202,10 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 - [x] Include an office in both founding layouts. [plans/past/founding-office.md](plans/past/founding-office.md)
 
 - [x] Increase default co-op basic rent. [plans/past/coop-basic-rent.md](plans/past/coop-basic-rent.md)
+
+- [ ] Build four intensive production modules at 200 residents. [plans/current/intensive-industry.md](plans/current/intensive-industry.md)
+
+- [ ] Grow, dry and deliver spirulina. [plans/current/spirulina.md](plans/current/spirulina.md)
 
 ## Proposed scope
 

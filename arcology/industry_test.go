@@ -1,0 +1,104 @@
+package arcology
+
+import (
+	"encoding/json"
+	"testing"
+)
+
+func TestIntensiveSites(t *testing.T) {
+	for _, coop := range []bool{true, false} {
+		for r := Mycoculture; r <= Spirulina; r++ {
+			s := New(coop)
+			s.Cash = 10_000_000
+			s.PeakResidents = 199
+			s.ExpandSky()
+			i := (s.LobbyRow()-1)*Cols + s.East + 1
+			if s.Build(i, r) {
+				t.Fatal("early unlock", r)
+			}
+			s.PeakResidents++
+			upperRight := i - (r.Height()-1)*Cols + r.Width() - 1
+			s.Rooms[upperRight] = Apartment
+			if s.Build(i, r) {
+				t.Fatal("overlap", r)
+			}
+			s.Rooms[upperRight] = Empty
+			if !s.Build(i, r) || !s.Valid() {
+				t.Fatal("build", r)
+			}
+			for y := 0; y < r.Height(); y++ {
+				for x := 0; x < r.Width(); x++ {
+					j := i - y*Cols + x
+					if s.RoomAnchor(j) != i || s.Build(j, Apartment) {
+						t.Fatal("footprint", r, x, y)
+					}
+				}
+			}
+			if !s.Replace(i, Empty) || s.RoomAnchor(upperRight) != upperRight {
+				t.Fatal("remove", r)
+			}
+		}
+	}
+}
+func TestSpirulinaShipment(t *testing.T) {
+	s := New(true)
+	s.PeakResidents = 200
+	s.ExpandSky()
+	i := (s.LobbyRow()-1)*Cols + s.East + 1
+	home := i + 2
+	if !s.Build(i, Spirulina) || !s.Build(home, Hostel) {
+		t.Fatal("construction")
+	}
+	for n := 0; n < 5; n++ {
+		s.People = append(s.People, Resident{ID: n + 1, Home: home, Cash: 1000, Travel: Passenger{Level: -1}})
+	}
+	s.Water = 2
+	s.Recycling = 2
+	s.Export = false
+	s.NextDay()
+	if b := s.Production[i]; b.Drying != 70 || b.Ready != 0 || s.Last.Harvest != 70 || s.Water != 0 || s.Recycling != 0 {
+		t.Fatal("batch", b)
+	}
+	raw, _ := json.Marshal(s)
+	var loaded Settlement
+	if json.Unmarshal(raw, &loaded) != nil || !loaded.Valid() {
+		t.Fatal("drying save")
+	}
+	for loaded.DayTick < DayTicks/2 {
+		loaded.Tick()
+	}
+	if loaded.Food != 0 || loaded.Production[i].Drying != 70 {
+		t.Fatal("early shipment")
+	}
+	for loaded.DayTick < DayTicks-1 {
+		loaded.Tick()
+	}
+	if loaded.Food != 70 || loaded.Production[i].Drying != 0 {
+		t.Fatal("delivery", loaded.Food, loaded.Production[i])
+	}
+	loaded.NextDay()
+	if loaded.Production[i].Output != 0 {
+		t.Fatal("processed without inputs")
+	}
+}
+func TestIntensiveInputsAndImports(t *testing.T) {
+	s := New(false)
+	s.Cash = 5000
+	sites := []int{0, 4, 8, 12}
+	for j, r := range []Room{Hydroponics, ChemicalFactory, Mycoculture, Aquaculture} {
+		s.Rooms[sites[j]] = r
+	}
+	identity := func(_, n, _ int) int { return n }
+	s.Water = 10
+	s.Recycling = 4
+	power := s.runIndustry(sites, 4, identity)
+	if power != 18 || s.Chemicals != 6 || s.Water != 0 || s.Recycling != 0 || s.Last.Harvest != 144 || s.accounts().ChemicalImports != 0 {
+		t.Fatal("local production", power, s.Last.Harvest)
+	}
+	s.Chemicals = 1
+	s.Water = 3
+	s.runIndustry(sites, 1, identity)
+	if s.Cash != 4988 || s.Chemicals != 0 || s.accounts().ChemicalImports != 1 || s.accounts().ChemicalPurchases != 1200 || s.accounts().ImportValue != 1200 {
+		t.Fatal("chemical import")
+	}
+}
