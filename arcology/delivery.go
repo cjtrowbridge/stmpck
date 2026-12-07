@@ -70,7 +70,7 @@ func (s *Settlement) tickDeliveries() {
 			if busy {
 				continue
 			}
-			if t.Level+Street != from {
+			if t.Level+s.LobbyRow() != from {
 				s.request(p, from)
 				continue
 			}
@@ -101,7 +101,7 @@ func (s *Settlement) tickDeliveries() {
 				if busy {
 					continue
 				}
-				if t.Level+Street != to {
+				if t.Level+s.LobbyRow() != to {
 					s.request(p, to)
 					continue
 				}
@@ -170,7 +170,7 @@ func (s *Settlement) dispatchFreight() {
 						continue
 					}
 					if r.loaded {
-						delta := (from-Street)*FloorTicks - s.CarPositionAt(col, true, j)
+						delta := (from-s.LobbyRow())*FloorTicks - s.CarPositionAt(col, true, j)
 						if delta*r.dir < 0 || (r.end-from)*r.dir < 0 {
 							continue
 						}
@@ -209,18 +209,18 @@ func (s *Settlement) dispatchFreight() {
 			if r.loaded {
 				goal = r.end
 			}
-			*pos += direction(old, (goal-Street)*FloorTicks)
+			*pos += direction(old, (goal-s.LobbyRow())*FloorTicks)
 			for _, n := range r.riders[:r.count] {
 				p := &s.People[n]
 				d := &p.Delivery
 				from, to := d.Garden/Cols, d.Outlet/Cols
 				if d.Walk > 0 {
-					if *pos == (to-Street)*FloorTicks {
-						p.Travel.Level = to - Street
+					if *pos == (to-s.LobbyRow())*FloorTicks {
+						p.Travel.Level = to - s.LobbyRow()
 						d.Stage = ToOutlet
 						d.Walk = 0
 					}
-				} else if old == (from-Street)*FloorTicks || *pos == (from-Street)*FloorTicks {
+				} else if old == (from-s.LobbyRow())*FloorTicks || *pos == (from-s.LobbyRow())*FloorTicks {
 					d.Walk = 1
 				}
 			}

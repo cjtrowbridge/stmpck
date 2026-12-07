@@ -90,13 +90,13 @@ func (s *Settlement) planVisits() {
 
 		for j := range venues {
 			i := venues[(max(0, p.ID)%len(venues)+s.Day%len(venues)+j)%len(venues)]
-			out := returnTicks((Street+p.Travel.Level)*Cols, i)
+			out := returnTicks((s.LobbyRow()+p.Travel.Level)*Cols, i)
 			back := returnTicks(p.Home, i)
 			fee := s.Rooms[i].EntryFee()
 			if shiftEnd+out+hour/2+back > bedtime || fee > 0 && (p.Shift != DayShift || p.Hungry != 0 || p.Cash < fee+p.Rent+p.Meal) {
 				continue
 			}
-			row := p.Travel.Level + Street
+			row := p.Travel.Level + s.LobbyRow()
 			if row != i/Cols && !(s.Stairs(row) && s.Stairs(i/Cols) || s.LiftStop(row) && s.LiftStop(i/Cols)) {
 				continue
 			}

@@ -16,7 +16,7 @@ func (s *Settlement) Fault(i int) string {
 		if s.Table() > s.WellDepth {
 			return "Dry well — redrill"
 		}
-	case Biogas, Treatment:
+	case Biogas, Treatment, LargeBiogas:
 		if s.Sewage > 0 && s.Water == 0 && s.Last.Treated == 0 {
 			return "Needs process water"
 		}

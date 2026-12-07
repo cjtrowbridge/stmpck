@@ -15,18 +15,18 @@ type arcInspection struct {
 	opened         time.Time
 }
 
-func arcBayName(i int) string {
-	if i/a.Cols > a.Street {
-		return fmt.Sprintf("B%d, bay %d", i/a.Cols-a.Street, i%a.Cols+1)
+func arcBayName(s *a.Settlement, i int) string {
+	if i/a.Cols > s.LobbyRow() {
+		return fmt.Sprintf("B%d, bay %d", i/a.Cols-s.LobbyRow(), i%a.Cols+1)
 	}
-	return fmt.Sprintf("floor %d, bay %d", a.Street-i/a.Cols+1, i%a.Cols+1)
+	return fmt.Sprintf("floor %d, bay %d", s.LobbyRow()-i/a.Cols+1, i%a.Cols+1)
 }
 
 // Use the same commute and delivery stages that move the residents on screen.
 // Apartment membership is listed separately even while the resident is away.
 func arcLocation(s *a.Settlement, p *a.Resident) int {
 	t, d := p.Travel, p.Delivery
-	row := t.Level + a.Street
+	row := t.Level + s.LobbyRow()
 	if t.StairTick > 0 {
 		if t.StairBay > 0 {
 			return row*a.Cols + t.StairBay - 1
@@ -39,16 +39,16 @@ func arcLocation(s *a.Settlement, p *a.Resident) int {
 	if t.Riding || t.Wait > 0 || (d.Amount > 0 && d.Freight && d.Stage == a.InTransit && d.Walk > 0) {
 		col := t.Column()
 		if t.Riding {
-			row = a.Street + s.CarPositionAt(col, false, t.Car)/a.FloorTicks
+			row = s.LobbyRow() + s.CarPositionAt(col, false, t.Car)/a.FloorTicks
 		}
 		if d.Freight && d.Walk > 0 {
 			col = d.Column()
-			row = a.Street + s.CarPositionAt(col, true, d.Car)/a.FloorTicks
+			row = s.LobbyRow() + s.CarPositionAt(col, true, d.Car)/a.FloorTicks
 		}
 		return row*a.Cols + col
 	}
 	if t.EntryTicks > 0 {
-		return a.Street*a.Cols + s.West
+		return s.LobbyRow()*a.Cols + s.West
 	}
 	if s.DeliveryActive(p) {
 		if row == d.Outlet/a.Cols && d.Stage == a.ToOutlet {
@@ -66,7 +66,7 @@ func arcLocation(s *a.Settlement, p *a.Resident) int {
 	return -1
 }
 func arcEastStairs(s *a.Settlement, p *a.Resident, top int) bool {
-	bottom := max(p.Travel.Level+a.Street, p.Travel.Destination)
+	bottom := max(p.Travel.Level+s.LobbyRow(), p.Travel.Destination)
 	if bottom > s.BasementBottom(s.StairWest) {
 		return true
 	}
@@ -122,7 +122,7 @@ func (g *Game) inspectArc(id int) {
 				continue
 			}
 			found = true
-			line("Home: %s", arcBayName(p.Home))
+			line("Home: %s", arcBayName(s, p.Home))
 			line("Job: %s", p.Job)
 			if p.Shift == a.DayShift {
 				line("Day shift: 08:00 to 16:00")
@@ -132,7 +132,7 @@ func (g *Game) inspectArc(id int) {
 				line("Asleep at home")
 			}
 			if job := s.Workplace(p); job != p.Home {
-				line("Work: %s", arcBayName(job))
+				line("Work: %s", arcBayName(s, job))
 			}
 			line("Account: %s", arcDollars(p.Cash))
 			line("Last wage: %s", arcDollars(p.Wage))
@@ -150,7 +150,7 @@ func (g *Game) inspectArc(id int) {
 			case -1:
 				line("Between rooms")
 			default:
-				line("Location: %s", arcBayName(loc))
+				line("Location: %s", arcBayName(s, loc))
 			}
 			switch {
 			case t.EntryTicks > 0:
@@ -165,12 +165,12 @@ func (g *Game) inspectArc(id int) {
 				line("No passenger trip underway")
 			}
 			if t.Wait > 0 || t.StairTick > 0 || t.Riding {
-				line("Destination: floor %d", a.Street-t.Destination+1)
+				line("Destination: floor %d", s.LobbyRow()-t.Destination+1)
 			}
 			if d.Amount > 0 {
 				line("Carrying / collecting %d meals", d.Amount)
-				line("Garden: %s", arcBayName(d.Garden))
-				line("Outlet: %s", arcBayName(d.Outlet))
+				line("Garden: %s", arcBayName(s, d.Garden))
+				line("Outlet: %s", arcBayName(s, d.Outlet))
 				stages := []string{"", "To garden", "To transport", "In transit", "To outlet"}
 				line("%s   Walk %d/%d", stages[d.Stage], d.Walk, a.WalkTicks)
 				mode := "Stairs"
@@ -190,14 +190,14 @@ func (g *Game) inspectArc(id int) {
 		}
 	} else {
 		if id != arcRoster {
-			line("%s", arcBayName(i))
+			line("%s", arcBayName(s, i))
 			l := s.Last
 			if g.arcStair != 0 {
 				col := s.StairWest
 				if g.arcStair == eastStair {
 					col = s.StairEast
 				}
-				line("%s to floor %s", arcFloorName(s.BasementBottom(col)), arcFloorName(arcStairTopRow(s, col)))
+				line("%s to floor %s", arcFloorName(s.BasementBottom(col)-s.UpperRows), arcFloorName(arcStairTopRow(s, col)-s.UpperRows))
 			} else {
 				if r.ServesPatrons() {
 					line("Lifetime patrons served: %d", s.Patrons[i])
@@ -298,7 +298,7 @@ func (g *Game) inspectArc(id int) {
 					line("This garden: %d loads, %d meals", loads, meals)
 				case a.Stairwell:
 					if top, bottom, ok := s.StairSpan(i % a.Cols); ok {
-						line("%s to floor %s", arcFloorName(bottom), arcFloorName(top))
+						line("%s to floor %s", arcFloorName(bottom-s.UpperRows), arcFloorName(top-s.UpperRows))
 					}
 				case a.Tank:
 					line("Tank capacity: %d m3", a.TankUnits)
@@ -308,7 +308,11 @@ func (g *Game) inspectArc(id int) {
 					line("Well depth / table: %d / %d m", s.WellDepth, s.Table())
 					line("Pumped: %d / %d m3 per day", l.Pumped, a.WellDailyYield)
 					line("Redrill cost: %s", arcDollars(s.DrillCost()))
-				case a.Recycler, a.Biogas, a.Treatment:
+				case a.Recycler, a.Biogas, a.LargeBiogas, a.Treatment:
+					if r == a.LargeBiogas {
+						line("2 x 2 bays; up to 480 sewage loads/day")
+						line("3 power units per treated load")
+					}
 					line("Settlement sewage treated: %d", l.Treated)
 					line("Material recovered: %d", l.Recovered)
 					line("Sewage / garbage: %d / %d", s.Sewage, s.Garbage)

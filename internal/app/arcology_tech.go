@@ -8,25 +8,46 @@ import (
 	"math"
 )
 
-var techBranches = []struct {
+type techBranch struct {
 	name  string
 	rooms []a.Room
-}{
+}
+
+var sharedTech = []techBranch{
 	{"Founding", []a.Room{a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed, a.Lobby, a.LobbySeating, a.Utility, a.Stairwell, a.Beds, a.SolarGarden, a.Tank, a.Well}},
-	{"Resident co-op", []a.Room{a.Center, a.Kitchen}},
-	{"Investor-led partnership", []a.Room{a.Board, a.Chamber, a.Franchise}},
-	{"First rooftop harvest", []a.Room{a.Recycler}},
-	{"Harvest + tank or well + co-op", []a.Room{a.Biogas}},
-	{"Harvest + tank or well + partnership", []a.Room{a.Treatment}},
 	{"15 residents", []a.Room{a.Cafe, a.Library, a.Pub}},
 	{"20 residents", []a.Room{a.Theater}},
-	{"50 residents: upper floors and elevators", []a.Room{a.Lift, a.FreightShaft}},
+	{"50 residents: expand up and down, build elevators", []a.Room{a.Lift, a.FreightShaft}},
 	{"75 residents", []a.Room{a.ArtistStudio, a.Office}},
+}
+
+func charterBranches(coop bool) []techBranch {
+	root := techBranch{"Ownership: investor-led partnership", []a.Room{a.Board, a.Chamber, a.Franchise}}
+	sewage := a.Treatment
+	if coop {
+		root = techBranch{"Ownership: resident co-op", []a.Room{a.Center, a.Kitchen}}
+		sewage = a.Biogas
+	}
+	branches := []techBranch{root, sharedTech[0], {"First rooftop harvest", []a.Room{a.Recycler}}, {"Harvest + tank or well", []a.Room{sewage}}}
+	branches = append(branches, sharedTech[1:]...)
+	if coop {
+		branches = append(branches, techBranch{"100 residents + biogas prerequisites", []a.Room{a.LargeBiogas}})
+	}
+	return branches
+}
+
+var ownershipTrees = [2][]techBranch{charterBranches(false), charterBranches(true)}
+
+func techTree(t a.TechnologyState) []techBranch {
+	if t.Coop {
+		return ownershipTrees[1]
+	}
+	return ownershipTrees[0]
 }
 
 func techCount(t a.TechnologyState) (int, int) {
 	have, total := 0, 0
-	for _, b := range techBranches {
+	for _, b := range techTree(t) {
 		for _, r := range b.rooms {
 			total++
 			if t.Unlocked(r) {
@@ -70,7 +91,7 @@ func (g *Game) drawTech(dst *ebiten.Image, p palette) {
 	state := g.games.Arcology.Technology()
 	if t.chart == nil || state != t.state || t.theme != int(g.Theme) {
 		if t.chart == nil {
-			t.chart = ebiten.NewImage(techWidth, techChartHeight())
+			t.chart = ebiten.NewImage(techWidth, techChartHeight(state))
 		}
 		t.state, t.theme = state, int(g.Theme)
 		g.paintTech(t.chart, state, p)
@@ -90,9 +111,9 @@ func (g *Game) drawTech(dst *ebiten.Image, p palette) {
 		centered(dst, name, x+19, 23, p.ink)
 	}
 }
-func techChartHeight() int {
+func techChartHeight(t a.TechnologyState) int {
 	h := 0
-	for _, b := range techBranches {
+	for _, b := range techTree(t) {
 		h += 50 + 66*((len(b.rooms)+1)/2)
 	}
 	return h + 200
@@ -100,7 +121,13 @@ func techChartHeight() int {
 func (g *Game) paintTech(dst *ebiten.Image, t a.TechnologyState, p palette) {
 	dst.Fill(p.background)
 	y := 10
-	for _, b := range techBranches {
+	for idx, b := range techTree(t) {
+		if idx == 0 {
+			line(dst, 5, 24, 9, 24, 2, p.a)
+		} else {
+			line(dst, 5, 24, 5, float64(y+14), 2, p.a)
+			line(dst, 5, float64(y+14), 13, float64(y+14), 2, p.a)
+		}
 		rect(dst, 8, float64(y), 593, 28, p.edge)
 		label(dst, b.name, 16, y+18, p.ink)
 		y += 34
@@ -192,5 +219,5 @@ func (g *Game) techInput() {
 		g.pressed = false
 	}
 	t.x = math.Max(min(8., float64(g.width)-techWidth*t.zoom-8), math.Min(t.x, 8))
-	t.y = math.Max(min(54., float64(g.height)-float64(techChartHeight())*t.zoom-8), math.Min(t.y, 54))
+	t.y = math.Max(min(54., float64(g.height)-float64(techChartHeight(t.state))*t.zoom-8), math.Min(t.y, 54))
 }

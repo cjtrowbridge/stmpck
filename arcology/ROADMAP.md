@@ -187,6 +187,14 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Use the same stairs throughout the arcology. [plans/past/stairwell-parity.md](plans/past/stairwell-parity.md)
 
+- [ ] Unlock continuing vertical expansion. [plans/current/vertical-growth.md](plans/current/vertical-growth.md)
+
+- [ ] Animate the hoist drum from car travel. [plans/current/hoist-drum.md](plans/current/hoist-drum.md)
+
+- [ ] Branch the tech tree from the chosen charter. [plans/current/charter-tree.md](plans/current/charter-tree.md)
+
+- [ ] Build a two-story large biogas reactor. [plans/current/large-biogas.md](plans/current/large-biogas.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

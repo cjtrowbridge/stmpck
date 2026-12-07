@@ -549,6 +549,12 @@ func TestPlaceBelowBasement(t *testing.T) {
 	g.Selected = play.ArcologyID
 	g.games.Arcology = arcology.New(true)
 	s := &g.games.Arcology
+	g.arcBuild.selected = arcology.Apartment
+	g.refreshBlueprints()
+	if g.arcBuild.sites[s.Floors()*arcology.Cols+s.West+1] {
+		t.Fatal("early excavation site")
+	}
+	s.PeakResidents = 50
 	for n := 0; n < 9; n++ {
 		row := s.Floors()
 		i := row*arcology.Cols + s.West + 1
@@ -643,12 +649,20 @@ func TestTopModuleRaiseActions(t *testing.T) {
 }
 func TestTechnologyCatalogCoverage(t *testing.T) {
 	seen := map[arcology.Room]bool{}
-	for _, branch := range techBranches {
-		for _, r := range branch.rooms {
-			if seen[r] || arcFlow(r) == "" {
-				t.Fatal(r)
+	for charter, tree := range ownershipTrees {
+		local := map[arcology.Room]bool{}
+		for _, branch := range tree {
+			for _, r := range branch.rooms {
+				if local[r] || arcFlow(r) == "" {
+					t.Fatal(r)
+				}
+				local[r] = true
+				seen[r] = true
 			}
-			seen[r] = true
+		}
+		coop := charter == 1
+		if local[arcology.Center] != coop || local[arcology.LargeBiogas] != coop || local[arcology.Board] == coop || local[arcology.Treatment] == coop {
+			t.Fatal("charter catalog", charter)
 		}
 	}
 	for _, tab := range arcTabs {

@@ -303,3 +303,7 @@ Firefox exercised the upper-end arrow, well setting, stats-grid entry, chart dra
 
 The founding and constructed stairs share the shaft renderer. Added stairs use their own roof landing for rider positioning, reach the existing basement through clear bays, and can extend with nearby floor construction. The technology map identifies the upper-floor unlock at 50 residents.
 Native tests and the release browser verified constructed stairs, including restoration and extension of an old shaft. Public Linux, WebAssembly and Android artifacts verified at 753fe1a. The Pixel 4a running build 28 offered the matching build 69 APK.
+
+### Continuing vertical construction and late biogas capacity
+
+The 50-resident milestone opens construction in both directions. Regression checks reach floor 24 and B12 and reload the settlement with the same homes, disabled stops and patron counts. The front car's signed position sets the hoist drum angle. The illustrated tech count and branches now follow the chosen charter. The co-op's 100-resident reactor occupies four bays, processes up to 480 sewage loads per day and generates power from the amount treated. Regression checks cover siting, production and removal. Reviewed the regenerated wireframe, default and vivid Arcology thumbnails and representative animation frames. The full gallery manifest covers 105 images and 3,093,907 bytes.

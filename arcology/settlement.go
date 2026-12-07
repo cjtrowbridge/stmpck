@@ -41,6 +41,7 @@ const (
 	Stairwell
 	FreightShaft
 	Cafe
+	LargeBiogas
 )
 const ApartmentPlaces = 3
 const FarmJobs = 4
@@ -53,7 +54,7 @@ const Street = 4
 const FirstCol = (Cols - 4) / 2
 const Founding = (Street-1)*Cols + FirstCol
 
-var names = [...]string{"Open bay", "Elevator shaft", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Studio apt", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine", "1b apt", "2b apt", "3b apt", "Solarpunk rooftop garden", "Pub", "Movie theater", "Library", "Artist studios", "Office space", "Stairwell", "Freight shaft", "Cafe"}
+var names = [...]string{"Open bay", "Elevator shaft", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Studio apt", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine", "1b apt", "2b apt", "3b apt", "Solarpunk rooftop garden", "Pub", "Movie theater", "Library", "Artist studios", "Office space", "Stairwell", "Freight shaft", "Cafe", "Large biogas reactor"}
 var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10, 0, 0, 10, 1}
 
 func (r Room) Name() string { return names[r] }
@@ -77,6 +78,7 @@ type Ledger struct {
 	Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int
 }
 type Settlement struct {
+	UpperRows        int  `json:",omitempty"`
 	FullStairwells   bool `json:",omitempty"`
 	HarvestRemainder int  `json:",omitempty"` // Fraction of a meal in units of 1/64.
 
@@ -173,6 +175,13 @@ func (s *Settlement) DrillCost() int {
 // An occupied eastern bay from an older save keeps its own fit-out.
 func (s *Settlement) RoomAnchor(i int) int {
 	if i >= 0 && i < len(s.Rooms) && s.Rooms[i] == Empty {
+		if i+Cols < len(s.Rooms) {
+			for j := 0; j <= min(i%Cols, 1); j++ {
+				if s.Rooms[i+Cols-j] == LargeBiogas {
+					return i + Cols - j
+				}
+			}
+		}
 		for offset := 1; offset <= min(i%Cols, 2); offset++ {
 			r := s.Rooms[i-offset]
 			if r.Width() > offset {
@@ -185,12 +194,29 @@ func (s *Settlement) RoomAnchor(i int) int {
 	}
 	return i
 }
+func (s *Settlement) validReactor(i int) bool {
+	if i < Cols || i%Cols == Cols-1 || i/Cols == s.LobbyRow() || i/Cols-1 == s.LobbyRow() {
+		return false
+	}
+	for _, j := range []int{i - Cols, i - Cols + 1, i + 1} {
+		if s.Rooms[j] != Empty || s.RoomAnchor(j) != i {
+			return false
+		}
+	}
+	return true
+}
 func (r Room) Width() int {
 	switch r {
-	case Kitchen, Chamber, TwoBed, Library, ArtistStudio, Office:
+	case Kitchen, Chamber, TwoBed, Library, ArtistStudio, Office, LargeBiogas:
 		return 2
 	case ThreeBed, Pub, Theater:
 		return 3
+	}
+	return 1
+}
+func (r Room) Height() int {
+	if r == LargeBiogas {
+		return 2
 	}
 	return 1
 }
@@ -213,6 +239,17 @@ func (s *Settlement) fits(i int, r Room) bool {
 	if i%Cols+r.Width() > Cols {
 		return false
 	}
+	if r.Height() > 1 {
+		if i < Cols || s.Rooms[i] != Empty || i/Cols-1 == s.LobbyRow() || i/Cols == s.LobbyRow() {
+			return false
+		}
+		for j := 0; j < r.Width(); j++ {
+			upper := i - Cols + j
+			if s.Rooms[upper] != Empty || s.RoomAnchor(upper) != upper || s.MachineryAt(upper%Cols, upper/Cols) || i/Cols > s.BasementBottom(col+j)+1 {
+				return false
+			}
+		}
+	}
 	for j := 1; j < r.Width(); j++ {
 		if s.MachineryAt((i+j)%Cols, i/Cols) || s.Rooms[i+j] != Empty || s.RoomAnchor(i+j) != i+j {
 			return false
@@ -225,25 +262,25 @@ func (s *Settlement) fits(i int, r Room) bool {
 // Existing garden beds also establish a slab in older flat-roof settlements.
 func (s *Settlement) RoofDeckAt(col int) int {
 	deck := s.roofDeckWithoutHoist(col)
-	if head := s.MachineryRow(col); head < Street {
+	if head := s.MachineryRow(col); head < s.LobbyRow() {
 		return min(deck, head-1)
 	}
 	return deck
 }
 func (s *Settlement) roofDeckWithoutHoist(col int) int {
-	for row := 0; row < Street; row++ {
+	for row := 0; row < s.LobbyRow(); row++ {
 		r := s.Rooms[s.RoomAnchor(row*Cols+col)]
 		if r == Beds || r == Tank {
-			return min(row, Street-1-s.AccessFloors[col])
+			return min(row, s.LobbyRow()-1-s.AccessFloors[col])
 		}
 		if r != Empty {
-			return min(row-1, Street-1-s.AccessFloors[col])
+			return min(row-1, s.LobbyRow()-1-s.AccessFloors[col])
 		}
 	}
-	return Street - 1 - s.AccessFloors[col]
+	return s.LobbyRow() - 1 - s.AccessFloors[col]
 }
 func (s *Settlement) RoofDeckRow() int {
-	deck := Street - 1
+	deck := s.LobbyRow() - 1
 	for col := s.West; col <= s.East; col++ {
 		deck = min(deck, s.RoofDeckAt(col))
 	}
@@ -264,7 +301,7 @@ func (s *Settlement) Options(i int) []Room {
 		if s.FreightOnly(col) {
 			r = FreightShaft
 		}
-		if row < Street-2 && !s.liftAvailable() {
+		if row < s.LobbyRow()-2 && !s.liftAvailable() {
 			return nil
 		}
 		for _, opt := range s.transportOptions(i) {
@@ -274,10 +311,13 @@ func (s *Settlement) Options(i int) []Room {
 		}
 		return nil
 	}
+	if row > s.BasementBottom(col) && !s.liftAvailable() {
+		return nil
+	}
 	if row > s.BasementBottom(col)+1 {
 		return nil
 	}
-	if row < Street-3 && !s.liftAvailable() {
+	if row < s.LobbyRow()-3 && !s.liftAvailable() {
 		if col < s.West || col > s.East || row != s.RoofDeckAt(col) {
 			return nil
 		}
@@ -300,13 +340,13 @@ func (s *Settlement) Options(i int) []Room {
 	if col < s.West-1 || col > s.East+1 {
 		return nil
 	}
-	if row == Street {
+	if row == s.LobbyRow() {
 		return append([]Room{Lobby, LobbySeating}, s.transportOptions(i)...)
 	}
 	tech := s.Technology()
 	rooms := []Room{Apartment}
-	for _, r := range []Room{Franchise, Well, Recycler, Biogas, Treatment} {
-		if tech.Unlocked(r) && (r != Well || !s.Has(Well)) {
+	for _, r := range []Room{Franchise, Well, Recycler, Biogas, Treatment, LargeBiogas} {
+		if tech.Unlocked(r) && s.fits(i, r) && (r != Well || !s.Has(Well)) {
 			rooms = append(rooms, r)
 		}
 	}
@@ -321,7 +361,7 @@ func (s *Settlement) Options(i int) []Room {
 			rooms = append(rooms, r)
 		}
 	}
-	if row <= Street {
+	if row <= s.LobbyRow() {
 		rooms = append(rooms, Tank)
 	}
 	if col >= s.West && col <= s.East && row == s.RoofDeckAt(col) {
@@ -353,7 +393,7 @@ func (s *Settlement) Build(i int, r Room) bool {
 			} else if r == Lift || r == Stairwell || r == FreightShaft {
 				s.buildTransport(i, r)
 			} else {
-				s.connectRoof(i, r)
+				s.connectRoof(i-(r.Height()-1)*Cols, r)
 				if r != Beds {
 					for j := 0; j < r.Width(); j++ {
 						s.raiseGarden(i + j)
@@ -443,7 +483,7 @@ func (s *Settlement) NextDay() {
 	m := s.accounts()
 	s.Last = Ledger{}
 	l := &s.Last
-	counts := [Cafe + 1]int{}
+	counts := [LargeBiogas + 1]int{}
 	for _, r := range s.Rooms {
 		counts[r]++
 	}
@@ -687,13 +727,14 @@ func (s *Settlement) NextDay() {
 	}
 	s.Sewage += len(s.People)
 	s.Garbage += l.Served
+	largeCapacity := counts[LargeBiogas] * 4 * TreatmentLoads
 	plants := counts[Biogas] + counts[Treatment]
 	if s.BudgetVersion == 0 {
-		l.Treated = min(s.Water, s.Sewage, plants*6)
+		l.Treated = min(s.Water, s.Sewage, plants*6+largeCapacity)
 		s.Water -= l.Treated
 	} else {
 		// One cubic meter of process water supports up to twenty resident loads.
-		l.Treated = min(s.Water*20, s.Sewage, plants*TreatmentLoads)
+		l.Treated = min(s.Water*20, s.Sewage, plants*TreatmentLoads+largeCapacity)
 		s.Water -= (l.Treated + 19) / 20
 	}
 	s.Sewage -= l.Treated
@@ -701,7 +742,7 @@ func (s *Settlement) NextDay() {
 	s.Garbage -= sorted
 	l.Recovered = sorted
 	if s.Coop {
-		l.Power = l.Treated
+		l.Power = l.Treated + 2*min(l.Treated, largeCapacity)
 		l.Recovered += l.Treated
 	}
 	s.Recycling += l.Recovered
@@ -738,7 +779,7 @@ func (s *Settlement) farmQuarters() int {
 	return 3
 }
 func (s *Settlement) Valid() bool {
-	if len(s.Rooms) < Cells+Cols || len(s.Rooms)%Cols != 0 || len(s.Rooms) != len(s.Paid) || len(s.Rooms) != len(s.GardenPower) {
+	if s.UpperRows < 0 || s.UpperRows > s.Floors()-Rows || len(s.Rooms) < Cells+Cols || len(s.Rooms)%Cols != 0 || len(s.Rooms) != len(s.Paid) || len(s.Rooms) != len(s.GardenPower) {
 		return false
 	}
 	if s.HarvestRemainder < 0 || s.HarvestRemainder >= 64 {
@@ -748,7 +789,7 @@ func (s *Settlement) Valid() bool {
 		return false
 	}
 	for _, depth := range s.BasementDepth {
-		if depth < 0 || depth > s.Floors()-Rows {
+		if depth < 0 || depth > s.Floors()-Rows-s.UpperRows {
 			return false
 		}
 	}
@@ -763,12 +804,12 @@ func (s *Settlement) Valid() bool {
 		}
 	}
 	for _, h := range s.AccessFloors {
-		if h < 0 || h > Street {
+		if h < 0 || h > s.LobbyRow() {
 			return false
 		}
 	}
 	for _, h := range s.StairRise {
-		if h < 0 || h > Street {
+		if h < 0 || h > s.LobbyRow() {
 			return false
 		}
 	}
@@ -791,8 +832,14 @@ func (s *Settlement) Valid() bool {
 				}
 			}
 		}
-		if s.Paid[i] < 0 || (i/Cols == Street && i%Cols >= s.West && i%Cols <= s.East && r != Lobby && r != LobbySeating && r != Lift && r != FreightShaft && r != Stairwell) {
+		if s.Paid[i] < 0 || (i/Cols == s.LobbyRow() && i%Cols >= s.West && i%Cols <= s.East && r != Lobby && r != LobbySeating && r != Lift && r != FreightShaft && r != Stairwell) {
 			return false
+		}
+		if r == LargeBiogas {
+			if !s.validReactor(i) {
+				return false
+			}
+			continue
 		}
 		if r != FreightShaft && r != Stairwell && r > LobbySeating && !r.Housing() && r.LeisureReward() == 0 && r.TenantJobs() == 0 {
 			return false
@@ -832,9 +879,9 @@ func (s *Settlement) RivalTick() bool {
 	}
 	switch s.Day {
 	case 0:
-		s.Build(Founding-1, Apartment)
+		s.Build(s.UpperRows*Cols+Founding-1, Apartment)
 		if !s.Coop {
-			s.Build(Founding+4, Franchise)
+			s.Build(s.UpperRows*Cols+Founding+4, Franchise)
 		}
 	case 1:
 		s.Build(s.RoofDeckAt(FirstCol)*Cols+FirstCol, Beds)
@@ -843,12 +890,12 @@ func (s *Settlement) RivalTick() bool {
 		s.Build(s.RoofDeckAt(FirstCol+3)*Cols+FirstCol+3, Tank)
 	case 3:
 		if s.Coop {
-			s.Build(Founding-2, Biogas)
+			s.Build(s.UpperRows*Cols+Founding-2, Biogas)
 		} else {
-			s.Build(Founding-2, Treatment)
+			s.Build(s.UpperRows*Cols+Founding-2, Treatment)
 		}
 	case 4:
-		s.Build((Street+1)*Cols+FirstCol+1, Recycler)
+		s.Build((s.LobbyRow()+1)*Cols+FirstCol+1, Recycler)
 	}
 	return s.Tick()
 }

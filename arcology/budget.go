@@ -15,7 +15,7 @@ const TankUnits = 12
 // shell, utility room and charter rooms are contributed assets.
 var projectCosts = [...]int{
 	Cafe: 95_000, FreightShaft: 240_000, Stairwell: 35_000, Lift: 150_000, OneBed: 450_000, TwoBed: 625_000, ThreeBed: 800_000, Pub: 240_000, Theater: 360_000, Library: 180_000, ArtistStudio: 320_000, Office: 400_000, SolarGarden: 18_000, Apartment: 400_000, Beds: 250, FreightLift: 240_000, LobbySeating: 5_000, Lobby: 0, Tank: 24_000, Recycler: 180_000,
-	Biogas: 380_000, Treatment: 300_000, Franchise: 480_000, Utility: 0,
+	LargeBiogas: 1_520_000, Biogas: 380_000, Treatment: 300_000, Franchise: 480_000, Utility: 0,
 }
 
 func (s *Settlement) Quote(r Room) int {
@@ -51,6 +51,9 @@ func (s *Settlement) UnmarshalJSON(data []byte) error {
 	}
 	if err := json.Unmarshal(data, &record); err != nil {
 		return err
+	}
+	if record.UpperRows < 0 || record.UpperRows > max(0, len(record.Rooms)/Cols-Rows-1) {
+		return errors.New("invalid upper floor count")
 	}
 	if record.Capital < 0 || record.Cash < 0 || record.Capital > math.MaxInt-record.Cash {
 		return errors.New("invalid settlement balance")

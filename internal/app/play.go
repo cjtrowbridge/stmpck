@@ -199,7 +199,7 @@ func (g *Game) startGame() {
 			g.startArcClock()
 			g.arcStair = 0
 			g.arcFocus = false
-			g.cursor = arcology.Founding - 1
+			g.cursor = g.games.Arcology.UpperRows*arcology.Cols + arcology.Founding - 1
 			g.arcChoice = 0
 		}
 		if g.Selected == play.RobinsonID {
@@ -242,7 +242,7 @@ func (g *Game) startGame() {
 		g.startArcClock()
 		g.arcStair = 0
 		g.arcFocus = false
-		g.cursor = arcology.Founding - 1
+		g.cursor = g.games.Arcology.UpperRows*arcology.Cols + arcology.Founding - 1
 		g.arcChoice = 0
 	}
 	g.aiClock = 0

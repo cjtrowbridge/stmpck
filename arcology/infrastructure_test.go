@@ -94,6 +94,7 @@ func TestAddedStairServesWing(t *testing.T) {
 	if !s.Build((Street-1)*Cols+col+1, Apartment) || !s.Build((Street-2)*Cols+col+1, Apartment) {
 		t.Fatal("wing")
 	}
+	s.PeakResidents = 50
 	if !s.Build(Rows*Cols+col+1, Apartment) {
 		t.Fatal("basement")
 	}

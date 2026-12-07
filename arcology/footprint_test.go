@@ -92,6 +92,7 @@ func TestExcavatedFloors(t *testing.T) {
 
 func TestBuild60BasementMigration(t *testing.T) {
 	old := New(true)
+	old.PeakResidents = 50
 	old.LayoutVersion = 2 // Last allocated row was a paid, empty concrete floor.
 	data, _ := json.Marshal(old)
 	var s Settlement

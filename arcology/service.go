@@ -19,7 +19,7 @@ func (s *Settlement) service(col int) *ShaftService {
 	return s.ShaftServices[col]
 }
 func (s *Settlement) CarCount(col int, freight bool) int {
-	if freight && !s.HasFreight(col) || !freight && s.FreightOnly(col) || !s.BuiltStop(col, Street) {
+	if freight && !s.HasFreight(col) || !freight && s.FreightOnly(col) || !s.BuiltStop(col, s.LobbyRow()) {
 		return 0
 	}
 	v := s.ShaftServices[col]
@@ -90,7 +90,7 @@ func (s *Settlement) ToggleStop(col, row int) bool {
 	if !s.ShaftStop(col, row) {
 		for i := range s.People {
 			t := &s.People[i].Travel
-			if t.Wait > 0 && t.Column() == col && (t.Level+Street == row || t.Destination == row) {
+			if t.Wait > 0 && t.Column() == col && (t.Level+s.LobbyRow() == row || t.Destination == row) {
 				t.Wait = 0
 			}
 		}
@@ -98,10 +98,10 @@ func (s *Settlement) ToggleStop(col, row int) bool {
 	return true
 }
 func (s *Settlement) IsGarage(i int) bool {
-	return i >= 0 && i < Cells && i/Cols == Street && (s.Rooms[i] == Lobby || s.Rooms[i] == LobbySeating) && s.GarageBays&(1<<(i%Cols)) != 0
+	return i >= 0 && i < len(s.Rooms) && i/Cols == s.LobbyRow() && (s.Rooms[i] == Lobby || s.Rooms[i] == LobbySeating) && s.GarageBays&(1<<(i%Cols)) != 0
 }
 func (s *Settlement) ToggleGarage(i int) bool {
-	if i < 0 || i >= Cells || i/Cols != Street || (s.Rooms[i] != Lobby && s.Rooms[i] != LobbySeating) {
+	if i < 0 || i >= len(s.Rooms) || i/Cols != s.LobbyRow() || (s.Rooms[i] != Lobby && s.Rooms[i] != LobbySeating) {
 		return false
 	}
 	s.GarageBays ^= 1 << (i % Cols)
@@ -109,12 +109,12 @@ func (s *Settlement) ToggleGarage(i int) bool {
 }
 func (s *Settlement) validServices() bool {
 	for col, v := range s.ShaftServices {
-		if v == nil || !s.BuiltStop(col, Street) || len(v.Passenger) >= MaxCars || len(v.Freight) >= MaxCars {
+		if v == nil || !s.BuiltStop(col, s.LobbyRow()) || len(v.Passenger) >= MaxCars || len(v.Freight) >= MaxCars {
 			return false
 		}
 		for _, cars := range [][]int{v.Passenger, v.Freight} {
 			for _, p := range cars {
-				if p < -Street*FloorTicks || p > (s.Floors()-Street-1)*FloorTicks || !s.BuiltStop(col, Street+p/FloorTicks) {
+				if p < -s.LobbyRow()*FloorTicks || p > (s.Floors()-s.LobbyRow()-1)*FloorTicks || !s.BuiltStop(col, s.LobbyRow()+p/FloorTicks) {
 					return false
 				}
 			}

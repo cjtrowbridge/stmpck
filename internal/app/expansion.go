@@ -414,6 +414,14 @@ func heldDirection() (left, right, up, down bool) {
 }
 func (g *Game) updateExpansion() bool {
 	if g.Selected == play.ArcologyID {
+		if n := g.games.Arcology.ExpandSky(); n > 0 {
+			g.cursor += n * arcology.Cols
+			g.arcTapTime = time.Time{}
+			if g.arcBuild.open || g.arcBuild.placing {
+				g.refreshBlueprints()
+			}
+		}
+		g.games.Rival.ExpandSky()
 		for range g.games.Arcology.Rate() {
 			g.games.Rival.RivalTick()
 			g.games.Arcology.Tick()

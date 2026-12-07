@@ -11,19 +11,19 @@ func absDistance(a, b int) int { return max(a-b, b-a) }
 func (s *Settlement) transportOptions(i int) []Room {
 	row, col := i/Cols, i%Cols
 	if s.StreetLift && col == FirstCol {
-		if s.Rooms[i] == Empty && row != Street && (s.legacyStop(row-1) || s.legacyStop(row+1)) {
+		if s.Rooms[i] == Empty && row != s.LobbyRow() && (s.legacyStop(row-1) || s.legacyStop(row+1)) {
 			return []Room{Lift}
 		}
 		return nil
 	}
 	var opts []Room
 	for _, r := range []Room{Stairwell, Lift, FreightShaft} {
-		if (r == Lift || r == FreightShaft) && !s.liftAvailable() && !(s.Cars[col] != nil && s.BuiltStop(col, Street) && row >= Street-2) {
+		if (r == Lift || r == FreightShaft) && !s.liftAvailable() && !(s.Cars[col] != nil && s.BuiltStop(col, s.LobbyRow()) && row >= s.LobbyRow()-2) {
 			continue
 		}
 		if r == Lift || r == FreightShaft {
 			// The hoist occupies the bay immediately above the highest landing.
-			landing := min(row, Street)
+			landing := min(row, s.LobbyRow())
 			if landing < s.TopLanding(col) && landing > 0 && s.Rooms[s.RoomAnchor((landing-1)*Cols+col)] != Empty {
 				continue
 			}
@@ -32,10 +32,10 @@ func (s *Settlement) transportOptions(i int) []Room {
 			continue
 		}
 		clear := true
-		for f := min(row, Street); f <= max(row, Street); f++ {
+		for f := min(row, s.LobbyRow()); f <= max(row, s.LobbyRow()); f++ {
 			j := f*Cols + col
 			old := s.Rooms[s.RoomAnchor(j)]
-			if old != Empty && old != r && !(f == Street && (old == Lobby || old == LobbySeating)) {
+			if old != Empty && old != r && !(f == s.LobbyRow() && (old == Lobby || old == LobbySeating)) {
 				clear = false
 				break
 			}
@@ -60,7 +60,7 @@ func (s *Settlement) buildTransport(i int, r Room) {
 		s.Cars[col] = new(ElevatorCar)
 	}
 	s.expandTo(col, r)
-	top, bottom := min(row, Street), max(row, Street)
+	top, bottom := min(row, s.LobbyRow()), max(row, s.LobbyRow())
 
 	for f := top; f <= bottom; f++ {
 		s.Rooms[f*Cols+col] = r
@@ -78,7 +78,7 @@ func (s *Settlement) completeStair(col int) {
 	if !ok {
 		return
 	}
-	for top > Street-2 && s.clearForStairs(top-1, col) {
+	for top > s.LobbyRow()-2 && s.clearForStairs(top-1, col) {
 		top--
 		s.Rooms[top*Cols+col] = Stairwell
 	}
@@ -100,7 +100,7 @@ func (s *Settlement) HasFreight(col int) bool {
 	return s.FreightOnly(col)
 }
 func (s *Settlement) FreightOnly(col int) bool {
-	return col >= 0 && col < Cols && s.Rooms[Street*Cols+col] == FreightShaft
+	return col >= 0 && col < Cols && s.Rooms[s.LobbyRow()*Cols+col] == FreightShaft
 }
 func (s *Settlement) ShaftStop(col, row int) bool {
 	return s.BuiltStop(col, row) && (s.ShaftServices[col] == nil || (s.ShaftServices[col].Disabled&(1<<row) == 0 && !s.ShaftServices[col].DeepDisabled[row]))
@@ -149,10 +149,10 @@ func (s *Settlement) clearForStairs(row, col int) bool {
 
 // StairSpan returns the continuous player-built stairwell connected to the lobby.
 func (s *Settlement) StairSpan(col int) (top, bottom int, ok bool) {
-	if col < 0 || col >= Cols || s.Rooms[Street*Cols+col] != Stairwell {
+	if col < 0 || col >= Cols || s.Rooms[s.LobbyRow()*Cols+col] != Stairwell {
 		return 0, 0, false
 	}
-	top, bottom = Street, Street
+	top, bottom = s.LobbyRow(), s.LobbyRow()
 	for top > 0 && s.Rooms[(top-1)*Cols+col] == Stairwell {
 		top--
 	}
@@ -228,22 +228,22 @@ func (s *Settlement) PassengerShaft(from, to, near int) int {
 // TopLanding is the highest served shaft segment, including disabled stops.
 func (s *Settlement) TopLanding(col int) int {
 	if col < 0 || col >= Cols || (s.Cars[col] == nil && !(s.StreetLift && col == FirstCol)) {
-		return Street + 1
+		return s.LobbyRow() + 1
 	}
-	for row := 0; row <= Street; row++ {
+	for row := 0; row <= s.LobbyRow(); row++ {
 		if s.BuiltStop(col, row) {
 			return row
 		}
 	}
-	return Street + 1
+	return s.LobbyRow() + 1
 }
 
 // Existing buildings can have occupied bays directly over an older shaft.
 // Keep their landings and modules; house the winch in the first clear bay above.
 func (s *Settlement) MachineryRow(col int) int {
 	top := s.TopLanding(col)
-	if top > Street {
-		return Street + 1
+	if top > s.LobbyRow() {
+		return s.LobbyRow() + 1
 	}
 	for row := top - 1; row >= 0; row-- {
 		if s.Rooms[s.RoomAnchor(row*Cols+col)] == Empty {
@@ -253,23 +253,23 @@ func (s *Settlement) MachineryRow(col int) int {
 	return -1
 }
 func (s *Settlement) MachineryAt(col, row int) bool {
-	return row >= -1 && row < Street && s.MachineryRow(col) == row
+	return row >= -1 && row < s.LobbyRow() && s.MachineryRow(col) == row
 }
 func (s *Settlement) FoundingStairTop(side int) int {
 	col := s.StairWest
 	if side == 1 {
 		col = s.StairEast
 	}
-	return max(0, min(Street-s.StairRise[side], max(Street-max(2, s.LegacyStairLevels), s.RoofDeckAt(col))))
+	return max(0, min(s.LobbyRow()-s.StairRise[side], max(s.LobbyRow()-max(2, s.LegacyStairLevels), s.RoofDeckAt(col))))
 }
 func (s *Settlement) CanRaiseFoundingStair(side, top int) bool {
-	return side >= 0 && side < 2 && top > 0 && top == s.FoundingStairTop(side) && (top > Street-3 || s.liftAvailable())
+	return side >= 0 && side < 2 && top > 0 && top == s.FoundingStairTop(side) && (top > s.LobbyRow()-3 || s.liftAvailable())
 }
 func (s *Settlement) RaiseFoundingStair(side, top int) bool {
 	if !s.CanRaiseFoundingStair(side, top) || !s.commitProject(s.Quote(Stairwell)) {
 		return false
 	}
-	s.StairRise[side] = Street - top + 1
+	s.StairRise[side] = s.LobbyRow() - top + 1
 	s.accounts().Construction += cents(s.Quote(Stairwell))
 	return true
 }

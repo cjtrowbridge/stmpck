@@ -108,7 +108,7 @@ func (g *Game) arcModuleActions(items []arcEntry) []arcEntry {
 			if s.ShaftStop(col, row) {
 				toggle = "Disable"
 			}
-			add(fmt.Sprintf("%s floor %s", toggle, arcFloorName(row)), a.Empty, arcStop)
+			add(fmt.Sprintf("%s floor %s", toggle, arcFloorName(row-s.UpperRows)), a.Empty, arcStop)
 			for _, freight := range []bool{false, true} {
 				n := s.CarCount(col, freight)
 				if n > 0 && n < a.MaxCars {

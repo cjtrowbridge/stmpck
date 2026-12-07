@@ -15,13 +15,13 @@ type pinchGesture struct {
 	pinchSpan float64
 }
 
-type arcCamera struct{ scale, left, top, depth float64 }
+type arcCamera struct{ scale, left, top, depth, height float64 }
 
 // Leave room to drag at the default scale while keeping part of the map in reach.
 func (c *arcCamera) constrain() {
 	low, high := min(0., 1-c.scale)-.45, max(0., 1-c.scale)+.45
 	c.left = max(low, min(high, c.left))
-	c.top = max(low-c.depth*c.scale, min(high, c.top))
+	c.top = max(low-c.depth*c.scale, min(high+c.height*c.scale, c.top))
 }
 func (c *arcCamera) pan(dx, dy float64) {
 	if c.scale == 0 {
@@ -65,7 +65,8 @@ func (g *Game) mapZoomInput() bool {
 	bx, by, w, h := g.salvageRect()
 	if arc {
 		bx, by, w, h = g.gameRect()
-		g.arcCamera.depth = float64(g.games.Arcology.Floors()+1-arcology.Rows) * arcHeight / arcology.Rows
+		g.arcCamera.height = float64(g.games.Arcology.UpperRows) * arcHeight / arcology.Rows
+		g.arcCamera.depth = float64(g.games.Arcology.Floors()+1-arcology.Rows-g.games.Arcology.UpperRows) * arcHeight / arcology.Rows
 	}
 	if g.tech.open {
 		bx, by, w, h = 0, 0, float64(g.width), float64(g.height)
