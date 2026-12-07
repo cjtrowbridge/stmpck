@@ -388,6 +388,55 @@ func drawArcRoomArt(dst *ebiten.Image, r a.Room, x, floorY, rw, height float64, 
 		}
 	}
 	switch r {
+	case a.CommunityAILab:
+		wood, plaster, glow, leaf := rgb(0x815339), rgb(0xbb8863), rgb(0xffdb90), rgb(0x619b66)
+		if wire {
+			wood, plaster, glow, leaf = p.edge, p.background, p.ink, p.muted
+		}
+		b(.01, .01, .98, .81, plaster)
+		b(.03, .03, .94, .07, wood)
+		// Shared worktable beneath three pendant lamps.
+		for n := 0; n < 3; n++ {
+			dx := .24 + .23*float64(n)
+			b(dx, .09, .009, .13, wood)
+			b(dx-.043, .20, .096, .047, wood)
+			b(dx-.032, .247, .075, .033, glow)
+			b(dx-.046, .45, .10, .12, wood)
+			b(dx-.039, .465, .086, .083, glow)
+			b(dx, .57, .015, .055, wood)
+		}
+		b(.16, .615, .69, .057, wood)
+		b(.19, .665, .022, .155, wood)
+		b(.81, .665, .022, .155, wood)
+		for _, dx := range []float64{.08, .91} {
+			b(dx-.032, .67, .066, .15, wood)
+			b(dx-.006, .28, .012, .40, leaf)
+			for n := 0; n < 3; n++ {
+				dy := .32 + .115*float64(n)
+				b(dx-.042, dy, .039, .066, leaf)
+				b(dx+.005, dy-.047, .033, .071, leaf)
+			}
+		}
+	case a.Datacenter:
+		wall, steel, vent, signal := rgb(0x101620), rgb(0x354452), rgb(0x19232d), rgb(0xee684d)
+		if wire {
+			wall, steel, vent, signal = p.background, p.muted, p.edge, p.ink
+		}
+		b(.01, .01, .98, .81, wall)
+		b(.04, .08, .92, .043, steel)
+		for n := 0; n < 6; n++ {
+			dx := .04 + .155*float64(n)
+			b(dx+.05, .12, .018, .12, steel)
+			b(dx, .22, .135, .59, steel)
+			for shelf := 0; shelf < 4; shelf++ {
+				dy := .248 + .132*float64(shelf)
+				b(dx+.009, dy, .116, .105, vent)
+				b(dx+.019, dy+.034, .061, .015, steel)
+				if (tick/48+n+shelf)%4 != 0 {
+					b(dx+.098, dy+.028, .014, .034, signal)
+				}
+			}
+		}
 	case a.Beds:
 		if upgrades != 0 {
 			artHeight := height / base

@@ -17,6 +17,10 @@ func (t TechnologyState) Unlocked(r Room) bool {
 		return !t.Coop
 	case Recycler:
 		return t.Harvest
+	case CommunityAILab:
+		return t.Coop && t.Peak >= 100
+	case Datacenter:
+		return !t.Coop && t.Peak >= 100
 	case LargeBiogas:
 		return t.Peak >= 100 && t.Unlocked(Biogas)
 	case Biogas:

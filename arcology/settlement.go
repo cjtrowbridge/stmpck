@@ -42,6 +42,8 @@ const (
 	FreightShaft
 	Cafe
 	LargeBiogas
+	CommunityAILab
+	Datacenter
 )
 const ApartmentPlaces = 3
 const FarmJobs = 4
@@ -54,7 +56,7 @@ const Street = 4
 const FirstCol = (Cols - 4) / 2
 const Founding = (Street-1)*Cols + FirstCol
 
-var names = [...]string{"Open bay", "Elevator shaft", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Studio apt", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine", "1b apt", "2b apt", "3b apt", "Solarpunk rooftop garden", "Pub", "Movie theater", "Library", "Artist studios", "Office space", "Stairwell", "Freight shaft", "Cafe", "Large biogas reactor"}
+var names = [...]string{"Open bay", "Elevator shaft", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Studio apt", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine", "1b apt", "2b apt", "3b apt", "Solarpunk rooftop garden", "Pub", "Movie theater", "Library", "Artist studios", "Office space", "Stairwell", "Freight shaft", "Cafe", "Large biogas reactor", "Community AI lab", "Datacenter"}
 var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10, 0, 0, 10, 1}
 
 func (r Room) Name() string { return names[r] }
@@ -74,10 +76,12 @@ type Resident struct {
 	Job                                       string
 }
 type Ledger struct {
+	AI                                                                                                                                                     [4]AIOutput
 	GridIn, GridOut, GridShort, WaterNet, FoodNet, SolarPower, WindPower                                                                                   int
 	Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int
 }
 type Settlement struct {
+	AICarry          [4]AIFraction
 	UpperRows        int  `json:",omitempty"`
 	FullStairwells   bool `json:",omitempty"`
 	HarvestRemainder int  `json:",omitempty"` // Fraction of a meal in units of 1/64.
@@ -182,7 +186,7 @@ func (s *Settlement) RoomAnchor(i int) int {
 				}
 			}
 		}
-		for offset := 1; offset <= min(i%Cols, 2); offset++ {
+		for offset := 1; offset <= min(i%Cols, 3); offset++ {
 			r := s.Rooms[i-offset]
 			if r.Width() > offset {
 				return i - offset
@@ -211,6 +215,8 @@ func (r Room) Width() int {
 		return 2
 	case ThreeBed, Pub, Theater:
 		return 3
+	case CommunityAILab, Datacenter:
+		return 4
 	}
 	return 1
 }
@@ -351,7 +357,7 @@ func (s *Settlement) Options(i int) []Room {
 		}
 	}
 	rooms = append(rooms, s.transportOptions(i)...)
-	for _, r := range []Room{Utility, Center, Board, Kitchen, Chamber} {
+	for _, r := range []Room{Utility, Center, Board, Kitchen, Chamber, CommunityAILab, Datacenter} {
 		if tech.Unlocked(r) && !s.Has(r) && s.fits(i, r) {
 			rooms = append(rooms, r)
 		}
@@ -483,7 +489,7 @@ func (s *Settlement) NextDay() {
 	m := s.accounts()
 	s.Last = Ledger{}
 	l := &s.Last
-	counts := [LargeBiogas + 1]int{}
+	counts := [Datacenter + 1]int{}
 	for _, r := range s.Rooms {
 		counts[r]++
 	}
@@ -506,17 +512,27 @@ func (s *Settlement) NextDay() {
 	if len(s.People) >= 50 {
 		s.LiftUnlocked = true
 	}
+	ai := counts[CommunityAILab]+counts[Datacenter] > 0
+	produce := func(kind, base, roomForBonus int) int {
+		if !ai {
+			return base
+		}
+		return s.aiProduction(kind, base, roomForBonus)
+	}
 	waterBefore := s.Water
-	space := 24 + counts[Tank]*TankUnits - s.Water
+	space := max(0, 24+counts[Tank]*TankUnits-s.Water)
 	if s.Day%3 != 0 {
-		l.Rain = min(space, 4*counts[Tank])
+		base := min(space, 4*counts[Tank])
+		l.Rain = produce(AIWater, base, space-base)
 	}
 	if counts[Well] > 0 && s.AutoRedrill && s.Table() > s.WellDepth {
 		s.Redrill()
 	}
 	if counts[Well] > 0 && s.Table() <= s.WellDepth {
-		l.Pumped = max(0, min(space-l.Rain, WellDailyYield))
-		s.Drawn += l.Pumped
+		base := min(space-l.Rain, WellDailyYield)
+		priorFee := l.AI[AIWater].Fee
+		l.Pumped = produce(AIWater, base, space-l.Rain-base)
+		s.Drawn += l.Pumped + l.AI[AIWater].Fee - priorFee
 	}
 	s.Water += l.Rain + l.Pumped
 	shiftPay := (8*s.WageRate() + 99) / 100
@@ -609,6 +625,7 @@ func (s *Settlement) NextDay() {
 	// meals across harvests so even a single grower gets the full adjustment.
 	yield := growers*150*s.farmQuarters() + s.HarvestRemainder
 	l.Harvest, s.HarvestRemainder = yield/64, yield%64
+	l.Harvest = produce(AIFood, l.Harvest, l.Harvest)
 	s.assignHarvest(l.Harvest)
 	if l.Harvest > 0 {
 		s.Harvested = true
@@ -745,6 +762,7 @@ func (s *Settlement) NextDay() {
 		l.Power = l.Treated + 2*min(l.Treated, largeCapacity)
 		l.Recovered += l.Treated
 	}
+	l.Recovered = produce(AIRecycling, l.Recovered, l.Recovered)
 	s.Recycling += l.Recovered
 	// Prototype electricity units for lighting occupied rooms, households and operating machinery.
 	l.PowerUsed = len(s.Rooms) - counts[Empty] + len(s.People) + l.Pumped + l.Treated + sorted
@@ -761,6 +779,9 @@ func (s *Settlement) NextDay() {
 			l.WindPower += 8 + s.Day%5
 		}
 	}
+	l.Power = produce(AIPower, l.Power, l.Power)
+	l.SolarPower = produce(AIPower, l.SolarPower, l.SolarPower)
+	l.WindPower = produce(AIPower, l.WindPower, l.WindPower)
 	l.Power += l.SolarPower + l.WindPower
 	l.GridOut = max(0, l.Power-l.PowerUsed)
 	need := max(0, l.PowerUsed-l.Power)
@@ -781,6 +802,11 @@ func (s *Settlement) farmQuarters() int {
 func (s *Settlement) Valid() bool {
 	if s.UpperRows < 0 || s.UpperRows > s.Floors()-Rows || len(s.Rooms) < Cells+Cols || len(s.Rooms)%Cols != 0 || len(s.Rooms) != len(s.Paid) || len(s.Rooms) != len(s.GardenPower) {
 		return false
+	}
+	for _, f := range s.AICarry {
+		if f.Half > 1 || f.Tenths > 9 {
+			return false
+		}
 	}
 	if s.HarvestRemainder < 0 || s.HarvestRemainder >= 64 {
 		return false
@@ -834,6 +860,12 @@ func (s *Settlement) Valid() bool {
 		}
 		if s.Paid[i] < 0 || (i/Cols == s.LobbyRow() && i%Cols >= s.West && i%Cols <= s.East && r != Lobby && r != LobbySeating && r != Lift && r != FreightShaft && r != Stairwell) {
 			return false
+		}
+		if r == CommunityAILab || r == Datacenter {
+			if (r == CommunityAILab) != s.Coop {
+				return false
+			}
+			continue
 		}
 		if r == LargeBiogas {
 			if !s.validReactor(i) {

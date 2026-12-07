@@ -41,7 +41,11 @@ func (s *Settlement) assignHarvest(amount int) {
 			continue
 		}
 		// A grower can carry a full day’s output, including a rounded-up meal.
-		load := min(max(10, (150*s.farmQuarters()+63)/64), s.RoofStock)
+		capacity := max(10, (150*s.farmQuarters()+63)/64)
+		if s.Last.AI[AIFood].Bonus > 0 {
+			capacity += (capacity + 1) / 2
+		}
+		load := min(capacity, s.RoofStock)
 		if load == 0 {
 			break
 		}

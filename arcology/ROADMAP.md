@@ -195,6 +195,8 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Build a two-story large biogas reactor. [plans/past/large-biogas.md](plans/past/large-biogas.md)
 
+- [ ] Build charter-specific AI facilities. [plans/current/ai-facilities.md](plans/current/ai-facilities.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

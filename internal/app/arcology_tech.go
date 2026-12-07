@@ -30,6 +30,11 @@ func charterBranches(coop bool) []techBranch {
 	}
 	branches := []techBranch{root, sharedTech[0], {"First rooftop harvest", []a.Room{a.Recycler}}, {"Harvest + tank or well", []a.Room{sewage}}}
 	branches = append(branches, sharedTech[1:]...)
+	facility := a.Datacenter
+	if coop {
+		facility = a.CommunityAILab
+	}
+	branches = append(branches, techBranch{"100 residents", []a.Room{facility}})
 	if coop {
 		branches = append(branches, techBranch{"100 residents + biogas prerequisites", []a.Room{a.LargeBiogas}})
 	}

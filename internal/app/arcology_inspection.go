@@ -296,6 +296,18 @@ func (g *Game) inspectArc(id int) {
 						}
 					}
 					line("This garden: %d loads, %d meals", loads, meals)
+				case a.CommunityAILab, a.Datacenter:
+					if r == a.CommunityAILab {
+						line("Free community-owned AI for all producers")
+					} else {
+						line("Provider takes 90%% of additional output")
+					}
+					line("Production bonus: 50%%")
+					line("Last day: extra / provider / kept locally")
+					for k, name := range []string{"Meals", "Water (m3)", "Recycling", "Electricity"} {
+						v := l.AI[k]
+						line("%s: %d / %d / %d", name, v.Bonus, v.Fee, v.Bonus-v.Fee)
+					}
 				case a.Stairwell:
 					if top, bottom, ok := s.StairSpan(i % a.Cols); ok {
 						line("%s to floor %s", arcFloorName(bottom-s.UpperRows), arcFloorName(top-s.UpperRows))
@@ -306,7 +318,8 @@ func (g *Game) inspectArc(id int) {
 					line("Water reserve: %d m3", s.Water)
 				case a.Well:
 					line("Well depth / table: %d / %d m", s.WellDepth, s.Table())
-					line("Pumped: %d / %d m3 per day", l.Pumped, a.WellDailyYield)
+					line("Local well supply: %d m3 today", l.Pumped)
+					line("Base pump capacity: %d m3 per day", a.WellDailyYield)
 					line("Redrill cost: %s", arcDollars(s.DrillCost()))
 				case a.Recycler, a.Biogas, a.LargeBiogas, a.Treatment:
 					if r == a.LargeBiogas {

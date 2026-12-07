@@ -18,7 +18,7 @@ var arcTabs = [...]struct {
 }{
 	{"Homes", []a.Room{a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed, a.Lobby, a.LobbySeating}},
 	{"Food", []a.Room{a.Beds, a.SolarGarden, a.Kitchen, a.Franchise, a.Cafe}},
-	{"Infrastructure", []a.Room{a.Tank, a.Well, a.Recycler, a.Biogas, a.LargeBiogas, a.Treatment, a.Utility, a.Stairwell, a.Lift, a.FreightShaft}},
+	{"Infrastructure", []a.Room{a.Tank, a.Well, a.Recycler, a.Biogas, a.LargeBiogas, a.Treatment, a.CommunityAILab, a.Datacenter, a.Utility, a.Stairwell, a.Lift, a.FreightShaft}},
 	{"Civic", []a.Room{a.Center, a.Board, a.Chamber, a.Pub, a.Theater, a.Library, a.ArtistStudio, a.Office}},
 }
 
@@ -30,7 +30,7 @@ type arcBuilder struct {
 	message       string
 	sites         []bool
 	visible       [len(arcTabs)][]a.Room
-	allowed       [a.LargeBiogas + 1]bool
+	allowed       [a.Datacenter + 1]bool
 }
 
 func (g *Game) openBuilder() {
@@ -39,7 +39,7 @@ func (g *Game) openBuilder() {
 }
 func (g *Game) refreshBlueprints() {
 	b := &g.arcBuild
-	b.allowed = [a.LargeBiogas + 1]bool{}
+	b.allowed = [a.Datacenter + 1]bool{}
 	s := &g.games.Arcology
 	b.sites = make([]bool, len(s.Rooms))
 	for i := range s.Rooms {
@@ -307,6 +307,10 @@ func arcFlow(r a.Room) string {
 		return "Pumps up to 24 m3 of water per day"
 	case a.Recycler:
 		return "Power + garbage to recycling"
+	case a.CommunityAILab:
+		return "Free AI: +50% local production"
+	case a.Datacenter:
+		return "+50% output; provider takes 90% of gain"
 	case a.LargeBiogas:
 		return "Sewage + water: up to 1,440 power/day"
 	case a.Biogas:
