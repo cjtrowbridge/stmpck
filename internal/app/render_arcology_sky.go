@@ -53,7 +53,7 @@ func drawArcSky(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, p palett
 	rect(dst, x, y, w, h, bg)
 	scale := math.Min(w*.38, h*.27)
 	cx, cy := x+w*.50, y+h*.15
-	project := func(v a.SkyDirection) (float64, float64) { px, py := v.Chart(); return cx + scale*px, cy + scale*py }
+	project := func(v a.SkyDirection) (float64, float64) { px, py := v.Chart(); return cx + .62*w*px, cy + .39*h*py }
 	type spot struct{ x, y, light float64 }
 	var spots [len(arcStars)]spot
 	if dark > 0 {
@@ -87,10 +87,10 @@ func drawArcSky(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, p palett
 		}
 	}
 	r := max(2., min(10., scale*.085))
-	trackScale := min(w*.45, h*.46)
+	trackX, trackY := w*.49, h*.54
 	horizon := func(v a.SkyDirection) (float64, float64) {
 		west, down := v.Horizon()
-		return cx + trackScale*west, y + h*.51 + trackScale*down
+		return cx + trackX*west, y + h*.55 + trackY*down
 	}
 	if sky.Sun.Height() > 0 {
 		sx, sy := horizon(sky.Sun)
@@ -98,7 +98,7 @@ func drawArcSky(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, p palett
 	}
 	if sky.Moon.Height() > 0 && sky.Lit > .001 {
 		mx, my := horizon(sky.Moon)
-		drawArcMoon(dst, mx, my, r*.85, sky.Lit, sky.LimbAngle, p.ink)
+		drawArcMoon(dst, mx, my, r*.85, sky.Lit, math.Atan2(trackY*math.Sin(sky.LimbAngle), trackX*math.Cos(sky.LimbAngle)), p.ink)
 	}
 }
 

@@ -4,6 +4,7 @@ import (
 	a "ebe-boilerplate/arcology"
 
 	"ebe-boilerplate/internal/menu"
+	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"image"
@@ -17,8 +18,8 @@ var arcTabs = [...]struct {
 }{
 	{"Homes", []a.Room{a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed, a.Lobby, a.LobbySeating}},
 	{"Food", []a.Room{a.Beds, a.SolarGarden, a.Kitchen, a.Franchise}},
-	{"Systems", []a.Room{a.Tank, a.Well, a.Recycler, a.Biogas, a.Treatment, a.Utility}},
-	{"Civic", []a.Room{a.Center, a.Board, a.Chamber, a.Lift, a.FreightLift}},
+	{"Infrastructure", []a.Room{a.Tank, a.Well, a.Recycler, a.Biogas, a.Treatment, a.Utility}},
+	{"Civic", []a.Room{a.Center, a.Board, a.Chamber, a.Lift, a.FreightLift, a.Pub, a.Theater}},
 }
 
 type arcBuilder struct {
@@ -29,7 +30,7 @@ type arcBuilder struct {
 	message       string
 	sites         [a.Cells]bool
 	visible       [len(arcTabs)][]a.Room
-	allowed       [a.SolarGarden + 1]bool
+	allowed       [a.Theater + 1]bool
 }
 
 func (g *Game) openBuilder() {
@@ -38,7 +39,7 @@ func (g *Game) openBuilder() {
 }
 func (g *Game) refreshBlueprints() {
 	b := &g.arcBuild
-	b.allowed = [a.SolarGarden + 1]bool{}
+	b.allowed = [a.Theater + 1]bool{}
 	s := &g.games.Arcology
 	for i := range s.Rooms {
 		b.sites[i] = false
@@ -210,7 +211,11 @@ func (g *Game) drawBuilder(dst *ebiten.Image, p palette) {
 			bg = p.edge
 		}
 		rect(dst, float64(i)*w+1, 40, w-2, 40, bg)
-		centered(dst, t.name, (float64(i)+.5)*w, 60, p.ink)
+		if float64(len(t.name)*7+4) > w {
+			arcModuleLabel(dst, []string{t.name}, (float64(i)+.5)*w, 55, w, 40, p)
+		} else {
+			centered(dst, t.name, (float64(i)+.5)*w, 60, p.ink)
+		}
 	}
 	for i, r := range b.visible[b.tab] {
 		box := g.blueprintRect(i)
@@ -229,6 +234,10 @@ func (g *Game) drawBuilder(dst *ebiten.Image, p palette) {
 		available := max(1, box.Dx()-len(price)*7-len(r.Name())*7-28)
 		width := min(float64(available), height*float64(r.Width()), 68.)
 		g.drawBlueprintArt(dst, r, float64(box.Min.X+4), float64(box.Max.Y-4), width, height, p)
+		if flow := arcFlow(r); flow != "" {
+			y -= 6
+			label(dst, flow, box.Min.X+int(width)+9, y+14, ink)
+		}
 		label(dst, r.Name(), box.Min.X+int(width)+9, y, ink)
 		label(dst, price, box.Max.X-10-7*len(price), y, ink)
 	}
@@ -249,5 +258,50 @@ func (g *Game) drawBlueprintArt(dst *ebiten.Image, r a.Room, x, floor, width, he
 		art = a.Beds
 		power = 3
 	}
-	drawArcRoomArt(dst, art, x, floor, width, height, p, power, int(g.tick), g.Theme == menu.Wireframe, false, true)
+	people := 0
+	if r.EntryFee() > 0 {
+		people = 4
+	}
+	drawArcRoomArt(dst, art, x, floor, width, height, p, power, int(g.tick), g.Theme == menu.Wireframe, false, true, people, false)
+}
+
+func arcFlow(r a.Room) string {
+	if r.Housing() {
+		return fmt.Sprintf("Up to %d residents; earns rent", r.Places())
+	}
+	switch r {
+	case a.Pub, a.Theater:
+		return fmt.Sprintf("$%d per visit to venue co-op", r.EntryFee())
+	case a.Beds:
+		return "Growers produce meals"
+	case a.SolarGarden:
+		return "Growers, sun & wind: meals + power"
+	case a.Kitchen:
+		return "Food + wages to free meals"
+	case a.Franchise:
+		return "Food + wages to paid meals"
+	case a.Lobby, a.LobbySeating:
+		return "Power for public access"
+	case a.Center:
+		return "Power for community services"
+	case a.Chamber, a.Board:
+		return "Power for commerce and governance"
+	case a.Lift:
+		return "Power for passenger transport"
+	case a.FreightLift:
+		return "Shared shaft for freight transport"
+	case a.Tank:
+		return "Rain to stored water"
+	case a.Well:
+		return "Power + groundwater to water"
+	case a.Recycler:
+		return "Power + garbage to recycling"
+	case a.Biogas:
+		return "Water + sewage: recycling & power"
+	case a.Treatment:
+		return "Water + power remove sewage"
+	case a.Utility:
+		return "Imports deficits; exports spare power"
+	}
+	return ""
 }

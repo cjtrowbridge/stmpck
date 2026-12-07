@@ -62,7 +62,6 @@ func (s *Settlement) request(p *Resident, floor int) {
 	}
 }
 
-func (s *Settlement) workFloor(p *Resident) int { return s.Workplace(p) / Cols }
 func (s *Settlement) Workplace(p *Resident) int {
 	var room Room
 	switch p.Job {
@@ -126,12 +125,15 @@ func (s *Settlement) tickLift() {
 			if t.EntryTicks == 0 {
 				s.request(p, p.Home/Cols)
 			}
-		case p.Delivery.Amount > 0:
+		case s.DeliveryActive(p):
 		// Delivery routing owns this employee until the load is handed over.
-		case s.DayTick == DayTicks/3:
-			s.request(p, s.workFloor(p))
-		case s.DayTick == DayTicks*3/4:
-			s.request(p, p.Home/Cols)
+		default:
+			dest := s.Destination(p)
+			if t.Level+Street != dest/Cols {
+				s.request(p, dest/Cols)
+			} else if p.VisitBay == dest+1 && !p.Admitted {
+				s.admit(p, dest)
+			}
 		}
 		if t.Wait > 0 && (oldest < 0 || t.Wait > s.People[oldest].Travel.Wait) {
 			oldest = i

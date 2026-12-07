@@ -33,6 +33,8 @@ const (
 	TwoBed
 	ThreeBed
 	SolarGarden
+	Pub
+	Theater
 )
 const ApartmentPlaces = 3
 const FarmJobs = 4
@@ -45,13 +47,17 @@ const Street = 4
 const FirstCol = 6
 const Founding = (Street-1)*Cols + FirstCol
 
-var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Studio apt", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine", "1b apt", "2b apt", "3b apt", "Solarpunk rooftop garden"}
+var names = [...]string{"Open bay", "Lift", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Studio apt", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine", "1b apt", "2b apt", "3b apt", "Solarpunk rooftop garden", "Pub", "Movie theater"}
 var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10, 0, 0, 10, 1}
 
 func (r Room) Name() string { return names[r] }
 
 type Resident struct {
-	WorkBay                                   int `json:",omitempty"` // One-based bay assigned at payroll; zero for older saves.
+	Shift                                     WorkShift `json:",omitempty"`
+	VisitBay                                  int       `json:",omitempty"` // One-based evening destination.
+	Admitted                                  bool      `json:",omitempty"`
+	MonthlyLeisure                            int       `json:",omitempty"`
+	WorkBay                                   int       `json:",omitempty"` // One-based bay assigned at payroll; zero for older saves.
 	SpendingMonth                             string
 	MonthlyFood, MonthlyHousing, MonthlyWages int
 	Delivery                                  Delivery
@@ -64,6 +70,8 @@ type Ledger struct {
 	Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int
 }
 type Settlement struct {
+	PeakResidents            int `json:",omitempty"`
+	LeisureCoopCash          int `json:",omitempty"` // Separate operator in a partnership settlement.
 	HourlyCents, MonthlyRent int
 	DontPause                bool `json:",omitempty"`
 	RentSet                  bool
@@ -151,7 +159,7 @@ func (r Room) Width() int {
 	switch r {
 	case Kitchen, Chamber, TwoBed:
 		return 2
-	case ThreeBed:
+	case ThreeBed, Pub, Theater:
 		return 3
 	}
 	return 1
@@ -256,7 +264,10 @@ func (s *Settlement) Options(i int) []Room {
 		rooms = append(rooms, r)
 	}
 
-	for _, r := range []Room{OneBed, TwoBed, ThreeBed} {
+	for _, r := range []Room{OneBed, TwoBed, ThreeBed, Pub, Theater} {
+		if (r == Pub && max(s.PeakResidents, len(s.People)) < 15) || (r == Theater && max(s.PeakResidents, len(s.People)) < 20) {
+			continue
+		}
 		if s.fits(i, r) {
 			rooms = append(rooms, r)
 		}
@@ -323,6 +334,7 @@ func (s *Settlement) moveGarden(col, from, to int) {
 				p.WorkBay = dst + 1
 			} else {
 				p.Job = "Seeking work"
+				p.Shift = OffShift
 				p.WorkBay = 0
 			}
 		}
@@ -362,6 +374,9 @@ func (s *Settlement) Redrill() bool {
 const DayTicks = 720
 
 func (s *Settlement) Tick() bool {
+	if s.DayTick == shiftEnd {
+		s.planVisits()
+	}
 	s.tickLift()
 	s.tickDeliveries()
 	s.DayTick++
@@ -378,7 +393,7 @@ func (s *Settlement) NextDay() {
 	m := s.accounts()
 	s.Last = Ledger{}
 	l := &s.Last
-	counts := [ThreeBed + 1]int{}
+	counts := [Theater + 1]int{}
 	for _, r := range s.Rooms {
 		counts[r]++
 	}
@@ -389,7 +404,7 @@ func (s *Settlement) NextDay() {
 			occupancy[p.Home]++
 		}
 		for i, r := range s.Rooms {
-			if r.Housing() && occupancy[i] < ApartmentPlaces {
+			if r.Housing() && occupancy[i] < r.Places() {
 				s.Serial++
 				s.People = append(s.People, Resident{Travel: Passenger{EntryTicks: EntryWalk}, ID: s.Serial, Home: i, Cash: rates.arrival})
 				l.Arrivals++
@@ -397,6 +412,7 @@ func (s *Settlement) NextDay() {
 			}
 		}
 	}
+	s.PeakResidents = max(s.PeakResidents, len(s.People))
 	if len(s.People) >= 50 {
 		s.LiftUnlocked = true
 	}
@@ -432,6 +448,7 @@ func (s *Settlement) NextDay() {
 	growers, cooks, clerks := 0, 0, 0
 	for i := range s.People {
 		p := &s.People[i]
+		p.Shift, p.VisitBay, p.Admitted = OffShift, 0, false
 		p.Wage, p.WorkBay, p.Job = 0, 0, "Seeking work"
 		payer := &s.Cash
 		switch {
@@ -447,6 +464,7 @@ func (s *Settlement) NextDay() {
 			payer = &s.ShopCash
 		}
 		if p.WorkBay != 0 {
+			p.Shift = DayShift
 			p.Wage = shiftPay
 			*payer -= p.Wage
 			if payer == &s.Cash {
@@ -497,6 +515,7 @@ func (s *Settlement) NextDay() {
 		}
 		if p.SpendingMonth != m.Month {
 			p.SpendingMonth = m.Month
+			p.MonthlyLeisure = 0
 			p.MonthlyFood = 0
 			p.MonthlyHousing = 0
 			p.MonthlyWages = 0
@@ -636,7 +655,7 @@ func (s *Settlement) Valid() bool {
 		return false
 	}
 	for i, r := range s.Rooms {
-		if r == TwoBed || r == ThreeBed {
+		if r == TwoBed || r == ThreeBed || r == Pub || r == Theater {
 			for j := 1; j < r.Width(); j++ {
 				if i%Cols+j >= Cols || s.RoomAnchor(i+j) != i {
 					return false
@@ -646,11 +665,14 @@ func (s *Settlement) Valid() bool {
 		if s.Paid[i] < 0 || (i/Cols == Street && i%Cols >= s.West && i%Cols <= s.East && r != Lobby && r != LobbySeating) {
 			return false
 		}
-		if r > LobbySeating && !r.Housing() {
+		if r > LobbySeating && !r.Housing() && r != Pub && r != Theater {
 			return false
 		}
 	}
 	for _, p := range s.People {
+		if p.Shift > DayShift || p.VisitBay < 0 || p.VisitBay > Cells {
+			return false
+		}
 		if d := p.Delivery; d.Amount < 0 || (d.Amount > 0 && (d.Garden < 0 || d.Garden >= Cells || d.Outlet < 0 || d.Outlet >= Cells || d.Stage < ToGarden || d.Stage > ToOutlet)) {
 			return false
 		}

@@ -320,7 +320,7 @@ func TestArcologySpeedAndReturn(t *testing.T) {
 	if g.games.Arcology.DayTick != 0 {
 		t.Fatal("clock advanced in speed dialog")
 	}
-	g.chooseArcEntry(len(arcology.Speeds) - 1)
+	g.chooseArcEntry(len(arcology.Speeds) - 2)
 	for range 8 {
 		g.updateExpansion()
 	}
@@ -461,5 +461,23 @@ func TestArcologyToolbarTargets(t *testing.T) {
 	g.playTap(float64(g.width)*7/8, y)
 	if !g.arcBuild.open {
 		t.Fatal("right hammer")
+	}
+}
+
+func TestThousandSpeedAdvancesBothSettlements(t *testing.T) {
+	g := idleGame(t, play.ArcologyID)
+	g.startArcClock()
+	g.openArcSpeedMenu()
+	g.chooseArcEntry(len(arcology.Speeds) - 1)
+	g.updateExpansion()
+	for _, s := range []*arcology.Settlement{&g.games.Arcology, &g.games.Rival} {
+		if s.Day != 1 || s.DayTick != 1000-arcology.DayTicks {
+			t.Fatalf("clock at %d:%d", s.Day, s.DayTick)
+		}
+	}
+	g.saveGames()
+	loaded, err := g.store.Load()
+	if err != nil || loaded.Arcology.Rate() != 1000 {
+		t.Fatal("speed after resume", err)
 	}
 }

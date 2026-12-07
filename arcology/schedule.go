@@ -1,0 +1,104 @@
+package arcology
+
+type WorkShift uint8
+
+const (
+	OffShift WorkShift = iota
+	DayShift
+)
+const (
+	hour       = DayTicks / 24
+	shiftStart = 8 * hour
+	shiftEnd   = 16 * hour
+	bedtime    = 22 * hour
+)
+
+func (r Room) Places() int {
+	if r.Housing() {
+		return ApartmentPlaces * r.Width()
+	}
+	return 0
+}
+func (r Room) EntryFee() int {
+	switch r {
+	case Pub:
+		return 8
+	case Theater:
+		return 12
+	}
+	return 0
+}
+func (s *Settlement) Sleeping() bool { return s.DayTick >= bedtime || s.DayTick < 6*hour }
+func (s *Settlement) DeliveryActive(p *Resident) bool {
+	return p.Delivery.Amount > 0 && (p.Delivery.Stage != ToGarden || (s.DayTick >= shiftStart && s.DayTick < shiftEnd))
+}
+func returnTicks(home, venue int) int {
+	floors := home/Cols - venue/Cols
+	return max(floors, -floors)*StairFloorTicks + hour/4
+}
+
+// Destination is shared by the commute, inspection and occupied-room art.
+func (s *Settlement) Destination(p *Resident) int {
+	if p.Shift == DayShift && s.DayTick >= 6*hour && s.DayTick < shiftEnd {
+		job := s.Workplace(p)
+		floors := job/Cols - p.Home/Cols
+		commute := min(2*hour, max(floors, -floors)*StairFloorTicks)
+		if s.DayTick >= shiftStart-commute {
+			return job
+		}
+	}
+	if p.VisitBay > 0 && s.DayTick >= shiftEnd {
+		i := p.VisitBay - 1
+		if s.Rooms[i].EntryFee() > 0 && s.DayTick < bedtime-returnTicks(p.Home, i) {
+			return i
+		}
+	}
+	return p.Home
+}
+func (s *Settlement) planVisits() {
+	var venues []int
+	for i, r := range s.Rooms {
+		if r.EntryFee() > 0 {
+			venues = append(venues, i)
+		}
+	}
+	if len(venues) == 0 {
+		return
+	}
+	for n := range s.People {
+		p := &s.People[n]
+		if p.Shift != DayShift || p.Hungry != 0 {
+			continue
+		}
+		for j := range venues {
+			i := venues[(max(0, p.ID)%len(venues)+s.Day%len(venues)+j)%len(venues)]
+			out := returnTicks((Street+p.Travel.Level)*Cols, i)
+			back := returnTicks(p.Home, i)
+			if shiftEnd+out+hour/2+back > bedtime || p.Cash < s.Rooms[i].EntryFee()+p.Rent+p.Meal {
+				continue
+			}
+			row := p.Travel.Level + Street
+			if row != i/Cols && !(s.Stairs(row) && s.Stairs(i/Cols) || s.LiftStop(row) && s.LiftStop(i/Cols)) {
+				continue
+			}
+			p.VisitBay = i + 1
+			break
+		}
+	}
+}
+func (s *Settlement) admit(p *Resident, i int) {
+	fee := s.Rooms[i].EntryFee()
+	if fee == 0 || p.Cash < fee+p.Rent+p.Meal {
+		p.VisitBay = 0
+		return
+	}
+	p.Cash -= fee
+	p.MonthlyLeisure += fee
+	p.Admitted = true
+	if s.Coop {
+		s.Cash += fee
+		s.accounts().Admissions += cents(fee)
+	} else {
+		s.LeisureCoopCash += fee
+	}
+}

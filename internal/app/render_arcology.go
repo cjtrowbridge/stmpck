@@ -345,7 +345,7 @@ func drawGardenPower(dst *ebiten.Image, x, y, w, h float64, upgrades uint8, tick
 	}
 }
 
-func drawArcRoomArt(dst *ebiten.Image, r a.Room, x, floorY, rw, height float64, p palette, upgrades uint8, tick int, wire, shaft, preview bool) {
+func drawArcRoomArt(dst *ebiten.Image, r a.Room, x, floorY, rw, height float64, p palette, upgrades uint8, tick int, wire, shaft, preview bool, present int, asleep bool) {
 	// The lowest part of each illustration rests on the module floor.
 	base := .82
 	switch r {
@@ -375,6 +375,27 @@ func drawArcRoomArt(dst *ebiten.Image, r a.Room, x, floorY, rw, height float64, 
 		}
 		ah := height / base
 		rect(dst, x+(inset+dx*available)*rw, floorY-(base-dy)*ah, dw*available*rw, dh*ah, c)
+	}
+	screen := func(dx, dy, dw, dh float64) {
+		b(dx, dy, dw, dh, p.muted)
+		phase := tick / 8 % 4
+		step := float64(phase) / 4
+		switch tick / 32 % 3 {
+		case 0: // A boat crossing the water.
+			b(dx, dy+.72*dh, dw, .28*dh, p.a)
+			b(dx+step*.6*dw, dy+.60*dh, .27*dw, .12*dh, p.background)
+			b(dx+(.11+step*.6)*dw, dy+.23*dh, .06*dw, .37*dh, p.ink)
+		case 1: // Sunset over a skyline.
+			b(dx+.65*dw, dy+step*.5*dh, .19*dw, .20*dh, p.b)
+			for n := 0; n < 4; n++ {
+				hh := .18 + .11*float64((n*2)%3)
+				b(dx+float64(n)*dw/4, dy+(1-hh)*dh, .21*dw, hh*dh, p.background)
+			}
+		case 2: // A car crosses the screen.
+			b(dx, dy+.68*dh, dw, .32*dh, p.background)
+			b(dx+step*.65*dw, dy+.48*dh, .35*dw, .18*dh, p.b)
+			b(dx+(.09+step*.65)*dw, dy+.35*dh, .17*dw, .13*dh, p.ink)
+		}
 	}
 	switch r {
 	case a.Beds:
@@ -417,14 +438,74 @@ func drawArcRoomArt(dst *ebiten.Image, r a.Room, x, floorY, rw, height float64, 
 		}
 		unit := 1. / float64(r.Width())
 		b(.46-.12*unit, .005, .24*unit, .17, p.background)
-		b(.46-.10*unit, .022, .20*unit, .115, p.muted)
-		b(.46+(-.09+.042*float64(tick/24%4))*unit, .055, .045*unit, .05, p.b)
+		if preview || present > 0 && !asleep {
+			screen(.46-.10*unit, .022, .20*unit, .115)
+		}
+		for n := 0; n < present; n++ {
+			bed := n % beds
+			k := float64(n / beds)
+			left := .03 + float64(bed)*width
+			if asleep {
+				b(left+(.12+.13*k)*width, .36, .10*width, .065, p.b)
+				b(left+(.19+.13*k)*width, .395, .16*width, .048, p.muted)
+			} else {
+				px := .10 + .15*float64(n%6)
+				b(px, .48, .045*unit, .07, p.b)
+				b(px, .55, .055*unit, .12, p.a)
+			}
+		}
 		b(.50-.18*unit, .57, .31*unit, .035, p.b)
 		b(.50-.15*unit, .605, .025*unit, .085, p.muted)
 		b(.50+.09*unit, .605, .025*unit, .085, p.muted)
 		b(.50+.16*unit, .53, .025*unit, .115, p.a)
 		b(.50+.105*unit, .615, .08*unit, .027, p.a)
 		b(.50+.16*unit, .64, .025*unit, .05, p.muted)
+	case a.Pub:
+		b(.03, .43, .44, .055, p.b)
+		b(.06, .49, .39, .33, p.muted)
+		for j := 0; j < 4; j++ {
+			px := .08 + .1*float64(j)
+			b(px, .54, .065, .045, p.a)
+			b(px+.027, .585, .012, .225, p.ink)
+		}
+		b(.84, .25, .12, .57, p.b)
+		b(.855, .28, .09, .28, p.background)
+		for j := 0; j < 3; j++ {
+			b(.865, .32+.06*float64(j), .07, .026, p.a)
+		}
+		for n := 0; n < min(present, 16); n++ {
+			px := .09 + .1*float64(n%4)
+			py := .43
+			if n%2 == 1 {
+				px = .53 + .075*float64(n%4)
+				py = .68 + .035*math.Sin(float64(tick)/8+float64(n))
+			}
+			px += float64(n/4) * .009
+			b(px, py-.16, .024, .08, p.b)
+			b(px, py-.08, .029, .13, p.a)
+			if n%2 == 0 {
+				b(px+.02, py-.04, .035, .025, p.ink)
+				b(px+.047, py-.10, .015, .065, p.b)
+			} else {
+				b(px-.019, py-.08, .025, .035, p.ink)
+				b(px+.023, py-.12, .025, .04, p.ink)
+			}
+		}
+	case a.Theater:
+		b(.03, .08, .20, .52, p.background)
+		screen(.045, .10, .17, .48)
+		for j := 0; j < 4; j++ {
+			px := .34 + .155*float64(j)
+			py := .68 - .115*float64(j)
+			b(px, py+.12, .16, .82-py-.12, p.muted)
+			b(px+.02, py, .10, .075, p.b)
+			b(px+.10, py-.14, .026, .19, p.b)
+			for k := 0; k < min(4, (present+3-j)/4); k++ {
+				u := px + .028 + .012*float64(k)
+				b(u, py-.19, .023, .075, p.ink)
+				b(u, py-.115, .032, .115, p.a)
+			}
+		}
 	case a.Well:
 		b(.20, .18, .58, .17, p.b)
 		b(.42, .32, .11, .54, p.muted)
@@ -582,6 +663,14 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 		mx, my := g.local(ebiten.CursorPosition())
 		hovered = arcTarget(s, (float64(mx)-x)/w, (float64(my)-y)/h)
 	}
+	var occupants [a.Cells]int
+	for n := range s.People {
+		resident := &s.People[n]
+		loc := arcLocation(s, resident)
+		if loc >= 0 && loc < a.Cells {
+			occupants[loc]++
+		}
+	}
 	for i, r := range s.Rooms {
 		col := i % a.Cols
 		if col < s.West-1 || col > s.East+1 {
@@ -647,13 +736,23 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			}
 		} else {
 			if r != a.Lobby && r != a.LobbySeating && r != a.Beds && r != a.Tank {
-				g.gameBox(dst, x+u*w, y+v*h, roomWidth*w-1, ch*h-1, p.edge)
+				wallColor := p.edge
+				if r.Housing() && (occupants[i] == 0 || s.Sleeping()) {
+					wallColor = skyMix(p.edge, p.background, .75)
+				}
+				g.gameBox(dst, x+u*w, y+v*h, roomWidth*w-1, ch*h-1, wallColor)
 			}
 			if showLabels && r != a.Lift && (r != a.Lobby || col == (s.West+s.East)/2) {
 				labelHeight = drawLabel()
 			}
 			rect(dst, x+u*w, floorY, rw, slab, p.muted)
-			drawArcRoomArt(dst, r, x+u*w, floorY, rw, max(1., rh-slab*2-labelHeight-2), p, s.GardenPower[i], s.DayTick, g.Theme == menu.Wireframe, s.StreetLift, false)
+			roomPalette := p
+			if r.Housing() && (occupants[i] == 0 || s.Sleeping()) {
+				roomPalette.a = skyMix(p.a, p.background, .74)
+				roomPalette.b = skyMix(p.b, p.background, .53)
+				roomPalette.muted = skyMix(p.muted, p.background, .55)
+			}
+			drawArcRoomArt(dst, r, x+u*w, floorY, rw, max(1., rh-slab*2-labelHeight-2), roomPalette, s.GardenPower[i], s.DayTick, g.Theme == menu.Wireframe, s.StreetLift, false, occupants[i], s.Sleeping())
 		}
 		if active && g.arcStair == 0 && r != a.Empty && i == g.cursor {
 			vector.StrokeRect(dst, float32(x+u*w+1), float32(y+v*h+1), float32(roomWidth*w-2), float32(ch*h-2), 2, p.a, false)
@@ -915,6 +1014,11 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			}
 			u := lerp(.015, entry, 1-float64(tr.EntryTicks)/a.EntryWalk)
 			person(u, ground-.012)
+		default:
+			if loc := arcLocation(s, &resident); loc >= 0 && loc < a.Cells && !s.Rooms[loc].Housing() && s.Rooms[loc].EntryFee() == 0 {
+				px, py := point(loc)
+				person(px+float64(resident.ID%5-2)*.12*cw, py-.006)
+			}
 		}
 	}
 	for i := 0; i < aboard; i++ {

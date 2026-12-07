@@ -117,6 +117,18 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Optional background play and toolbar. [arcology/plans/past/background-play.md](plans/past/background-play.md)
 
+- [ ] Sky coverage across viewport sizes. [arcology/plans/current/sky-coverage.md](plans/current/sky-coverage.md)
+
+- [ ] Infrastructure catalog flows. [arcology/plans/current/infrastructure-flows.md](plans/current/infrastructure-flows.md)
+
+- [ ] Apartment price and capacity curve. [arcology/plans/current/apartment-capacity.md](plans/current/apartment-capacity.md)
+
+- [ ] Thousand-fold simulation speed. [arcology/plans/current/thousand-speed.md](plans/current/thousand-speed.md)
+
+- [ ] Resident shifts, visits and sleep. [arcology/plans/current/resident-shifts.md](plans/current/resident-shifts.md)
+
+- [ ] Pub and cinema. [arcology/plans/current/leisure-venues.md](plans/current/leisure-venues.md)
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.

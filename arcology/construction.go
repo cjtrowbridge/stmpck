@@ -30,7 +30,18 @@ func (s *Settlement) Replacements(i int) []Room {
 	copy.Rooms[i] = Empty
 	opts := copy.Options(i)
 	result := []Room{Empty}
+	household := 0
+	if old.Housing() {
+		for _, p := range s.People {
+			if p.Home == i {
+				household++
+			}
+		}
+	}
 	for _, r := range opts {
+		if r.Housing() && household > r.Places() {
+			continue
+		}
 		if r != old && r != Lift && r != FreightLift {
 			result = append(result, r)
 		}
@@ -61,7 +72,7 @@ func (s *Settlement) Replace(i int, r Room) bool {
 				if p.Home == i {
 					p.Home = -1
 					for j, h := range s.Rooms {
-						if j != i && h.Housing() && used[j] < ApartmentPlaces {
+						if j != i && h.Housing() && used[j] < h.Places() {
 							p.Home = j
 							used[j]++
 							break
@@ -94,6 +105,15 @@ func (s *Settlement) Replace(i int, r Room) bool {
 		s.expandTo(i%Cols, r)
 		s.fillLobby()
 		old := s.Rooms[i]
+		if old.EntryFee() > 0 {
+			for n := range s.People {
+				p := &s.People[n]
+				if p.VisitBay == i+1 {
+					p.VisitBay = 0
+					p.Admitted = false
+				}
+			}
+		}
 		s.GardenPower[i] = 0
 		installed := r
 		if r == SolarGarden {

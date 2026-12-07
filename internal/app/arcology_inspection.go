@@ -45,7 +45,7 @@ func arcLocation(s *a.Settlement, p *a.Resident) int {
 	if t.EntryTicks > 0 {
 		return a.Street*a.Cols + s.West
 	}
-	if d.Amount > 0 {
+	if s.DeliveryActive(p) {
 		if row == d.Outlet/a.Cols && d.Stage == a.ToOutlet {
 			return d.Outlet
 		}
@@ -53,13 +53,11 @@ func arcLocation(s *a.Settlement, p *a.Resident) int {
 			return d.Garden
 		}
 	}
-	job := s.Workplace(p)
-	if row == job/a.Cols && (row != p.Home/a.Cols || s.DayTick >= a.DayTicks/3 && s.DayTick < a.DayTicks*3/4) {
-		return job
+	dest := s.Destination(p)
+	if row == dest/a.Cols && (s.Rooms[dest].EntryFee() == 0 || p.Admitted) {
+		return dest
 	}
-	if row == p.Home/a.Cols {
-		return p.Home
-	}
+
 	return -1
 }
 func arcEastStairs(s *a.Settlement, p *a.Resident, top int) bool {
@@ -107,6 +105,13 @@ func (g *Game) inspectArc(id int) {
 			found = true
 			line("Home: %s", arcBayName(p.Home))
 			line("Job: %s", p.Job)
+			if p.Shift == a.DayShift {
+				line("Day shift: 08:00 to 16:00")
+			}
+			line("Month leisure: %s", arcDollars(p.MonthlyLeisure))
+			if s.Sleeping() && arcLocation(s, p) == p.Home {
+				line("Asleep at home")
+			}
 			if job := s.Workplace(p); job != p.Home {
 				line("Work: %s", arcBayName(job))
 			}
@@ -175,6 +180,9 @@ func (g *Game) inspectArc(id int) {
 			line("Basement to floor %d", a.Street-arcStairTopRow(s, col)+1)
 		} else {
 			line("Purchase price: %s", arcDollars(s.Paid[i]))
+			if flow := arcFlow(r); flow != "" {
+				line("%s", flow)
+			}
 			switch r {
 			case a.Empty:
 				line("Unfitted floor space")
@@ -186,8 +194,13 @@ func (g *Game) inspectArc(id int) {
 						rent += p.Rent
 					}
 				}
-				line("%d of %d places occupied", count, a.ApartmentPlaces)
+				line("%d of %d places occupied", count, r.Places())
 				line("Last rent collected: %s", arcDollars(rent))
+			case a.Pub, a.Theater:
+				line("Co-op admission: %s", arcDollars(r.EntryFee()))
+				if !s.Coop {
+					line("Venue co-op balance: %s", arcDollars(s.LeisureCoopCash))
+				}
 			case a.Utility:
 				line("Grid generated / used: %d / %d", l.Power, l.PowerUsed)
 				line("Grid imports / exports: %d / %d", l.GridIn, l.GridOut)
@@ -394,6 +407,9 @@ func (g *Game) arcAccounts(kind int) {
 			amount("Rent", m.Rent)
 			amount("Food exports", m.ExportValue)
 			amount("Local food sales", m.LocalSales)
+			if s.Coop {
+				amount("Leisure admissions", m.Admissions)
+			}
 			amount("Grid sales", m.GridSales)
 			amount("Import duties", m.ImportDuties)
 			amount("Refunds", m.Refunds)

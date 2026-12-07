@@ -19,6 +19,7 @@ func TestDeliveryReachesOutlet(t *testing.T) {
 			s.Build(Founding, FreightLift)
 		}
 		s.People = []Resident{{Home: Founding - 1, Job: "Roof grower", Travel: Passenger{Level: -2}}}
+		s.DayTick = shiftStart
 		s.assignHarvest(9)
 		sawTravel := false
 		for i := 0; i < 600 && s.Food == 0; i++ {

@@ -9,9 +9,11 @@ New settlements use constant US dollars. Founders contribute the shell, two stai
 | Project in the existing shell | Installed project allowance |
 | --- | ---: |
 | Studio apt | $400,000 |
-| 1b apt | $500,000 |
-| 2b apt | $800,000 |
-| 3b apt | $1,200,000 |
+| 1b apt | $450,000 |
+| 2b apt | $625,000 |
+| 3b apt | $800,000 |
+| Pub (three bays, $8 admission) | $240,000 |
+| Movie theater (three bays, $12 admission) | $360,000 |
 | Solarpunk rooftop garden | $18,000 |
 | Street lift installation or one additional stop | $150,000 |
 | Franchise kitchen and counter | $480,000 |
@@ -42,7 +44,7 @@ Franchise owners appear as comic old-fashioned robber barons, with businesses na
 
 ## Household budgets and pressure on the street
 
-The founding housing catalog offers studios and one-, two- and three-bedroom apartments. Each module is one unit with room for three residents. Existing households can remain in a previously overcrowded unit. New arrivals and relocations require a vacancy. The opening rent per unit is $1,193 per month, the December 2016 Sacramento apartment average. Co-tenants share the unit charge. A sole occupant pays the full rate. Daily collections add up to the chosen monthly amount over the actual calendar month, subject to available household funds. [Yardi Matrix December 2016 Sacramento average](https://www.rentcafe.com/blog/rental-market/year-end-2016-national-apartment-market-report/)
+The founding housing catalog offers studios and one-, two- and three-bedroom apartments. The four unit types have three, three, six and nine places respectively. Existing households can remain in a previously overcrowded unit. New arrivals and relocations require a vacancy. The opening rent per unit is $1,193 per month, the December 2016 Sacramento apartment average. Co-tenants share the unit charge. A sole occupant pays the full rate. Daily collections add up to the chosen monthly amount over the actual calendar month, subject to available household funds. [Yardi Matrix December 2016 Sacramento average](https://www.rentcafe.com/blog/rental-market/year-end-2016-national-apartment-market-report/)
 
 Each garden provides four grower positions. Each community cafeteria provides four paid kitchen positions, and each franchise has eight. Additional residents seek work until a funded shift is available.
 

@@ -60,7 +60,7 @@ func (s *Settlement) tickDeliveries() {
 		p := &s.People[i]
 		d := &p.Delivery
 		t := &p.Travel
-		if d.Amount <= 0 {
+		if !s.DeliveryActive(p) {
 			continue
 		}
 		if s.Rooms[d.Garden] != Beds || (s.Rooms[d.Outlet] != Kitchen && s.Rooms[d.Outlet] != Franchise) {

@@ -5,6 +5,7 @@ import "time"
 // Goods cross the settlement boundary regardless of who paid. The budget
 // includes only the settlement treasury. Monetary entries are in cents.
 type MonthAccounts struct {
+	Admissions                                     int64 `json:",omitempty"`
 	Arrivals, Departures                           int
 	GridSales, GridCosts                           int64
 	GridIn, GridOut                                int
@@ -16,7 +17,7 @@ type MonthAccounts struct {
 }
 
 func (m MonthAccounts) Income() int64 {
-	return m.Rent + m.LocalSales + m.ImportDuties + m.ExportValue + m.Refunds + m.GridSales
+	return m.Admissions + m.Rent + m.LocalSales + m.ImportDuties + m.ExportValue + m.Refunds + m.GridSales
 }
 func (m MonthAccounts) Expenses() int64 {
 	return m.Payroll + m.FoodPurchases + m.Construction + m.Drilling + m.GridCosts

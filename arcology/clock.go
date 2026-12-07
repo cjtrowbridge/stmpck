@@ -25,7 +25,7 @@ func (s *Settlement) CalendarDate() string {
 	return epoch.AddDate(0, 0, s.Day).Format("02 Jan 2006")
 }
 
-var Speeds = [...]int{1, 2, 5, 10, 25, 50, 100}
+var Speeds = [...]int{1, 2, 5, 10, 25, 50, 100, 1000}
 
 func (s *Settlement) Rate() int {
 	for _, rate := range Speeds {
