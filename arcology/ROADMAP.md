@@ -233,6 +233,8 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Open the full build catalog from empty bays and remember the browsing position. [plans/past/build-catalog-position.md](plans/past/build-catalog-position.md)
 
+- [ ] Clear passenger rush-hour queues with faster trips and shared directional dispatch. [plans/current/passenger-rush.md](plans/current/passenger-rush.md)
+
 ## Manufacturing and semiconductors
 
 - [x] Design the manufacturing catalog and semiconductor progression. [plans/past/manufacturing-design.md](plans/past/manufacturing-design.md)

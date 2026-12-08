@@ -21,13 +21,11 @@ func TestLiftServesPassengerDemand(t *testing.T) {
 	for range EntryWalk {
 		s.Tick()
 	}
-	if s.People[0].Travel.Wait != 1 {
-		t.Fatal("arrival did not join line")
+	if !s.People[0].Travel.Riding || s.People[0].Travel.Wait != 0 {
+		t.Fatal("idle lobby car did not board immediately")
 	}
-	for range 40 {
-		s.Tick()
-	}
-	if !s.People[0].Travel.Riding || s.Position(FirstCol+6, false) >= 0 {
+	s.Tick()
+	if !s.People[0].Travel.Riding || s.Position(FirstCol+6, false) != -FloorTicks {
 		t.Fatal("arrival did not board")
 	}
 	data, _ := json.Marshal(s)
@@ -199,7 +197,7 @@ func TestIndependentShaftsAndFixedStairs(t *testing.T) {
 	if s.People[0].Travel.Column() != west || s.People[1].Travel.Column() != east {
 		t.Fatal("wrong queues")
 	}
-	for range 35 {
+	for range 2 {
 		s.tickLift()
 	}
 	if !s.People[0].Travel.Riding || !s.People[1].Travel.Riding || s.Position(west, false) >= 0 || s.Position(east, false) >= 0 {

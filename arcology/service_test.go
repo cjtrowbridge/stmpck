@@ -21,14 +21,14 @@ func TestFleetStopsAndApproach(t *testing.T) {
 		s.People = append(s.People, Resident{Home: Founding - 1, Travel: Passenger{OriginBay: origin + 1}})
 		s.request(&s.People[len(s.People)-1], Street-2)
 	}
-	if s.People[0].Travel.Approach != -1 || s.People[1].Travel.Approach != 1 || s.People[0].Travel.Car == s.People[1].Travel.Car {
+	if s.People[0].Travel.Approach != -1 || s.People[1].Travel.Approach != 1 {
 		t.Fatal("approach or car assignment")
 	}
-	for range 40 {
+	for range 2 {
 		s.tickLift()
 	}
-	if s.CarPositionAt(col, false, 0) >= 0 || s.CarPositionAt(col, false, 1) >= 0 {
-		t.Fatal("both cars should move")
+	if s.CarPositionAt(col, false, 0) >= 0 || s.CarPositionAt(col, false, 1) != 0 {
+		t.Fatal("two passengers share the first car while the other stays available")
 	}
 	s.ToggleStop(col, Street-2)
 	if s.ShaftStop(col, Street-2) || !s.ShaftStop(col+1, Street-2) {
@@ -169,7 +169,7 @@ func TestDirectionalPassengerStops(t *testing.T) {
 	if json.Unmarshal(raw, &resumed) != nil || !resumed.Valid() {
 		t.Fatal("mixed destinations failed to resume")
 	}
-	for range 2 * FloorTicks {
+	for range 3 {
 		resumed.tickLift()
 	}
 	if resumed.People[0].Travel.Riding || resumed.People[0].Travel.Level != -2 || !resumed.People[7].Travel.Riding || !resumed.People[8].Travel.Riding || resumed.People[9].Travel.Wait == 0 {
@@ -288,7 +288,7 @@ func TestAdjacentShaftQueuesAndRemoval(t *testing.T) {
 			eastRide++
 		}
 	}
-	if eastRide != 6 {
+	if eastRide != 4 {
 		t.Fatal("second shaft idle", eastRide)
 	}
 	cash := s.Cash
@@ -308,7 +308,7 @@ func TestAdjacentShaftQueuesAndRemoval(t *testing.T) {
 			aboard++
 		}
 	}
-	if aboard != 6 || !s.Valid() {
+	if aboard != 8 || !s.Valid() {
 		t.Fatal("other car disturbed", aboard, s.Valid())
 	}
 	raw, _ := json.Marshal(s)
@@ -409,7 +409,11 @@ func TestTenthCarReceivesTrips(t *testing.T) {
 				t.Fatal(kind, n)
 			}
 		}
-		for n := 0; n < 10; n++ {
+		riders := 10
+		if !freight {
+			riders = 10 * LiftCapacity
+		}
+		for n := 0; n < riders; n++ {
 			s.People = append(s.People, Resident{})
 			p := &s.People[n]
 			if freight {
@@ -423,10 +427,15 @@ func TestTenthCarReceivesTrips(t *testing.T) {
 			s.dispatchFreight() // Board at the lobby.
 			s.dispatchFreight()
 		} else {
+			s.tickLift() // Board all ten cars.
 			s.tickLift()
 		}
+		want := -FloorTicks
+		if freight {
+			want = -1
+		}
 		for car := 0; car < 10; car++ {
-			if s.CarPositionAt(col, freight, car) != -1 {
+			if s.CarPositionAt(col, freight, car) != want {
 				t.Fatalf("car %d in %s did not depart", car+1, kind.Name())
 			}
 		}

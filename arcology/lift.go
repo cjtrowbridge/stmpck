@@ -1,5 +1,7 @@
 package arcology
 
+import "slices"
+
 const (
 	FloorTicks      = 54
 	EntryWalk       = 60
@@ -142,21 +144,6 @@ func (s *Settlement) assignPassenger(p *Resident, from, to, near, start int) {
 		t.Approach = 1
 	}
 	t.Car = 0
-	if cars := s.CarCount(col, false); cars > 1 {
-		var load [MaxCars]int
-		for i := range s.People {
-			other := &s.People[i]
-			u := other.Travel
-			if other != p && u.Column() == col && (u.Wait > 0 || u.Riding) {
-				load[u.Car]++
-			}
-		}
-		for n := 1; n < cars; n++ {
-			if load[n] < load[t.Car] {
-				t.Car = n
-			}
-		}
-	}
 	if d := &p.Delivery; d.Amount > 0 && d.Stage == InTransit && !d.Freight {
 		d.Elevator = true
 		d.Shaft = t.Shaft
@@ -266,73 +253,137 @@ func (s *Settlement) tickLift() {
 			}
 		}
 	}
-	run := func(col int) {
-		for n := 0; n < s.CarCount(col, false); n++ {
-			s.dispatchCar(col, n, s.carPosition(col, false, n))
-		}
-	}
-	if s.StreetLift {
-		run(FirstCol)
-	}
-	for col := range s.Cars {
-		if !s.FreightOnly(col) {
-			run(col)
-		}
-	}
+	s.dispatchPassengers()
 }
 func direction(from, to int) int { return max(-1, min(1, to-from)) }
 
-func (s *Settlement) dispatchCar(col, car int, position *int) {
-	oldest, aboard, dir := -1, 0, 0
+// Keep saved positions in their original units. A passenger car travels one
+// landing per tick, including the remaining fraction of a legacy in-flight trip.
+func movePassengerCar(position *int, dir int) {
+	step := FloorTicks
+	if rem := (*position * dir) % FloorTicks; rem != 0 {
+		step = (FloorTicks - rem) % FloorTicks
+	}
+	*position += dir * step
+}
+
+type passengerCar struct {
+	col, number, load, dir int
+	position               *int
+	dispatched             bool
+}
+
+// Shaft and car numbers become binding only when a passenger boards.
+// Before that, the shaft identifies the landing where the queue is drawn.
+func (s *Settlement) servesPassenger(col int, t *Passenger) bool {
+	row := s.LobbyRow() + t.Level
+	if !s.ShaftStop(col, row) || !s.ShaftStop(col, t.Destination) {
+		return false
+	}
+	for c := min(col, t.Column()) + 1; c < max(col, t.Column()); c++ {
+		if !s.BuiltStop(c, row) || s.FreightOnly(c) {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *Settlement) dispatchPassengers() {
+	var waiting []int
+	var loads [Cols][MaxCars]uint8
+	var dirs [Cols][MaxCars]int8
+	active := false
 	for i := range s.People {
 		t := &s.People[i].Travel
-		if t.Column() != col || t.Car != car {
-			continue
+		if t.Wait > 0 {
+			waiting = append(waiting, i)
 		}
 		if t.Riding {
-			aboard++
-			dir = direction(t.Level+s.LobbyRow(), t.Destination)
-		}
-		if t.Wait > 0 && (oldest < 0 || t.Wait > s.People[oldest].Travel.Wait) {
-			oldest = i
+			active = true
+			loads[t.Column()][t.Car]++
+			dirs[t.Column()][t.Car] = int8(direction(s.LobbyRow()+t.Level, t.Destination))
 		}
 	}
-	if aboard == 0 {
-		if oldest < 0 {
-			return
-		}
-		first := s.People[oldest].Travel
-		pickup := first.Level * FloorTicks
-		if *position != pickup {
-			*position += direction(*position, pickup)
-			return
-		}
-		if first.Wait < 30 {
-			return
-		}
-		dir = direction(first.Level+s.LobbyRow(), first.Destination)
+	if !active && len(waiting) == 0 {
+		return
 	}
-	// Riders alight individually in tickLift. Fill open seats at each landing.
-	if *position%FloorTicks == 0 && s.ShaftStop(col, s.LobbyRow()+*position/FloorTicks) {
-		for aboard < LiftCapacity {
-			next := -1
-			for i := range s.People {
-				t := &s.People[i].Travel
-				if t.Column() == col && t.Car == car && t.Wait > 0 && t.Level*FloorTicks == *position && direction(t.Level+s.LobbyRow(), t.Destination) == dir && (next < 0 || t.Wait > s.People[next].Travel.Wait) {
-					next = i
+	// Stable ties use the population's saved order.
+	slices.SortStableFunc(waiting, func(i, j int) int { return s.People[j].Travel.Wait - s.People[i].Travel.Wait })
+	var idle []passengerCar
+	serve := func(car passengerCar, level, dir int, board bool) int {
+		taken := 0
+		for j, i := range waiting {
+			if i < 0 {
+				continue
+			}
+			p := &s.People[i]
+			t := &p.Travel
+			if t.Level != level || direction(level+s.LobbyRow(), t.Destination) != dir || !s.servesPassenger(car.col, t) {
+				continue
+			}
+			waiting[j] = -1
+			taken++
+			if board {
+				t.Shaft, t.Car = car.col+1, car.number
+				t.Wait, t.Riding = 0, true
+				if d := &p.Delivery; d.Amount > 0 && d.Stage == InTransit && !d.Freight {
+					d.Shaft, d.Car = t.Shaft, t.Car
 				}
 			}
-			if next < 0 {
+			if taken+car.load == LiftCapacity {
 				break
 			}
-			t := &s.People[next].Travel
-			t.Wait = 0
-			t.Riding = true
-			aboard++
+		}
+		return taken
+	}
+	for col := 0; col < Cols; col++ {
+		if s.Cars[col] == nil && !(s.StreetLift && col == FirstCol) {
+			continue
+		}
+		for n := 0; n < s.CarCount(col, false); n++ {
+			car := passengerCar{col: col, number: n, position: s.carPosition(col, false, n), load: int(loads[col][n]), dir: int(dirs[col][n])}
+			if car.load == 0 {
+				idle = append(idle, car)
+				continue
+			}
+			if car.load < LiftCapacity && *car.position%FloorTicks == 0 && serve(car, *car.position/FloorTicks, car.dir, true) > 0 {
+				continue
+			}
+			movePassengerCar(car.position, car.dir)
 		}
 	}
-	if aboard > 0 {
-		*position += dir
+	// Assign each remaining call to the nearest compatible idle car. Reserve
+	// only one carload for this tick so other cars can cover overflow or other calls.
+	available := len(idle)
+	for _, i := range waiting {
+		if available == 0 {
+			break
+		}
+		if i < 0 {
+			continue
+		}
+		t := s.People[i].Travel
+		best := -1
+		target := t.Level * FloorTicks
+		for n, car := range idle {
+			if car.dispatched || !s.servesPassenger(car.col, &t) {
+				continue
+			}
+			if best < 0 || absDistance(*car.position, target) < absDistance(*idle[best].position, target) {
+				best = n
+			}
+		}
+		if best < 0 {
+			continue
+		}
+		car := &idle[best]
+		car.dispatched = true
+		available--
+		atLanding := *car.position == target
+		serve(*car, t.Level, direction(t.Level+s.LobbyRow(), t.Destination), atLanding)
+		if !atLanding {
+			movePassengerCar(car.position, direction(*car.position, target))
+		}
 	}
 }
 

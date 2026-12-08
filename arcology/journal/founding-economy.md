@@ -407,3 +407,15 @@ Firefox placed a foundry and displayed its complete description and recycling or
 Build 87 opens the full catalog from an empty bay and stores the tab and factory list offset with the local game data. The next click after selecting a module chooses its destination. Regression checks cover both charters, placement below the basement, switching tabs, reopening the catalog, insufficient funds and ordinary room inspection.
 
 Firefox verified empty-bay entry, single-click selection, placement and the restored Factories position at a 1,244-pixel scroll offset. The canonical publisher verified the Linux, WebAssembly and Android files on public main at 1fb5f60. A Pixel 4a running build 28 offered the update and downloaded the matching build 87 APK.
+
+### Passenger rush-hour service
+
+The deterministic native rush-hour test requests 160 simultaneous trips in both directions from four landings at Sacramento. All cars start at the lobby. The workload uses one shaft with one car, four adjacent shafts with one car each, or four with ten cars each. One simulation tick equals two simulated minutes. On this Linux amd64 host the identical cohort at build 87 versus the revised dispatcher gave these results in simulation ticks.
+
+| Passenger cars | Median pickup before / after | 90th-percentile pickup before / after | Last arrival before / after |
+| --- | --- | --- | --- |
+| 1 | 2566 / 56 | 4726 / 104 | 5428 / 120 |
+| 4 | 594 / 13 | 1458 / 23 | 2052 / 32 |
+| 40 | 162 / 1 | 378 / 3 | 540 / 7 |
+
+The eight-seat limit, independent drop-offs and disabled stops remain covered. An occupied car at a landing boards compatible waiting passengers before idle cars are dispatched. Passing-car tests cover a saved position between landings. The forty-car bank cleared even synchronized demand promptly, so shifts and stair routing retain their existing behavior. The measurements describe this workload, not an observation of the player's save.
