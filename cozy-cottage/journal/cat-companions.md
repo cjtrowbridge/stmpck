@@ -11,3 +11,5 @@ The rule checks exercised greeting and bed-choice odds with and without call acc
 Gallery checks passed for still and wireframe freeze, animation resumption, scrolling, settings, game entry/return and save isolation. At 500×914, Firefox default frame intervals measured 17.06 ms median and 17.28 ms p99, compared with 17.08 and 17.16 ms on version 97. Phone frame timing and screen-reader behavior were not measured.
 
 The canonical capture regenerated 110 images. Reviewed all three cottage posters and representative frames from both sheets through their loop boundary. The cottage images total 561,533 bytes within the existing 64 MiB decoded cache. The final race-enabled Go suite and canonical Linux, WebAssembly and signed Android version 98 verification passed.
+
+Verified the public Linux, WebAssembly and Android artifacts. The Pixel 4a on version 97 offered the matching public APK before the canonical version 98 install and launch. The interactive adoption and lap playthrough used Firefox.

@@ -41,8 +41,8 @@ The first playthrough goes from dressing for the cold to settling in with cocoa.
 
 ## Cat companions
 
-- [ ] Choose a cat by its appearance and personality. [plans/current/cat-profiles.md](plans/current/cat-profiles.md)
-- [ ] Give cats unhurried routines and a silent call. [plans/current/cat-routines.md](plans/current/cat-routines.md)
+- [x] Choose a cat by its appearance and personality. [plans/past/cat-profiles.md](plans/past/cat-profiles.md)
+- [x] Give cats unhurried routines and a silent call. [plans/past/cat-routines.md](plans/past/cat-routines.md)
 
 ## Further decorating
 
