@@ -3,7 +3,7 @@ package app
 import (
 	"fmt"
 	"image"
-	"time"
+	"math"
 
 	cottage "ebe-boilerplate/cozy-cottage"
 	"ebe-boilerplate/lofiradio"
@@ -11,10 +11,10 @@ import (
 )
 
 type radioUI struct {
-	station     lofiradio.Radio
-	roomOnly    bool
-	level       int
-	creditUntil time.Time
+	bar      radioToolbar
+	station  lofiradio.Radio
+	roomOnly bool
+	volume   float64
 }
 
 func (g *Game) radioControl(slot int, room bool) {
@@ -24,15 +24,14 @@ func (g *Game) radioControl(slot int, room bool) {
 		r.station.On = !r.station.On
 		if r.station.On {
 			r.roomOnly = room
-		} else {
-			r.creditUntil = time.Time{}
+			if r.volume == 0 {
+				r.volume = .5
+			}
 		}
 	case 1:
-		if r.station.On {
-			r.station.Skip()
-		}
+		r.station.Skip()
 	case 2:
-		r.level = (r.level + 1) % 4
+		r.volume = float64((int(math.Floor(r.volume*4+1e-9))%4)+1) / 4
 	}
 }
 
@@ -46,47 +45,21 @@ func (g *Game) radioLabel(i int) string {
 	case 1:
 		return "Skip"
 	default:
-		return fmt.Sprintf("Vol %d%%", (g.radio.level+1)*25)
+		return fmt.Sprintf("Vol %d%%", int(math.Round(g.radio.volume*100)))
 	}
 }
 
 func (g *Game) updateRadio(suspended bool) error {
 	r := &g.radio
+	if g.radioToolbarVisible() {
+		r.station.Cue()
+	}
 	audible := !suspended && !g.away.Load()
 	if r.roomOnly {
 		audible = audible && g.games.Cottage.Radio && (g.cottageInside() || g.cottagePlaying() && g.games.Cottage.Scene == cottage.Wardrobe)
 	}
-	started, err := r.station.Update(audible, float64(r.level+1)*.125)
-	if started {
-		r.creditUntil = time.Now().Add(5 * time.Second)
-	}
+	_, err := r.station.Update(audible, r.volume*.5)
 	return err
-}
-
-func (g *Game) creditBounds() image.Rectangle {
-	if g.radio.creditUntil.IsZero() || !time.Now().Before(g.radio.creditUntil) {
-		return image.Rectangle{}
-	}
-	y := 100
-	if g.height < 320 {
-		y = 50
-	}
-	w := min(g.width-8, max(130, 20+7*(len(lofiradio.Artist)+3+len(g.radio.station.Title()))))
-	return image.Rect((g.width-w)/2, y, (g.width+w)/2, y+40)
-}
-func (g *Game) drawRadioCredit(dst *ebiten.Image, p palette) {
-	b := g.creditBounds()
-	if b.Empty() {
-		return
-	}
-	rect(dst, float64(b.Min.X), float64(b.Min.Y), float64(b.Dx()), float64(b.Dy()), p.panel)
-	text := lofiradio.Artist + " - " + g.radio.station.Title()
-	if len(text)*7+8 > b.Dx() {
-		centered(dst, lofiradio.Artist, float64(g.width)/2, float64(b.Min.Y+11), p.muted)
-		centered(dst, g.radio.station.Title(), float64(g.width)/2, float64(b.Min.Y+28), p.ink)
-	} else {
-		centered(dst, text, float64(g.width)/2, float64(b.Min.Y+20), p.ink)
-	}
 }
 
 func (g *Game) radioSettingsButton(i int) image.Rectangle {

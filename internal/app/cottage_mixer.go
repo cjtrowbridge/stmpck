@@ -17,15 +17,15 @@ import (
 
 //go:embed ambience/*.ulaw
 var cottageSounds embed.FS
-var soundNames = [...]string{"Wind", "Fire"}
+var soundNames = [...]string{"Wind", "Fire", "Radio"}
 var soundFiles = [...]string{"wind", "fire"}
 
 type cottageMixer struct {
 	open     bool
 	selected int
-	volume   [len(soundNames)]float64
-	players  [len(soundNames)]*audio.Player
-	enabled  [len(soundNames)]bool
+	volume   [len(soundFiles)]float64
+	players  [len(soundFiles)]*audio.Player
+	enabled  [len(soundFiles)]bool
 }
 
 func (g *Game) cottagePlaying() bool {
@@ -53,6 +53,10 @@ func newAmbiencePlayer(i int) (*audio.Player, error) {
 	}
 	return ctx.NewPlayer(audio.NewInfiniteLoop(bytes.NewReader(pcm), int64(len(pcm))))
 }
+
+// The lower half retains its quiet range. Full volume reaches twice the original gain.
+func ambienceGain(v float64) float64 { return .32 * max(v, 3*v-1) }
+
 func (g *Game) syncCottageAudio(suspended bool) error {
 	m := &g.cottageMix
 	playing := g.cottagePlaying() && !suspended && !g.away.Load()
@@ -60,8 +64,8 @@ func (g *Game) syncCottageAudio(suspended bool) error {
 		m.open = false
 	}
 	inside := g.cottageInside() || g.games.Cottage.Scene == cottage.Wardrobe
-	for i := range soundNames {
-		gain := m.volume[i] * .32
+	for i := range soundFiles {
+		gain := ambienceGain(m.volume[i])
 		if inside && i == 0 {
 			gain *= .55
 		}
@@ -95,11 +99,43 @@ func (g *Game) syncCottageAudio(suspended bool) error {
 func (g *Game) mixerButton() image.Rectangle {
 	return image.Rect(g.width-52, menu.Header+4, g.width-4, menu.Header+48)
 }
+
+const radioSource = 2
+
+func (g *Game) mixerSources() []string {
+	if g.games.Cottage.Radio || !g.radio.roomOnly && (g.radio.station.Title() != "" || g.radio.station.On) {
+		return soundNames[:]
+	}
+	return soundNames[:radioSource]
+}
+func (g *Game) sourceLevel(i int) (float64, bool) {
+	if i == radioSource {
+		return g.radio.volume, g.radio.station.On
+	}
+	return g.cottageMix.volume[i], g.cottageMix.enabled[i]
+}
+func (g *Game) setSourceLevel(i int, v float64) {
+	v = max(0., min(1., v))
+	if i == radioSource {
+		if (v > 0) != g.radio.station.On {
+			g.toggleSource(i)
+		}
+		g.radio.volume = v
+		return
+	}
+	g.cottageMix.volume[i] = v
+	g.cottageMix.enabled[i] = v > 0
+}
 func (g *Game) mixerPanel() image.Rectangle {
 	b := g.mixerButton()
-	return image.Rect(max(2, g.width-248), b.Max.Y, g.width-4, b.Max.Y+len(soundNames)*44)
+	return image.Rect(max(2, g.width-248), b.Max.Y, g.width-4, b.Max.Y+len(g.mixerSources())*44)
 }
 func (g *Game) toggleSource(i int) {
+	if i == radioSource {
+		room := g.radio.roomOnly || g.radio.station.Title() == "" && g.games.Cottage.Radio
+		g.radioControl(0, room)
+		return
+	}
 	m := &g.cottageMix
 	m.enabled[i] = !m.enabled[i]
 	if m.enabled[i] && m.volume[i] == 0 {
@@ -110,8 +146,7 @@ func (g *Game) changeCottageVolume(x float64) {
 	r := g.mixerPanel()
 	i := g.cottageMix.selected
 	v := max(0., min(1., (x-float64(r.Min.X+96))/float64(max(1, r.Dx()-119))))
-	g.cottageMix.volume[i] = v
-	g.cottageMix.enabled[i] = v > 0
+	g.setSourceLevel(i, v)
 }
 func (g *Game) beginCottageMixer(x, y float64) bool {
 	if !g.cottagePlaying() || g.games.Cottage.Panel() {
@@ -147,6 +182,7 @@ func (g *Game) cottageMixerKeys() bool {
 		return false
 	}
 	m := &g.cottageMix
+	m.selected = min(m.selected, len(g.mixerSources())-1)
 	if inpututil.IsKeyJustPressed(ebiten.KeyM) {
 		m.open = !m.open
 		return true
@@ -155,10 +191,10 @@ func (g *Game) cottageMixerKeys() bool {
 		return false
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyArrowDown) {
-		m.selected = (m.selected + 1) % len(soundNames)
+		m.selected = (m.selected + 1) % len(g.mixerSources())
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyArrowUp) {
-		m.selected = (m.selected + len(soundNames) - 1) % len(soundNames)
+		m.selected = (m.selected + len(g.mixerSources()) - 1) % len(g.mixerSources())
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
 		g.toggleSource(m.selected)
@@ -169,8 +205,8 @@ func (g *Game) cottageMixerKeys() bool {
 	}{{ebiten.KeyArrowLeft, -.1}, {ebiten.KeyArrowRight, .1}} {
 		if inpututil.IsKeyJustPressed(v.k) {
 			i := m.selected
-			m.volume[i] = max(0., min(1., m.volume[i]+v.d))
-			m.enabled[i] = m.volume[i] > 0
+			level, _ := g.sourceLevel(i)
+			g.setSourceLevel(i, level+v.d)
 		}
 	}
 	return true
@@ -180,6 +216,7 @@ func (g *Game) cottageMixerKeys() bool {
 var soundIcons = [...][]string{
 	{"....##.", ".....##", "######.", ".......", "####...", "....##.", "...##.."},
 	{"...#...", "..##...", ".###.#.", ".#####.", "###+###", "##+++##", ".##+##."},
+	{"....##.", "..##...", "#######", "#...#.#", "###.#.#", "#...###", "#######"},
 	{"...#...", "..##.#.", "####..#", "####..#", "####..#", "..##.#.", "...#..."},
 }
 
@@ -207,14 +244,15 @@ func (g *Game) drawCottageMixer(dst *ebiten.Image, p palette) {
 	}
 	b := g.mixerButton()
 	rect(dst, float64(b.Min.X), float64(b.Min.Y), float64(b.Dx()), float64(b.Dy()), p.panel)
-	drawSoundIcon(dst, 2, float64(b.Min.X+17), float64(b.Min.Y+14), p)
+	drawSoundIcon(dst, 3, float64(b.Min.X+17), float64(b.Min.Y+14), p)
 	m := &g.cottageMix
 	if !m.open {
 		return
 	}
 	r := g.mixerPanel()
 	rect(dst, float64(r.Min.X), float64(r.Min.Y), float64(r.Dx()), float64(r.Dy()), p.panel)
-	for i, name := range soundNames {
+	for i, name := range g.mixerSources() {
+		level, enabled := g.sourceLevel(i)
 		x, y := r.Min.X, r.Min.Y+i*44
 		if i == m.selected {
 			rect(dst, float64(x), float64(y+4), 2, 36, p.a)
@@ -222,13 +260,13 @@ func (g *Game) drawCottageMixer(dst *ebiten.Image, p palette) {
 		drawSoundIcon(dst, i, float64(x+7), float64(y+15), p)
 		label(dst, name, x+29, y+18, p.ink)
 		status := "Muted"
-		if m.enabled[i] {
-			status = fmt.Sprintf("%d%%", int(math.Round(m.volume[i]*100)))
+		if enabled {
+			status = fmt.Sprintf("%d%%", int(math.Round(level*100)))
 		}
 		label(dst, status, x+29, y+35, p.muted)
 		start, end := x+96, r.Max.X-23
 		rect(dst, float64(start), float64(y+21), float64(end-start), 3, p.muted)
-		thumb := float64(start) + m.volume[i]*float64(end-start)
+		thumb := float64(start) + level*float64(end-start)
 		rect(dst, thumb-4, float64(y+13), 8, 19, p.ink)
 	}
 }

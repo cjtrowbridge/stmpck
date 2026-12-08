@@ -96,6 +96,9 @@ func (g *Game) mapZoomInput() bool {
 		}
 	}
 	inMap := func(x, y int) bool {
+		if g.radioToolbarVisible() && image.Pt(x, y).In(g.radioBarBounds()) {
+			return false
+		}
 		return float64(x) >= bx && float64(x) < bx+w && float64(y) >= by && float64(y) < by+h
 	}
 	cx, cy := g.local(ebiten.CursorPosition())

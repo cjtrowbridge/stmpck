@@ -111,7 +111,7 @@ func (g *Game) local(x, y int) (int, int) {
 	return int(float64(x-g.OffsetX) / g.InputScale), int(float64(y-g.OffsetY) / g.InputScale)
 }
 func newGame(root string) *Game {
-	g := &Game{State: menu.New(), albumOpener: platformOpenAlbum, radio: radioUI{level: 1}, mockOptions: [4]bool{false, true, false, false}, sparkleSeed: rand.Uint64(), width: 480, height: 800}
+	g := &Game{State: menu.New(), albumOpener: platformOpenAlbum, radio: radioUI{volume: .5, roomOnly: true}, mockOptions: [4]bool{false, true, false, false}, sparkleSeed: rand.Uint64(), width: 480, height: 800}
 	g.initGames(root)
 	return g
 }
@@ -203,7 +203,7 @@ func (g *Game) Update() error {
 			g.updatePreviews()
 		}
 	}
-	if !g.creditBounds().Empty() && inpututil.IsKeyJustPressed(ebiten.KeyL) {
+	if g.radioToolbarVisible() && inpututil.IsKeyJustPressed(ebiten.KeyL) {
 		g.openAlbum()
 		return nil
 	}
@@ -211,6 +211,25 @@ func (g *Game) Update() error {
 		for i, k := range [...]ebiten.Key{ebiten.KeyP, ebiten.KeyN, ebiten.KeyV} {
 			if inpututil.IsKeyJustPressed(k) {
 				g.radioControl(i, false)
+				return nil
+			}
+		}
+	}
+	if g.cottagePlaying() && g.games.Cottage.Scene == cottage.Home && g.games.Cottage.Radio {
+		if inpututil.IsKeyJustPressed(ebiten.KeyB) {
+			g.radio.bar.closed = !g.radio.bar.closed
+			return nil
+		}
+		if g.radioToolbarVisible() {
+			switch {
+			case inpututil.IsKeyJustPressed(ebiten.KeyP):
+				g.radioControl(0, true)
+				return nil
+			case inpututil.IsKeyJustPressed(ebiten.KeyN):
+				g.radioControl(1, true)
+				return nil
+			case inpututil.IsKeyJustPressed(ebiten.KeyX):
+				g.radio.bar.closed = true
 				return nil
 			}
 		}
@@ -373,6 +392,10 @@ func (g *Game) Update() error {
 		}
 		fx, fy := float64(x), float64(y)
 		g.travel = math.Max(g.travel, math.Hypot(fx-g.sx, fy-g.sy))
+		if g.gesture == "radio-toolbar" {
+			g.updateRadioDrag(image.Pt(int(fx), int(fy)), held)
+			return nil
+		}
 		if g.gesture == "cottage-volume" {
 			g.changeCottageVolume(fx)
 		}
@@ -441,16 +464,21 @@ func (g *Game) Update() error {
 		g.lx, g.ly = fx, fy
 		if !held {
 			g.pressed = false
-			if g.gesture == "radio-credit" {
-				if g.travel < 12 && image.Pt(int(fx), int(fy)).In(g.creditBounds()) {
-					g.openAlbum()
-				}
-				return nil
-			}
-			if g.gesture == "cottage-map" && g.travel < 4 && g.games.Cottage.Scene == cottage.Home && g.games.Cottage.Radio {
-				q := g.cottagePoint(fx, fy).Sub(g.games.Cottage.Location(cottage.RadioItem))
-				if q.In(image.Rect(-9, -15, 10, 4)) {
-					g.games.Cottage.Scene = cottage.RadioControls
+			if g.gesture == "cottage-map" && g.travel < 4 && g.games.Cottage.Scene == cottage.Home {
+				s := &g.games.Cottage
+				point := g.cottagePoint(fx, fy)
+				chair := s.Location(0)
+				radio := s.Location(cottage.RadioItem)
+				onChair := point.Sub(chair).In(image.Rect(-12, -15, 13, 3))
+				onRadio := s.Radio && point.Sub(radio).In(image.Rect(-9, -15, 10, 4))
+				if onChair || onRadio {
+					if onRadio && (!onChair || radio.Y >= chair.Y) {
+						g.radio.bar.closed = false
+						return nil
+					} else {
+						s.Item = 0
+						s.Scene = cottage.Arrange
+					}
 					g.cursor = 0
 					g.saveGames()
 				}
@@ -530,11 +558,12 @@ func (g *Game) begin(x, y float64) {
 	g.ly = y
 	g.travel = 0
 	g.gesture = ""
-	if image.Pt(int(x), int(y)).In(g.creditBounds()) {
-		g.gesture = "radio-credit"
+	if g.beginCottageMixer(x, y) {
 		return
 	}
-	if g.beginCottageMixer(x, y) {
+	if g.radioToolbarVisible() && image.Pt(int(x), int(y)).In(g.radioBarBounds()) {
+		g.gesture = "radio-toolbar"
+		g.radio.bar.grab = image.Pt(int(x), int(y)).Sub(g.radioBarBounds().Min)
 		return
 	}
 	g.planetDragFrom = -1

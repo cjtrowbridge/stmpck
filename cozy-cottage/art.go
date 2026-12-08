@@ -219,8 +219,8 @@ func (p painter) room(s State, t int) {
 	p.poly(shadow, 13, 74, 72, 45, 132, 74, 132, 79, 72, 116, 13, 79)
 	p.poly(umber, 13, 74, 72, 44, 132, 74, 72, 111)
 	// The original wall rise was 33 pixels. Keep the furnishings at their original scale.
-	p.wall(s.House, 0, 13, 74, 72, 44, 50, true, t)
-	p.wall(s.House, 1, 72, 44, 132, 74, 50, true, t)
+	p.wall(s.House, 0, 13, 74, 72, 44, 50, true, t, s.doorOpening())
+	p.wall(s.House, 1, 72, 44, 132, 74, 50, true, t, s.doorOpening())
 	for i := 1; i < 6; i++ {
 		p.line(13+10*i, 74-5*i, 72+10*i, 110-6*i, wood)
 	}
@@ -233,6 +233,17 @@ func (p painter) room(s State, t int) {
 	}
 	cat := s.catPosition()
 	dog, dogDir, dogRest := dogSpot(t)
+	crossing := s.Doorway != 0 && s.doorProgress() >= openDoor+20
+	if s.Doorway != 0 {
+		dogAt, _, _ := dogSpot(0)
+		pos, face := s.walkToDoor(dogAt)
+		dog = pos.Add(image.Pt(2, 2))
+		dogDir = 1
+		if face == 3 {
+			dogDir = -1
+		}
+		dogRest = false
+	}
 	if s.Cat {
 		layers = append(layers, 5)
 	}
@@ -279,11 +290,17 @@ func (p painter) room(s State, t int) {
 			continue
 		}
 		if i == 6 {
+			if crossing {
+				continue
+			}
 			p.dog(dog, dogDir, t, dogRest)
 			continue
 		}
 		if i != 4 {
 			p.furnishing(s, i, t)
+			continue
+		}
+		if crossing {
 			continue
 		}
 		lift := 0
@@ -313,6 +330,10 @@ func (s State) resident() (image.Point, int, bool) {
 	if s.Scene != Visit {
 		n := max(0, min(WalkEnd-BrewEnd, s.Ritual-BrewEnd))
 		at := stove.Add(chair.Sub(stove).Mul(n).Div(WalkEnd - BrewEnd))
+		if s.Doorway != 0 {
+			at, face := s.walkToDoor(at)
+			return at, face, false
+		}
 		if s.Ritual >= WalkEnd {
 			return at, s.Facing, true
 		}
@@ -446,6 +467,11 @@ func Paint(dst *image.RGBA, s State, style, t int) {
 		p.oval(72, 109, 22, 5, 0x819cab)
 		p.person(s, 72, 109, 4, 0, false, false, 0)
 	case ForestWalk:
+		if s.Doorway != 0 {
+			s.Explore = s.doorProgress()
+			p.room(s, t)
+			return
+		}
 		shift := s.Explore / 3
 		for i := -9; i < 16; i++ {
 			x := i*28 - shift%(28*5)

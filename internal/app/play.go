@@ -156,10 +156,12 @@ func (g *Game) Open(row int) {
 		return
 	}
 	id := g.Selected
-	g.cottageMix.enabled = [len(soundNames)]bool{}
-	g.cottageMix.volume = [len(soundNames)]float64{}
+	g.cottageMix.enabled = [len(soundFiles)]bool{}
+	g.cottageMix.volume = [len(soundFiles)]float64{}
 	g.cottageMix.open = false
+	g.cottageMix.selected = 0
 	g.cottageView = cottageCamera{}
+	g.radio.bar = radioToolbar{}
 	g.salvageUI = salvagePanel{}
 	g.setup = true
 	g.resumeMenu = g.games.Ready[id]
@@ -329,11 +331,6 @@ func (g *Game) gameAction(slot int) {
 	if g.Selected == play.CottageID && !g.setup && !g.paused && !g.restartConfirm {
 		s := &g.games.Cottage
 		scene := s.Scene
-		if scene == cottage.RadioControls && slot >= 0 && slot < 3 {
-			g.radioControl(slot, true)
-			g.cursor = slot
-			return
-		}
 		if s.Act(slot) {
 			g.cursor = slot
 			if s.Actions()[min(slot, len(s.Actions())-1)] == "" {
@@ -884,6 +881,12 @@ func (g *Game) statusText() string {
 				}
 				return cottage.Names[s.House]
 			case cottage.ForestWalk:
+				if s.Doorway > 0 {
+					return "Heading out"
+				}
+				if s.Doorway < 0 {
+					return "Coming home"
+				}
 				return "Snowy forest path"
 			case cottage.Arrange:
 				return "Place " + cottage.Furniture[s.Item] + " on the floor"
@@ -977,7 +980,8 @@ func (g *Game) territorySwipe(x, y, endX, endY float64) {
 
 func (g *Game) tickCottage() {
 	if g.games.Cottage.Tick() {
-		if g.games.Cottage.Actions()[g.cursor] == "" {
+		actions := g.games.Cottage.Actions()
+		if g.cursor >= len(actions) || actions[g.cursor] == "" {
 			g.cursor = 0
 		}
 		g.saveGames()

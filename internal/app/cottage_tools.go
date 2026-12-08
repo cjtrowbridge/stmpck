@@ -127,9 +127,6 @@ func (g *Game) drawCottageTools(dst *ebiten.Image, p palette) bool {
 			title = "Return " + s.CatName() + "?"
 			label(dst, "You can adopt again later.", r.Min.X+12, r.Min.Y+48, p.muted)
 		}
-		if s.Scene == cottage.RadioControls {
-			title = "Lofi radio"
-		}
 		if s.Scene == cottage.Decorate {
 			title = "Decorate"
 			petRow := g.cottageToolButton(3)
@@ -138,9 +135,6 @@ func (g *Game) drawCottageTools(dst *ebiten.Image, p palette) bool {
 		label(dst, title, r.Min.X+12, r.Min.Y+24, p.ink)
 	}
 	for i, name := range s.Actions() {
-		if s.Scene == cottage.RadioControls && i < 3 {
-			name = g.radioLabel(i)
-		}
 		if name == "" {
 			continue
 		}

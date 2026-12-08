@@ -32,6 +32,18 @@ func (g *Game) drawCottage(dst *ebiten.Image, s cottage.State, x, y, w, h float6
 	if g.Theme <= menu.Still {
 		frame = 0
 	}
+	if s.Doorway != 0 {
+		step := 4
+		if g.Theme <= menu.Still {
+			step = 40
+		}
+		// Keep the room visible through the last stride in both directions.
+		if s.Doorway > 0 {
+			s.Doorway = max(1, s.Doorway/step*step)
+		} else {
+			s.Doorway = min(-1, s.Doorway/step*step)
+		}
+	}
 	s.Explore = s.Explore / 5 * 5
 	if g.Theme <= menu.Still {
 		s.Explore = 0

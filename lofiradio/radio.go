@@ -31,12 +31,20 @@ func (r *Radio) next() string {
 
 func (r *Radio) Title() string { return title(r.current) }
 
+// Cue selects the first shuffled track without starting audio.
+func (r *Radio) Cue() {
+	if r.current == "" {
+		r.current = r.next()
+	}
+}
+
 func (r *Radio) Skip() {
 	if r.player != nil {
 		r.player.Close()
 		r.player = nil
 	}
 	r.running = false
+	r.current = r.next()
 }
 
 // Update reports the start of a new track. Resume continues at the paused position.
@@ -53,8 +61,8 @@ func (r *Radio) Update(audible bool, volume float64) (bool, error) {
 	}
 	newTrack := r.player == nil
 	if newTrack {
-		name := r.next()
-		source, err := openTrack(name)
+		r.Cue()
+		source, err := openTrack(r.current)
 		if err != nil {
 			return false, err
 		}
@@ -67,7 +75,6 @@ func (r *Radio) Update(audible bool, volume float64) (bool, error) {
 			return false, err
 		}
 		r.player = p
-		r.current = name
 	}
 	if r.player.Volume() != volume {
 		r.player.SetVolume(volume)

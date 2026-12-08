@@ -59,3 +59,11 @@ All seven homes can be chosen immediately. The occupied cottage runs while its d
 
 - [x] Bundle a reusable offline shuffle player and add a placeable cottage radio with playback controls. [plans/past/lofi-radio.md](plans/past/lofi-radio.md)
 - [x] Show a brief, clickable artist and track credit when a song starts. [plans/past/radio-credit.md](plans/past/radio-credit.md)
+
+## Room controls
+
+- [ ] Move the chair directly. [plans/current/move-chair.md](plans/current/move-chair.md)
+- [ ] Control the radio in the cottage mixer. [plans/current/radio-mixer.md](plans/current/radio-mixer.md)
+- [ ] Replace the cottage radio popup with a movable playback toolbar and show song credits only there. [plans/current/radio-toolbar.md](plans/current/radio-toolbar.md)
+- [ ] Walk through the cottage door. [plans/current/walk-door.md](plans/current/walk-door.md)
+- [ ] Double the maximum wind and fire volume. [plans/current/ambient-gain.md](plans/current/ambient-gain.md)

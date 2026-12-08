@@ -16,7 +16,18 @@ func TestHomeSuggestions(t *testing.T) {
 			t.Fatal("previous prompt survived start")
 		}
 		if i == 4 {
+			for range 50 {
+				s.Tick()
+			}
+			before, _, _ := s.resident()
 			s.Act(0)
+			after, _, _ := s.resident()
+			if before != after {
+				t.Fatal("turnaround moved resident", before, after)
+			}
+			for range 50 {
+				s.Tick()
+			}
 		} else {
 			for range Cycle {
 				s.Tick()

@@ -76,7 +76,7 @@ func wallProfile(house, face int, u float64) float64 {
 	return 1
 }
 
-func (p painter) wall(house, face, x0, y0, x1, y1, rise int, inside bool, t int) {
+func (p painter) wall(house, face, x0, y0, x1, y1, rise int, inside bool, t, doorOpen int) {
 	model := homes[house]
 	apertureRise := float64(rise)
 	if house == 6 && face == 0 {
@@ -220,6 +220,34 @@ func (p painter) wall(house, face, x0, y0, x1, y1, rise int, inside bool, t int)
 					}
 					outline = true
 				}
+				if o.door && doorOpen > 0 && !outline {
+					// Project the leaf toward its hinge within the original aperture.
+					hinge := float64(o.center) - float64(o.width)/2
+					leafU := hinge + (u*100-hinge)/(1-.93*float64(doorOpen)/100)
+					if !o.contains(leafU, z, 1) {
+						c = 0x28394b
+						if k < 4 {
+							c = frost
+						} else if k < 8+(x*7)%5 {
+							c = pine
+						}
+						if (x*3+k*7+t)%61 == 0 {
+							c = snow
+							outline = true
+						}
+					} else {
+						c = wood
+						if house == 6 {
+							c = 0x397667
+						}
+						if int(leafU-hinge)%7 < 2 {
+							c = umber
+						}
+						if math.Abs(leafU-float64(o.center+o.width/4)) < 3 && math.Abs(z-float64(o.height)*.46) < 3 {
+							c = honey
+						}
+					}
+				}
 				break
 			}
 			if p.style == 0 {
@@ -249,8 +277,8 @@ func (p painter) exterior(h, x, t int) {
 	if h == 6 {
 		p.sodBank(x)
 	}
-	p.wall(h, 0, x-m.left, 81, x+m.corner, 89, m.rise, false, 0)
-	p.wall(h, 1, x+m.corner, 89, x+m.right, 80, m.rise, false, 0)
+	p.wall(h, 0, x-m.left, 81, x+m.corner, 89, m.rise, false, 0, 0)
+	p.wall(h, 1, x+m.corner, 89, x+m.right, 80, m.rise, false, 0, 0)
 	switch h {
 	case 0:
 		for _, pier := range follyPiers {

@@ -28,9 +28,6 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		p = palettes[1]
 	}
 	p = g.effectPalette(p)
-	if !g.radio.creditUntil.IsZero() {
-		defer g.drawRadioCredit(screen, p)
-	}
 	if reason := g.saveError.Load(); reason != nil {
 		defer g.drawSaveRetry(screen, p, *reason)
 	}
@@ -210,7 +207,7 @@ func (g *Game) drawSettings(dst *ebiten.Image, p palette) {
 		menuHelp = "Arrows / D-pad: move focus. Enter / A: choose."
 	}
 	lines := []string{
-		"Radio: P play/pause, N skip, V volume, L credit.",
+		"Radio: P play/pause, N skip, V volume.",
 		menuHelp,
 		"Game arrows: move. Enter: confirm.",
 		"Space / pad Y: pause. R: new game.",

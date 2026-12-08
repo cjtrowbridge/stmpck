@@ -11,7 +11,7 @@ import (
 type cottageCamera struct{ zoom, dx, dy float64 }
 
 func (g *Game) cottageInside() bool {
-	return g.Selected == play.CottageID && !g.setup && !g.paused && !g.Settings && !g.restartConfirm && (g.games.Cottage.Scene == cottage.Visit || g.games.Cottage.Scene == cottage.Home || g.games.Cottage.Scene == cottage.Arrange || g.games.Cottage.Panel())
+	return g.Selected == play.CottageID && !g.setup && !g.paused && !g.Settings && !g.restartConfirm && (g.games.Cottage.Doorway != 0 || g.games.Cottage.Scene == cottage.Visit || g.games.Cottage.Scene == cottage.Home || g.games.Cottage.Scene == cottage.Arrange || g.games.Cottage.Panel())
 }
 
 // All camera offsets are in painted pixels, independent of device density.

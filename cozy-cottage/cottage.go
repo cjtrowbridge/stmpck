@@ -18,7 +18,7 @@ const (
 	Activities
 	CatPicker
 	CatReturn
-	RadioControls
+	LegacyRadioControls // Saved by build 100. Decode restores these rooms to Home.
 )
 
 var Names = [...]string{"Gothic folly", "Thatched cottage", "Rammed-earth pyramid", "Superadobe cottage", "Brick cottage", "Log cabin", "Underground home"}
@@ -37,6 +37,7 @@ type State struct {
 	// Travel is a signed countdown to the adjacent cottage.
 	Travel, Ritual  int
 	Explore, Item   int
+	Doorway         int
 	Placement       [5]image.Point
 	Radio           bool
 	Cat, Dog        bool
@@ -51,6 +52,9 @@ type State struct {
 func New() State { return State{Chair: 0} }
 
 func (s State) Valid() bool {
+	if s.Doorway < -doorWalkTicks || s.Doorway > doorWalkTicks || (s.Doorway != 0 && s.Scene != ForestWalk) {
+		return false
+	}
 	for _, p := range s.Placement {
 		if p != (image.Point{}) && !onFloor(p) {
 			return false
@@ -67,7 +71,7 @@ func (s State) Valid() bool {
 			}
 		}
 	}
-	if !s.Radio && (s.Scene == RadioControls || s.Item == RadioItem || s.Placement[RadioItem] != (image.Point{})) {
+	if !s.Radio && (s.Item == RadioItem || s.Placement[RadioItem] != (image.Point{})) {
 		return false
 	}
 	if s.Scene == CatReturn && !s.Cat {
@@ -94,7 +98,7 @@ func (s State) Valid() bool {
 	if s.Suggested > 0 && (s.Recency[s.Suggested-1] == 0 || s.Wait != 0 || s.Cooking) {
 		return false
 	}
-	return s.Item >= 0 && s.Item < len(Furniture) && s.Explore >= 0 && s.Explore < ExploreCycle && s.Scene >= Dress && s.Scene <= RadioControls && s.HairStyle >= 0 && s.HairStyle < len(styles) && s.EyeColor >= 0 && s.EyeColor < len(eyes) && s.Skin >= 0 && s.Skin < 5 && s.Hair >= 0 && s.Hair < 4 && s.Coat >= 0 && s.Coat < 5 && s.House >= 0 && s.House < len(Names) && s.Chair >= 0 && s.Chair < 6 && s.Facing >= 0 && s.Facing < 4 && s.Ritual >= 0 && s.Ritual < Cycle && s.Travel >= -Steps && s.Travel <= Steps && (s.Scene == Trail || s.Travel == 0)
+	return s.Item >= 0 && s.Item < len(Furniture) && s.Explore >= 0 && s.Explore < ExploreCycle && s.Scene >= Dress && s.Scene <= CatReturn && s.HairStyle >= 0 && s.HairStyle < len(styles) && s.EyeColor >= 0 && s.EyeColor < len(eyes) && s.Skin >= 0 && s.Skin < 5 && s.Hair >= 0 && s.Hair < 4 && s.Coat >= 0 && s.Coat < 5 && s.House >= 0 && s.House < len(Names) && s.Chair >= 0 && s.Chair < 6 && s.Facing >= 0 && s.Facing < 4 && s.Ritual >= 0 && s.Ritual < Cycle && s.Travel >= -Steps && s.Travel <= Steps && (s.Scene == Trail || s.Travel == 0)
 }
 
 func (s State) Dressing() bool { return s.Scene == Dress || s.Scene == Wardrobe }
@@ -134,11 +138,12 @@ func (s State) Actions() []string {
 	case Arrange:
 		return []string{Furniture[s.Item], "", "Done", ""}
 	case ForestWalk:
+		if s.Doorway < 0 {
+			return []string{"", "", "", ""}
+		}
 		return []string{"Head home", "", "", ""}
 	case CatPicker:
 		return []string{s.CatCard(0).Name, s.CatCard(1).Name, s.CatCard(2).Name, "Reshuffle", "Back"}
-	case RadioControls:
-		return []string{"Play", "Skip", "Volume", "Move", "Done"}
 	case CatReturn:
 		return []string{"Keep cat", "Return cat"}
 	case Decorate:
@@ -154,9 +159,9 @@ func (s State) Actions() []string {
 		}
 		radio := "Add lofi radio"
 		if s.Radio {
-			radio = "Lofi radio"
+			radio = "Move radio"
 		}
-		actions := []string{"Arrange", "Turn chair", "Dress", cat, dog, "Done", "", radio}
+		actions := []string{"Move chair", "Turn chair", "Dress", cat, dog, "Done", "", radio}
 		if s.Cat {
 			actions[6] = "Return cat"
 		}
@@ -225,12 +230,11 @@ func (s *State) Act(slot int) bool {
 			return false
 		}
 	case ForestWalk:
-		if slot != 0 {
+		if slot != 0 || s.Doorway < 0 {
 			return false
 		}
-		s.Scene = Home
+		s.Doorway = -max(1, s.Doorway)
 		s.Explore = 0
-		s.finish(4)
 	case Arrange:
 		switch slot {
 		case 0:
@@ -264,6 +268,7 @@ func (s *State) Act(slot int) bool {
 	case Decorate:
 		switch slot {
 		case 0:
+			s.Item = 0
 			s.Scene = Arrange
 		case 1:
 			s.Facing = (s.Facing + 1) % 4
@@ -288,23 +293,9 @@ func (s *State) Act(slot int) bool {
 			}
 			s.Scene = CatReturn
 		case 7:
-			if s.Radio {
-				s.Scene = RadioControls
-			} else {
-				s.Radio = true
-				s.Item = RadioItem
-				s.Scene = Arrange
-			}
-		}
-	case RadioControls:
-		switch slot {
-		case 3:
+			s.Radio = true
 			s.Item = RadioItem
 			s.Scene = Arrange
-		case 4:
-			s.Scene = Home
-		default:
-			return false
 		}
 	case Activities:
 		switch {
@@ -348,6 +339,17 @@ func (s *State) Tick() bool {
 			s.House = (s.House + dir + len(Names)) % len(Names)
 			return true
 		}
+	}
+	if s.Doorway != 0 {
+		s.Doorway--
+		if s.Doorway <= -doorWalkTicks {
+			s.Doorway = 0
+			s.Scene = Home
+			s.Explore = 0
+			s.finish(4)
+			return true
+		}
+		return s.Doorway == 0
 	}
 	if s.Scene == Visit || s.Scene == ForestWalk {
 		s.Explore = (s.Explore + 1) % ExploreCycle
@@ -422,7 +424,7 @@ var ActivityNames = [...]string{"Make cocoa", "Make soup", "Make tea", "Make cof
 var Recipes = [...]string{"Cocoa", "Soup", "Tea", "Coffee"}
 
 func (s State) Panel() bool {
-	return s.Scene == Decorate || s.Scene == Activities || s.Scene == RadioControls || s.Scene == CatPicker || s.Scene == CatReturn
+	return s.Scene == Decorate || s.Scene == Activities || s.Scene == CatPicker || s.Scene == CatReturn
 }
 func (s *State) start(i int) {
 	s.leaveLap()
@@ -431,6 +433,7 @@ func (s *State) start(i int) {
 	s.Cooking = i != 4
 	if i == 4 {
 		s.Scene = ForestWalk
+		s.Doorway = doorWalkTicks
 		s.Explore = 0
 		return
 	}

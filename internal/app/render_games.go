@@ -349,6 +349,9 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 	if g.Selected == play.CottageID && !g.setup && !g.paused {
 		names = g.games.Cottage.Actions()
 		if g.drawCottageTools(dst, p) {
+			if g.radioToolbarVisible() {
+				g.drawRadioToolbar(dst, p)
+			}
 			g.drawCottageMixer(dst, p)
 			return
 		}

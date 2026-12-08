@@ -124,6 +124,9 @@ func Decode(data []byte) (Collection, error) {
 	if c.Ready[SalvageID] {
 		c.Salvage.UpgradeDeck()
 	}
+	if c.Cottage.Scene == cottage.LegacyRadioControls && c.Cottage.Radio {
+		c.Cottage.Scene = cottage.Home
+	}
 	if err := c.Validate(); err != nil {
 		return Collection{}, err
 	}
