@@ -43,6 +43,10 @@ func (s *Settlement) runIndustry(sites []int, staffed int, produce func(int, int
 		b.Output, b.Drying = 0, 0
 		deficit := max(0, recipe.Chemicals-s.Chemicals)
 		cost := deficit * ChemicalPrice
+		useSawdust := r == Mycoculture && s.Goods("sawdust") > 0
+		if useSawdust {
+			recipe.Recycling = 0
+		}
 		if n < staffed && s.Water >= recipe.Water && s.Recycling >= recipe.Recycling && s.Cash >= cost {
 			if cost > 0 {
 				m := s.accounts()
@@ -54,6 +58,9 @@ func (s *Settlement) runIndustry(sites []int, staffed int, produce func(int, int
 			s.Last.IndustryWater += recipe.Water
 			s.Last.ChemicalIn += deficit
 			s.Last.ChemicalUsed += recipe.Chemicals
+			if useSawdust {
+				s.moveGoods("sawdust", -1)
+			}
 			s.Water -= recipe.Water
 			s.Recycling -= recipe.Recycling
 			s.Chemicals += deficit - recipe.Chemicals

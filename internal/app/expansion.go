@@ -215,6 +215,9 @@ func (g *Game) expansionDirection(d int) {
 }
 func (g *Game) expansionConfirm() {
 	if g.arcBuild.open {
+		if g.factoryRowAction(g.arcBuild.row) {
+			return
+		}
 		if g.selectBlueprint(g.arcBuild.row) {
 			g.arcBuild.open = false
 			g.arcBuild.placing = true
@@ -424,7 +427,7 @@ func (g *Game) updateExpansion() bool {
 		g.games.Rival.ExpandSky()
 		for range g.games.Arcology.Rate() {
 			g.games.Rival.RivalTick()
-			g.games.Arcology.Tick()
+			g.games.TickRegion()
 		}
 		g.arcFrames = (g.arcFrames + 1) % 60
 		if g.arcFrames == 0 && (g.arcBuild.open || g.arcBuild.placing) {

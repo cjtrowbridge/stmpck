@@ -222,9 +222,9 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 ## Manufacturing and semiconductors
 
 - [x] Design the manufacturing catalog and semiconductor progression. [plans/past/manufacturing-design.md](plans/past/manufacturing-design.md)
-- [ ] Build one Factories tab with semiconductor fabricators, workshops, factories and mines. Show unavailable Sacramento mineral deposits on disabled mine cards.
-- [ ] Implement regional materials, workshop orders, production and aluminum recovery.
-- [ ] Implement the late-game precision fabs, tested chip trade and AI facility upgrades.
+- [ ] Build one Factories tab with semiconductor fabricators, workshops, factories and mines. Show unavailable Sacramento mineral deposits on disabled mine cards. [plans/current/manufacturing-catalog.md](plans/current/manufacturing-catalog.md)
+- [ ] Implement regional materials, workshop orders, production and aluminum recovery. [plans/current/regional-production.md](plans/current/regional-production.md)
+- [ ] Implement the late-game precision fabs, tested chip trade and AI facility upgrades. [plans/current/precision-fabs.md](plans/current/precision-fabs.md)
 
 ## Proposed scope
 

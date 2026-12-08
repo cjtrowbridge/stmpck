@@ -6,8 +6,11 @@ import (
 	"ebe-boilerplate/internal/menu"
 	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"golang.org/x/image/font/basicfont"
 	"image"
+	"image/color"
 
 	"time"
 )
@@ -18,29 +21,30 @@ var arcTabs = [...]struct {
 }{
 	{"Homes", []a.Room{a.Apartment, a.OneBed, a.TwoBed, a.ThreeBed, a.Lobby, a.LobbySeating}},
 	{"Food", []a.Room{a.Beds, a.SolarGarden, a.Kitchen, a.Franchise, a.Cafe, a.Mycoculture, a.Hydroponics, a.Aquaculture, a.Spirulina}},
-	{"Infrastructure", []a.Room{a.ChemicalFactory, a.Tank, a.Well, a.Recycler, a.Biogas, a.LargeBiogas, a.Treatment, a.CommunityAILab, a.Datacenter, a.Utility, a.Stairwell, a.Lift, a.FreightShaft}},
+	{"Infrastructure", []a.Room{a.Tank, a.Well, a.Recycler, a.Biogas, a.LargeBiogas, a.Treatment, a.CommunityAILab, a.Datacenter, a.Utility, a.Stairwell, a.Lift, a.FreightShaft}},
 	{"Civic", []a.Room{a.Center, a.Board, a.Chamber, a.Pub, a.Theater, a.Library, a.ArtistStudio, a.Office}},
 	{"Hotel", []a.Room{a.Hostel}},
+	{"Factories", nil},
 }
 
 type arcBuilder struct {
-	open, placing bool
-	tab, row      int
-	selected      a.Room
-	picked        time.Time
-	message       string
-	sites         []bool
-	visible       [len(arcTabs)][]a.Room
-	allowed       [a.Spirulina + 1]bool
+	open, placing                  bool
+	tab, row, section, catalogPage int
+	selected                       a.Room
+	picked                         time.Time
+	message                        string
+	sites                          []bool
+	visible                        [len(arcTabs)][]a.Room
+	allowed                        [a.RoomCount]bool
 }
 
 func (g *Game) openBuilder() {
-	g.arcBuild = arcBuilder{open: true}
+	g.arcBuild = arcBuilder{open: true, section: 1}
 	g.refreshBlueprints()
 }
 func (g *Game) refreshBlueprints() {
 	b := &g.arcBuild
-	b.allowed = [a.Spirulina + 1]bool{}
+	b.allowed = [a.RoomCount]bool{}
 	s := &g.games.Arcology
 	b.sites = make([]bool, len(s.Rooms))
 	for i := range s.Rooms {
@@ -70,6 +74,7 @@ func (g *Game) refreshBlueprints() {
 		}
 		b.visible[i] = rooms
 	}
+	g.factoryCatalog()
 	b.row = min(b.row, max(0, len(b.visible[b.tab])-1))
 
 }
@@ -93,6 +98,9 @@ func (g *Game) selectBlueprint(n int) bool {
 		return false
 	}
 	r := b.visible[b.tab][n]
+	if r >= a.RoomCount {
+		return false
+	}
 	if !b.allowed[r] || g.games.Arcology.Cash < g.games.Arcology.Quote(r) {
 		return false
 	}
@@ -123,6 +131,9 @@ func (g *Game) builderTap(x, y float64) {
 		return
 	}
 	if n, ok := g.blueprintAt(x, y); ok {
+		if g.factoryRowAction(n) {
+			return
+		}
 		same := b.selected == b.visible[b.tab][n] && time.Since(b.picked) < 450*time.Millisecond
 		if !g.selectBlueprint(n) {
 			return
@@ -223,11 +234,23 @@ func (g *Game) drawBuilder(dst *ebiten.Image, p palette) {
 	}
 	for i, r := range b.visible[b.tab] {
 		box := g.blueprintRect(i)
+		if r >= a.RoomCount {
+			ink := p.muted
+			if i == b.row {
+				ink = p.a
+			}
+			rect(dst, float64(box.Min.X), float64(box.Min.Y+1), float64(box.Dx()), float64(box.Dy()-2), p.edge)
+			label(dst, g.factoryHeader(r), box.Min.X+10, (box.Min.Y+box.Max.Y)/2+4, ink)
+			continue
+		}
 		ink, bg := p.ink, p.panel
 		if i == b.row {
 			bg = p.edge
 		}
 		price := arcDollars(s.Quote(r))
+		if b.tab == factoryTab {
+			price = "$" + compactNumber(float64(s.Quote(r)))
+		}
 		if !b.allowed[r] || s.Cash < s.Quote(r) {
 			ink = p.muted
 			bg = p.background
@@ -238,7 +261,24 @@ func (g *Game) drawBuilder(dst *ebiten.Image, p palette) {
 		available := max(1, box.Dx()-len(price)*7-len(r.Name())*7-28)
 		width := min(float64(available), height*float64(r.Width()), 68.)
 		g.drawBlueprintArt(dst, r, float64(box.Min.X+4), float64(box.Max.Y-4), width, height, p)
-		if flow := arcFlow(r); flow != "" {
+		flow := arcFlow(r)
+		if b.tab == factoryTab {
+			if reason := s.LockReason(r); reason != "" {
+				flow = reason
+			} else if !b.allowed[r] {
+				flow = "No eligible bay"
+			} else if s.Cash < s.Quote(r) {
+				flow = "Short $" + compactNumber(float64(s.Quote(r)-s.Cash))
+			}
+		}
+		if b.tab == factoryTab {
+			left := box.Min.X + int(width) + 9
+			cardLine(dst, r.Name(), left, y-7, box.Max.X-left-len(price)*7-15, ink)
+			cardLine(dst, flow, left, y+9, box.Max.X-left-7, ink)
+			label(dst, price, box.Max.X-10-7*len(price), y-7, ink)
+			continue
+		}
+		if flow != "" {
 			y -= 6
 			label(dst, flow, box.Min.X+int(width)+9, y+14, ink)
 		}
@@ -273,7 +313,19 @@ func (g *Game) drawBlueprintArt(dst *ebiten.Image, r a.Room, x, floor, width, he
 	drawArcRoomArt(dst, art, x, floor, width, height, p, power, int(g.tick), g.Theme == menu.Wireframe, false, true, true, false, people, false)
 }
 
+func cardLine(dst *ebiten.Image, str string, x, y, width int, ink color.Color) {
+	scale := min(1., float64(max(1, width))/float64(max(1, len(str)*7)))
+	op := &ebiten.DrawImageOptions{}
+	op.Filter = ebiten.FilterLinear
+	op.GeoM.Scale(scale, scale)
+	op.GeoM.Translate(float64(x), float64(y))
+	op.ColorScale.ScaleWithColor(ink)
+	text.DrawWithOptions(dst, str, basicfont.Face7x13, op)
+}
 func arcFlow(r a.Room) string {
+	if r.Manufacturing() {
+		return r.Orders()[0].Description()
+	}
 	if r.Industry() {
 		return r.Recipe().Description
 	}

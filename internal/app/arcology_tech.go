@@ -43,6 +43,23 @@ func charterBranches(coop bool) []techBranch {
 		late = append(late, a.Hostel)
 	}
 	branches = append(branches, techBranch{"200 residents", late})
+	branches = append(branches, techBranch{"First regional delivery: prepare wafers, masks and packaging", []a.Room{a.WaferShop, a.MaskShop, a.PackagingShop}})
+	for t, g := range a.Grades {
+		label := g + " mask, wafer, pump, cable and frame"
+		if t > 0 {
+			label = "8 tested " + a.Grades[t-1] + " lots + " + g + " fit-out"
+		}
+		branches = append(branches, techBranch{label, []a.Room{a.Fab1000 + a.Room(t)}})
+	}
+	for _, section := range a.Sections[1:] {
+		rooms := []a.Room{}
+		for _, r := range section.Rooms {
+			if r != a.ChemicalFactory {
+				rooms = append(rooms, r)
+			}
+		}
+		branches = append(branches, techBranch{section.Name, rooms})
+	}
 	return branches
 }
 
@@ -157,6 +174,14 @@ func (g *Game) paintTech(dst *ebiten.Image, t a.TechnologyState, p palette) {
 			ink, status := p.a, "Available"
 			if !t.Unlocked(r) {
 				ink, status = p.muted, "Locked"
+				if r >= a.CopperMine {
+					status = "No local deposit"
+				} else if r >= a.WaferShop && r <= a.Fab7 {
+					status = "Regional freight"
+					if t.Linked && r > a.Fab1000 {
+						status = fmt.Sprintf("%d/8 prior lots", t.Qualified[r-a.Fab1000-1])
+					}
+				}
 			}
 			label(dst, r.Name(), x+54, row+13, p.ink)
 			for i, l := range charterLines(arcFlow(r), 204) {

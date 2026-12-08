@@ -10,31 +10,33 @@ import (
 )
 
 type Collection struct {
-	Arcology  arcology.Settlement
-	Rival     arcology.Settlement
-	Version   int
-	Ready     [Count]bool
-	Plays     [Count]uint64
-	Merge     Merge
-	Snake     Snake
-	Territory Territory
-	Linear    Linear
-	Bounce    Bounce
-	Flow      Flow
-	Caliban   Caliban
-	Bloom     Bloom
-	Echo      Echo
-	Brick     Brick
-	Planets   Planets
-	Drift     Drift
-	Stack     Stack
-	Deduction Deduction
-	Cluster   Cluster
-	Wave      Wave
-	Crossing  Crossing
-	Shift     Shift
-	Robinson  robinson.Camp
-	Salvage   salvagecorps.Yard
+	OtherSites map[int]*arcology.Settlement `json:",omitempty"`
+	Cargo      []Cargo                      `json:",omitempty"`
+	Arcology   arcology.Settlement
+	Rival      arcology.Settlement
+	Version    int
+	Ready      [Count]bool
+	Plays      [Count]uint64
+	Merge      Merge
+	Snake      Snake
+	Territory  Territory
+	Linear     Linear
+	Bounce     Bounce
+	Flow       Flow
+	Caliban    Caliban
+	Bloom      Bloom
+	Echo       Echo
+	Brick      Brick
+	Planets    Planets
+	Drift      Drift
+	Stack      Stack
+	Deduction  Deduction
+	Cluster    Cluster
+	Wave       Wave
+	Crossing   Crossing
+	Shift      Shift
+	Robinson   robinson.Camp
+	Salvage    salvagecorps.Yard
 }
 
 func NewCollection() Collection { return Collection{Version: 1} }
@@ -79,6 +81,8 @@ func (c *Collection) New(id, option int, seed uint64) {
 	case CrossingID:
 		c.Crossing = NewCrossing(seed)
 	case ArcologyID:
+		c.OtherSites = nil
+		c.Cargo = nil
 		c.Arcology = arcology.New(option == 1)
 		c.Rival = arcology.New(option != 1)
 		c.Arcology.NameSeed = uint32(seed ^ (seed >> 32))
@@ -257,7 +261,7 @@ func (c *Collection) Validate() error {
 	if c.Ready[SalvageID] && !c.Salvage.Valid() {
 		return bad()
 	}
-	if c.Ready[ArcologyID] && (!c.Arcology.Valid() || !c.Rival.Valid() || c.Rival.Coop == c.Arcology.Coop) {
+	if c.Ready[ArcologyID] && (!c.Arcology.Valid() || !c.validRegion() || !c.Rival.Valid() || c.Rival.Coop == c.Arcology.Coop) {
 		return bad()
 	}
 	return c.validateAdditions()

@@ -8,6 +8,8 @@ import (
 // Goods cross the settlement boundary regardless of who paid. The budget
 // includes only the settlement treasury. Monetary entries are in cents.
 type MonthAccounts struct {
+	SiteFunding, SiteInvestment                    int64 `json:",omitempty"`
+	FactoryImports, FactorySales, Processing       int64 `json:",omitempty"`
 	ChemicalSales                                  int64 `json:",omitempty"`
 	ChemicalExports                                int   `json:",omitempty"`
 	ChemicalPurchases                              int64 `json:",omitempty"`
@@ -25,15 +27,29 @@ type MonthAccounts struct {
 }
 
 func (m MonthAccounts) Income() int64 {
-	return m.CommercialRent + m.Admissions + m.Rent + m.LocalSales + m.ImportDuties + m.ExportValue + m.Refunds + m.GridSales
+	return m.SiteFunding + m.CommercialRent + m.Admissions + m.Rent + m.LocalSales + m.ImportDuties + m.ExportValue + m.Refunds + m.GridSales
 }
 func (m MonthAccounts) Expenses() int64 {
-	return m.ChemicalPurchases + m.Payroll + m.FoodPurchases + m.Construction + m.Drilling + m.GridCosts
+	return m.SiteInvestment + m.FactoryImports + m.Processing + m.ChemicalPurchases + m.Payroll + m.FoodPurchases + m.Construction + m.Drilling + m.GridCosts
+}
+func (s *Settlement) TransferCapital(amount int) {
+	s.Cash += amount
+	m := s.accounts()
+	if amount > 0 {
+		m.SiteFunding += cents(amount)
+	} else {
+		m.SiteInvestment -= cents(amount)
+	}
 }
 func cents(dollars int) int64 { return int64(dollars) * 100 }
 
 // add includes each ledger entry once, regardless of who paid.
 func (m *MonthAccounts) add(v MonthAccounts) {
+	m.SiteFunding += v.SiteFunding
+	m.SiteInvestment += v.SiteInvestment
+	m.FactoryImports += v.FactoryImports
+	m.FactorySales += v.FactorySales
+	m.Processing += v.Processing
 	m.CommercialRent += v.CommercialRent
 	m.Admissions += v.Admissions
 	m.ChemicalSales += v.ChemicalSales

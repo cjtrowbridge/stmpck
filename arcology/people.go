@@ -11,6 +11,9 @@ func (s *Settlement) ResidentName(id int) string {
 
 // Fault reports an operating problem for a fitted module. Idle capacity is healthy.
 func (s *Settlement) Fault(i int) string {
+	if s.Rooms[i].Manufacturing() {
+		return s.Plant(i).Reason
+	}
 	if r := s.Rooms[i]; r.Industry() && s.Day > 0 && s.Production[i].Output == 0 {
 		staffed := false
 		for n := range s.People {
@@ -27,7 +30,7 @@ func (s *Settlement) Fault(i int) string {
 		if s.Water < recipe.Water {
 			return "Needs water"
 		}
-		if s.Recycling < recipe.Recycling {
+		if s.Recycling < recipe.Recycling && !(r == Mycoculture && s.Goods("sawdust") > 0) {
 			return "Needs recycling"
 		}
 		if s.Cash < ChemicalPrice*max(0, recipe.Chemicals-s.Chemicals) {

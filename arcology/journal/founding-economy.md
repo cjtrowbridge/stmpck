@@ -359,3 +359,7 @@ Firefox displayed food as -27 (518) and chemicals as +25 (74) directly above pop
 
 The founding basement accepts the Infrastructure tank blueprint. Build and replacement tests also exercised deeper basement construction after excavation unlocks and verified rain inflow into shared storage. In full-day co-op simulations, adding a community AI lab changed staffed batch yields from 60 to 90 meals for mycoculture, 80 to 120 for hydroponics, 100 to 150 for aquaculture and 70 to 105 for spirulina.
 Firefox purchased the rain tank from Infrastructure in the founding basement and displayed its B1 inspection. The canonical pipeline verified Linux, WebAssembly and Android at ef34bd9. The Pixel 4a running build 28 offered and downloaded the matching build 79 APK.
+
+### Manufacturing districts and regional freight
+
+Build 80 adds 30 manufacturing rooms and moves the existing chemical factory into the 31-entry Factories tab. Both charters use the same fabrication orders, construction prices and regional qualifications. Focused simulations exercised placement, qualification at every precision, charter allocation, aluminum recovery, blocked orders and a saved shipment crossing between arcologies. The full Go suite passed. The canonical capture regenerated the gallery manifest for 21 games. A separate renderer contact sheet covered all 31 entries at 12 points in the production cycle.

@@ -171,6 +171,14 @@ func (s *Settlement) Replace(i int, r Room) bool {
 		if old == Well {
 			s.AutoRedrill = false
 		}
+		s.fitFab(r)
+		if f := s.Manufacture; f != nil {
+			delete(f.Plants, i)
+			if n := f.Frames[i]; n > 0 {
+				s.moveGoods("scrap kg", n)
+				delete(f.Frames, i)
+			}
+		}
 		delete(s.Patrons, i)
 		delete(s.MonthlyHostels, i)
 		if batch, ok := s.Production[i]; ok {
@@ -320,6 +328,18 @@ func (s *Settlement) ExpandSky() int {
 			m[i+bays] = b
 		}
 		s.Production = m
+	}
+	if f := s.Manufacture; f != nil {
+		plants := map[int]FactoryState{}
+		for i, p := range f.Plants {
+			plants[i+bays] = p
+		}
+		f.Plants = plants
+		frames := map[int]int{}
+		for i, n := range f.Frames {
+			frames[i+bays] = n
+		}
+		f.Frames = frames
 	}
 	if len(s.MonthlyHostels) > 0 {
 		moved := make(map[int]bool, len(s.MonthlyHostels))

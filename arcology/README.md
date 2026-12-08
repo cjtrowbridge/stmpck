@@ -122,4 +122,12 @@ At a peak population of 100, the Infrastructure catalog offers one four-bay AI f
 
 At 200 residents, the Food tab adds four indoor facilities. The Infrastructure tab adds a chemical factory. The [production table](RESOURCES.md#intensive-production-balance) lists dimensions, batch inputs, costs and yields.
 
-The [manufacturing design](plans/past/manufacturing-design.md) describes the planned Factories tab, regional mineral supply, semiconductor workshops and precision fabs, AI chip upgrades and aluminum recovery economics.
+The [manufacturing design](plans/past/manufacturing-design.md) describes the Factories tab, regional mineral supply, semiconductor workshops and precision fabs, AI chip upgrades and aluminum recovery economics.
+
+### Operating a manufacturing district
+
+Open **Build → Factories**. Select a section, select a blueprint, then place it in a highlighted bay. Sacramento can import materials for manufacturing from the first day. Its six mine cards explain why no local mine can be placed. Open a workshop’s manufacturing report to change its order, allow purchases for missing inputs, or rely on local stock and regional deliveries. One paid operator starts one batch per day. Sales reserve the next day’s inputs. Choose **Hold goods for local projects** to accumulate frames, cable and pumps for a fab.
+
+At 200 peak residents, open **Regional freight** through the community center, board room or a producer. Found a site by transferring $2.5m from the current treasury. The copper foothills have copper and tin, the iron gorge has iron and bauxite, and the silica basin has silica and clay. Each site continues to run while another is open. A staffed underground mine can supply a regional buyer. Its cargo arrives at the next daily settlement. Delivering the first shipment opens wafer preparation, photomasks and packaging for both charters.
+
+A fab needs a matching mask set, a wafer, a pump, two cables and an aluminum frame at installation. Its ongoing orders consume wafers, chemicals, refined copper, water and power. Package eight tested lots to qualify for the next feature size across the region. Keep the resulting lots for sale, send them to another site, or install one in an AI facility to improve its output. The [progression table](plans/past/manufacturing-design.md#precision-income-and-ai) gives construction prices, export values and compute bonuses.

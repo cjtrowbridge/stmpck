@@ -98,6 +98,11 @@ func (s *Settlement) request(p *Resident, floor int) {
 func (s *Settlement) Workplace(p *Resident) int {
 	var room Room
 	switch p.Job {
+	case "Factory operator":
+		if i := p.WorkBay - 1; i >= 0 && i < len(s.Rooms) && s.Rooms[i].Manufacturing() {
+			return i
+		}
+		return p.Home
 	case "Plant operator":
 		if i := p.WorkBay - 1; i >= 0 && i < len(s.Rooms) && s.Rooms[i].Industry() {
 			return i

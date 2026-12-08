@@ -76,22 +76,25 @@ func (g *Game) drawArcHUD(dst *ebiten.Image, s *a.Settlement, p palette) {
 		case 0:
 			v = m.Income() - m.Expenses()
 			str = arcCents(v)
-			if len(str) > 12 {
-				str = fmt.Sprintf("%.1fk", float64(v)/100000)
+			if v >= 100000 || v <= -100000 {
+				str = compactCurrency(float64(v) / 100)
 			}
 		case 1:
 			str = arcMoney(s.Cash, s.CreditCents)
+			if s.Cash >= 1000 {
+				str = compactCurrency(float64(s.Cash))
+			}
 		case 2, chemicalMetricRow:
 			change, total := stockMetric(s, metric.report)
 			v = int64(change)
-			str = fmt.Sprintf("%d (%d)", change, total)
+			str = compactNumber(float64(change)) + " (" + compactNumber(float64(total)) + ")"
 		case 3:
 			v = int64(s.Last.WaterNet)
 		case 4:
 			v = int64(s.Last.Power - s.Last.PowerUsed)
 		case 6:
 			v = int64(m.Arrivals - m.Departures)
-			str = fmt.Sprintf("%d (%d)", v, len(s.People))
+			str = compactNumber(float64(v)) + " (" + compactNumber(float64(len(s.People))) + ")"
 		case 8:
 			have, total := techCount(s.Technology())
 			str = fmt.Sprintf("Tech %d/%d", have, total)
@@ -102,7 +105,7 @@ func (g *Game) drawArcHUD(dst *ebiten.Image, s *a.Settlement, p palette) {
 			}
 		}
 		if str == "" {
-			str = fmt.Sprint(v)
+			str = compactNumber(float64(v))
 		}
 		ink := p.ink
 		if v > 0 {
@@ -191,7 +194,10 @@ func (g *Game) arcResourceReport(kind int) {
 		case arcChemicals:
 			row("Chemical factories", l.ChemicalMade)
 			row("Total local production", l.ChemicalMade)
-			row("Hydroponic demand", l.ChemicalDemand)
+			row("Hydroponic demand", l.ChemicalDemand-l.FactoryChemicalDemand)
+			if l.FactoryChemicalDemand > 0 {
+				row("Manufacturing demand", l.FactoryChemicalDemand)
+			}
 			row("Actually consumed", -l.ChemicalUsed)
 			row("Local surplus vs demand", l.ChemicalMade-l.ChemicalDemand)
 			row("Stored now", s.Chemicals)

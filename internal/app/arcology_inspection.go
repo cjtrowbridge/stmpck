@@ -83,6 +83,10 @@ func arcEastStairs(s *a.Settlement, p *a.Resident, top int) bool {
 	return p.Home%a.Cols-s.StairWest > s.StairEast-p.Home%a.Cols
 }
 func (g *Game) inspectArc(id int) {
+	if id == arcManufacture || id == arcRegion {
+		g.industrialReport(id)
+		return
+	}
 	if isFlowReport(id) || id <= arcWater && id >= arcRents {
 		g.arcResourceReport(id)
 		return
@@ -208,6 +212,12 @@ func (g *Game) inspectArc(id int) {
 				line("Purchase price: %s", arcDollars(s.Paid[i]))
 				if flow := arcFlow(r); flow != "" {
 					line("%s", flow)
+				}
+				if r.Manufacturing() {
+					o := r.Orders()[s.Plant(i).Order]
+					line("Order: %s", o.Description())
+					line("Water %d   Power %d", o.Water, o.Power)
+					line("Stage: %s", g.factoryStatus(i))
 				}
 				if r.FoodOutlet() {
 					line("Two-day meal order target: %d", s.OutletMealOrder(i))
@@ -339,7 +349,7 @@ func (g *Game) inspectArc(id int) {
 					} else {
 						line("Provider takes 90%% of additional output")
 					}
-					line("Production bonus: 50%%")
+					line("Production bonus: %d%%", s.StockBonus())
 					line("Last day: extra / provider / kept locally")
 					for k, name := range []string{"Meals", "Water (m3)", "Recycling", "Electricity", "Chemicals"} {
 						v := l.AI[k]
@@ -451,6 +461,14 @@ const (
 	arcFood
 	arcChemicals
 	arcChemicalPolicy
+	arcManufacture
+	arcRegion
+	arcSupplyPolicy
+	arcNextOrder
+	arcMarketPolicy
+	arcSellGoods
+	arcInstallChips
+	arcInstallFrame
 )
 
 func (g *Game) showArcInspection() {
@@ -532,13 +550,19 @@ func (g *Game) arcAccounts(kind int) {
 		amount := func(label string, v int64) { info(label + "\t" + arcCents(v)) }
 		if kind == arcTrade {
 			info("IMPORTS")
-			amount(fmt.Sprintf("Food (%d meals)", m.ImportMeals), m.ImportValue-m.ChemicalPurchases)
+			if m.FactoryImports > 0 {
+				amount("Factory materials", m.FactoryImports)
+			}
+			amount(fmt.Sprintf("Food (%d meals)", m.ImportMeals), m.ImportValue-m.ChemicalPurchases-m.FactoryImports)
 			if m.ChemicalImports > 0 {
 				amount(fmt.Sprintf("Chemicals (%d units)", m.ChemicalImports), m.ChemicalPurchases)
 			}
 			amount(fmt.Sprintf("Grid power (%d units)", m.GridIn), m.GridCosts)
 			info("EXPORTS")
-			amount(fmt.Sprintf("Food (%d meals)", m.ExportMeals), m.ExportValue-m.ChemicalSales)
+			if m.FactorySales > 0 {
+				amount("Manufactured goods", m.FactorySales)
+			}
+			amount(fmt.Sprintf("Food (%d meals)", m.ExportMeals), m.ExportValue-m.ChemicalSales-m.FactorySales)
 			if m.ChemicalExports > 0 {
 				amount(fmt.Sprintf("Chemicals (%d units)", m.ChemicalExports), m.ChemicalSales)
 			}
@@ -556,8 +580,14 @@ func (g *Game) arcAccounts(kind int) {
 				add("Set basic rent   "+arcDollars(s.RentRate()), arcRents)
 			}
 			info("INCOME")
+			if m.SiteFunding > 0 {
+				amount("Regional founding capital", m.SiteFunding)
+			}
+			if m.FactorySales > 0 {
+				amount("Manufactured goods", m.FactorySales)
+			}
 			amount("Rent", m.Rent)
-			amount("Food exports", m.ExportValue-m.ChemicalSales)
+			amount("Food exports", m.ExportValue-m.ChemicalSales-m.FactorySales)
 			if m.ChemicalSales > 0 {
 				amount("Chemical exports", m.ChemicalSales)
 			}
@@ -571,6 +601,15 @@ func (g *Game) arcAccounts(kind int) {
 			amount("Refunds", m.Refunds)
 			amount("Total income", m.Income())
 			info("EXPENSES")
+			if m.SiteInvestment > 0 {
+				amount("Regional site investment", m.SiteInvestment)
+			}
+			if m.FactoryImports > 0 {
+				amount("Factory materials", m.FactoryImports)
+			}
+			if m.Processing > 0 {
+				amount("Industrial processing", m.Processing)
+			}
 			amount("Wages", m.Payroll)
 			amount("Food purchases", m.FoodPurchases)
 			if m.ChemicalPurchases > 0 {

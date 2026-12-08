@@ -19,6 +19,9 @@ var projectCosts = [...]int{
 }
 
 func (s *Settlement) Quote(r Room) int {
+	if r.Manufacturing() {
+		return catalog[r].Cost
+	}
 	if r == Solar {
 		return 12000
 	}

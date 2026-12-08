@@ -65,7 +65,12 @@ const Founding = (Street-1)*Cols + FirstCol
 var names = [...]string{"Open bay", "Elevator shaft", "Boardroom", "Chamber of Commerce", "Community center", "Community Cafeteria", "Studio apt", "Roof garden", "Rain tank", "Well", "Recycling", "Biogas", "Treatment", "Grist's Lunch", "Utility room", "Lobby", "Freight elevator", "Lobby seating", "Solar array", "Wind turbine", "1b apt", "2b apt", "3b apt", "Solarpunk rooftop garden", "Pub", "Movie theater", "Library", "Artist studios", "Office space", "Stairwell", "Freight shaft", "Cafe", "Large biogas reactor", "Community AI lab", "Datacenter", "Hostel", "Mycoculture", "Chemical factory", "Hydroponic farm", "Aquaculture", "Spirulina bioreactor"}
 var legacyCosts = [...]int{0, 6, 0, 0, 0, 0, 12, 0, 9, 12, 14, 18, 18, 10, 0, 0, 10, 1}
 
-func (r Room) Name() string { return names[r] }
+func (r Room) Name() string {
+	if r.Manufacturing() {
+		return catalog[r].Name
+	}
+	return names[r]
+}
 
 type Resident struct {
 	MonthlyLeisurePoints                      int       `json:",omitempty"`
@@ -82,16 +87,18 @@ type Resident struct {
 	Job                                       string
 }
 type Ledger struct {
-	IndoorMeals                                                              [5]int
-	FoodDemand, FoodTradeDollars, ProcessWater, IndustryWater, IndustryPower int
-	ChemicalMade, ChemicalUsed, ChemicalDemand, ChemicalIn, ChemicalOut      int
+	IndoorMeals                                                                                [5]int
+	FoodDemand, FoodTradeDollars, ProcessWater, IndustryWater, IndustryPower                   int
+	FactoryChemicalDemand, ChemicalMade, ChemicalUsed, ChemicalDemand, ChemicalIn, ChemicalOut int
 
 	AI                                                                                                                                                     [AIKinds]AIOutput
 	GridIn, GridOut, GridShort, WaterNet, FoodNet, SolarPower, WindPower                                                                                   int
 	Harvest, Imported, Exported, Served, Arrivals, Departures, Payroll, Rent, Sales, Duties, Dividends, Pumped, Rain, Treated, Recovered, Power, PowerUsed int
 }
 type Settlement struct {
-	PurchasedFood int `json:",omitempty"` // Unsold wholesale meals already paid for by the food operator.
+	Site          int            `json:",omitempty"`
+	Manufacture   *Manufacturing `json:",omitempty"`
+	PurchasedFood int            `json:",omitempty"` // Unsold wholesale meals already paid for by the food operator.
 
 	ChemicalMarket, ExportChemicals bool                    `json:",omitempty"`
 	Chemicals                       int                     `json:",omitempty"`
@@ -235,6 +242,9 @@ func (s *Settlement) validFootprint(i int) bool {
 	return true
 }
 func (r Room) Width() int {
+	if r.Manufacturing() {
+		return catalog[r].Width
+	}
 	switch r {
 	case Kitchen, Chamber, TwoBed, Library, ArtistStudio, Office, LargeBiogas, Spirulina:
 		return 2
@@ -246,6 +256,9 @@ func (r Room) Width() int {
 	return 1
 }
 func (r Room) Height() int {
+	if r.Manufacturing() {
+		return catalog[r].Height
+	}
 	if r == Spirulina {
 		return 3
 	}
@@ -402,6 +415,12 @@ func (s *Settlement) Options(i int) []Room {
 			rooms = append(rooms, r)
 		}
 	}
+	for r := WaferShop; r < RoomCount; r++ {
+		if !tech.Unlocked(r) || !s.fits(i, r) || r >= CopperMine && !s.OnDeposit(i, r) || r.Fab() && !s.FabReady(r) {
+			continue
+		}
+		rooms = append(rooms, r)
+	}
 	rooms = append(rooms, Tank)
 	if col >= s.West && col <= s.East && row == s.RoofDeckAt(col) {
 		if s.Rooms[i] == Empty {
@@ -423,6 +442,7 @@ func (s *Settlement) raiseGarden(i int) {
 func (s *Settlement) Build(i int, r Room) bool {
 	for _, v := range s.Options(i) {
 		if v == r && s.commitProject(s.Quote(r)) {
+			s.fitFab(r)
 			s.extendBasement(i, r)
 			s.accounts().Construction += cents(s.Quote(r))
 			if r == SolarGarden {
@@ -526,7 +546,8 @@ func (s *Settlement) NextDay() {
 	m := s.accounts()
 	s.Last = Ledger{}
 	l := &s.Last
-	counts := [Spirulina + 1]int{}
+	s.completeProduction()
+	counts := [RoomCount]int{}
 	for _, r := range s.Rooms {
 		counts[r]++
 	}
@@ -590,8 +611,11 @@ func (s *Settlement) NextDay() {
 		s.LeisureCoopCash += lease
 	}
 	var tenants []int
-	var farms, kitchens, shops, outlets, facilities []int
+	var farms, kitchens, shops, outlets, facilities, factories []int
 	for i, room := range s.Rooms {
+		if room.Manufacturing() {
+			factories = append(factories, i)
+		}
 		switch room {
 		case Mycoculture, ChemicalFactory, Hydroponics, Aquaculture, Spirulina:
 			facilities = append(facilities, i)
@@ -615,7 +639,7 @@ func (s *Settlement) NextDay() {
 		studioPay = (8*s.TenantHourlyPay(ArtistStudio) + 99) / 100
 		officePay = (8*s.TenantHourlyPay(Office) + 99) / 100
 	}
-	growers, cooks, clerks, operators := 0, 0, 0, 0
+	growers, cooks, clerks, operators, makers := 0, 0, 0, 0, 0
 	for i := range s.People {
 		p := &s.People[i]
 		p.Shift, p.VisitBay, p.Admitted = OffShift, 0, false
@@ -636,6 +660,9 @@ func (s *Settlement) NextDay() {
 		case operators < len(facilities) && s.Cash >= shiftPay:
 			p.Job, p.WorkBay = "Plant operator", facilities[operators]+1
 			operators++
+		case makers < len(factories) && s.Cash >= shiftPay:
+			p.Job, p.WorkBay = "Factory operator", factories[makers]+1
+			makers++
 		case tenantIndex < len(tenants):
 			bay := tenants[tenantIndex]
 			p.Job = "Office worker"
@@ -675,7 +702,7 @@ func (s *Settlement) NextDay() {
 		s.Harvested = true
 	}
 	l.FoodDemand = len(s.People)
-	industryPower := s.runIndustry(facilities, operators, produce)
+	industryPower := s.runIndustry(facilities, operators, produce) + s.runFactories(factories, makers)
 	diners := 0
 	if len(outlets) > 0 {
 		diners = len(s.People)
@@ -868,6 +895,9 @@ func (s *Settlement) farmQuarters() int {
 	return 3
 }
 func (s *Settlement) Valid() bool {
+	if !s.validManufacture() {
+		return false
+	}
 	if s.UpperRows < 0 || s.UpperRows > s.Floors()-Rows || len(s.Rooms) < Cells+Cols || len(s.Rooms)%Cols != 0 || len(s.Rooms) != len(s.Paid) || len(s.Rooms) != len(s.GardenPower) {
 		return false
 	}
@@ -927,6 +957,9 @@ func (s *Settlement) Valid() bool {
 		return false
 	}
 	for i, r := range s.Rooms {
+		if r >= RoomCount {
+			return false
+		}
 		if r.Width() > 1 && r != Chamber && r != Kitchen {
 			for j := 1; j < r.Width(); j++ {
 				if i%Cols+j >= Cols || s.RoomAnchor(i+j) != i {
@@ -949,7 +982,7 @@ func (s *Settlement) Valid() bool {
 			}
 			continue
 		}
-		if r != FreightShaft && r != Stairwell && r > LobbySeating && !r.Housing() && r.LeisureReward() == 0 && r.TenantJobs() == 0 {
+		if !r.Manufacturing() && r != FreightShaft && r != Stairwell && r > LobbySeating && !r.Housing() && r.LeisureReward() == 0 && r.TenantJobs() == 0 {
 			return false
 		}
 	}

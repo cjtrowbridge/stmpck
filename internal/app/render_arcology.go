@@ -336,6 +336,10 @@ func drawGardenPower(dst *ebiten.Image, x, y, w, h float64, upgrades uint8, tick
 }
 
 func drawArcRoomArt(dst *ebiten.Image, r a.Room, x, floorY, rw, height float64, p palette, upgrades uint8, tick int, wire, shaft, preview, producing, waiting bool, present int, asleep bool) {
+	if r.Manufacturing() {
+		drawManufacturing(dst, r, x, floorY-height, rw, height, p, tick, wire, preview || producing, int(upgrades))
+		return
+	}
 	// The lowest part of each illustration rests on the module floor.
 	base := .82
 	switch r {
@@ -1000,7 +1004,14 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			if r.Industry() {
 				artTick += (s.Day % 2) * a.DayTicks
 			}
-			drawArcRoomArt(dst, r, x+u*w, floorY, rw, max(1., rh-slab*2-labelHeight-2), roomPalette, s.GardenPower[i], artTick, g.Theme == menu.Wireframe, s.StreetLift, false, s.Production[i].Output > 0, s.Production[i].Ready > 0 || waiting[i], occupants[i], s.Sleeping())
+			powerOverlay := s.GardenPower[i]
+			producing := s.Production[i].Output > 0
+			if r.Manufacturing() {
+				plant := s.Plant(i)
+				producing = plant.Active
+				powerOverlay = uint8(plant.Batch)
+			}
+			drawArcRoomArt(dst, r, x+u*w, floorY, rw, max(1., rh-slab*2-labelHeight-2), roomPalette, powerOverlay, artTick, g.Theme == menu.Wireframe, s.StreetLift, false, producing, s.Production[i].Ready > 0 || waiting[i], occupants[i], s.Sleeping())
 			if s.Fault(i) != "" {
 				if active && rw >= 14 && rh >= 16 {
 					label(dst, "!", int(x+(u+roomWidth)*w)-10, int(y+v*h)+13, p.ink)

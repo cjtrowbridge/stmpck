@@ -4,12 +4,29 @@ package arcology
 type TechnologyState struct {
 	Coop, Harvest, Water, Lifts bool
 	Peak                        int
+	Site                        int
+	Linked                      bool
+	Qualified                   [5]int
 }
 
 func (s *Settlement) Technology() TechnologyState {
-	return TechnologyState{s.Coop, s.Harvested, s.Has(Tank) || s.Has(Well), s.liftAvailable(), max(s.PeakResidents, len(s.People))}
+	t := TechnologyState{Coop: s.Coop, Harvest: s.Harvested, Water: s.Has(Tank) || s.Has(Well), Lifts: s.liftAvailable(), Peak: max(s.PeakResidents, len(s.People)), Site: s.Site}
+	if f := s.Manufacture; f != nil {
+		t.Linked = f.Linked
+		t.Qualified = f.RegionCounts
+		for i := range t.Qualified {
+			t.Qualified[i] = max(t.Qualified[i], f.Qualified[i])
+		}
+	}
+	return t
 }
 func (t TechnologyState) Unlocked(r Room) bool {
+	if r >= CopperMine && r < RoomCount {
+		return (&Settlement{Site: t.Site}).HasDeposit(r)
+	}
+	if r >= WaferShop && r <= Fab7 {
+		return t.Linked && (r <= Fab1000 || t.Qualified[r-Fab1000-1] >= 8)
+	}
 	switch r {
 	case Center, Kitchen:
 		return t.Coop

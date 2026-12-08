@@ -95,6 +95,12 @@ func (g *Game) openArcMenu() {
 func (g *Game) arcModuleActions(items []arcEntry) []arcEntry {
 	s := &g.games.Arcology
 	add := func(label string, build a.Room, choice int) { items = append(items, arcEntry{label, build, choice}) }
+	if g.arcStair == 0 {
+		r := s.Rooms[g.cursor]
+		if r.Manufacturing() || r == a.Center || r == a.Board || r == a.CommunityAILab || r == a.Datacenter || r.Housing() && s.Goods("frame") > 0 {
+			add("Manufacturing and freight", a.Empty, arcManufacture)
+		}
+	}
 	if r, _ := g.raiseChoice(g.cursor, g.arcStair); r != a.Empty {
 		add("Extend up one floor   "+arcDollars(s.Quote(r)), a.Empty, arcRaise)
 	}
@@ -200,6 +206,9 @@ func (g *Game) chooseArcEntry(n int) {
 	}
 	item := g.arcItems[n]
 	s := &g.games.Arcology
+	if g.chooseIndustrial(item.choice) {
+		return
+	}
 	if g.arcInspect.title != "" && (g.arcInspect.resident != 0 || item.choice == arcInfoLine || item.choice == arcPrevPage || item.choice == arcNextPage) {
 		switch item.choice {
 		case arcInfoLine:
