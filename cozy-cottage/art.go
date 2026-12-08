@@ -221,6 +221,9 @@ func (p painter) room(s State, t int) {
 	// The original wall rise was 33 pixels. Keep the furnishings at their original scale.
 	p.wall(s.House, 0, 13, 74, 72, 44, 50, true, t, s.doorOpening())
 	p.wall(s.House, 1, 72, 44, 132, 74, 50, true, t, s.doorOpening())
+	if s.FairyLights {
+		p.fairyLights(s.House)
+	}
 	for i := 1; i < 6; i++ {
 		p.line(13+10*i, 74-5*i, 72+10*i, 110-6*i, wood)
 	}

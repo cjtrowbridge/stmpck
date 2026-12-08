@@ -24,7 +24,7 @@ The isometric view looks down from one corner. Inside, the near walls fall away 
 
 ## Living there
 
-Start with the chair. Turn it toward the window and your little self can watch the storm. Pull it closer to the stove and they can warm their feet. Over time you could fit a broad fireplace, swap in a softer chair, dress a nicer bed with a heap of pillows, or hang warm fairy lights. Seeing the character use the room gives each decorating choice a life beyond the moment you place it.
+Start with the chair. Turn it toward the window and your little self can watch the storm. Pull it closer to the stove and they can warm their feet. Over time you could fit a broad fireplace, swap in a softer chair or dress a nicer bed with a heap of pillows. Seeing the character use the room gives each decorating choice a life beyond the moment you place it.
 
 The cocoa ritual runs on game time. Your character can finish it on their own, and time away carries no care penalty.
 
@@ -36,7 +36,9 @@ On a viewing, the resident strolls to a window, looks out at the snow, visits th
 
 Drag to pan inside. Tap the status below the room to recenter. Use the desktop scroll wheel or pinch with two fingers to zoom. On a keyboard, + and − zoom, I/J/K/L pan, and Home restores the opening view.
 
-At home, open the paint palette for **Decorate**, then choose **Arrange**. The first button shows the selected furnishing. Press it to cycle through the chair, cot, stove with kettle, and rug. Tap or drag on the floor to place the selected piece, or nudge it with W/A/S/D. Choose **Done** to return to the room. Cocoa and sitting follow the new stove and chair positions.
+At home, open the paint palette for **Decorate**, then choose **Move chair**. The first button shows the selected furnishing. Press it to cycle through the chair, cot, stove with kettle, and rug. Tap or drag on the floor to place the selected piece, or nudge it with W/A/S/D. Choose **Done** to return to the room. Cocoa and sitting follow the new stove and chair positions.
+
+**Decorate → Add fairy lights** hangs a strand of warm bulbs along both walls. Choose **Remove fairy lights** to take it down. The cottage remembers your choice.
 
 Decorate also lets you turn the chair, dress your resident and adopt a cat, a dog or both. Compare three cats by affection, energy and how well they get along with dogs. **Reshuffle** shows three different cats from a pool of nine. The current choices stay available when you reopen the picker. Under **Decorate → Pets**, **Return cat** opens a confirmation. Choose **Keep cat** to cancel, or confirm the return to make room for another adoption. An affectionate cat may greet you when you resume. Livelier cats spend longer at the window. A cat uneasy around the dog prefers the cot. Cats sleep for minutes at a time. Dogs sniff around the room and bound ahead on walks. The animated stove casts amber light onto nearby walls and furniture.
 

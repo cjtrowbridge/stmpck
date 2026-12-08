@@ -29,3 +29,5 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
+- [Reduce cottage door sizes](../../cozy-cottage/plans/current/door-scale.md)
+- [Add removable fairy lights to both interior walls](../../cozy-cottage/plans/current/fairy-lights.md)

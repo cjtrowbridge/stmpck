@@ -13,6 +13,9 @@ import (
 func (g *Game) cottageToolFrame() image.Rectangle {
 	w := min(364, g.width-12)
 	height := 274
+	if g.games.Cottage.Scene == cottage.Decorate {
+		height += 48
+	}
 	if g.games.Cottage.Scene == cottage.CatPicker {
 		height = 342
 		w = min(420, g.width-12)
@@ -52,19 +55,25 @@ func (g *Game) cottageToolButton(i int) image.Rectangle {
 				col = 1
 			}
 		case 3, 4:
-			row, col = 2, i-3
+			row, col = 3, i-3
 		case 5:
-			row, col, full = 3, 0, !g.games.Cottage.Cat
+			row, col, full = 4, 0, !g.games.Cottage.Cat
 			if !full {
 				col = 1
 			}
 		case 6:
-			row, col = 3, 0
+			row, col = 4, 0
+		case 8:
+			row, col, full = 2, 0, true
 		}
 	}
-	h := (r.Dy() - 54) / 4
+	rows, section := 4, 2
+	if g.games.Cottage.Scene == cottage.Decorate {
+		rows, section = 5, 3
+	}
+	h := (r.Dy() - 54) / rows
 	y := r.Min.Y + 27 + row*h
-	if row >= 2 {
+	if row >= section {
 		y += 24
 	}
 	x := r.Min.X + col*r.Dx()/2

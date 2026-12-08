@@ -35,18 +35,18 @@ type State struct {
 	HairStyle, EyeColor     int
 	House, Chair, Facing    int
 	// Travel is a signed countdown to the adjacent cottage.
-	Travel, Ritual  int
-	Explore, Item   int
-	Doorway         int
-	Placement       [5]image.Point
-	Radio           bool
-	Cat, Dog        bool
-	Feline          CatLife
-	Candidates      [CatCardCount]int
-	Recipe          int
-	Cooking         bool   // An explicitly started meal, eligible for the history on completion.
-	Recency         [5]int // Zero means untried. One is the most recently completed.
-	Wait, Suggested int    // Remaining active ticks and one-based activity choice.
+	Travel, Ritual     int
+	Explore, Item      int
+	Doorway            int
+	Placement          [5]image.Point
+	Radio, FairyLights bool
+	Cat, Dog           bool
+	Feline             CatLife
+	Candidates         [CatCardCount]int
+	Recipe             int
+	Cooking            bool   // An explicitly started meal, eligible for the history on completion.
+	Recency            [5]int // Zero means untried. One is the most recently completed.
+	Wait, Suggested    int    // Remaining active ticks and one-based activity choice.
 }
 
 func New() State { return State{Chair: 0} }
@@ -161,7 +161,11 @@ func (s State) Actions() []string {
 		if s.Radio {
 			radio = "Move radio"
 		}
-		actions := []string{"Move chair", "Turn chair", "Dress", cat, dog, "Done", "", radio}
+		lights := "Add fairy lights"
+		if s.FairyLights {
+			lights = "Remove fairy lights"
+		}
+		actions := []string{"Move chair", "Turn chair", "Dress", cat, dog, "Done", "", radio, lights}
 		if s.Cat {
 			actions[6] = "Return cat"
 		}
@@ -296,6 +300,8 @@ func (s *State) Act(slot int) bool {
 			s.Radio = true
 			s.Item = RadioItem
 			s.Scene = Arrange
+		case 8:
+			s.FairyLights = !s.FairyLights
 		}
 	case Activities:
 		switch {

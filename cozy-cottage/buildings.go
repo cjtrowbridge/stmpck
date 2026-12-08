@@ -18,17 +18,17 @@ var homes = [...]building{
 	{36, 12, 37, 35, []opening{
 		{0, 21, 9, 28, 57, "conservatory", false},
 		{0, 62, 29, 10, 50, "lancet", false}, {0, 75, 29, 10, 50, "lancet", false}, {0, 87, 29, 10, 50, "lancet", false},
-		{1, 49, 0, 49, 72, "lancet", true}, {1, 50, 94, 17, 17, "round", false},
+		{1, 49, 0, 36, 56, "lancet", true}, {1, 50, 94, 17, 17, "round", false},
 	}},
 	{33, 12, 33, 27, []opening{
-		{0, 18, 24, 25, 41, "casement", false}, {0, 51, 0, 24, 71, "square", true}, {0, 83, 24, 23, 41, "casement", false},
+		{0, 18, 24, 25, 41, "casement", false}, {0, 51, 0, 21, 56, "square", true}, {0, 83, 24, 23, 41, "casement", false},
 		{1, 49, 25, 45, 43, "casement", false}, {1, 50, 107, 26, 35, "casement", false},
 	}},
-	{35, 3, 36, 67, []opening{{0, 72, 0, 33, 36, "lancet", true}, {1, 31, 21, 28, 15, "slit", false}}},
-	{32, 9, 33, 41, []opening{{0, 53, 0, 41, 57, "arch", true}, {0, 17, 26, 17, 19, "round", false}, {1, 54, 20, 39, 30, "round", false}}},
-	{26, 11, 30, 33, []opening{{0, 26, 0, 25, 70, "arch", true}, {0, 72, 24, 27, 48, "arch", false}, {1, 47, 26, 38, 46, "arch", false}}},
-	{30, 8, 32, 31, []opening{{0, 40, 26, 52, 37, "square", false}, {1, 51, 0, 38, 67, "square", true}}},
-	{39, 22, 42, 33, []opening{{0, 50, 1, 39, 76, "round", true}, {0, 16, 25, 17, 30, "round", false}, {0, 84, 25, 17, 30, "round", false}}},
+	{35, 3, 36, 67, []opening{{0, 72, 0, 26, 36, "lancet", true}, {1, 31, 21, 28, 15, "slit", false}}},
+	{32, 9, 33, 41, []opening{{0, 53, 0, 32, 50, "arch", true}, {0, 17, 26, 17, 19, "round", false}, {1, 54, 20, 39, 30, "round", false}}},
+	{26, 11, 30, 33, []opening{{0, 26, 0, 21, 56, "arch", true}, {0, 72, 24, 27, 48, "arch", false}, {1, 47, 26, 38, 46, "arch", false}}},
+	{30, 8, 32, 31, []opening{{0, 40, 26, 52, 37, "square", false}, {1, 51, 0, 29, 54, "square", true}}},
+	{39, 22, 42, 33, []opening{{0, 50, 1, 34, 67, "round", true}, {0, 16, 25, 17, 30, "round", false}, {0, 84, 25, 17, 30, "round", false}}},
 }
 
 func (o opening) contains(u, z, inset float64) bool {
