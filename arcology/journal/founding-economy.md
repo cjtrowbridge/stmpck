@@ -419,3 +419,5 @@ The deterministic native rush-hour test requests 160 simultaneous trips in both 
 | 40 | 162 / 1 | 378 / 3 | 540 / 7 |
 
 The eight-seat limit, independent drop-offs and disabled stops remain covered. An occupied car at a landing boards compatible waiting passengers before idle cars are dispatched. Passing-car tests cover a saved position between landings. The forty-car bank cleared even synchronized demand promptly, so shifts and stair routing retain their existing behavior. The measurements describe this workload, not an observation of the player's save.
+
+Firefox resumed a forty-car settlement with forty queued residents and confirmed all reached the hostel. The native suite passed. The canonical publisher verified Linux, WebAssembly and Android artifacts at cc21856. A Pixel 4a on build 28 offered the update and downloaded the identical build 88 APK.
