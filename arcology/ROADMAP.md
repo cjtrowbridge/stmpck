@@ -238,9 +238,9 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 - [x] Implement regional materials, workshop orders, production and aluminum recovery. [plans/past/regional-production.md](plans/past/regional-production.md)
 - [x] Implement the late-game precision fabs, tested chip trade and AI facility upgrades. [plans/past/precision-fabs.md](plans/past/precision-fabs.md)
 
-- [ ] Feed shared recycling into the aluminum foundry. [plans/current/foundry-recycling.md](plans/current/foundry-recycling.md)
+- [x] Feed shared recycling into the aluminum foundry. [plans/past/foundry-recycling.md](plans/past/foundry-recycling.md)
 
-- [ ] Illustrate the wire mill, cable works and motor works production cycles. [plans/current/electrical-factory-art.md](plans/current/electrical-factory-art.md)
+- [x] Illustrate the wire mill, cable works and motor works production cycles. [plans/past/electrical-factory-art.md](plans/past/electrical-factory-art.md)
 
 ## Proposed scope
 

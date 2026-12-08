@@ -28,5 +28,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
-- [Feed shared recycling into the aluminum foundry](../../arcology/plans/current/foundry-recycling.md)
-- [Illustrate the wire mill, cable works and motor works production cycles](../../arcology/plans/current/electrical-factory-art.md)

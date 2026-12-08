@@ -399,3 +399,5 @@ Build 85 makes mixed recycling the default foundry order. Ten shared recycling u
 The wire mill draws copper through dies onto a drum, with a plating bath for its refined-copper order. Cable works feeds three conductors through a strander and a jacket extruder. Motor works winds a stator, lowers the rotor and tests the finished motor. Renderer review covered twelve samples per cycle, the compact catalog view, idle machinery, and wireframe presentation.
 
 Build 86 shortens the foundry description to fit the inspection panel.
+
+Firefox placed a foundry and displayed its complete description and recycling order in the inspection panel. The native suite passed. The canonical publisher verified Linux, WebAssembly and Android on public main at e4ca102. The Pixel 4a running build 28 offered the update and downloaded the identical build 86 APK.
