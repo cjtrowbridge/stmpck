@@ -44,8 +44,8 @@ The first playthrough goes from dressing for the cold to settling in with cocoa.
 - [x] Choose a cat by its appearance and personality. [plans/past/cat-profiles.md](plans/past/cat-profiles.md)
 - [x] Give cats unhurried routines and a silent call. [plans/past/cat-routines.md](plans/past/cat-routines.md)
 
-- [ ] Reshuffle the adoption choices. [plans/current/cat-reshuffle.md](plans/current/cat-reshuffle.md)
-- [ ] Confirm before returning a cat. [plans/current/cat-return.md](plans/current/cat-return.md)
+- [x] Reshuffle the adoption choices. [plans/past/cat-reshuffle.md](plans/past/cat-reshuffle.md)
+- [x] Confirm before returning a cat. [plans/past/cat-return.md](plans/past/cat-return.md)
 
 ## Further decorating
 
