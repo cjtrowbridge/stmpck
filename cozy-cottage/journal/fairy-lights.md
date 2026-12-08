@@ -7,3 +7,5 @@ The optional strand hangs in four shallow arcs across the two interior walls. Ea
 The full Go race suite passed. The canonical driver regenerated 110 gallery images covering 22 games and verified Linux amd64, WebAssembly and the signed Android arm64 build. Review of the cottage wireframe, default and vivid posters and sampled loops confirmed the new door scale. The five cottage captures total 567,709 bytes.
 
 A Firefox playthrough added the lights, reloaded the cottage, walked out and returned, removed the lights, and reloaded again. Both choices persisted. Gallery navigation and intensity checks passed. Default gallery median and p99 were 17.08 and 17.16 ms, compared with 17.08 and 17.12 ms for build 101 on the same host.
+
+The development driver published and verified the public Linux, WebAssembly and Android artifacts at 79a896c. The Pixel 4a running build 101 offered the matching signed APK and upgraded to build 102.

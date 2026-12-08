@@ -67,5 +67,5 @@ All seven homes can be chosen immediately. The occupied cottage runs while its d
 - [x] Replace the cottage radio popup with a movable playback toolbar and show song credits only there. [plans/past/radio-toolbar.md](plans/past/radio-toolbar.md)
 - [x] Walk through the cottage door. [plans/past/walk-door.md](plans/past/walk-door.md)
 - [x] Double the maximum wind and fire volume. [plans/past/ambient-gain.md](plans/past/ambient-gain.md)
-- [ ] Reduce cottage door sizes. [plans/current/door-scale.md](plans/current/door-scale.md)
-- [ ] Add removable fairy lights to both interior walls. [plans/current/fairy-lights.md](plans/current/fairy-lights.md)
+- [x] Reduce cottage door sizes. [plans/past/door-scale.md](plans/past/door-scale.md)
+- [x] Add removable fairy lights to both interior walls. [plans/past/fairy-lights.md](plans/past/fairy-lights.md)
