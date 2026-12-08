@@ -57,5 +57,5 @@ All seven homes can be chosen immediately. The occupied cottage runs while its d
 
 ## Lofi radio
 
-- [ ] Bundle a reusable offline shuffle player and add a placeable cottage radio with playback controls. [plans/current/lofi-radio.md](plans/current/lofi-radio.md)
-- [ ] Show a brief, clickable artist and track credit when a song starts. [plans/current/radio-credit.md](plans/current/radio-credit.md)
+- [x] Bundle a reusable offline shuffle player and add a placeable cottage radio with playback controls. [plans/past/lofi-radio.md](plans/past/lofi-radio.md)
+- [x] Show a brief, clickable artist and track credit when a song starts. [plans/past/radio-credit.md](plans/past/radio-credit.md)
