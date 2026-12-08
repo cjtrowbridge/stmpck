@@ -46,4 +46,4 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 ## Catalog interaction and presentation refinements
 
 
-- [ ] Robinson refinements. [robinson/plans/current/catalog-robinson.md](plans/current/catalog-robinson.md)
+- [x] Robinson refinements. [robinson/plans/past/catalog-robinson.md](plans/past/catalog-robinson.md)

@@ -6,7 +6,7 @@ The [README's foundational principles and promises](README.md#foundational-princ
 
 **Current state:** Merge, Snake, Territory, Linear, and Bounce are playable, with a responsive mosaic of bundled gameplay sprite previews, placeholder global popularity and never-played discovery, eight intensity levels, local session saves, pause/resume, deliberate new-game controls, and Android Back navigation. Android and WebAssembly builds pass; all five were exercised on the Pixel 10 Pro XL. Territory is real-time with immutable fixed-speed orders, one starting territory per player, and neutral territory expansion. Territory accepts swipe/drag orders on release as well as tap selection. Merge supports immediate grid selection and quick tile slides with swipe/drag or keyboard/controller input; its on-screen directional arrows are removed. Linear is computer-only. The gear screen previews 1–8 columns but remains non-functional. Model tests cover rules, movement, opponents, collisions, sorting/filtering, mosaic hit targets, save round trips, and corrupt-save recovery. Physical controller/screen-reader verification, broader accessibility, long playtests, the audio suite, working settings overrides, and store packaging remain open. Native Linux compilation still needs X11 headers.
 
-**Additional games:** Flow, Caliban, Bloom, Echo, Brick, and Planets are implemented, followed by Drift, Stack, Deduction, Bubble Volley, Wave, Crossing, and Shift, bringing the catalog to eighteen at that milestone. Robinson’s shore camp is the nineteenth playable game, followed by the Salvage Corps yard and recycler recovery. Rule/save/race tests and Android/WebAssembly builds pass. Browser checks exercise all additions and persistence across reload. Phone verification, initial balancing and wider input/device checks remain open. The Planets start/reaction, Caliban drag-anywhere and Bloom pattern refinements are implemented and browser-checked; phone verification remains pending.
+**Additional games:** Flow, Caliban, Bloom, Echo, Brick, and Planets are implemented, followed by Drift, Stack, Deduction, Bubble Volley, Wave, Crossing, and Shift, bringing the catalog to eighteen at that milestone. Robinson’s shore camp is the nineteenth playable game, followed by the Salvage Corps yard and recycler recovery. Rule/save/race tests and Android/WebAssembly builds pass. Browser checks exercise all additions and persistence across reload. Build 104 passed targeted Pixel 4a touch checks. Initial balancing and wider input/device checks remain open. The Planets start/reaction, Caliban drag-anywhere and Bloom pattern refinements passed browser checks and targeted Pixel tests for the first fleet, lane seam and wrapped placement.
 
 **Checklist meaning:** checked items have their stated implementation scope completed with recorded checks. This does not imply every device/input/accessibility check has passed; remaining verification has explicit unchecked entries. Requirements that previously combined completed menu work with future gameplay have been split, preserving both scopes. Historical phone checks describe the revision tested, not automatic verification of later changes.
 
@@ -117,7 +117,7 @@ Plan: [plans/current/shared-experience.md](plans/current/shared-experience.md)
 - [x] Provide visible intensity arrows/faces, sorting tabs, settings, back, and focus cues with optional control explanations; no preview play/pause button or center intensity control. Plan: [plans/past/menu-discoverability.md](plans/past/menu-discoverability.md)
 - [x] Replace the question-mark help screen with a gear-emoji settings mockup containing clearly labeled, non-functional override switches and a Games wide selector preview (1–8, with 3 selected). Plan: [plans/past/settings-mockup.md](plans/past/settings-mockup.md)
 - [x] Handle Android system Back one level at a time: close settings, return from a game to the home menu while preserving catalog position, and stay at home if already there. Share navigation with Escape/controller Back. Plan: [plans/past/android-back.md](plans/past/android-back.md)
-- [ ] Verify current touch, keyboard, and physical controller behavior, Android Back button/gesture behavior, and startup/lock/suspend transitions on supported devices. Earlier successful touch checks do not cover all later revisions. Specifically, the latest Territory swipe orders and Merge arrow removal are built and deployed but await live phone verification because the device was locked.
+- [ ] Verify current touch, keyboard, and physical controller behavior, Android Back button/gesture behavior, and startup/lock/suspend transitions on supported devices. Earlier successful touch checks do not cover all later revisions. On build 104, a Pixel 4a swipe dispatched a Territory order, and Merge accepted a swipe and restored the original board on Undo. See the [device checks](journal/2026-12-08.md).
 - [x] Extend the same upward Back behavior to playable games when implemented, preserving unfinished game state. Plan: [plans/past/game-back.md](plans/past/game-back.md)
 
 ### 8. Establish presentation and accessibility rules
@@ -498,41 +498,41 @@ This deliverable and its requirements are unstarted and receive plans only when 
 
 [plans/current/catalog-refinements.md](plans/current/catalog-refinements.md)
 
-- [ ] Merge refinements. [plans/current/catalog-merge.md](plans/current/catalog-merge.md)
+- [x] Merge refinements. [plans/past/catalog-merge.md](plans/past/catalog-merge.md)
 
-- [ ] Snake refinements. [plans/current/catalog-snake.md](plans/current/catalog-snake.md)
+- [x] Snake refinements. [plans/past/catalog-snake.md](plans/past/catalog-snake.md)
 
-- [ ] Territory refinements. [plans/current/catalog-territory.md](plans/current/catalog-territory.md)
+- [x] Territory refinements. [plans/past/catalog-territory.md](plans/past/catalog-territory.md)
 
-- [ ] Linear refinements. [plans/current/catalog-linear.md](plans/current/catalog-linear.md)
+- [x] Linear refinements. [plans/past/catalog-linear.md](plans/past/catalog-linear.md)
 
-- [ ] Bounce refinements. [plans/current/catalog-bounce.md](plans/current/catalog-bounce.md)
+- [x] Bounce refinements. [plans/past/catalog-bounce.md](plans/past/catalog-bounce.md)
 
-- [ ] Flow refinements. [plans/current/catalog-flow.md](plans/current/catalog-flow.md)
+- [x] Flow refinements. [plans/past/catalog-flow.md](plans/past/catalog-flow.md)
 
-- [ ] Caliban refinements. [plans/current/catalog-caliban.md](plans/current/catalog-caliban.md)
+- [x] Caliban refinements. [plans/past/catalog-caliban.md](plans/past/catalog-caliban.md)
 
-- [ ] Bloom refinements. [plans/current/catalog-bloom.md](plans/current/catalog-bloom.md)
+- [x] Bloom refinements. [plans/past/catalog-bloom.md](plans/past/catalog-bloom.md)
 
-- [ ] Echo refinements. [plans/current/catalog-echo.md](plans/current/catalog-echo.md)
+- [x] Echo refinements. [plans/past/catalog-echo.md](plans/past/catalog-echo.md)
 
-- [ ] Brick refinements. [plans/current/catalog-brick.md](plans/current/catalog-brick.md)
+- [x] Brick refinements. [plans/past/catalog-brick.md](plans/past/catalog-brick.md)
 
-- [ ] Planets refinements. [plans/current/catalog-planets.md](plans/current/catalog-planets.md)
+- [x] Planets refinements. [plans/past/catalog-planets.md](plans/past/catalog-planets.md)
 
-- [ ] Drift refinements. [plans/current/catalog-drift.md](plans/current/catalog-drift.md)
+- [x] Drift refinements. [plans/past/catalog-drift.md](plans/past/catalog-drift.md)
 
-- [ ] Stack refinements. [plans/current/catalog-stack.md](plans/current/catalog-stack.md)
+- [x] Stack refinements. [plans/past/catalog-stack.md](plans/past/catalog-stack.md)
 
-- [ ] Deduction refinements. [plans/current/catalog-deduction.md](plans/current/catalog-deduction.md)
+- [x] Deduction refinements. [plans/past/catalog-deduction.md](plans/past/catalog-deduction.md)
 
-- [ ] Bubble Volley refinements. [plans/current/catalog-bubble-volley.md](plans/current/catalog-bubble-volley.md)
+- [x] Bubble Volley refinements. [plans/past/catalog-bubble-volley.md](plans/past/catalog-bubble-volley.md)
 
-- [ ] Wave refinements. [plans/current/catalog-wave.md](plans/current/catalog-wave.md)
+- [x] Wave refinements. [plans/past/catalog-wave.md](plans/past/catalog-wave.md)
 
-- [ ] Crossing refinements. [plans/current/catalog-crossing.md](plans/current/catalog-crossing.md)
+- [x] Crossing refinements. [plans/past/catalog-crossing.md](plans/past/catalog-crossing.md)
 
-- [ ] Shift refinements. [plans/current/catalog-shift.md](plans/current/catalog-shift.md)
+- [x] Shift refinements. [plans/past/catalog-shift.md](plans/past/catalog-shift.md)
 
 - [Robinson refinements](robinson/ROADMAP.md#catalog-interaction-and-presentation-refinements)
 

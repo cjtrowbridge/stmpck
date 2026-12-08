@@ -261,4 +261,4 @@ Later sites and regional capacity units remain open design decisions.
 ## Catalog interaction and presentation refinements
 
 
-- [ ] Arcology refinements. [arcology/plans/current/catalog-arcology.md](plans/current/catalog-arcology.md)
+- [x] Arcology refinements. [arcology/plans/past/catalog-arcology.md](plans/past/catalog-arcology.md)

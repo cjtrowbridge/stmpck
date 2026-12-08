@@ -66,3 +66,32 @@ func TestAccentedNameFace(t *testing.T) {
 		t.Fatal("measurement differs from drawing")
 	}
 }
+
+func TestQueuedMergeAndUndoAcrossPresentations(t *testing.T) {
+	for _, theme := range []int{0, 1, 2} {
+		for _, symbols := range []bool{false, true} {
+			g := idleGame(t, play.MergeID)
+			g.Theme = theme
+			g.symbols = symbols
+			start := play.NewMerge(6, 31)
+			start.Cells = [36]int{0, 2, 2, 0, 8}
+			g.games.Merge = start
+			expected := start
+			expected.Move(0)
+			first := expected.MergePosition
+			expected.Move(2)
+			g.direction(0)
+			g.direction(2)
+			for range 25 {
+				g.updatePlay(false, false, false, false, false)
+			}
+			if g.games.Merge.MergePosition != expected.MergePosition || len(g.mergeQueue) != 0 {
+				t.Fatal("queued move changed result", theme, symbols)
+			}
+			g.gameAction(2)
+			if g.games.Merge.MergePosition != first {
+				t.Fatal("undo changed score, spawn RNG or board")
+			}
+		}
+	}
+}

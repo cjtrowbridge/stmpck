@@ -101,4 +101,4 @@ Create a mapped requirement plan when work on that requirement begins. For each 
 ## Catalog interaction and presentation refinements
 
 
-- [ ] Salvage Corps refinements. [salvagecorps/plans/current/catalog-salvage-corps.md](plans/current/catalog-salvage-corps.md)
+- [x] Salvage Corps refinements. [salvagecorps/plans/past/catalog-salvage-corps.md](plans/past/catalog-salvage-corps.md)
