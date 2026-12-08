@@ -8,7 +8,6 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Caliban](caliban.md)
 - [Cluster](cluster.md)
 - [Cozy Cottage](../../cozy-cottage/ROADMAP.md)
-- [Cozy Cottage winter sounds](../../cozy-cottage/plans/current/winter-sounds.md)
 - [Crossing](crossing.md)
 - [Deduction](deduction.md)
 - [Canonize deliverable-driven engineering](deliverable-driven-engineering.md)

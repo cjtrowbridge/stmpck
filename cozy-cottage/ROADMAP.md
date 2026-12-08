@@ -30,8 +30,7 @@ The first playthrough goes from dressing for the cold to settling in with cocoa.
 - [x] Place furnishings freely and zoom with the wheel. [plans/past/placement.md](plans/past/placement.md)
 - [x] Walk in the forest and head home at any time. [plans/past/forest-walk.md](plans/past/forest-walk.md)
 - [x] Mix offline wind, snow and fire. [plans/past/ambience.md](plans/past/ambience.md)
-
-- [ ] Give wind distinct gusts, the hearth a wood fire and outdoor footsteps a recorded snow crunch. [plans/current/winter-sounds.md](plans/current/winter-sounds.md)
+- [x] Give wind distinct gusts, the hearth a wood fire and outdoor footsteps a recorded snow crunch. [plans/past/winter-sounds.md](plans/past/winter-sounds.md)
 
 ## Further decorating
 
