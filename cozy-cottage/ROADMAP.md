@@ -34,10 +34,10 @@ The first playthrough goes from dressing for the cold to settling in with cocoa.
 
 ## Hearth and companions
 
-- [ ] Warm each room with animated stove light and remove snow audio. [plans/current/firelight.md](plans/current/firelight.md)
-- [ ] Organize decorating and activities into home modals. [plans/current/home-menus.md](plans/current/home-menus.md)
-- [ ] Adopt a wandering cat and dog. [plans/current/companions.md](plans/current/companions.md)
-- [ ] Suggest a previously completed activity after five minutes. [plans/current/suggestions.md](plans/current/suggestions.md)
+- [x] Warm each room with animated stove light and remove snow audio. [plans/past/firelight.md](plans/past/firelight.md)
+- [x] Organize decorating and activities into home modals. [plans/past/home-menus.md](plans/past/home-menus.md)
+- [x] Adopt a wandering cat and dog. [plans/past/companions.md](plans/past/companions.md)
+- [x] Suggest a previously completed activity after five minutes. [plans/past/suggestions.md](plans/past/suggestions.md)
 
 ## Further decorating
 
