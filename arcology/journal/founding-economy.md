@@ -405,3 +405,5 @@ Firefox placed a foundry and displayed its complete description and recycling or
 ### Build catalog position
 
 Build 87 opens the full catalog from an empty bay and stores the tab and factory list offset with the local game data. The next click after selecting a module chooses its destination. Regression checks cover both charters, placement below the basement, switching tabs, reopening the catalog, insufficient funds and ordinary room inspection.
+
+Firefox verified empty-bay entry, single-click selection, placement and the restored Factories position at a 1,244-pixel scroll offset. The canonical publisher verified the Linux, WebAssembly and Android files on public main at 1fb5f60. A Pixel 4a running build 28 offered the update and downloaded the matching build 87 APK.

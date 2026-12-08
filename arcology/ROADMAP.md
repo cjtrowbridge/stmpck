@@ -231,7 +231,7 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Extend stairwells down from their lowest landing. [plans/past/basement-stairs.md](plans/past/basement-stairs.md)
 
-- [ ] Open the full build catalog from empty bays and remember the browsing position. [plans/current/build-catalog-position.md](plans/current/build-catalog-position.md)
+- [x] Open the full build catalog from empty bays and remember the browsing position. [plans/past/build-catalog-position.md](plans/past/build-catalog-position.md)
 
 ## Manufacturing and semiconductors
 
