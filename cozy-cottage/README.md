@@ -10,7 +10,7 @@ At home, Move chair cycles through six floor positions and Turn chair changes it
 
 ## Finding a home
 
-The isometric view looks down from one corner. Inside, the near walls fall away so you can see the furniture and place it on a square floor grid. Smoke rises from the chimney of every cottage and bends with the forest wind. All seven homes start with a basic wood stove, a kettle, a big chair, and a cot. You can look around each one before choosing.
+The isometric view looks down from one corner. Inside, the near walls fall away so you can see the furniture and place it around the room. Smoke rises from the chimney of every cottage and bends with the forest wind. All seven homes start with a basic wood stove, a kettle, a big chair, and a cot. You can look around each one before choosing.
 
 | Cottage | What makes it feel like home |
 | --- | --- |
@@ -32,4 +32,12 @@ See the [game roadmap](ROADMAP.md) for the first playable experience and open de
 
 ## Looking around
 
-Inside any home, drag the room with one finger or a mouse. Spread two fingers to look closer or pinch them together to step back. The − and + buttons and the mouse wheel also zoom. Tap the status text between those buttons to recenter. On a keyboard, use + and − to zoom, I/J/K/L to pan, and Home to restore the opening view.
+On a viewing, the resident strolls to a window, looks out at the snow, visits the stove and tries the cot and chair. Outside and Buy home are available throughout the visit.
+
+Drag to pan inside. Tap the status below the room to recenter. Use the desktop scroll wheel or pinch with two fingers to zoom. On a keyboard, + and − zoom, I/J/K/L pan, and Home restores the opening view.
+
+At home, choose **Arrange**. The first button shows the selected furnishing. Press it to cycle through the chair, cot, stove with kettle, and rug. Tap or drag on the floor to place the selected piece, or nudge it with W/A/S/D. Choose **Done** to return to the room. Cocoa and sitting follow the new stove and chair positions.
+
+**Forest walk** takes the resident out along a snowy path. **Head home** returns immediately to the same house and arrangement.
+
+The speaker in the top-right opens the mixer. Tap a source name or picture to mute or unmute it, or drag its slider. The keyboard shortcut is M. Up and Down choose a source, Left and Right change its volume, and Enter toggles mute. The game starts silent. Wind and snow soften indoors, and fire plays inside. All three [ambience loops](../internal/app/ambience/README.md) are bundled for offline play.

@@ -297,15 +297,7 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 			g.salvageStatus(dst, p)
 		} else {
 			centered(dst, g.statusText(), float64(g.width)/2, y+h+18, p.ink)
-			if g.cottageInside() {
-				for _, v := range []struct {
-					x     float64
-					label string
-				}{{0, "-"}, {w - 48, "+"}} {
-					rect(dst, v.x, y+h, 48, 35, p.panel)
-					centered(dst, v.label, v.x+24, y+h+17, p.ink)
-				}
-			}
+
 		}
 		if g.Selected == play.DeductionID {
 			g.drawDeductionDigits(dst, p)
@@ -356,8 +348,12 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 	}
 	if g.Selected == play.CottageID && !g.setup && !g.paused {
 		names = g.games.Cottage.Actions()
-		if g.cottageDressing() {
+		g.drawCottageMixer(dst, p)
+		if g.cottageTwoRows() {
 			for i, name := range names {
+				if name == "" {
+					continue
+				}
 				r := g.dressButton(i)
 				x, y := float64(r.Min.X), float64(r.Min.Y)
 				rect(dst, x, y, float64(r.Dx()), float64(r.Dy()), p.panel)
@@ -365,7 +361,7 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 					vector.StrokeRect(dst, float32(x), float32(y), float32(r.Dx()), float32(r.Dy()), 2, p.a, false)
 				}
 				cx := float64(r.Min.X+r.Max.X) / 2
-				if value := g.games.Cottage.AppearanceName(i); value != "" {
+				if value := g.games.Cottage.AppearanceName(i); g.cottageDressing() && value != "" {
 					centered(dst, name, cx, y+15, p.ink)
 					centered(dst, value, cx, y+33, p.muted)
 				} else {

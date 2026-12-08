@@ -2,9 +2,11 @@ package app
 
 import (
 	"ebe-boilerplate/arcology"
+	cottagegame "ebe-boilerplate/cozy-cottage"
 	"ebe-boilerplate/internal/play"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"image"
 	"math"
 	"time"
 )
@@ -109,6 +111,19 @@ func (g *Game) mapZoomInput() bool {
 		zoom(bx+w/2, by+h/2, 1/1.2)
 	}
 	if cottage {
+		if g.games.Cottage.Scene == cottagegame.Arrange {
+			for _, v := range [...]struct {
+				k      ebiten.Key
+				dx, dy int
+			}{{ebiten.KeyW, 0, -1}, {ebiten.KeyA, -1, 0}, {ebiten.KeyS, 0, 1}, {ebiten.KeyD, 1, 0}} {
+				if n := inpututil.KeyPressDuration(v.k); n == 1 || n > 12 && n%4 == 0 {
+					s := &g.games.Cottage
+					if s.Place(s.Location(s.Item).Add(image.Pt(v.dx, v.dy))) {
+						g.saveGames()
+					}
+				}
+			}
+		}
 		for key, delta := range cottagePanKeys {
 			if ebiten.IsKeyPressed(key) {
 				g.adjustCottage(bx+w/2, by+h/2, delta[0]*w/100, delta[1]*h/100, 1)

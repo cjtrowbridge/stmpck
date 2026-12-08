@@ -24,6 +24,7 @@ import (
 )
 
 type Game struct {
+	cottageMix                                                      cottageMixer
 	cottageView                                                     cottageCamera
 	cottageCanvas                                                   cottageCanvas
 	salvageUI                                                       salvagePanel
@@ -122,6 +123,9 @@ func (g *Game) Update() error {
 		g.pressed = false
 	}
 	suspended := g.pendingSuspend.Swap(false)
+	if err := g.syncCottageAudio(suspended); err != nil {
+		return err
+	}
 	inactive := !ebiten.IsFocused() || ((g.Selected == play.ArcologyID || g.Selected == play.CottageID) && g.away.Load())
 	if inactive && !suspended && !g.away.Load() && g.Selected == play.ArcologyID && g.games.Arcology.DontPause && !g.Settings && !g.setup && !g.restartConfirm {
 		g.pressed = false
@@ -194,6 +198,7 @@ func (g *Game) Update() error {
 			g.updatePreviews()
 		}
 	}
+	mixKeys := g.cottageMixerKeys()
 	up := inpututil.IsKeyJustPressed(ebiten.KeyArrowUp)
 	down := inpututil.IsKeyJustPressed(ebiten.KeyArrowDown)
 	left := inpututil.IsKeyJustPressed(ebiten.KeyArrowLeft)
@@ -236,6 +241,9 @@ func (g *Game) Update() error {
 	}
 	if back {
 		g.Back()
+	}
+	if mixKeys {
+		up, down, left, right, enter, back = false, false, false, false, false, false
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyH) || inpututil.IsKeyJustPressed(ebiten.KeyF1) {
 		g.Settings = !g.Settings
@@ -313,7 +321,7 @@ func (g *Game) Update() error {
 		_, wheel := ebiten.Wheel()
 		g.scrollFactories(int(math.Round(-wheel * 45)))
 	}
-	if g.mapZoomInput() {
+	if !g.cottageMix.open && g.mapZoomInput() {
 		return nil
 	}
 	// Single-pointer interactions resume once the pinch has fully ended.
@@ -348,6 +356,12 @@ func (g *Game) Update() error {
 		}
 		fx, fy := float64(x), float64(y)
 		g.travel = math.Max(g.travel, math.Hypot(fx-g.sx, fy-g.sy))
+		if g.gesture == "cottage-volume" {
+			g.changeCottageVolume(fx)
+		}
+		if g.gesture == "cottage-place" && g.cottageInside() {
+			g.placeCottage(fx, fy)
+		}
 		if g.gesture == "cottage-map" && g.cottageInside() && g.travel >= 4 {
 			g.adjustCottage(fx, fy, fx-g.lx, fy-g.ly, 1)
 		}
@@ -410,6 +424,13 @@ func (g *Game) Update() error {
 		g.lx, g.ly = fx, fy
 		if !held {
 			g.pressed = false
+			if g.gesture == "cottage-place" {
+				g.saveGames()
+				return nil
+			}
+			if g.gesture == "cottage-volume" || g.gesture == "cottage-mixer" {
+				return nil
+			}
 			if g.gesture == "factory-scroll" || g.gesture == "cottage-map" {
 				return nil
 			}
@@ -478,6 +499,9 @@ func (g *Game) begin(x, y float64) {
 	g.ly = y
 	g.travel = 0
 	g.gesture = ""
+	if g.beginCottageMixer(x, y) {
+		return
+	}
 	g.planetDragFrom = -1
 	g.calibanDragStart = g.games.Caliban.Lane
 	if g.Selected >= play.FlowID && !g.setup && !g.Settings {
@@ -489,6 +513,9 @@ func (g *Game) begin(x, y float64) {
 			}
 			if g.cottageInside() {
 				g.gesture = "cottage-map"
+				if g.games.Cottage.Scene == cottage.Arrange {
+					g.gesture = "cottage-place"
+				}
 			}
 			if g.Selected == play.PlanetsID {
 				g.planetDragFrom = g.games.Planets.At(u, v)

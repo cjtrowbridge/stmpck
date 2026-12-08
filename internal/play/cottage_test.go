@@ -2,6 +2,7 @@ package play
 
 import (
 	cottage "ebe-boilerplate/cozy-cottage"
+	"image"
 	"testing"
 )
 
@@ -32,6 +33,10 @@ func TestCottageFirstWinter(t *testing.T) {
 	}
 	s.Act(1)
 	s.Act(0)
+	if !s.Place(image.Pt(68, 88)) {
+		t.Fatal("place chair")
+	}
+	s.Act(2)
 	s.Act(1)
 	s.Act(2)
 	s.Act(3)
@@ -46,7 +51,7 @@ func TestCottageFirstWinter(t *testing.T) {
 		t.Fatal(err)
 	}
 	back, err := Decode(data)
-	if err != nil || back.Cottage != *s || s.Chair != 1 || s.Facing != 1 || s.Coat != 1 || s.Hair != 1 || s.HairStyle != 1 || s.EyeColor != 1 || s.Skin != 1 {
+	if err != nil || back.Cottage != *s || s.Location(0) != image.Pt(68, 88) || s.Facing != 1 || s.Coat != 1 || s.Hair != 1 || s.HairStyle != 1 || s.EyeColor != 1 || s.Skin != 1 {
 		t.Fatal("resume", back.Cottage, err)
 	}
 	for i := 0; i < cottage.Cycle; i++ {
@@ -64,7 +69,7 @@ func TestCottageFirstWinter(t *testing.T) {
 		t.Fatal("style coupled to color")
 	}
 	s.Act(5)
-	if s.Scene != cottage.Home || s.Ritual != cottage.WalkEnd || s.Chair != 1 {
+	if s.Scene != cottage.Home || s.Ritual != cottage.WalkEnd || s.Location(0) != image.Pt(68, 88) {
 		t.Fatal("return home")
 	}
 	s.Chair = 6

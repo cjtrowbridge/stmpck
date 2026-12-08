@@ -15,7 +15,7 @@ func TestCottageViewportAndPinch(t *testing.T) {
 		g.games.Cottage.Scene = cottage.Home
 		g.width, g.height = size[0], size[1]
 		x, y, w, h := g.gameRect()
-		if x != 0 || w != float64(g.width) || y+h != float64(g.height-98) {
+		if x != 0 || w != float64(g.width) || y+h != float64(g.height-150) {
 			t.Fatal("unused play area", size)
 		}
 		s, cx, cy := g.cottageView.framing(w, h, cottage.Home)

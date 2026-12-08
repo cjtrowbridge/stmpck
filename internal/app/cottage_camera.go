@@ -1,6 +1,7 @@
 package app
 
 import (
+	"image"
 	"math"
 
 	cottage "ebe-boilerplate/cozy-cottage"
@@ -10,7 +11,7 @@ import (
 type cottageCamera struct{ zoom, dx, dy float64 }
 
 func (g *Game) cottageInside() bool {
-	return g.Selected == play.CottageID && !g.setup && !g.Settings && !g.restartConfirm && (g.games.Cottage.Scene == cottage.Visit || g.games.Cottage.Scene == cottage.Home)
+	return g.Selected == play.CottageID && !g.setup && !g.paused && !g.Settings && !g.restartConfirm && (g.games.Cottage.Scene == cottage.Visit || g.games.Cottage.Scene == cottage.Home || g.games.Cottage.Scene == cottage.Arrange)
 }
 
 // All camera offsets are in painted pixels, independent of device density.
@@ -44,4 +45,10 @@ func (g *Game) adjustCottage(x, y, dx, dy, factor float64) {
 	z, _, _ := c.framing(w, h, g.games.Cottage.Scene)
 	c.dx = max(-65., min(65., cx-72+(x-bx-w/2)*(1/s-1/z)-dx/z))
 	c.dy = max(-62., min(62., cy-55+(y-by-h/2)*(1/s-1/z)-dy/z))
+}
+
+func (g *Game) placeCottage(x, y float64) {
+	bx, by, w, h := g.gameRect()
+	scale, cx, cy := g.cottageView.framing(w, h, g.games.Cottage.Scene)
+	g.games.Cottage.Place(image.Pt(int(math.Round(cx+(x-bx-w/2)/scale)), int(math.Round(cy+(y-by-h/2)/scale))))
 }

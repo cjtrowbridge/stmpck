@@ -81,6 +81,10 @@ func (g *Game) pauseGame() {
 	g.saveGames()
 }
 func (g *Game) Back() {
+	if g.cottageMix.open {
+		g.cottageMix.open = false
+		return
+	}
 	if g.tech.open {
 		g.closeTech()
 		return
@@ -148,6 +152,9 @@ func (g *Game) Open(row int) {
 		return
 	}
 	id := g.Selected
+	g.cottageMix.enabled = [3]bool{}
+	g.cottageMix.volume = [3]float64{}
+	g.cottageMix.open = false
 	g.cottageView = cottageCamera{}
 	g.salvageUI = salvagePanel{}
 	g.setup = true
@@ -263,7 +270,7 @@ func (g *Game) gameRect() (x, y, w, h float64) {
 	x, w = g.cardBounds()
 	if g.Selected == play.CottageID {
 		bottom := 98
-		if g.cottageDressing() {
+		if g.cottageTwoRows() {
 			bottom += 52
 		}
 		return 0, menu.Header, float64(g.width), max(1., float64(g.height-menu.Header-bottom))
@@ -420,7 +427,7 @@ func (g *Game) direction(d int) {
 			if d <= 1 {
 				step = -1
 			}
-			if g.cottageDressing() && (d == 1 || d == 3) {
+			if g.cottageTwoRows() && (d == 1 || d == 3) {
 				step *= 3
 			}
 			for range actions {
@@ -538,7 +545,15 @@ func (g *Game) optionCount() int {
 	return len(g.setupLabels())
 }
 func (g *Game) playTap(x, y float64) {
-	if g.cottageDressing() {
+	if g.cottageInside() {
+		_, by, _, h := g.gameRect()
+		if y >= by+h && y < by+h+35 {
+			g.cottageView = cottageCamera{}
+			return
+		}
+	}
+
+	if g.cottageTwoRows() {
 		for i := range g.games.Cottage.Actions() {
 			if image.Pt(int(x), int(y)).In(g.dressButton(i)) {
 				g.gameAction(i)
@@ -546,19 +561,6 @@ func (g *Game) playTap(x, y float64) {
 			}
 		}
 		if y >= float64(g.height-114) {
-			return
-		}
-	}
-	if g.cottageInside() {
-		_, by, w, h := g.gameRect()
-		if y >= by+h && y < float64(g.height-62) {
-			if x < 48 {
-				g.adjustCottage(w/2, by+h/2, 0, 0, 1/1.25)
-			} else if x >= w-48 {
-				g.adjustCottage(w/2, by+h/2, 0, 0, 1.25)
-			} else {
-				g.cottageView = cottageCamera{}
-			}
 			return
 		}
 	}
@@ -860,6 +862,10 @@ func (g *Game) statusText() string {
 					return "Walking the forest path"
 				}
 				return cottage.Names[s.House]
+			case cottage.ForestWalk:
+				return "Snowy forest path"
+			case cottage.Arrange:
+				return "Place " + cottage.Furniture[s.Item] + " on the floor"
 			case cottage.Visit:
 				return cottage.Names[s.House] + " / For sale"
 			default:

@@ -129,15 +129,30 @@ func (p painter) forest(t int) {
 	}
 	p.poly(snow, -Width, 256, 72, 77, 92, 72, 85, 85, -45, 256)
 }
-func (p painter) person(s State, x, y, k, face int, mug bool, lift int) {
+func (p painter) person(s State, x, y, k, face int, mug, sitting bool, lift int) {
 	skin := [...]int{0xf4c6a1, 0xdfa17e, 0xbb805f, 0x98644c, 0x754938}[s.Skin]
 	hair := hairColors[s.Hair].rgb
 	coat := [...]int{0xa1525a, 0x458381, 0xb78641, 0x756794, 0x44658a}[s.Coat]
 	b := func(a, b, w, h, c int) { p.box(x+a*k, y+b*k, w*k, h*k, c) }
-	b(-4, -5, 3, 4, 0x4c4d65)
-	b(2, -5, 3, 4, 0x4c4d65)
-	b(-4, -3, 3, 3, shadow)
-	b(2, -3, 3, 3, shadow)
+	if sitting {
+		dx := 2
+		if face >= 2 {
+			dx = -2
+		}
+		b(-4+dx, -5, 4, 3, 0x4c4d65)
+		b(1+dx, -5, 4, 3, 0x4c4d65)
+		b(-4+dx*2, -3, 3, 2, shadow)
+		b(1+dx*2, -3, 3, 2, shadow)
+	} else {
+		stride := 0
+		if s.Scene == ForestWalk || (s.Scene == Visit && s.Explore%(ExploreCycle/5) < 140) {
+			stride = (s.Explore / 10) % 2
+		}
+		b(-4, -5, 3, 4, 0x4c4d65)
+		b(2, -5, 3, 4, 0x4c4d65)
+		b(-4-stride, -3, 3, 3, shadow)
+		b(2+stride, -3, 3, 3, shadow)
+	}
 	b(-5, -12, 10, 10, coat)
 	b(-6, -11, 2, 6, coat)
 	b(5, -11, 2, 6, coat)
@@ -194,7 +209,6 @@ func (p painter) person(s State, x, y, k, face int, mug bool, lift int) {
 var seats = [...]image.Point{{61, 82}, {43, 85}, {83, 81}, {70, 98}, {94, 88}, {53, 97}}
 
 func (p painter) room(s State, t int) {
-	c := walls[s.House]
 	p.poly(shadow, 13, 74, 72, 45, 132, 74, 132, 79, 72, 116, 13, 79)
 	p.poly(umber, 13, 74, 72, 44, 132, 74, 72, 111)
 	// The original wall rise was 33 pixels. Keep the furnishings at their original scale.
@@ -203,66 +217,138 @@ func (p painter) room(s State, t int) {
 	for i := 1; i < 6; i++ {
 		p.line(13+10*i, 74-5*i, 72+10*i, 110-6*i, wood)
 	}
-	// A woven rug anchors the chair on the floor.
-	p.poly(0x85515d, 34, 83, 60, 69, 94, 86, 68, 101)
-	p.poly(0xc68570, 38, 83, 60, 71, 90, 86, 68, 98)
-	p.poly(0x985e64, 42, 83, 60, 74, 85, 86, 68, 95)
-	for i := 0; i < 8; i++ {
-		p.line(35+i*4, 84+i*2, 33+i*4, 85+i*2, honey)
+	p.furnishing(s, 3, t)
+	at, face, sit := s.resident()
+	layers := [...]int{2, 1, 0, 4}
+	depth := func(i int) int {
+		if i == 4 {
+			if sit {
+				return at.Y + 7
+			}
+			return at.Y
+		}
+		return s.Location(i).Y
 	}
+	// Stable painter order keeps the resident behind objects nearer the camera.
+	for i := 1; i < len(layers); i++ {
+		for j := i; j > 0 && depth(layers[j]) < depth(layers[j-1]); j-- {
+			layers[j], layers[j-1] = layers[j-1], layers[j]
+		}
+	}
+	for _, i := range layers {
+		if i != 4 {
+			p.furnishing(s, i, t)
+			continue
+		}
+		lift := 0
+		mug := s.Scene == Home && s.Ritual >= BrewEnd
+		if mug && sit && t%30 < 5 {
+			lift = 4
+		}
+		p.person(s, at.X, at.Y, 1, face, mug, sit, lift)
 
-	// Iron stove, firebox and kettle beneath the chimney.
-	flueTop := 46 - int(50*wallProfile(s.House, 0, 55./59.))
-	p.box(67, flueTop, 4, 52-flueTop, shadow)
-	p.box(64, 64, 3, 4, shadow)
-	p.box(77, 63, 3, 4, shadow)
-	p.box(62, 51, 20, 14, shadow)
-	p.box(65, 55, 10, 7, umber)
-	p.poly(honey, 66, 61, 69, 55, 71, 58, 74, 56, 74, 61)
-	p.oval(77, 48, 4, 4, shadow)
-	p.oval(77, 48, 2, 2, c)
-	p.oval(76, 51, 6, 3, 0x586979)
-	p.line(71, 51, 68, 48, shadow)
-	// Cot with folded patchwork quilt and a pillow.
-	p.poly(umber, 88, 65, 101, 58, 124, 70, 110, 80, 88, 70)
-	p.poly(cream, 88, 64, 101, 57, 124, 69, 110, 76)
-	p.poly(0x658988, 94, 67, 108, 60, 124, 69, 110, 76)
-	p.line(103, 70, 116, 64, honey)
-	q := seats[s.Chair]
-	x, y := q.X, q.Y
-	p.oval(x, y, 10, 4, umber)
-	back := 8
-	if s.Facing >= 2 {
-		back = -8
 	}
-	drawBack := func() { p.poly(0x965363, x+back-4, y-12, x+back+3, y-15, x+back+4, y-5, x+back-3, y-3) }
-	drawBack()
-	p.poly(0xc88382, x-9, y-6, x, y-10, x+9, y-6, x, y-2)
-	p.box(x-7, y-3, 2, 4, umber)
-	p.box(x+5, y-3, 2, 4, umber)
-	px, py, face := 43, 91, 0
-	if s.Scene == Home {
-		px, py = 59, 69
-		if s.Ritual >= BrewEnd {
-			n := min(WalkEnd-BrewEnd, s.Ritual-BrewEnd)
-			px += (x - px) * n / (WalkEnd - BrewEnd)
-			py += (y - 4 - py) * n / (WalkEnd - BrewEnd)
+	if s.Scene == Arrange {
+		q := s.Location(s.Item)
+		for _, dx := range []int{-1, 1} {
+			p.line(q.X+dx*9, q.Y+2, q.X+dx*13, q.Y, honey)
+			p.line(q.X+dx*13, q.Y, q.X+dx*9, q.Y-2, cream)
 		}
+	}
+}
+
+func (s State) resident() (image.Point, int, bool) {
+	chair := s.Location(0).Add(image.Pt(0, -4))
+	stove := s.Location(2).Add(image.Pt(-11, 5))
+	if s.Scene != Visit {
+		n := max(0, min(WalkEnd-BrewEnd, s.Ritual-BrewEnd))
+		at := stove.Add(chair.Sub(stove).Mul(n).Div(WalkEnd - BrewEnd))
 		if s.Ritual >= WalkEnd {
-			face = s.Facing
+			return at, s.Facing, true
 		}
+		return at, 0, false
 	}
-	lift := 0
-	if s.Scene == Home && s.Ritual >= WalkEnd && t%30 < 5 {
-		lift = 4
+	window := image.Pt(40, 68)
+	gaze := 1
+	for _, o := range homes[s.House].openings {
+		if o.door {
+			continue
+		}
+		if o.face == 0 {
+			window = image.Pt(17+59*o.center/100, 78-30*o.center/100)
+		} else {
+			window = image.Pt(71+58*o.center/100, 50+30*o.center/100)
+			gaze = 2
+		}
+		break
 	}
-	p.person(s, px, py, 1, face, s.Scene == Home && s.Ritual >= BrewEnd, lift)
-	if s.Scene == Home && s.Ritual < BrewEnd {
-		p.line(62, 57, 66+t%3, 54, honey)
-		p.line(71, 44, 69+t%3, 40, cream)
+	stops := [...]image.Point{{45, 87}, window, stove, s.Location(1).Add(image.Pt(2, -3)), chair}
+	faces := [...]int{0, gaze, 1, 3, s.Facing}
+	const segment = ExploreCycle / len(stops)
+	i, n := s.Explore/segment, s.Explore%segment
+	next := (i + 1) % len(stops)
+	delta := stops[next].Sub(stops[i])
+	if n < 140 {
+		face := 0
+		if delta.X < 0 {
+			face = 3
+		}
+		at := stops[i].Add(delta.Mul(n).Div(140))
+		at.Y -= n / 10 % 2
+		return at, face, false
 	}
-	if s.Scene == Home && s.Ritual >= WalkEnd && (face == 1 || face == 2) {
-		drawBack()
+	return stops[next], faces[next], next == 3 || next == 4
+}
+
+func (p painter) furnishing(s State, item, t int) {
+	// Translate the drawing origin while sharing the original pixel buffer.
+	canvas := *p.RGBA
+	canvas.Rect = canvas.Rect.Sub(s.Location(item).Sub(origins[item]))
+	p.RGBA = &canvas
+	switch item {
+	case 0:
+		q := origins[0]
+		x, y := q.X, q.Y
+		p.oval(x, y, 10, 4, umber)
+		back := 8
+		if s.Facing >= 2 {
+			back = -8
+		}
+		p.poly(0x965363, x+back-4, y-12, x+back+3, y-15, x+back+4, y-5, x+back-3, y-3)
+		p.poly(0xc88382, x-9, y-6, x, y-10, x+9, y-6, x, y-2)
+		p.box(x-7, y-3, 2, 4, umber)
+		p.box(x+5, y-3, 2, 4, umber)
+	case 1:
+		// Cot with folded patchwork quilt and a pillow.
+		p.poly(umber, 88, 65, 101, 58, 124, 70, 110, 80, 88, 70)
+		p.poly(cream, 88, 64, 101, 57, 124, 69, 110, 76)
+		p.poly(0x658988, 94, 67, 108, 60, 124, 69, 110, 76)
+		p.line(103, 70, 116, 64, honey)
+	case 2:
+		// Iron stove, firebox and kettle beneath the chimney.
+		flueTop := 46 - int(50*wallProfile(s.House, 0, 55./59.))
+		p.box(67, flueTop, 4, 52-flueTop, shadow)
+		p.box(64, 64, 3, 4, shadow)
+		p.box(77, 63, 3, 4, shadow)
+		p.box(62, 51, 20, 14, shadow)
+		p.box(65, 55, 10, 7, umber)
+		p.poly(honey, 66, 61, 69, 55, 71, 58, 74, 56, 74, 61)
+		p.oval(77, 48, 4, 4, shadow)
+		p.oval(77, 48, 2, 2, walls[s.House])
+		p.oval(76, 51, 6, 3, 0x586979)
+		p.line(71, 51, 68, 48, shadow)
+		if s.Scene == Home && s.Ritual < BrewEnd {
+			p.line(71, 44, 69+t%3, 40, cream)
+		}
+	case 3:
+		// A woven rug anchors the chair on the floor.
+		p.poly(0x85515d, 34, 83, 60, 69, 94, 86, 68, 101)
+		p.poly(0xc68570, 38, 83, 60, 71, 90, 86, 68, 98)
+		p.poly(0x985e64, 42, 83, 60, 74, 85, 86, 68, 95)
+		for i := 0; i < 8; i++ {
+			p.line(35+i*4, 84+i*2, 33+i*4, 85+i*2, honey)
+		}
+
 	}
 }
 func Paint(dst *image.RGBA, s State, style, t int) {
@@ -271,7 +357,18 @@ func Paint(dst *image.RGBA, s State, style, t int) {
 	switch s.Scene {
 	case Dress, Wardrobe:
 		p.oval(72, 109, 22, 5, 0x819cab)
-		p.person(s, 72, 109, 4, 0, false, 0)
+		p.person(s, 72, 109, 4, 0, false, false, 0)
+	case ForestWalk:
+		shift := s.Explore / 3
+		for i := -9; i < 16; i++ {
+			x := i*28 - shift%(28*5)
+			p.tree(x, 82+(i+20)%5*2, 28+(i+20)%5*3, pine)
+		}
+		p.poly(snow, -144, 120, 25, 94, 120, 87, 288, 80, 288, 95, 120, 97, 25, 106, -144, 147)
+		for i := 0; i < 6; i++ {
+			p.oval(63-i*6-shift%6, 101+i/2+i%2, 1, 1, frost)
+		}
+		p.person(s, 72, 100-s.Explore/10%2, 1, 0, false, false, 0)
 	case Trail:
 		offset := 0
 		if s.Travel != 0 {
@@ -283,7 +380,7 @@ func Paint(dst *image.RGBA, s State, style, t int) {
 			p.exterior((s.House+dir+len(Names))%len(Names), 74+dir*Width-offset, t)
 		}
 		p.exterior(s.House, 74-offset, t)
-		p.person(s, 46, 105-abs(s.Travel)/6%2, 1, 0, false, 0)
+		p.person(s, 46, 105-abs(s.Travel)/6%2, 1, 0, false, false, 0)
 	default:
 		p.room(s, t)
 	}

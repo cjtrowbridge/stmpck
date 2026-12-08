@@ -24,6 +24,13 @@ The first playthrough goes from dressing for the cold to settling in with cocoa.
 - [x] Embed the underground home in a sod bank with snowy shoulders, a green crown, stone steps and matching interior and exterior joinery. [plans/past/sod-bank.md](plans/past/sod-bank.md)
 - [x] Draw the resident’s profile eye as one pixel in the chosen color. [plans/past/profile-eye.md](plans/past/profile-eye.md)
 
+## Everyday cottage life
+
+- [ ] Explore each room on a tour. [plans/current/inspection.md](plans/current/inspection.md)
+- [ ] Place furnishings freely and zoom with the wheel. [plans/current/placement.md](plans/current/placement.md)
+- [ ] Walk in the forest and head home at any time. [plans/current/forest-walk.md](plans/current/forest-walk.md)
+- [ ] Mix offline wind, snow and fire. [plans/current/ambience.md](plans/current/ambience.md)
+
 ## Further decorating
 
 Extend the starter furnishings with a larger fireplace, comfier seating, beds and pillows, and warm fairy lights. Possible interactions include sitting on the cabin porch and misting the underground home's moss. The player can enjoy a favorite arrangement indefinitely.

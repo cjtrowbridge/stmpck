@@ -1,12 +1,16 @@
 // Package cottage holds the offline rules for Cozy Cottage.
 package cottage
 
+import "image"
+
 const (
 	Dress = iota
 	Trail
 	Visit
 	Home
 	Wardrobe
+	ForestWalk
+	Arrange
 )
 
 var Names = [...]string{"Gothic folly", "Thatched cottage", "Rammed-earth pyramid", "Superadobe cottage", "Brick cottage", "Log cabin", "Underground home"}
@@ -24,12 +28,19 @@ type State struct {
 	House, Chair, Facing    int
 	// Travel is a signed countdown to the adjacent cottage.
 	Travel, Ritual int
+	Explore, Item  int
+	Placement      [4]image.Point
 }
 
 func New() State { return State{Chair: 0} }
 
 func (s State) Valid() bool {
-	return s.Scene >= Dress && s.Scene <= Wardrobe && s.HairStyle >= 0 && s.HairStyle < len(styles) && s.EyeColor >= 0 && s.EyeColor < len(eyes) && s.Skin >= 0 && s.Skin < 5 && s.Hair >= 0 && s.Hair < 4 && s.Coat >= 0 && s.Coat < 5 && s.House >= 0 && s.House < len(Names) && s.Chair >= 0 && s.Chair < 6 && s.Facing >= 0 && s.Facing < 4 && s.Ritual >= 0 && s.Ritual < Cycle && s.Travel >= -Steps && s.Travel <= Steps && (s.Scene == Trail || s.Travel == 0)
+	for _, p := range s.Placement {
+		if p != (image.Point{}) && !onFloor(p) {
+			return false
+		}
+	}
+	return s.Item >= 0 && s.Item < len(Furniture) && s.Explore >= 0 && s.Explore < ExploreCycle && s.Scene >= Dress && s.Scene <= Arrange && s.HairStyle >= 0 && s.HairStyle < len(styles) && s.EyeColor >= 0 && s.EyeColor < len(eyes) && s.Skin >= 0 && s.Skin < 5 && s.Hair >= 0 && s.Hair < 4 && s.Coat >= 0 && s.Coat < 5 && s.House >= 0 && s.House < len(Names) && s.Chair >= 0 && s.Chair < 6 && s.Facing >= 0 && s.Facing < 4 && s.Ritual >= 0 && s.Ritual < Cycle && s.Travel >= -Steps && s.Travel <= Steps && (s.Scene == Trail || s.Travel == 0)
 }
 
 func (s State) Dressing() bool { return s.Scene == Dress || s.Scene == Wardrobe }
@@ -66,8 +77,12 @@ func (s State) Actions() []string {
 		return []string{"Previous", "Inspect", "Next", ""}
 	case Visit:
 		return []string{"Outside", "Buy home", "", ""}
+	case Arrange:
+		return []string{Furniture[s.Item], "Turn chair", "Done", ""}
+	case ForestWalk:
+		return []string{"Head home", "", "", ""}
 	default:
-		actions := []string{"Move chair", "Turn chair", "Make cocoa", "Dress"}
+		actions := []string{"Arrange", "Turn chair", "Make cocoa", "Dress", "Forest walk", ""}
 		if s.Ritual < BrewEnd {
 			actions[3] = "Stir"
 		}
@@ -104,6 +119,7 @@ func (s *State) Act(slot int) bool {
 			s.Travel = -Steps
 		case 1:
 			s.Scene = Visit
+			s.Explore = 0
 		case 2:
 			s.Travel = Steps
 		default:
@@ -118,10 +134,27 @@ func (s *State) Act(slot int) bool {
 		default:
 			return false
 		}
+	case ForestWalk:
+		if slot != 0 {
+			return false
+		}
+		s.Scene = Home
+		s.Explore = 0
+	case Arrange:
+		switch slot {
+		case 0:
+			s.Item = (s.Item + 1) % len(Furniture)
+		case 1:
+			s.Facing = (s.Facing + 1) % 4
+		case 2:
+			s.Scene = Home
+		default:
+			return false
+		}
 	case Home:
 		switch slot {
 		case 0:
-			s.Chair = (s.Chair + 1) % 6
+			s.Scene = Arrange
 		case 1:
 			s.Facing = (s.Facing + 1) % 4
 		case 2:
@@ -132,6 +165,11 @@ func (s *State) Act(slot int) bool {
 				return true
 			}
 			s.Ritual = min(BrewEnd, s.Ritual+40)
+		case 4:
+			s.Scene = ForestWalk
+			s.Explore = 0
+		default:
+			return false
 		}
 	}
 	return true
@@ -150,9 +188,39 @@ func (s *State) Tick() bool {
 			return true
 		}
 	}
+	if s.Scene == Visit || s.Scene == ForestWalk {
+		s.Explore = (s.Explore + 1) % ExploreCycle
+	}
 	if s.Scene == Home {
 		s.Ritual = (s.Ritual + 1) % Cycle
 		return s.Ritual == BrewEnd || s.Ritual == WalkEnd || s.Ritual == 0
 	}
 	return false
+}
+
+var Furniture = [...]string{"Chair", "Cot", "Stove", "Rug"}
+var origins = [...]image.Point{{61, 82}, {106, 71}, {72, 65}, {64, 85}}
+
+const ExploreCycle = 1440
+
+func (s State) Location(item int) image.Point {
+	if p := s.Placement[item]; p != (image.Point{}) {
+		return p
+	}
+	if item == 0 {
+		return seats[s.Chair]
+	}
+	return origins[item]
+}
+
+func onFloor(p image.Point) bool {
+	span := 60 - abs(p.X-72)
+	return span >= 0 && p.Y >= 74-span/2 && p.Y <= 74+span*36/60
+}
+func (s *State) Place(p image.Point) bool {
+	if s.Scene != Arrange || !onFloor(p) {
+		return false
+	}
+	s.Placement[s.Item] = p
+	return true
 }
