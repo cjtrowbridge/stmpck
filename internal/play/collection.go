@@ -122,6 +122,11 @@ func Decode(data []byte) (Collection, error) {
 	if c.Ready[ArcologyID] {
 		c.Arcology.UpgradeStairs()
 		c.Rival.UpgradeStairs()
+		c.Arcology.BalanceLiftQueues()
+		c.Rival.BalanceLiftQueues()
+		for _, s := range c.OtherSites {
+			s.BalanceLiftQueues()
+		}
 	}
 	c.Arcology.CompactAccounts()
 	c.Rival.CompactAccounts()

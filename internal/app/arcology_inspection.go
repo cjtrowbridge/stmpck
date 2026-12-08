@@ -117,7 +117,17 @@ func (g *Game) inspectArc(id int) {
 		q.lines = append(q.lines, arcEntry{label: fmt.Sprintf(format, args...), choice: arcInfoLine})
 	}
 	line("As of %s  %02d:%02d", s.CalendarDate(), s.DayTick*24/a.DayTicks, s.DayTick*1440/a.DayTicks%60)
-	if id > 0 {
+	if id == arcRemoveShaft {
+		col := i % a.Cols
+		kind := "passenger"
+		if s.FreightOnly(col) {
+			kind = "freight"
+		}
+		q.title = fmt.Sprintf("Remove %s shaft in bay %d?", kind, col+1)
+		line("All stops, cars and the hoist will be removed.")
+		line("Salvage refund (75%%): %s", arcCents(s.ShaftRefund(col)))
+		q.lines = append(q.lines, arcEntry{label: "Keep shaft", choice: arcModuleBack}, arcEntry{label: "Remove entire shaft", choice: arcConfirmRemoval})
+	} else if id > 0 {
 		q.title = s.ResidentName(id)
 		found := false
 		for j := range s.People {
@@ -469,6 +479,8 @@ const (
 	arcSellGoods
 	arcInstallChips
 	arcInstallFrame
+	arcRemoveShaft
+	arcConfirmRemoval
 )
 
 func (g *Game) showArcInspection() {

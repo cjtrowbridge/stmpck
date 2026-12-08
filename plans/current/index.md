@@ -28,3 +28,5 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
+- [Share queues across adjacent elevator shafts](../../arcology/plans/current/adjacent-shaft-queues.md)
+- [Remove a complete elevator shaft](../../arcology/plans/current/shaft-removal.md)

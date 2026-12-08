@@ -123,7 +123,9 @@ func (s *Settlement) tickDeliveries() {
 			d.Stage = ToShaft
 			col := s.routeShaft(from, to, d.Garden%Cols, true)
 			d.Freight = col >= 0
-			if col < 0 {
+			if d.Freight {
+				col = s.bankShaft(from, to, d.Garden%Cols, col, true, p)
+			} else {
 				col = s.routeShaft(from, to, d.Garden%Cols, false)
 			}
 			d.Shaft = col + 1

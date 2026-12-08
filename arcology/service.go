@@ -94,6 +94,8 @@ func (s *Settlement) ToggleStop(col, row int) bool {
 				t.Wait = 0
 			}
 		}
+	} else if !s.FreightOnly(col) {
+		s.BalanceLiftQueues()
 	}
 	return true
 }

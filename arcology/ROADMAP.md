@@ -219,6 +219,10 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Build water tanks on any buildable floor. [plans/past/water-tank-placement.md](plans/past/water-tank-placement.md)
 
+- [ ] Share queues across adjacent elevator shafts. [plans/current/adjacent-shaft-queues.md](plans/current/adjacent-shaft-queues.md)
+
+- [ ] Remove a complete elevator shaft. [plans/current/shaft-removal.md](plans/current/shaft-removal.md)
+
 ## Manufacturing and semiconductors
 
 - [x] Design the manufacturing catalog and semiconductor progression. [plans/past/manufacturing-design.md](plans/past/manufacturing-design.md)

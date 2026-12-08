@@ -756,3 +756,45 @@ func TestResourceStocksAndPopulationLayout(t *testing.T) {
 		t.Fatal("unlocked row positions", old, chem, g.metricRect(pop))
 	}
 }
+
+func TestRemoveShaftFromLandingAndHoist(t *testing.T) {
+	for _, kind := range []arcology.Room{arcology.Lift, arcology.FreightShaft} {
+		g := &Game{width: 393, height: 812, store: &storage.Store{Root: t.TempDir()}, games: play.NewCollection()}
+		g.games.New(play.ArcologyID, 1, 3)
+		s := &g.games.Arcology
+		s.PeakResidents = 50
+		col := arcology.FirstCol + 6
+		bay := (s.LobbyRow()-2)*arcology.Cols + col
+		if !s.Build(bay, kind) {
+			t.Fatal("build")
+		}
+		choose := func(id int) {
+			t.Helper()
+			for n, item := range g.arcItems {
+				if item.choice == id {
+					g.chooseArcEntry(n)
+					return
+				}
+			}
+			t.Fatalf("missing action %d in %v", id, g.arcItems)
+		}
+		g.cursor = bay
+		g.openArcMenu()
+		choose(arcRemoveShaft)
+		if g.arcItems[g.arcMenuRow].label != "Keep shaft" {
+			t.Fatal("unsafe default")
+		}
+		choose(arcModuleBack)
+		if !s.BuiltStop(col, s.LobbyRow()) {
+			t.Fatal("cancellation removed shaft")
+		}
+		g.cursor = s.MachineryRow(col)*arcology.Cols + col
+		g.openArcMenu()
+		choose(arcRemoveShaft)
+		choose(arcConfirmRemoval)
+		game, err := g.store.Load()
+		if err != nil || game.Arcology.BuiltStop(col, s.LobbyRow()) || g.arcMenu {
+			t.Fatal("saved removal", err)
+		}
+	}
+}

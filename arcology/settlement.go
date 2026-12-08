@@ -451,6 +451,9 @@ func (s *Settlement) Build(i int, r Room) bool {
 				s.Paid[i] += s.Quote(r)
 			} else if r == Lift || r == Stairwell || r == FreightShaft {
 				s.buildTransport(i, r)
+				if r == Lift {
+					s.BalanceLiftQueues()
+				}
 			} else {
 				s.connectRoof(i-(r.Height()-1)*Cols, r)
 				if r != Beds {

@@ -104,6 +104,9 @@ func (g *Game) arcModuleActions(items []arcEntry) []arcEntry {
 	if r, _ := g.raiseChoice(g.cursor, g.arcStair); r != a.Empty {
 		add("Extend up one floor   "+arcDollars(s.Quote(r)), a.Empty, arcRaise)
 	}
+	if g.arcStair == 0 && (s.BuiltStop(g.cursor%a.Cols, g.cursor/a.Cols) || s.MachineryAt(g.cursor%a.Cols, g.cursor/a.Cols)) {
+		add("Remove entire shaft", a.Empty, arcRemoveShaft)
+	}
 	if g.arcStair == 0 && s.MachineryAt(g.cursor%a.Cols, g.cursor/a.Cols) {
 		return items
 	}
@@ -206,6 +209,18 @@ func (g *Game) chooseArcEntry(n int) {
 	}
 	item := g.arcItems[n]
 	s := &g.games.Arcology
+	if item.choice == arcRemoveShaft {
+		g.inspectArc(arcRemoveShaft)
+		return
+	}
+	if item.choice == arcConfirmRemoval && g.arcInspect.resident == arcRemoveShaft {
+		if s.RemoveShaft(g.cursor % a.Cols) {
+			g.arcMenu = false
+			g.arcInspect = arcInspection{}
+			g.saveGames()
+		}
+		return
+	}
 	if g.chooseIndustrial(item.choice) {
 		return
 	}

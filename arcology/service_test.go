@@ -237,3 +237,160 @@ func TestDirectionalFreightAndOverflow(t *testing.T) {
 		t.Fatal("lost or duplicated meals", resumed.Food)
 	}
 }
+
+func TestAdjacentShaftQueuesAndRemoval(t *testing.T) {
+	s := New(true)
+	s.PeakResidents = 50
+	col := FirstCol + 6
+	bay := (Street-2)*Cols + col
+	home := Founding - 1
+	if !s.Build(home, Apartment) || !s.Build(bay, Lift) {
+		t.Fatal("first shaft")
+	}
+	for i := 0; i < 12; i++ {
+		s.People = append(s.People, Resident{ID: i + 1, Home: home, Travel: Passenger{OriginBay: col}})
+		s.request(&s.People[i], Street-2)
+		s.People[i].Travel.Wait = 42
+	}
+	if !s.Build(bay+1, Lift) || !s.AddCar(col+1, false) {
+		t.Fatal("adjacent shaft")
+	}
+	check := func(west, east int) {
+		t.Helper()
+		var counts [2]int
+		for _, p := range s.People {
+			if p.Travel.Wait != 42 || p.Travel.Approach != -1 {
+				t.Fatal("lost queue age or side", p.Travel)
+			}
+			counts[p.Travel.Column()-col]++
+		}
+		if counts != [2]int{west, east} {
+			t.Fatal(counts)
+		}
+	}
+	check(6, 6)
+	s.ToggleStop(col+1, Street-2)
+	for i := range s.People {
+		if s.People[i].Travel.Wait == 0 {
+			s.request(&s.People[i], Street-2)
+			s.People[i].Travel.Wait = 42
+		}
+	}
+	check(12, 0)
+	s.ToggleStop(col+1, Street-2)
+	check(6, 6)
+	for range 2 {
+		s.tickLift()
+	}
+	eastRide := 0
+	for _, p := range s.People {
+		if p.Travel.Riding && p.Travel.Column() == col+1 {
+			eastRide++
+		}
+	}
+	if eastRide != 6 {
+		t.Fatal("second shaft idle", eastRide)
+	}
+	cash := s.Cash
+	refund := s.ShaftRefund(col + 1)
+	if refund != int64(s.Quote(Lift)+ExtraCarCost)*75 || !s.RemoveShaft(col+1) || s.RemoveShaft(col+1) || s.Cash != cash+int(refund/100) {
+		t.Fatal("refund", refund, s.Cash)
+	}
+	if s.Rooms[Street*Cols+col+1] != Lobby || s.Rooms[bay+1] != Empty || s.MachineryAt(col+1, Street-3) || s.CarCount(col, false) != 1 {
+		t.Fatal("wrong footprint")
+	}
+	aboard := 0
+	for _, p := range s.People {
+		if p.Travel.Riding {
+			if p.Travel.Column() != col {
+				t.Fatal("orphaned rider")
+			}
+			aboard++
+		}
+	}
+	if aboard != 6 || !s.Valid() {
+		t.Fatal("other car disturbed", aboard, s.Valid())
+	}
+	raw, _ := json.Marshal(s)
+	var resumed Settlement
+	if json.Unmarshal(raw, &resumed) != nil || !resumed.Valid() || !resumed.Build(bay+1, Lift) {
+		t.Fatal("reload or rebuild")
+	}
+}
+
+func TestAdjacentFreightAndRecovery(t *testing.T) {
+	s := New(true)
+	s.PeakResidents = 50
+	s.DayTick = shiftStart
+	col := FirstCol + 6
+	bay := (Street-2)*Cols + col
+	garden := Founding - Cols
+	outlet := Founding + 2
+	home := Founding - 1
+	if !s.Build(home, Apartment) || !s.Build(garden, Beds) || !s.Build(bay, FreightShaft) || !s.Build(bay+1, FreightShaft) {
+		t.Fatal("freight setup")
+	}
+	for i := range 4 {
+		s.People = append(s.People, Resident{ID: i + 1, Home: home, Job: "Roof grower", Travel: Passenger{Level: -2}, Delivery: Delivery{Garden: garden, Outlet: outlet, Amount: 2, Stage: ToGarden, Walk: WalkTicks - 1}})
+	}
+	s.tickDeliveries()
+	var counts [2]int
+	for _, p := range s.People {
+		d := p.Delivery
+		if !d.Freight {
+			t.Fatal(d)
+		}
+		counts[d.Column()-col]++
+	}
+	if counts != [2]int{2, 2} {
+		t.Fatal(counts)
+	}
+	for i := range s.People {
+		d := &s.People[i].Delivery
+		if d.Column() == col {
+			d.Stage = InTransit
+			d.Walk = 1
+		}
+	}
+	if !s.RemoveShaft(col) || s.RoofStock != 4 || !s.Valid() {
+		t.Fatal("recover shipment", s.RoofStock, s.Valid())
+	}
+}
+
+func TestBankSkipsDisabledStopsAndEndsAtGap(t *testing.T) {
+	s := New(true)
+	s.PeakResidents = 50
+	col := FirstCol + 6
+	bay := (Street-2)*Cols + col
+	for offset := 0; offset < 5; offset++ {
+		room := Lift
+		if offset == 3 {
+			room = Stairwell
+		}
+		if !s.Build(bay+offset, room) {
+			t.Fatalf("build bay %d", offset)
+		}
+	}
+	s.ToggleStop(col+1, Street)
+	for range 10 {
+		s.People = append(s.People, Resident{Travel: Passenger{OriginBay: col}})
+		s.request(&s.People[len(s.People)-1], Street-2)
+	}
+	var counts [5]int
+	for _, p := range s.People {
+		counts[p.Travel.Column()-col]++
+	}
+	if counts != [5]int{5, 0, 5, 0, 0} {
+		t.Fatal(counts)
+	}
+}
+
+func TestRemoveLegacyLiftPreservesUtility(t *testing.T) {
+	s := New(true)
+	s.StreetLift = true
+	s.Rooms[(Street-2)*Cols+FirstCol] = Lift
+	s.Rooms[Founding] = Utility
+	if !s.RemoveShaft(FirstCol) || s.StreetLift || s.Rooms[Founding] != Utility || !s.Valid() {
+		t.Fatal("legacy founding rooms or lift state")
+	}
+}

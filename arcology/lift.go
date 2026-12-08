@@ -57,41 +57,126 @@ func (s *Settlement) request(p *Resident, floor int) {
 	if from == floor {
 		return
 	}
-	near := p.Home % Cols
-	if t.OriginBay > 0 {
-		near = t.OriginBay - 1
-
-	}
-	if d := p.Delivery; d.Amount > 0 && d.Stage == InTransit {
-		near = d.Garden % Cols
-	}
+	near := p.departureColumn()
 	if col := s.routeShaft(from, floor, near, false); col >= 0 {
-		t.Shaft = col + 1
-		t.Approach = -1
-		if near > col {
-			t.Approach = 1
-		}
-		t.Car = 0
-		if cars := s.CarCount(col, false); cars > 1 {
-			var load [MaxCars]int
-			for _, other := range s.People {
-				u := other.Travel
-				if u.Column() == col && (u.Wait > 0 || u.Riding) {
-					load[u.Car]++
-				}
-			}
-			for n := 1; n < cars; n++ {
-				if load[n] < load[t.Car] {
-					t.Car = n
-				}
-			}
-		}
+		s.assignPassenger(p, from, floor, near, col)
+
 		t.Destination = floor
 		t.Wait = 1
 	} else if col, ok := s.stairRoute(from, floor, near); ok {
 		t.Destination = floor
 		t.StairTick = 1
 		t.StairBay = col + 1
+	}
+}
+
+func (p *Resident) departureColumn() int {
+	if d := p.Delivery; d.Amount > 0 && d.Stage == InTransit {
+		return d.Garden % Cols
+	}
+	if p.Travel.OriginBay > 0 {
+		return p.Travel.OriginBay - 1
+	}
+	return p.Home % Cols
+}
+
+// Compare queues at the boarding floor in the requested direction. Break ties
+// with total assigned trips, then walking distance. A gap separates banks.
+func (s *Settlement) bankShaft(from, to, near, start int, freight bool, rider *Resident) int {
+	left, right := start, start
+	for s.BuiltStop(left-1, from) && s.FreightOnly(left-1) == freight {
+		left--
+	}
+	for s.BuiltStop(right+1, from) && s.FreightOnly(right+1) == freight {
+		right++
+	}
+	if left == right {
+		return start
+	}
+	var queues, total [Cols]int
+	for i := range s.People {
+		p := &s.People[i]
+		if p == rider {
+			continue
+		}
+		if freight {
+			d := p.Delivery
+			if !d.Freight || (d.Stage != ToShaft && d.Stage != InTransit) {
+				continue
+			}
+			c := d.Column()
+			total[c]++
+			if (d.Stage == ToShaft || d.Walk == 0) && d.Garden/Cols == from && direction(from, d.Outlet/Cols) == direction(from, to) {
+				queues[c]++
+			}
+		} else {
+			t := p.Travel
+			if t.Wait == 0 && !t.Riding {
+				continue
+			}
+			c := t.Column()
+			total[c]++
+			if t.Wait > 0 && t.Level+s.LobbyRow() == from && direction(from, t.Destination) == direction(from, to) {
+				queues[c]++
+			}
+		}
+	}
+	best := start
+	for c := left; c <= right; c++ {
+		if !s.ShaftStop(c, from) || !s.ShaftStop(c, to) {
+			continue
+		}
+		if queues[c] < queues[best] || queues[c] == queues[best] && (total[c] < total[best] || total[c] == total[best] && absDistance(c, near) < absDistance(best, near)) {
+			best = c
+		}
+	}
+	return best
+}
+
+func (s *Settlement) assignPassenger(p *Resident, from, to, near, start int) {
+	col := s.bankShaft(from, to, near, start, false, p)
+	t := &p.Travel
+	t.Shaft = col + 1
+	t.Approach = -1
+	if near > col {
+		t.Approach = 1
+	}
+	t.Car = 0
+	if cars := s.CarCount(col, false); cars > 1 {
+		var load [MaxCars]int
+		for i := range s.People {
+			other := &s.People[i]
+			u := other.Travel
+			if other != p && u.Column() == col && (u.Wait > 0 || u.Riding) {
+				load[u.Car]++
+			}
+		}
+		for n := 1; n < cars; n++ {
+			if load[n] < load[t.Car] {
+				t.Car = n
+			}
+		}
+	}
+	if d := &p.Delivery; d.Amount > 0 && d.Stage == InTransit && !d.Freight {
+		d.Elevator = true
+		d.Shaft = t.Shaft
+		d.Car = t.Car
+	}
+}
+
+// Revisit waiting assignments after construction or loading an older queue.
+func (s *Settlement) BalanceLiftQueues() {
+	if len(s.Cars) == 0 {
+		return
+	}
+	for i := range s.People {
+		p := &s.People[i]
+		t := p.Travel
+		from := s.LobbyRow() + t.Level
+		if t.Wait > 0 && s.ShaftStop(t.Column(), from) && s.ShaftStop(t.Column(), t.Destination) &&
+			(s.BuiltStop(t.Column()-1, from) || s.BuiltStop(t.Column()+1, from)) {
+			s.assignPassenger(p, from, t.Destination, p.departureColumn(), t.Column())
+		}
 	}
 }
 

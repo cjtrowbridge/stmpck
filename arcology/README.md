@@ -131,3 +131,9 @@ Open **Build → Factories**. Select a section, select a blueprint, then place i
 At 200 peak residents, open **Regional freight** through the community center, board room or a producer. Found a site by transferring $2.5m from the current treasury. The copper foothills have copper and tin, the iron gorge has iron and bauxite, and the silica basin has silica and clay. Each site continues to run while another is open. A staffed underground mine can supply a regional buyer. Its cargo arrives at the next daily settlement. Delivering the first shipment opens wafer preparation, photomasks and packaging for both charters.
 
 A fab needs a matching mask set, a wafer, a pump, two cables and an aluminum frame at installation. Its ongoing orders consume wafers, chemicals, refined copper, water and power. Package eight tested lots to qualify for the next feature size across the region. Keep the resulting lots for sale, send them to another site, or install one in an AI facility to improve its output. The [progression table](plans/past/manufacturing-design.md#precision-income-and-ai) gives construction prices, export values and compute bonuses.
+
+### Elevator banks and removal
+
+Place passenger shafts side by side to share queues. Riders choose the shorter line at their floor for their direction of travel, among shafts that serve their destination. An extra car still uses the same shaft and landing. Touching freight shafts also share new pickup orders.
+
+Open a landing or its machinery room and select **Remove entire shaft**. The confirmation shows the bay and salvage refund. Removal includes every car and landing in that column and credits 75% of the recorded installation and extra-car costs. Boarded passengers return to the lobby, and interrupted freight goes back into stock at its source.

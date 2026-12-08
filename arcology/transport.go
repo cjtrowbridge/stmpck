@@ -273,3 +273,93 @@ func (s *Settlement) RaiseFoundingStair(side, top int) bool {
 	s.accounts().Construction += cents(s.Quote(Stairwell))
 	return true
 }
+
+// ShaftRefund returns cents, using the same 75% salvage rate as room replacement.
+func (s *Settlement) ShaftRefund(col int) int64 {
+	if !s.BuiltStop(col, s.LobbyRow()) {
+		return 0
+	}
+	paid := int64(max(0, s.CarCount(col, s.FreightOnly(col))-1)) * ExtraCarCost
+	for i := col; i < len(s.Rooms); i += Cols {
+		if s.Rooms[i] == Lift || s.Rooms[i] == FreightShaft {
+			paid += int64(s.Paid[i])
+		}
+	}
+	return paid * 75
+}
+
+func (s *Settlement) RemoveShaft(col int) bool {
+	lobby := s.LobbyRow()
+	if !s.BuiltStop(col, lobby) {
+		return false
+	}
+	refund := s.ShaftRefund(col)
+	// The founding lift used implicit landings, including in the utility room.
+	// Clear only actual elevator modules so an old save retains occupied rooms.
+	for i := col; i < len(s.Rooms); i += Cols {
+		if s.Rooms[i] == Lift || s.Rooms[i] == FreightShaft {
+			s.Rooms[i] = Empty
+			s.Paid[i] = 0
+		}
+	}
+	if col == FirstCol && s.StreetLift {
+		s.LiftUnlocked = true
+		s.StreetLift, s.Freight = false, false
+		s.CarPosition, s.FreightPosition = 0, 0
+	}
+	delete(s.Cars, col)
+	delete(s.ShaftServices, col)
+	s.fillLobby()
+	s.accounts().Refunds += refund
+	credit := refund + int64(s.CreditCents)
+	s.Cash += int(credit / 100)
+	s.CreditCents = int(credit % 100)
+	for i := range s.People {
+		p := &s.People[i]
+		t := &p.Travel
+		d := &p.Delivery
+		if (d.Elevator || d.Freight) && d.Column() == col {
+			if d.Stage == ToShaft || d.Stage == InTransit {
+				s.returnHarvest(*d)
+				*d = Delivery{}
+			} else {
+				d.Elevator = false
+				d.Freight = false
+				d.Car = 0
+				d.Shaft = 0
+			}
+		}
+		if t.Column() != col {
+			continue
+		}
+		wait, dest := t.Wait, t.Destination
+		if t.Riding {
+			*t = Passenger{OriginBay: col + 1}
+		} else {
+			t.Car, t.Shaft, t.Wait = 0, 0, 0
+			from := lobby + t.Level
+			if !s.Stairs(from) {
+				// Keep residents on their floor if another landing exists there.
+				found := false
+				for c := 0; c < Cols; c++ {
+					if s.BuiltStop(c, from) {
+						t.Shaft = c + 1
+						found = true
+						break
+					}
+				}
+				if !found {
+					t.Level = 0
+					t.OriginBay = col + 1
+				}
+			}
+		}
+		if wait > 0 {
+			s.request(p, dest)
+			if t.Wait > 0 {
+				t.Wait = wait
+			}
+		}
+	}
+	return true
+}
