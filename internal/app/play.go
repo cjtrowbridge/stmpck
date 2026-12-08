@@ -275,6 +275,24 @@ func (g *Game) startArcClock() {
 func (g *Game) shoreWide() bool {
 	return g.Selected == play.RobinsonID && g.width > g.height && g.width >= 600
 }
+func (g *Game) catalogRail() bool {
+	return !g.setup && !g.bloomPicker && g.Selected >= 0 && g.Selected < play.RobinsonID && g.width >= 480 && g.width > g.height
+}
+func (g *Game) railLeft() int { return g.width - min(264, max(180, g.width/3)) }
+func (g *Game) railButton(slot int) image.Rectangle {
+	left := g.railLeft()
+	width := (g.width - left) / 2
+	x := left + (slot%2)*width
+	y := g.height - 102 + slot/2*50
+	return image.Rect(x+3, y, x+width-3, y+46)
+}
+func (g *Game) gameDetailPoint() (float64, float64) {
+	if g.catalogRail() {
+		return float64(g.railLeft()+g.width) / 2, menu.Header + 19
+	}
+	_, y, _, h := g.gameRect()
+	return float64(g.width) / 2, y + h + 18
+}
 func (g *Game) gameRect() (x, y, w, h float64) {
 	x, w = g.cardBounds()
 	if g.Selected == play.CottageID {
@@ -304,6 +322,12 @@ func (g *Game) gameRect() (x, y, w, h float64) {
 		return (available-w)/2 + 6, y, w, h
 	}
 	h = math.Max(80, float64(g.height)-y-155)
+	available := float64(g.width)
+	if g.catalogRail() {
+		available = float64(g.railLeft())
+		w = available - 16
+		h = math.Max(1, float64(g.height)-y-8)
+	}
 	switch g.Selected {
 	case play.MergeID, play.FlowID, play.CalibanID, play.BloomID, play.EchoID, play.PlanetsID, play.DriftID, play.DeductionID, play.ClusterID, play.WaveID, play.ShiftID:
 		w = math.Min(w, h)
@@ -324,7 +348,7 @@ func (g *Game) gameRect() (x, y, w, h float64) {
 		h = math.Min(h, w/1.2)
 		w = h * 1.2
 	}
-	x = (float64(g.width) - w) / 2
+	x = (available - w) / 2
 	return
 }
 func (g *Game) gameAction(slot int) {
@@ -654,7 +678,14 @@ func (g *Game) playTap(x, y float64) {
 		g.salvageTap(x, y)
 		return
 	}
-	if y >= float64(g.height-62) {
+	if g.catalogRail() {
+		for slot := 0; slot < 4; slot++ {
+			if image.Pt(int(x), int(y)).In(g.railButton(slot)) {
+				g.gameAction(slot)
+				return
+			}
+		}
+	} else if y >= float64(g.height-62) {
 		slot := int(x * 4 / float64(g.width))
 
 		if g.setup && slot == 0 && (g.resumeMenu || g.optionCount() == 1) {
@@ -844,7 +875,7 @@ func (g *Game) persistTick(changed bool) {
 			g.saveClock = 0
 			g.Flush()
 		}
-	} else if g.saveClock > 0 && (g.Selected == play.EchoID || g.Selected == play.ClusterID) {
+	} else if g.saveClock > 0 && (g.Selected >= play.FlowID && g.Selected <= play.ShiftID) {
 		// Persist the final changed tick once when these games become idle.
 		g.saveClock = 0
 		g.Flush()

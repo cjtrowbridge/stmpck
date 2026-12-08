@@ -152,6 +152,9 @@ func (c *Collection) demonstrateExpansion(n int) {
 		}
 	}
 	cr.Tick()
+	if c.Shift.TravelTicks > 0 {
+		c.Shift.TravelTicks--
+	}
 	if n%20 == 0 {
 		sh := &c.Shift
 		if sh.Won {

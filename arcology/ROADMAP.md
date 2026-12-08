@@ -257,3 +257,8 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 - [ ] Link the arcologies with passenger transit, freight routes, water pipes and power cables. Show the volume each connection carries alongside its capacity so the player can follow a passenger, a shipment or a supply shortage to its destination.
 
 Later sites and regional capacity units remain open design decisions.
+
+## Catalog interaction and presentation refinements
+
+
+- [ ] Arcology refinements. [arcology/plans/current/catalog-arcology.md](plans/current/catalog-arcology.md)

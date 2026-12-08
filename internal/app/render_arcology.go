@@ -7,7 +7,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text"
 	"github.com/hajimehoshi/ebiten/v2/vector"
-	"golang.org/x/image/font/basicfont"
+
 	"image"
 	"image/color"
 	"math"
@@ -42,14 +42,15 @@ func arcFloorName(row int) string {
 func arcModuleLabel(dst *ebiten.Image, names []string, cx, top, width, height float64, p palette) float64 {
 	scale := min(1., height*.35/(float64(len(names))*12))
 	for _, name := range names {
-		scale = min(scale, (width-3)/float64(len(name)*7))
+		scale = min(scale, (width-3)/float64(labelWidth(name)))
 	}
-	if scale <= 0 {
+	// Leave the equipment silhouette visible when lettering would be illegible.
+	if scale < .64 {
 		return 0
 	}
 	for n, name := range names {
 		ny := top + float64(n)*12*scale
-		tw := float64(len(name)*7) * scale
+		tw := float64(labelWidth(name)) * scale
 		left := cx - tw/2
 		rect(dst, left-1, ny, tw+2, 12*scale, p.panel)
 		op := &ebiten.DrawImageOptions{}
@@ -57,7 +58,7 @@ func arcModuleLabel(dst *ebiten.Image, names []string, cx, top, width, height fl
 		op.GeoM.Scale(scale, scale)
 		op.GeoM.Translate(left, ny+10*scale)
 		op.ColorScale.ScaleWithColor(p.ink)
-		text.DrawWithOptions(dst, name, basicfont.Face7x13, op)
+		text.DrawWithOptions(dst, name, labelFace(name), op)
 	}
 	return float64(len(names)) * 12 * scale
 }
@@ -936,7 +937,7 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 			if r == a.Beds && s.GardenPower[i] == 3 {
 				names = []string{"Solarpunk", "roof garden"}
 			}
-			if (r == a.Kitchen || r == a.Chamber) && float64(len(r.Name())*7+8) > roomWidth*w {
+			if (r == a.Kitchen || r == a.Chamber) && float64(labelWidth(r.Name())+8) > roomWidth*w {
 				if r == a.Kitchen {
 					names = []string{"Community", "Cafeteria"}
 				} else {

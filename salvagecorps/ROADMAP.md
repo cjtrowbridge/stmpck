@@ -97,3 +97,8 @@ These activities can overlap on any hull. The outfitting decision, the work itse
 First test finding, comparing, boarding and revisiting wrecks. Then try the recycler recovery from each starting hull. Tug recovery is a candidate for the next expansion because it uses the same yard and gives whole-machine salvage a purpose. The current yard remembers a tended inlet and each dog’s trust. Further habitat restoration and companion behavior could build on those changes. Trade, rescue, expressive machines, long restorations and a functioning public berth can grow from those activities. Their order, tuning, encounter consequences, ship switching and the exact launch requirements for each hull remain open.
 
 Create a mapped requirement plan when work on that requirement begins. For each playable increment, record what the player could do, what survived save and resume, and how the rules read with sound off and reduced motion. Use the collection’s [completion criteria](../ROADMAP.md#10-define-when-a-game-is-complete) and [preview gate](../docs/previews.md) when a game build exists. The larger deliverable calls for meaningful hull tradeoffs, repair-driven progression, armed and conflict-free expedition routes, lasting ecological and animal relationships, and the choice to launch or sustain a life in the yard. The [design journal](journal/2026-12-03.md) records the current checkpoint.
+
+## Catalog interaction and presentation refinements
+
+
+- [ ] Salvage Corps refinements. [salvagecorps/plans/current/catalog-salvage-corps.md](plans/current/catalog-salvage-corps.md)

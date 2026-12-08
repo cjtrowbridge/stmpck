@@ -10,6 +10,9 @@ import (
 	"math"
 )
 
+func echoPadRect(x, y, w float64, i int) (float64, float64, float64) {
+	return x + w*(.03+float64(i%2)*.5), y + w*(.03+float64(i/2)*.5), w * .44
+}
 func (g *Game) renderAddition(dst *ebiten.Image, c *play.Collection, id int, x, y, w, h float64, p palette, active bool) {
 	if id >= play.DriftID {
 		g.renderExpansion(dst, c, id, x, y, w, h, p, active)
@@ -28,7 +31,13 @@ func (g *Game) renderAddition(dst *ebiten.Image, c *play.Collection, id int, x, 
 			}
 			for d := 0; d < 4; d++ {
 				if ports&(1<<d) != 0 {
-					line(dst, cx, cy, cx+float64([4]int{0, 1, 0, -1}[d])*cell*.5, cy+float64([4]int{-1, 0, 1, 0}[d])*cell*.5, math.Max(2, cell*.07), ink)
+					dx, dy := float64([4]int{0, 1, 0, -1}[d]), float64([4]int{-1, 0, 1, 0}[d])
+					reach := cell * .5
+					if !f.PortJoined(i, d) {
+						reach = cell * .36
+						dot(dst, cx+dx*reach, cy+dy*reach, math.Max(1.5, cell*.07), ink)
+					}
+					line(dst, cx, cy, cx+dx*reach, cy+dy*reach, math.Max(2, cell*.07), ink)
 				}
 			}
 			if connected[i] {
@@ -54,11 +63,19 @@ func (g *Game) renderAddition(dst *ebiten.Image, c *play.Collection, id int, x, 
 			ax, ay := pos(lane, 0)
 			bx, by := pos(lane, 1)
 			cx, cy := pos((lane+1)%play.CalibanLanes, 1)
-			line(dst, ax, ay, bx, by, 1, p.edge)
+			if lane == a.Lane {
+				line(dst, ax, ay, bx, by, 2, p.a)
+			} else {
+				line(dst, ax, ay, bx, by, 1, p.edge)
+			}
 			line(dst, bx, by, cx, cy, 2, p.edge)
 		}
 		px, py := pos(a.Lane, 1)
-		triangle(dst, px-w*.025, py-w*.025, w*.05, p.a)
+		tx, ty := pos(a.Lane, .82)
+		dx, dy := (px-tx)*.45, (py-ty)*.45
+		line(dst, px-dy, py+dx, tx, ty, 2, p.a)
+		line(dst, px+dy, py-dx, tx, ty, 2, p.a)
+		line(dst, px+dy, py-dx, px-dy, py+dx, 2, p.a)
 		for _, e := range a.Enemies {
 			px, py := pos(e.Lane, e.Depth)
 			g.gameBox(dst, px-w*.016, py-w*.016, w*.032, w*.032, p.b)
@@ -72,8 +89,18 @@ func (g *Game) renderAddition(dst *ebiten.Image, c *play.Collection, id int, x, 
 		}
 	case play.BloomID:
 		cell := w / play.BloomN
+		origin, span := 0, play.BloomN
+		if !active {
+			span = 14
+			origin = (play.BloomN - span) / 2
+			cell = w / float64(span)
+		}
 		for i, live := range c.Bloom.Cells {
-			cx, cy := x+float64(i%play.BloomN)*cell, y+float64(i/play.BloomN)*cell
+			col, row := i%play.BloomN-origin, i/play.BloomN-origin
+			if col < 0 || row < 0 || col >= span || row >= span {
+				continue
+			}
+			cx, cy := x+float64(col)*cell, y+float64(row)*cell
 			if live {
 				g.gameBox(dst, cx+.5, cy+.5, cell-1, cell-1, p.a)
 			} else if active {
@@ -85,9 +112,9 @@ func (g *Game) renderAddition(dst *ebiten.Image, c *play.Collection, id int, x, 
 		}
 	case play.EchoID:
 		e := &c.Echo
-		size := w * .44
+
 		for i := 0; i < 4; i++ {
-			px, py := x+w*.03+float64(i%2)*w*.5, y+h*.03+float64(i/2)*h*.5
+			px, py, size := echoPadRect(x, y, w, i)
 			ink := p.edge
 			if e.Cue() == i {
 				ink = p.a
@@ -95,6 +122,9 @@ func (g *Game) renderAddition(dst *ebiten.Image, c *play.Collection, id int, x, 
 			g.gameBox(dst, px, py, size, size, ink)
 			cx, cy := px+size/2, py+size*.43
 			r := size * .16
+			if e.Cue() == i {
+				vector.StrokeCircle(dst, float32(cx), float32(cy), float32(size*.29), 2, p.ink, true)
+			}
 			switch i {
 			case 0:
 				vector.StrokeCircle(dst, float32(cx), float32(cy), float32(r), 2, p.ink, true)
@@ -156,7 +186,7 @@ func (g *Game) drawPlanets(dst *ebiten.Image, s *play.Planets, x, y, w, h float6
 			ink = p.ink
 		}
 		line(dst, x+f.X*w, y+f.Y*h, x+pos.X*w, y+pos.Y*h, 1, p.edge)
-		dot(dst, x+f.X*w, y+f.Y*h, math.Max(2, w*.009), ink)
+		ownerMark(dst, f.Owner, x+f.X*w, y+f.Y*h, math.Max(2, w*.009), ink)
 	}
 	for i, b := range s.Bodies {
 		pos := s.Position(i)
@@ -177,7 +207,11 @@ func (g *Game) drawPlanets(dst *ebiten.Image, s *play.Planets, x, y, w, h float6
 		if b.Owner > 0 {
 			drawUnitCount(dst, fmt.Sprint(b.Owner), px, py-r-5, math.Max(2, r*.35), p.ink)
 		}
-		if active && (i == s.Source || i == g.cursor) {
+		if active && i == s.Source {
+			d := r + 3
+			vector.StrokeRect(dst, float32(px-d), float32(py-d), float32(2*d), float32(2*d), 1.5, p.ink, true)
+		}
+		if active && i == g.cursor {
 			vector.StrokeCircle(dst, float32(px), float32(py), float32(r+5), 2, p.ink, true)
 		}
 	}

@@ -8,6 +8,8 @@ const (
 )
 
 type Cluster struct {
+	Removed                   [80]int8 `json:"-"` // Positive for a match, negative for a detached bubble.
+	ResultTicks               int      `json:"-"`
 	Cells                     [ClusterW * ClusterH]int
 	Color, Next, Score, Shots int
 	Aim, X, Y, VX, VY         float64
@@ -95,9 +97,13 @@ func (c *Cluster) component(start int, same bool) []int {
 	return queue
 }
 func (c *Cluster) resolve(at int) {
+	c.Removed = [80]int8{}
+	c.ResultTicks = 0
 	group := c.component(at, true)
 	if len(group) >= 3 {
+		c.ResultTicks = 24
 		for _, i := range group {
+			c.Removed[i] = int8(c.Cells[i])
 			c.Cells[i] = 0
 			c.Score++
 		}
@@ -111,6 +117,7 @@ func (c *Cluster) resolve(at int) {
 		}
 		for i, v := range c.Cells {
 			if v != 0 && !connected[i] {
+				c.Removed[i] = -int8(v)
 				c.Cells[i] = 0
 				c.Score++
 			}
@@ -170,6 +177,9 @@ func (c *Cluster) attach(hit int) {
 	c.resolve(best)
 }
 func (c *Cluster) Tick() bool {
+	if c.ResultTicks > 0 {
+		c.ResultTicks--
+	}
 	if !c.Flying || c.Over || c.Won {
 		return false
 	}

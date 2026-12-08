@@ -75,7 +75,8 @@ func DrawRows(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, first, rows,
 				dst.DrawImage(im, op)
 			}
 		}
-		draw(c.Terrain(i))
+		terrain := c.Terrain(i)
+		draw(terrain)
 		if c.Box == i && c.Catch != 0 {
 			if c.Catch == 1 {
 				draw("crab")
@@ -91,6 +92,16 @@ func DrawRows(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, first, rows,
 		}
 		if i == c.Crab {
 			draw("crab")
+		}
+		if (i == c.Player || i == c.Crab || i == c.Rat) && (terrain == "fruit" || terrain == "crop" || i == c.Box && c.Catch != 0) {
+			size := float32(cell * .31)
+			vector.DrawFilledRect(dst, float32(cx+1), float32(cy+1), size, size, panel, false)
+			if im := atlas[terrain]; im != nil {
+				op := &ebiten.DrawImageOptions{}
+				op.GeoM.Scale(float64(size)/8, float64(size)/8)
+				op.GeoM.Translate(cx+1, cy+1)
+				dst.DrawImage(im, op)
+			}
 		}
 		if robinson.Near(i, c.Crab) {
 			vector.StrokeLine(dst, float32(cx+2), float32(cy+cell-4), float32(cx+cell*.24), float32(cy+cell-4), 2, warning, true)

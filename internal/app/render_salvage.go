@@ -7,6 +7,7 @@ import (
 	art "ebe-boilerplate/salvagecorps/view"
 	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/vector"
 
 	"image"
 	"image/color"
@@ -71,6 +72,14 @@ func (g *Game) salvageCamera(y *sc.Yard, w, h float64, active bool) (sc.Point, f
 	pos := y.Position()
 	scale := yardScale(y, w, h)
 	if !active {
+		if y.Owned() {
+			y.Objects(func(o sc.Object) {
+				if o.Kind == "pump" {
+					pos = o.Point
+				}
+			})
+			return pos, math.Min(w, h) / 5
+		}
 		return pos, scale * 1.35
 	}
 	if !g.wideSalvage {
@@ -436,6 +445,13 @@ func drawDeckOverview(dst *ebiten.Image, y *sc.Yard, left, top, w, h float64, p 
 		label(dst, key.name, int(x+8), int(top+height+30), p.ink)
 	}
 }
+func salvageContact(y *sc.Yard, o sc.Object) string {
+	name := y.EntityName(o)
+	if o.Kind == "dog" {
+		return fmt.Sprintf("%s (%d,%d)", name, o.Site.X, o.Site.Y)
+	}
+	return name
+}
 func objectName(o sc.Object, y *sc.Yard) string {
 	if o.Kind == "Roof ladder" || o.Kind == "Energy PDC" || o.Kind == "Projectile PDC" {
 		return o.Kind
@@ -521,7 +537,7 @@ func (g *Game) inspectSalvage(o sc.Object) {
 		return
 	}
 	if y.Interior == nil && !o.Hull() && math.Hypot(p.X-o.Point.X, p.Y-o.Point.Y) > 2.1 {
-		g.salvageUI.message = "Move closer to " + y.EntityName(o)
+		g.salvageUI.message = "Move closer to " + salvageContact(y, o)
 		return
 	}
 	g.salvageUI.tactical = y.HasTactical(o)
@@ -674,6 +690,9 @@ func (g *Game) salvageChoose(index int) {
 		g.salvageUI.message = ""
 	default:
 		g.salvageUI.message = y.Use(o, actionIndex)
+		if o.Kind == "dog" {
+			g.salvageUI.message = salvageContact(y, o) + " / " + g.salvageUI.message
+		}
 		if g.salvageUI.tactical {
 			g.salvageUI.choice = 0
 			g.saveGames()
@@ -717,7 +736,7 @@ func (g *Game) drawSalvagePanel(dst *ebiten.Image, p palette) {
 		return
 	}
 	label(dst, "< Close", 16, 27, p.ink)
-	name := y.EntityName(o)
+	name := salvageContact(y, o)
 	centered(dst, name, w/2, 19, p.ink)
 	if g.salvageUI.inventory {
 		centered(dst, "Installed equipment", w/2, 36, p.muted)
@@ -1007,6 +1026,14 @@ func drawMachine(dst *ebiten.Image, y *sc.Yard, o sc.Object, x, top, w, h float6
 		if hp >= 0 && hp < 50 {
 			art.Draw(dst, "failed-cell", px, py, size, size, style)
 		}
+	}
+	if o.Kind == "pump" && y.Owned() && y.Repaired && y.CleanWater > 0 {
+		// Sight glass shows the actual stored volume; a drop marks even the first output.
+		gx, gy := x+w*.72, top+h*.12
+		vector.StrokeRect(dst, float32(gx), float32(gy), float32(w*.2), float32(h*.72), 1, color.White, true)
+		depth := math.Max(1, h*.72*y.CleanWater/100)
+		rect(dst, gx+1, gy+h*.72-depth, math.Max(1, w*.2-2), depth, color.White)
+		dot(dst, gx+w*.10, gy+h*.22, math.Max(1, w*.055), color.White)
 	}
 	if o.Kind == "Propulsion engine" {
 		art.Draw(dst, "drive-cone", x, top+h-w/2, w, w/2, style)

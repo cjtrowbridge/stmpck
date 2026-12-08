@@ -77,6 +77,10 @@ func (f *Flow) Connected() [25]bool {
 	}
 	return seen
 }
+func (f *Flow) PortJoined(i, d int) bool {
+	n := flowNeighbor(i, d)
+	return n >= 0 && f.Cells[i]&(1<<d) != 0 && f.Cells[n]&(1<<((d+2)%4)) != 0
+}
 func (f *Flow) Complete() bool {
 	seen := f.Connected()
 	for i, v := range f.Cells {
@@ -87,8 +91,7 @@ func (f *Flow) Complete() bool {
 			if v&(1<<d) == 0 {
 				continue
 			}
-			n := flowNeighbor(i, d)
-			if n < 0 || f.Cells[n]&(1<<((d+2)%4)) == 0 {
+			if !f.PortJoined(i, d) {
 				return false
 			}
 		}

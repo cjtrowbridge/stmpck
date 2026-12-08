@@ -150,8 +150,9 @@ func (g *Game) additionTap(x, y float64) {
 		}
 	}
 	if g.Selected >= play.DriftID {
-		g.expansionTap(x, y)
-		g.saveGames()
+		if g.expansionTap(x, y) {
+			g.saveGames()
+		}
 		return
 	}
 	bx, by, bw, bh := g.gameRect()
@@ -171,8 +172,17 @@ func (g *Game) additionTap(x, y float64) {
 			}
 		}
 	case play.EchoID:
-		g.cursor = int(v*2)*2 + int(u*2)
-		g.games.Echo.Press(g.cursor)
+		for i := 0; i < 4; i++ {
+			px, py, size := echoPadRect(bx, by, bw, i)
+			if x >= px && x < px+size && y >= py && y < py+size {
+				g.cursor = i
+				if g.games.Echo.Press(i) {
+					g.saveGames()
+				}
+				return
+			}
+		}
+		return
 	case play.CalibanID:
 		g.games.Caliban.Lane = laneAt(u, v)
 	case play.PlanetsID:
@@ -194,12 +204,16 @@ func (g *Game) updateAddition() bool {
 	}
 	switch g.Selected {
 	case play.CalibanID:
+		if g.games.Caliban.Over || g.games.Caliban.Cleared {
+			return false
+		}
 		g.games.Caliban.Tick()
 	case play.BloomID:
 		g.games.Bloom.Tick()
 	case play.EchoID:
 		return g.games.Echo.Tick()
 	case play.BrickID:
+		before := g.games.Brick.Paddle
 		left, right := ebiten.IsKeyPressed(ebiten.KeyArrowLeft), ebiten.IsKeyPressed(ebiten.KeyArrowRight)
 		for _, id := range ebiten.AppendGamepadIDs(nil) {
 			if ebiten.IsStandardGamepadLayoutAvailable(id) {
@@ -213,8 +227,13 @@ func (g *Game) updateAddition() bool {
 		if right {
 			g.games.Brick.Move(g.games.Brick.Paddle + .012)
 		}
+		changed := g.games.Brick.Running && !g.games.Brick.Over && !g.games.Brick.Won
 		g.games.Brick.Tick()
+		return changed || before != g.games.Brick.Paddle
 	case play.PlanetsID:
+		if g.games.Planets.Winner != 0 {
+			return false
+		}
 		g.games.Planets.Tick()
 	default:
 		return false

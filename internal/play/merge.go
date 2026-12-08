@@ -14,6 +14,7 @@ type Merge struct {
 	HasUndo      bool
 	Over         bool
 	Spawn        int
+	Merged       uint64 `json:",omitempty"`
 	Changed      [36]bool
 	Travel       [36]int `json:"-"`
 }
@@ -51,6 +52,7 @@ func (m *Merge) Move(dir int) bool {
 		return false
 	}
 	before := m.MergePosition
+	var mergedCells uint64
 	at := func(line, pos int) int {
 		switch dir {
 		case 0:
@@ -78,6 +80,7 @@ func (m *Merge) Move(dir int) bool {
 			m.Travel[origins[i]] = at(row, len(merged))
 			if i+1 < len(values) && v == values[i+1] && v < 1<<30 {
 				m.Travel[origins[i+1]] = at(row, len(merged))
+				mergedCells |= 1 << at(row, len(merged))
 				v *= 2
 				m.Score += v
 				i++
@@ -96,6 +99,7 @@ func (m *Merge) Move(dir int) bool {
 		m.MergePosition = before
 		return false
 	}
+	m.Merged = mergedCells
 	m.UndoPosition = before
 	m.HasUndo = true
 	m.spawn()
@@ -128,6 +132,7 @@ func (m *Merge) Undo() bool {
 	m.HasUndo = false
 	m.Over = !m.CanMove()
 	m.Changed = [36]bool{}
+	m.Merged = 0
 	m.Spawn = -1
 	return true
 }

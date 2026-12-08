@@ -20,7 +20,11 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"golang.org/x/image/font"
 	"golang.org/x/image/font/basicfont"
+	"golang.org/x/image/font/gofont/gomono"
+	"golang.org/x/image/font/opentype"
+	"unicode/utf8"
 )
 
 type Game struct {
@@ -725,8 +729,28 @@ func line(dst *ebiten.Image, x, y, x2, y2, width float64, c color.Color) {
 func dot(dst *ebiten.Image, x, y, r float64, c color.Color) {
 	vector.DrawFilledCircle(dst, float32(x), float32(y), float32(r), c, true)
 }
+
+var unicodeLabelFace = sync.OnceValue(func() font.Face {
+	f, err := opentype.Parse(gomono.TTF)
+	if err != nil {
+		panic(err)
+	}
+	face, err := opentype.NewFace(f, &opentype.FaceOptions{Size: 12, DPI: 72, Hinting: font.HintingFull})
+	if err != nil {
+		panic(err)
+	}
+	return face
+})
+
+func labelFace(s string) font.Face {
+	if len(s) != utf8.RuneCountInString(s) {
+		return unicodeLabelFace()
+	}
+	return basicfont.Face7x13
+}
+func labelWidth(s string) int { return font.MeasureString(labelFace(s), s).Ceil() }
 func label(dst *ebiten.Image, s string, x, y int, c color.Color) {
-	text.Draw(dst, s, basicfont.Face7x13, x, y, c)
+	text.Draw(dst, s, labelFace(s), x, y, c)
 }
 
 // ActivateMenu applies the same hit testing as a pointer release in the embedded menu.

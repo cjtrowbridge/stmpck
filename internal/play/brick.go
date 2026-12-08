@@ -16,7 +16,7 @@ func NewBrick(level int) Brick {
 }
 func (b *Brick) Move(x float64) {
 	b.Paddle = clamp(x, .1, .9)
-	if !b.Running && b.VX == 0 {
+	if !b.Running && b.VX == 0 && b.VY == 0 {
 		b.X = b.Paddle
 	}
 }
@@ -24,7 +24,7 @@ func (b *Brick) Serve() {
 	if b.Over || b.Won {
 		return
 	}
-	if b.VX == 0 {
+	if b.VX == 0 && b.VY == 0 {
 		b.X = b.Paddle
 		b.Y = .85
 		b.VX = .25

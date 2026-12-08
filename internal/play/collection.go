@@ -111,6 +111,11 @@ func (c *Collection) Pause() {
 	c.Snake.Running = false
 	c.Bounce.Running = false
 	c.Brick.Running = false
+	// End short presentation cues when leaving play.
+	c.Stack.ClearRows, c.Stack.ClearTicks = 0, 0
+	c.Shift.TravelTicks = 0
+	c.Cluster.Removed, c.Cluster.ResultTicks = [80]int8{}, 0
+	c.Crossing.Loss, c.Crossing.LossTicks = Point{}, 0
 }
 func (c *Collection) Encode() ([]byte, error) { return json.Marshal(c) }
 func Decode(data []byte) (Collection, error) {

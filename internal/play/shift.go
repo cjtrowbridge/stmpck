@@ -1,6 +1,7 @@
 package play
 
 type Shift struct {
+	TravelTicks              int `json:"-"`
 	Cells, Initial, Previous [16]int
 	Moves, PreviousMoves     int
 	CanUndo, Won             bool
@@ -62,6 +63,7 @@ func (s *Shift) Move(i int) bool {
 	if absInt(i%4-empty%4)+absInt(i/4-empty/4) != 1 {
 		return false
 	}
+	s.TravelTicks = 9
 	s.Previous = s.Cells
 	s.PreviousMoves = s.Moves
 	s.CanUndo = true
@@ -78,10 +80,17 @@ func (s *Shift) Direction(d int) bool {
 }
 func (s *Shift) Undo() {
 	if s.CanUndo {
+		s.TravelTicks = 0
 		s.Cells = s.Previous
 		s.Moves = s.PreviousMoves
 		s.CanUndo = false
 		s.Won = s.Solved()
 	}
 }
-func (s *Shift) Replay() { s.Cells = s.Initial; s.Moves = 0; s.CanUndo = false; s.Won = s.Solved() }
+func (s *Shift) Replay() {
+	s.TravelTicks = 0
+	s.Cells = s.Initial
+	s.Moves = 0
+	s.CanUndo = false
+	s.Won = s.Solved()
+}

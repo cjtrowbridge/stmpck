@@ -2,6 +2,7 @@ package app
 
 import (
 	"ebe-boilerplate/arcology"
+	"ebe-boilerplate/internal/menu"
 	"ebe-boilerplate/internal/play"
 	"ebe-boilerplate/robinson"
 	"fmt"
@@ -259,15 +260,14 @@ func (g *Game) expansionConfirm() {
 		g.games.Crossing.NextLevel()
 	}
 }
-func (g *Game) expansionTap(x, y float64) {
+func (g *Game) expansionTap(x, y float64) bool {
 	bx, by, bw, bh := g.gameRect()
 	u, v := (x-bx)/bw, (y-by)/bh
 	if g.Selected == play.DeductionID {
 		for digit := 1; digit <= 9; digit++ {
 			rx, ry, rw, rh := g.deductionDigitRect(digit)
 			if x >= rx && x < rx+rw && y >= ry && y < ry+rh {
-				g.games.Deduction.Set(g.cursor, digit)
-				return
+				return g.games.Deduction.Set(g.cursor, digit)
 			}
 		}
 	}
@@ -277,12 +277,12 @@ func (g *Game) expansionTap(x, y float64) {
 		if x >= mx && x < mx+mw && y >= my && y < my+mh*float64(len(a)) {
 			g.shoreChoice = int((y - my) / mh)
 			g.shoreUse()
-			return
+			return true
 		}
 		g.shoreMenu = false
 	}
 	if u < 0 || u >= 1 || v < 0 || v >= 1 {
-		return
+		return false
 	}
 	switch g.Selected {
 	case play.ArcologyID:
@@ -292,7 +292,7 @@ func (g *Game) expansionTap(x, y float64) {
 		arrow, i, stair, down := g.extensionArrow(x, y, gx, gy, gw, gh)
 		if image.Pt(int(x), int(y)).In(arrow) {
 			g.extendTransport(i, stair, down)
-			return
+			return false
 		}
 		target := arcTarget(&g.games.Arcology, (x-gx)/gw, v)
 		if target >= 0 && target < len(g.games.Arcology.Rooms) {
@@ -305,7 +305,7 @@ func (g *Game) expansionTap(x, y float64) {
 				g.arcFocus = true
 				g.arcStair = 0
 				g.saveGames()
-				return
+				return false
 			}
 		}
 		if target == eastStair || target == westStair {
@@ -326,12 +326,13 @@ func (g *Game) expansionTap(x, y float64) {
 	case play.DriftID:
 		g.games.Drift.Angle = math.Atan2(v-g.games.Drift.Y, u-g.games.Drift.X)
 	case play.StackID:
-		g.games.Stack.Rotate()
+		return g.games.Stack.Rotate()
 	case play.DeductionID:
 		g.cursor = int(v*9)*9 + int(u*9)
+		return false
 	case play.ClusterID:
 		g.games.Cluster.SetAim(math.Atan2(u-.5, .93-v))
-		g.games.Cluster.Fire()
+		return g.games.Cluster.Fire()
 	case play.WaveID:
 		g.games.Wave.Move(u)
 	case play.CrossingID:
@@ -347,8 +348,9 @@ func (g *Game) expansionTap(x, y float64) {
 		}
 		g.games.Crossing.Move(d)
 	case play.ShiftID:
-		g.games.Shift.Move(int(v*4)*4 + int(u*4))
+		return g.games.Shift.Move(int(v*4)*4 + int(u*4))
 	}
+	return true
 }
 func (g *Game) expansionDrag(x, y float64) {
 	if g.paused || g.travel < 12 {
@@ -450,6 +452,9 @@ func (g *Game) updateExpansion() bool {
 	switch g.Selected {
 	case play.DriftID:
 		d := &g.games.Drift
+		if d.Over || d.Cleared {
+			return false
+		}
 		left, right, up, down := heldDirection()
 		if left {
 			d.Turn(-.045)
@@ -465,11 +470,19 @@ func (g *Game) updateExpansion() bool {
 		d.Thrust = d.Thrust || up
 		d.Tick()
 		d.Thrust = thrust
+	case play.ShiftID:
+		if g.games.Shift.TravelTicks > 0 {
+			g.games.Shift.TravelTicks--
+		}
+		return false
 	case play.StackID:
+		changed := !g.games.Stack.Over && !g.games.Stack.Won
 		g.games.Stack.Tick()
+		return changed
 	case play.ClusterID:
 		return g.games.Cluster.Tick()
 	case play.WaveID:
+		before := g.games.Wave.Player
 		left, right, _, _ := heldDirection()
 		if left {
 			g.games.Wave.Move(g.games.Wave.Player - .012)
@@ -477,9 +490,13 @@ func (g *Game) updateExpansion() bool {
 		if right {
 			g.games.Wave.Move(g.games.Wave.Player + .012)
 		}
+		changed := !g.games.Wave.Over && !g.games.Wave.Cleared
 		g.games.Wave.Tick()
+		return changed || before != g.games.Wave.Player
 	case play.CrossingID:
+		changed := !g.games.Crossing.Over && !g.games.Crossing.Won
 		g.games.Crossing.Tick()
+		return changed
 	default:
 		return false
 	}
@@ -499,6 +516,13 @@ func (g *Game) deductionKeys() {
 }
 func (g *Game) deductionDigitRect(digit int) (x, y, w, h float64) {
 	bx, by, bw, bh := g.gameRect()
+	if g.catalogRail() {
+		left := float64(g.railLeft())
+		w = float64(g.width-g.railLeft()-12) / 3
+		top := float64(menu.Header + 32)
+		h = math.Min(44, math.Max(1, (float64(g.height-108)-top)/3))
+		return left + 6 + float64((digit-1)%3)*w, top + float64((digit-1)/3)*h, w, h
+	}
 	w = bw / 9
 	h = 40
 	x = bx + float64(digit-1)*w

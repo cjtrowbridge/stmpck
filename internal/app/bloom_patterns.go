@@ -57,6 +57,11 @@ func (g *Game) bloomButtonRect() (x, y, w, h float64) {
 	h = 40
 	x = bx + (bw-w)/2
 	y = by + bh + 42
+	if g.catalogRail() {
+		cx, cy := g.gameDetailPoint()
+		x = cx - w/2
+		y = cy + 23
+	}
 	return
 }
 func (g *Game) bloomPickerRect() (x, y, w, h float64) {

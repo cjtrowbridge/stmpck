@@ -21,8 +21,22 @@ func (g *Game) gameBox(dst *ebiten.Image, x, y, w, h float64, c color.Color) {
 		rect(dst, x, y, w, h, c)
 	}
 }
+func (g *Game) mergeMark(dst *ebiten.Image, v int, x, y, cell float64, p palette, active bool) {
+	ink := presentation.TileInk(presentation.MergeColor(v, g.Theme == menu.Wireframe))
+	if g.Theme == menu.Wireframe {
+		ink = p.ink
+	}
+	if active && g.symbols {
+		for k := 0; k < bits.Len(uint(v))-1; k++ {
+			dot(dst, x+cell*(.2+float64(k%5)*.14), y+cell*(.25+float64(k/5)*.15), math.Max(1, cell*.035), ink)
+		}
+		return
+	}
+	height := math.Min(cell*.48, cell*4/float64(len(fmt.Sprint(v))*4-1))
+	boardNumber(dst, v, x+cell/2, y+cell/2, height, ink)
+}
 func centered(dst *ebiten.Image, s string, x, y float64, c color.Color) {
-	label(dst, s, int(x)-len(s)*7/2, int(y)+5, c)
+	label(dst, s, int(x)-labelWidth(s)/2, int(y)+5, c)
 }
 func (g *Game) renderGame(dst *ebiten.Image, c *play.Collection, id int, x, y, w, h float64, p palette, active bool) {
 	if w <= 0 || h <= 0 {
@@ -95,23 +109,10 @@ func (g *Game) renderGame(dst *ebiten.Image, c *play.Collection, id int, x, y, w
 			if v == 0 {
 				continue
 			}
-			exponent := bits.Len(uint(v)) - 1
 			ink := presentation.MergeColor(v, g.Theme == menu.Wireframe)
 			g.gameBox(dst, cx+gap+1, cy+gap+1, cell-2*gap-2, cell-2*gap-2, ink)
-			textInk := presentation.TileInk(ink)
-			if g.Theme == menu.Wireframe {
-				textInk = p.ink
-			}
-			if active && g.symbols {
-				for k := 0; k < exponent; k++ {
-					px := cx + cell*.2 + float64(k%5)*cell*.14
-					py := cy + cell*.25 + float64(k/5)*cell*.15
-					dot(dst, px, py, math.Max(1, cell*.035), textInk)
-				}
-			} else {
-				centered(dst, fmt.Sprint(v), cx+cell/2, cy+cell/2, textInk)
-			}
-			if active && g.flash > 0 && m.Changed[i] {
+			g.mergeMark(dst, v, cx, cy, cell, p, active)
+			if active && m.Merged&(1<<i) != 0 {
 				vector.StrokeRect(dst, float32(cx+gap), float32(cy+gap), float32(cell-2*gap), float32(cell-2*gap), 2, p.ink, true)
 			}
 			if active && i == m.Spawn {
@@ -130,18 +131,8 @@ func (g *Game) renderGame(dst *ebiten.Image, c *play.Collection, id int, x, y, w
 				cy := y + (float64(i/m.N)*(1-progress)+float64(dest/m.N)*progress)*cell
 				gap := math.Max(2, cell*.04)
 				ink := presentation.MergeColor(v, g.Theme == menu.Wireframe)
-				tileInk := presentation.TileInk(ink)
-				if g.Theme == menu.Wireframe {
-					tileInk = p.ink
-				}
 				g.gameBox(dst, cx+gap, cy+gap, cell-2*gap, cell-2*gap, ink)
-				if g.symbols {
-					for k := 0; k < bits.Len(uint(v))-1; k++ {
-						dot(dst, cx+cell*.2+float64(k%5)*cell*.14, cy+cell*.25+float64(k/5)*cell*.15, math.Max(1, cell*.035), tileInk)
-					}
-				} else {
-					centered(dst, fmt.Sprint(v), cx+cell/2, cy+cell/2, tileInk)
-				}
+				g.mergeMark(dst, v, cx, cy, cell, p, active)
 			}
 		}
 
@@ -157,12 +148,16 @@ func (g *Game) renderGame(dst *ebiten.Image, c *play.Collection, id int, x, y, w
 			}
 			g.gameBox(dst, cx+1, cy+1, cw-2, ch-2, ink)
 			if i == 0 {
-				dot(dst, cx+cw*.35, cy+ch*.35, math.Max(1, cw*.08), p.ink)
-				dot(dst, cx+cw*.65, cy+ch*.35, math.Max(1, cw*.08), p.ink)
+				dx, dy := float64([4]int{-1, 0, 1, 0}[s.Direction]), float64([4]int{0, -1, 0, 1}[s.Direction])
+				for _, side := range []float64{-.16, .16} {
+					dot(dst, cx+cw*(.5+.22*dx+side*dy), cy+ch*(.5+.22*dy-side*dx), math.Max(1, cw*.08), p.ink)
+				}
 			}
 		}
 		if s.Food >= 0 {
-			dot(dst, x+(float64(s.Food%play.SnakeW)+.5)*cw, y+(float64(s.Food/play.SnakeW)+.5)*ch, math.Min(cw, ch)*.32, p.b)
+			fx, fy := x+(float64(s.Food%play.SnakeW)+.5)*cw, y+(float64(s.Food/play.SnakeW)+.5)*ch
+			dot(dst, fx, fy, ch*.28, p.b)
+			line(dst, fx, fy-ch*.23, fx+cw*.18, fy-ch*.42, math.Max(1, ch*.09), p.ink)
 		}
 	case play.TerritoryID:
 		g.drawTerritory(dst, &c.Territory, x, y, w, h, p, active)
@@ -184,6 +179,9 @@ func (g *Game) renderGame(dst *ebiten.Image, c *play.Collection, id int, x, y, w
 				vector.StrokeCircle(dst, float32(cx), float32(cy), float32(r), 1.5, ink, true)
 			} else {
 				dot(dst, cx, cy, r, ink)
+			}
+			if i == l.Last && v != 0 {
+				line(dst, cx-r*.45, cy+r*.67, cx+r*.45, cy+r*.67, 2, p.ink)
 			}
 			if v == 2 {
 				vector.StrokeRect(dst, float32(cx-r*.45), float32(cy-r*.45), float32(r*.9), float32(r*.9), 2, p.ink, true)
@@ -217,13 +215,19 @@ func (g *Game) renderGame(dst *ebiten.Image, c *play.Collection, id int, x, y, w
 			}
 		}
 		dot(dst, x+b.X*w, y+b.Y*h, w*.012, p.ink)
+		if b.VX == 0 && b.VY == 0 && !b.Over {
+			d := float64(b.ServeDirection)
+			cx, cy := x+b.X*w, y+b.Y*h
+			line(dst, cx+d*w*.05, cy, cx+d*w*.026, cy-h*.018, 2, p.ink)
+			line(dst, cx+d*w*.05, cy, cx+d*w*.026, cy+h*.018, 2, p.ink)
+		}
 		for side, score := range b.Points {
 			for i := 0; i < 5; i++ {
 				ink := p.edge
 				if i < score {
 					ink = p.ink
 				}
-				dot(dst, x+w*(.25+float64(side)*.5)+float64(i-2)*10, y+12, 3, ink)
+				dot(dst, x+w*(.25+float64(side)*.5)+float64(i-2)*w*.025, y+h*.048, math.Max(1.3, w*.008), ink)
 			}
 		}
 	}
@@ -284,6 +288,7 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 		if g.Selected == play.SalvageID {
 			x, y, w, h = g.salvageRect()
 		}
+		detailX, detailY := g.gameDetailPoint()
 		g.breathingBorder(dst, x, y, w, h, p)
 		g.renderGame(dst, &g.games, g.Selected, x, y, w, h, p, true)
 		if g.Selected == play.BloomID {
@@ -296,7 +301,7 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 		} else if g.Selected == play.SalvageID {
 			g.salvageStatus(dst, p)
 		} else {
-			centered(dst, g.statusText(), float64(g.width)/2, y+h+18, p.ink)
+			centered(dst, g.statusText(), detailX, detailY, p.ink)
 
 		}
 		if g.Selected == play.DeductionID {
@@ -311,10 +316,10 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 
 		if g.Selected == play.TerritoryID && g.games.Territory.Dice[0] > 0 {
 			t := g.games.Territory
-			centered(dst, fmt.Sprintf("Dice: %d / %d", t.Dice[0], t.Dice[1]), float64(g.width)/2, y+h+45, p.muted)
+			centered(dst, fmt.Sprintf("Dice: %d / %d", t.Dice[0], t.Dice[1]), detailX, detailY+27, p.muted)
 		}
 		if g.Selected == play.MergeID && g.symbols {
-			centered(dst, "Dots count powers of 2", float64(g.width)/2, y+h+91, p.muted)
+			centered(dst, "Dots count powers of 2", detailX, detailY+54, p.muted)
 		}
 	}
 	y := float64(g.height - 58)
@@ -397,6 +402,12 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 		x := float64(i*g.width) / 4
 		w := float64(g.width) / 4
 
+		if g.catalogRail() {
+			r := g.railButton(i)
+			rect(dst, float64(r.Min.X), float64(r.Min.Y), float64(r.Dx()), float64(r.Dy()), p.panel)
+			centered(dst, name, float64(r.Min.X+r.Max.X)/2, float64(r.Min.Y+r.Max.Y)/2, p.ink)
+			continue
+		}
 		if g.wideSalvage {
 			r := g.salvageFooterButton(i)
 			rect(dst, float64(r.Min.X), float64(r.Min.Y), float64(r.Dx()), float64(r.Dy()), p.panel)

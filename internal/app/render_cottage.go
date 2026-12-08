@@ -59,19 +59,6 @@ func (g *Game) drawCottage(dst *ebiten.Image, s cottage.State, x, y, w, h float6
 	if s.House == 0 && (s.Scene == cottage.Home || s.Scene == cottage.Visit) {
 		bounds.Min.Y = -28
 	}
-	if active {
-		bounds = image.Rect(-144, -128, 288, 256)
-	}
-	if v.texture == nil || v.pixels.Rect != bounds {
-		v.pixels = image.NewRGBA(bounds)
-		v.texture = ebiten.NewImage(bounds.Dx(), bounds.Dy())
-		v.style = -1
-	}
-	if v.state != s || v.style != style || v.frame != frame {
-		cottage.Paint(v.pixels, s, style, frame)
-		v.texture.WritePixels(v.pixels.Pix)
-		v.state, v.style, v.frame = s, style, frame
-	}
 	scale := math.Min(w/float64(bounds.Dx()), h/float64(bounds.Dy()))
 	cx, cy := float64(bounds.Min.X+bounds.Max.X)/2, float64(bounds.Min.Y+bounds.Max.Y)/2
 	if active {
@@ -80,6 +67,29 @@ func (g *Game) drawCottage(dst *ebiten.Image, s cottage.State, x, y, w, h float6
 			camera = g.cottageView
 		}
 		scale, cx, cy = camera.framing(w, h, s.Scene)
+		// Round the visible world out to blocks so short pans reuse the canvas.
+		low := func(v float64) int { return int(math.Floor(v/32)) * 32 }
+		high := func(v float64) int { return int(math.Ceil(v/32)) * 32 }
+		bounds = image.Rect(low(cx-w/(2*scale)-1), low(cy-h/(2*scale)-1), high(cx+w/(2*scale)+1), high(cy+h/(2*scale)+1)).Intersect(image.Rect(-144, -128, 288, 256))
+	}
+	if v.texture == nil || v.pixels.Rect != bounds {
+		if v.texture == nil || v.pixels.Rect.Size() != bounds.Size() {
+			if v.texture != nil {
+				v.texture.Deallocate()
+			}
+			v.pixels = image.NewRGBA(bounds)
+			v.texture = ebiten.NewImage(bounds.Dx(), bounds.Dy())
+		} else {
+			v.pixels.Rect = bounds
+		}
+		v.style = -1
+	}
+	if v.state != s || v.style != style || v.frame != frame {
+		cottage.Paint(v.pixels, s, style, frame)
+		v.texture.WritePixels(v.pixels.Pix)
+		v.state, v.style, v.frame = s, style, frame
+	}
+	if active {
 		dst = dst.SubImage(image.Rect(int(x), int(y), int(x+w), int(y+h))).(*ebiten.Image)
 	}
 	var op ebiten.DrawImageOptions

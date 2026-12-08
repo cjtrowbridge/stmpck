@@ -3,6 +3,8 @@ package play
 import "math"
 
 type Crossing struct {
+	Loss                    Point `json:"-"`
+	LossTicks               int   `json:"-"`
 	X                       float64
 	Y, Level, Lives, Shield int
 	Phases                  [11]float64
@@ -39,6 +41,8 @@ func (c *Crossing) die() {
 	if c.Shield > 0 {
 		return
 	}
+	c.Loss = Point{X: clamp(c.X, .25, 8.75), Y: float64(c.Y)}
+	c.LossTicks = 30
 	c.Lives--
 	c.Over = c.Lives == 0
 	c.X = 4.5
@@ -83,6 +87,9 @@ func (c *Crossing) Move(d int) {
 	c.check()
 }
 func (c *Crossing) Tick() {
+	if c.LossTicks > 0 {
+		c.LossTicks--
+	}
 	if c.Over || c.Won {
 		return
 	}

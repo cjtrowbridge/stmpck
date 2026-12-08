@@ -70,12 +70,17 @@ func (c *Collection) Demonstrate(n int) {
 
 	if n%45 == 0 {
 		l := &c.Linear
-		step := (n/45 - 1) % 9
-		if step == 0 {
-			*l = NewLinear(true, 1)
+		if l.Over {
+			*l = NewLinear(false, 1)
 		}
-		if step < 7 {
-			l.Drop([]int{0, 0, 1, 1, 2, 2, 3}[step])
+		if l.Turn == 2 {
+			l.Drop(l.BestColumn())
+		} else {
+			col := 0 // Repeating the outside column lets the opponent develop a central threat.
+			for l.Landing(col) < 0 {
+				col = (col + 1) % 7
+			}
+			l.Drop(col)
 		}
 	}
 	b := &c.Bounce
@@ -91,20 +96,44 @@ func (c *Collection) Demonstrate(n int) {
 		b.Serve()
 	}
 	b.Tick()
-	// Climb the recon wreck's ladder, walk along the roof and return below.
-	ship := sc.Site{X: 1, Slot: sc.Stealth}
-	dir := ship.LadderDirection()
-	phase := n % 96
-	if c.Salvage.Interior == nil && c.Salvage.Roof == nil || phase == 0 {
-		c.Salvage.Enter(ship)
-		ladder, origin := ship.Ladder(), ship.Origin()
-		c.Salvage.Cabin = sc.Point{X: ladder.X - origin.X - dir.X, Y: ladder.Y - origin.Y - dir.Y}
+	// The yard clip starts at a recovered cartridge, then runs the real
+	// installation and water production with the engineer beside the pump.
+	yard := &c.Salvage
+	if n == 1 {
+		home := sc.Site{Slot: sc.Shuttle}
+		yard.Enter(home)
+		yard.Home = &home
+		yard.Feeder, yard.Tug, yard.Cassette = true, true, true
+		yard.Sorted, yard.Rig = 3, "defender"
+		yard.ScrapSite = &sc.Site{Slot: sc.Pile}
+		yard.SalvagedAt = &sc.Site{Y: 1, Slot: sc.Donor}
+		yard.Objects(func(o sc.Object) {
+			if o.Kind == "pump" {
+				w, h := o.Footprint()
+				for _, offset := range []sc.Point{{X: -w/2 - .5}, {X: w/2 + .5}, {Y: h/2 + .5}, {Y: -h/2 - .5}} {
+					candidate := *yard
+					candidate.Cabin = sc.Point{X: o.Point.X + offset.X, Y: o.Point.Y + offset.Y}
+					if candidate.Valid() && candidate.InReachableRoom(o) && o.Distance(candidate.Cabin) <= 1.05 {
+						yard.Cabin = candidate.Cabin
+						break
+					}
+				}
+			}
+		})
 	}
-	if phase < 25 || phase >= 57 {
-		c.Salvage.Move(dir.X, dir.Y)
-	} else {
-		c.Salvage.Move(-dir.X, -dir.Y)
+	if n == 240 {
+		yard.Objects(func(o sc.Object) {
+			if o.Kind == "pump" {
+				for i, action := range yard.Actions(o) {
+					if action == "Install water filter" {
+						yard.Use(o, i)
+						break
+					}
+				}
+			}
+		})
 	}
+	yard.Tick()
 	c.demonstrateAdditions(n)
 	c.demonstrateExpansion(n)
 	c.Arcology.Tick()

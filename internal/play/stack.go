@@ -14,6 +14,8 @@ var stackShapes = [7][4]GridCell{
 }
 
 type Stack struct {
+	ClearRows                                                        uint32 `json:"-"`
+	ClearTicks                                                       int    `json:"-"`
 	Cells                                                            [StackW * StackH]int
 	Piece, Next, Rotation, X, Y, Clock, Pace, Lines, Score, BagIndex int
 	Bag                                                              [7]int
@@ -113,12 +115,14 @@ func (s *Stack) lock() {
 func (s *Stack) clearRows() {
 	dest := StackH - 1
 	cleared := 0
+	var rows uint32
 	for row := StackH - 1; row >= 0; row-- {
 		full := true
 		for x := 0; x < StackW; x++ {
 			full = full && s.Cells[row*StackW+x] != 0
 		}
 		if full {
+			rows |= 1 << row
 			cleared++
 			continue
 		}
@@ -129,6 +133,10 @@ func (s *Stack) clearRows() {
 	}
 	for i := 0; i < (dest+1)*StackW; i++ {
 		s.Cells[i] = 0
+	}
+	if cleared > 0 {
+		s.ClearRows = rows
+		s.ClearTicks = 22
 	}
 	s.Lines += cleared
 	s.Score += cleared * cleared * 100
@@ -154,6 +162,9 @@ func (s *Stack) Drop() {
 	s.lock()
 }
 func (s *Stack) Tick() {
+	if s.ClearTicks > 0 {
+		s.ClearTicks--
+	}
 	if s.Over || s.Won {
 		return
 	}

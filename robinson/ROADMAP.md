@@ -42,3 +42,8 @@ First, test whether a player can predict the next theft and explain the tradeoff
 The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening level.
 
 [Centered camp and direct play](plans/past/direct-play.md) refines navigation, crafting and map framing.
+
+## Catalog interaction and presentation refinements
+
+
+- [ ] Robinson refinements. [robinson/plans/current/catalog-robinson.md](plans/current/catalog-robinson.md)

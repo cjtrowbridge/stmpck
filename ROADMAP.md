@@ -493,3 +493,51 @@ Create a character, tour seven cottages in a snowy forest, choose a home, and pl
 - [ ] Evaluate other-device or network play separately; do not introduce accounts, telemetry, or an internet requirement for ordinary play.
 
 This deliverable and its requirements are unstarted and receive plans only when actively planned or executed.
+
+## Catalog interaction and presentation refinements
+
+[plans/current/catalog-refinements.md](plans/current/catalog-refinements.md)
+
+- [ ] Merge refinements. [plans/current/catalog-merge.md](plans/current/catalog-merge.md)
+
+- [ ] Snake refinements. [plans/current/catalog-snake.md](plans/current/catalog-snake.md)
+
+- [ ] Territory refinements. [plans/current/catalog-territory.md](plans/current/catalog-territory.md)
+
+- [ ] Linear refinements. [plans/current/catalog-linear.md](plans/current/catalog-linear.md)
+
+- [ ] Bounce refinements. [plans/current/catalog-bounce.md](plans/current/catalog-bounce.md)
+
+- [ ] Flow refinements. [plans/current/catalog-flow.md](plans/current/catalog-flow.md)
+
+- [ ] Caliban refinements. [plans/current/catalog-caliban.md](plans/current/catalog-caliban.md)
+
+- [ ] Bloom refinements. [plans/current/catalog-bloom.md](plans/current/catalog-bloom.md)
+
+- [ ] Echo refinements. [plans/current/catalog-echo.md](plans/current/catalog-echo.md)
+
+- [ ] Brick refinements. [plans/current/catalog-brick.md](plans/current/catalog-brick.md)
+
+- [ ] Planets refinements. [plans/current/catalog-planets.md](plans/current/catalog-planets.md)
+
+- [ ] Drift refinements. [plans/current/catalog-drift.md](plans/current/catalog-drift.md)
+
+- [ ] Stack refinements. [plans/current/catalog-stack.md](plans/current/catalog-stack.md)
+
+- [ ] Deduction refinements. [plans/current/catalog-deduction.md](plans/current/catalog-deduction.md)
+
+- [ ] Bubble Volley refinements. [plans/current/catalog-bubble-volley.md](plans/current/catalog-bubble-volley.md)
+
+- [ ] Wave refinements. [plans/current/catalog-wave.md](plans/current/catalog-wave.md)
+
+- [ ] Crossing refinements. [plans/current/catalog-crossing.md](plans/current/catalog-crossing.md)
+
+- [ ] Shift refinements. [plans/current/catalog-shift.md](plans/current/catalog-shift.md)
+
+- [Robinson refinements](robinson/ROADMAP.md#catalog-interaction-and-presentation-refinements)
+
+- [Salvage Corps refinements](salvagecorps/ROADMAP.md#catalog-interaction-and-presentation-refinements)
+
+- [Arcology refinements](arcology/ROADMAP.md#catalog-interaction-and-presentation-refinements)
+
+- [Cozy Cottage refinements](cozy-cottage/ROADMAP.md#catalog-interaction-and-presentation-refinements)

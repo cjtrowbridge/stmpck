@@ -74,3 +74,8 @@ All seven homes can be chosen immediately. The occupied cottage runs while its d
 
 - [x] Place a bookshelf in Decorate. [plans/past/bookshelf.md](plans/past/bookshelf.md)
 - [x] Let the resident fetch a book and read in their chair. [plans/past/reading.md](plans/past/reading.md)
+
+## Catalog interaction and presentation refinements
+
+
+- [ ] Cozy Cottage refinements. [cozy-cottage/plans/current/catalog-cozy-cottage.md](plans/current/catalog-cozy-cottage.md)

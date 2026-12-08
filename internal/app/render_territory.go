@@ -64,7 +64,7 @@ func (g *Game) drawTerritory(dst *ebiten.Image, t *play.Territory, x, y, w, h fl
 		line(dst, x+a.X*w, y+a.Y*h, x+b.X*w, y+b.Y*h, 1, ink)
 		px, py := x+(a.X+(b.X-a.X)*u)*w, y+(a.Y+(b.Y-a.Y)*u)*h
 		dot(dst, px, py, 7, rgb(0x080c10))
-		dot(dst, px, py, 5, ink)
+		ownerMark(dst, m.Owner, px, py, 5, ink)
 	}
 	baseRadius := math.Max(11, math.Min(18, math.Min(w, h)*.065))
 	for i, center := range t.Terrain.Centers {
@@ -88,20 +88,28 @@ func (g *Game) drawTerritory(dst *ebiten.Image, t *play.Territory, x, y, w, h fl
 		drawUnitCount(dst, count, px, py, radius, presentation.TileInk(ink))
 
 		sx, sy := px, py-radius-6
-		switch t.Owners[i] {
-		case 1:
-			dot(dst, sx, sy, 2.5, ink)
-		case 2:
-			rect(dst, sx-2.5, sy-2.5, 5, 5, ink)
-		case 3:
-			triangle(dst, sx-3, sy-3, 6, ink)
-		case 4:
-			line(dst, sx-3, sy-3, sx+3, sy+3, 2, ink)
-			line(dst, sx-3, sy+3, sx+3, sy-3, 2, ink)
+		ownerMark(dst, t.Owners[i], sx, sy, 2.5, ink)
+		if active && i == t.Source {
+			d := radius + 3
+			vector.StrokeRect(dst, float32(px-d), float32(py-d), float32(2*d), float32(2*d), 1.5, p.ink, true)
 		}
-		if active && (i == t.Source || i == g.cursor) {
+		if active && i == g.cursor {
 			vector.StrokeCircle(dst, float32(px), float32(py), float32(radius+4), 2, p.ink, true)
 		}
+	}
+}
+
+func ownerMark(dst *ebiten.Image, owner int, sx, sy, r float64, ink color.Color) {
+	switch owner {
+	case 1:
+		dot(dst, sx, sy, r, ink)
+	case 2:
+		rect(dst, sx-r, sy-r, 2*r, 2*r, ink)
+	case 3:
+		triangle(dst, sx-r, sy-r, 2*r, ink)
+	case 4:
+		line(dst, sx-r, sy-r, sx+r, sy+r, 2, ink)
+		line(dst, sx-r, sy+r, sx+r, sy-r, 2, ink)
 	}
 }
 
