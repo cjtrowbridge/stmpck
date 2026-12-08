@@ -38,7 +38,9 @@ Drag to pan inside. Tap the status below the room to recenter. Use the desktop s
 
 At home, open the paint palette for **Decorate**, then choose **Arrange**. The first button shows the selected furnishing. Press it to cycle through the chair, cot, stove with kettle, and rug. Tap or drag on the floor to place the selected piece, or nudge it with W/A/S/D. Choose **Done** to return to the room. Cocoa and sitting follow the new stove and chair positions.
 
-Decorate also lets you turn the chair, dress your resident and adopt a cat, a dog or both. Cats wander and curl up. Dogs sniff around the room and bound ahead on walks. The animated stove casts amber light onto nearby walls and furniture.
+Decorate also lets you turn the chair, dress your resident and adopt a cat, a dog or both. Compare Ember, Miso and Fern by affection, energy and how well they get along with dogs. An affectionate cat may greet you when you resume. Livelier cats spend longer at the window. A cat uneasy around the dog prefers the cot. Cats sleep for minutes at a time. Dogs sniff around the room and bound ahead on walks. The animated stove casts amber light onto nearby walls and furniture.
+
+With a cat at home, **Actions → Pspsps** shows a silent speech bubble. The cat looks over. Ember, the most affectionate cat, answers about one call in three by stretching, coming over and jumping onto your lap when you sit. A lap nap lasts until you get up.
 
 Open **Actions** to make cocoa, soup, tea or coffee. Five minutes of game time after a chosen activity finishes, a third toolbar button can suggest one you have completed. Older choices are more likely. **Forest walk** takes the resident out along a snowy path. **Head home** returns immediately to the same house and arrangement.
 

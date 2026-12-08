@@ -3,6 +3,7 @@ package app
 import (
 	cottage "ebe-boilerplate/cozy-cottage"
 	"ebe-boilerplate/internal/menu"
+	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"image"
@@ -11,7 +12,12 @@ import (
 
 func (g *Game) cottageToolFrame() image.Rectangle {
 	w := min(364, g.width-12)
-	h := min(274, g.height-menu.Header-8)
+	height := 274
+	if g.games.Cottage.Scene == cottage.CatPicker {
+		height = 342
+		w = min(420, g.width-12)
+	}
+	h := min(height, g.height-menu.Header-8)
 	x := (g.width - w) / 2
 	y := menu.Header + (g.height-menu.Header-h)/2
 	return image.Rect(x, y, x+w, y+h)
@@ -21,8 +27,15 @@ func (g *Game) cottageToolButton(i int) image.Rectangle {
 		return image.Rect(i*g.width/3+3, g.height-58, (i+1)*g.width/3-3, g.height-10)
 	}
 	r := g.cottageToolFrame().Inset(8)
+	if g.games.Cottage.Scene == cottage.CatPicker {
+		if i == len(cottage.Cats) {
+			return image.Rect(r.Min.X, r.Max.Y-35, r.Max.X, r.Max.Y)
+		}
+		h := (r.Dy() - 68) / len(cottage.Cats)
+		return image.Rect(r.Min.X, r.Min.Y+27+i*h, r.Max.X, r.Min.Y+27+(i+1)*h-3)
+	}
 	row, col := i/2, i%2
-	full := i == 6
+	full := false
 	if g.games.Cottage.Scene == cottage.Decorate && i >= 2 {
 		switch i {
 		case 2:
@@ -81,6 +94,9 @@ func (g *Game) drawCottageTools(dst *ebiten.Image, p palette) bool {
 		r := g.cottageToolFrame()
 		rect(dst, float64(r.Min.X), float64(r.Min.Y), float64(r.Dx()), float64(r.Dy()), p.background)
 		title := "Actions"
+		if s.Scene == cottage.CatPicker {
+			title = "Choose your cat"
+		}
 		if s.Scene == cottage.Decorate {
 			title = "Decorate"
 			petRow := g.cottageToolButton(3)
@@ -97,6 +113,10 @@ func (g *Game) drawCottageTools(dst *ebiten.Image, p palette) bool {
 		rect(dst, x, y, float64(r.Dx()), float64(r.Dy()), p.panel)
 		if i == g.cursor {
 			vector.StrokeRect(dst, float32(x), float32(y), float32(r.Dx()), float32(r.Dy()), 2, p.a, false)
+		}
+		if s.Scene == cottage.CatPicker && i < len(cottage.Cats) {
+			g.drawCatCard(dst, r, i, p)
+			continue
 		}
 		cx, cy := x+float64(r.Dx())/2, y+float64(r.Dy())/2
 		if s.Scene == cottage.Home {
@@ -116,4 +136,43 @@ func (g *Game) drawCottageTools(dst *ebiten.Image, p palette) bool {
 		centered(dst, name, cx, cy, p.ink)
 	}
 	return true
+}
+
+func (g *Game) drawCatCard(dst *ebiten.Image, r image.Rectangle, i int, p palette) {
+	cat := cottage.Cats[i]
+	left, top := r.Min.X+8, r.Min.Y
+	// A little pointed-ear portrait uses the same coat and bib as the room sprite.
+	cy := top + r.Dy()/2 - 5
+	fur, mark := rgb(uint32(cat.Fur)), rgb(uint32(cat.Mark))
+	if g.Theme == menu.Wireframe {
+		fur, mark = p.muted, p.ink
+	}
+	rect(dst, float64(left+5), float64(cy-6), 19, 15, fur)
+	for n := 0; n < 4; n++ {
+		rect(dst, float64(left+5), float64(cy-10+n), float64(1+n), 1, fur)
+		rect(dst, float64(left+23-n), float64(cy-10+n), float64(n+1), 1, fur)
+	}
+	rect(dst, float64(left+11), float64(cy+4), 8, 6, mark)
+	rect(dst, float64(left+8), float64(cy), 2, 2, p.background)
+	rect(dst, float64(left+19), float64(cy), 2, 2, p.background)
+	label(dst, cat.Name, left+30, cy+5, p.ink)
+	start := left + max(77, r.Dx()/4)
+	meter := start + 87
+	end := r.Max.X - 31
+	for j, v := range [...]struct {
+		name  string
+		level int
+	}{{"Affection", cat.Affection}, {"Energy", cat.Energy}, {"Dog-friendly", cat.Dogs}} {
+		y := top + (2*j+1)*r.Dy()/6
+		label(dst, v.name, start, y+4, p.ink)
+		width := max(1, (end-meter)/5)
+		for k := 0; k < 5; k++ {
+			ink := p.edge
+			if k < v.level {
+				ink = p.a
+			}
+			rect(dst, float64(meter+k*width), float64(y-3), float64(max(1, width-2)), 6, ink)
+		}
+		label(dst, fmt.Sprintf("%d/5", v.level), end+3, y+4, p.muted)
+	}
 }

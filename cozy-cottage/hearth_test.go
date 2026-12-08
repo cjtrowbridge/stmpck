@@ -67,12 +67,12 @@ func TestPetAdoptionAndLight(t *testing.T) {
 	s := New()
 	s.Scene = Home
 	s.Act(0)
-	if !s.Act(3) || s.Act(3) || !s.Act(4) || !s.Cat || !s.Dog {
+	if !s.Act(3) || !s.Act(0) || s.Act(3) || !s.Act(4) || !s.Cat || !s.Dog {
 		t.Fatal("adoption")
 	}
 	s.Act(5)
-	a, _, _ := petSpot(true, 0)
-	b, _, _ := petSpot(true, 24)
+	a, _, _ := dogSpot(0)
+	b, _, _ := dogSpot(24)
 	if a == b {
 		t.Fatal("dog stationary")
 	}

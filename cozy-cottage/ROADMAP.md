@@ -39,6 +39,11 @@ The first playthrough goes from dressing for the cold to settling in with cocoa.
 - [x] Adopt a wandering cat and dog. [plans/past/companions.md](plans/past/companions.md)
 - [x] Suggest a previously completed activity after five minutes. [plans/past/suggestions.md](plans/past/suggestions.md)
 
+## Cat companions
+
+- [ ] Choose a cat by its appearance and personality. [plans/current/cat-profiles.md](plans/current/cat-profiles.md)
+- [ ] Give cats unhurried routines and a silent call. [plans/current/cat-routines.md](plans/current/cat-routines.md)
+
 ## Further decorating
 
 Extend the starter furnishings with a larger fireplace, comfier seating, beds and pillows, and warm fairy lights. Possible interactions include sitting on the cabin porch and misting the underground home's moss. The player can enjoy a favorite arrangement indefinitely.

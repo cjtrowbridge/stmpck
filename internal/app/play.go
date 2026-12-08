@@ -219,6 +219,9 @@ func (g *Game) startGame() {
 			g.cursor = g.games.Robinson.Player
 			g.shoreMenu, g.shoreChoice = false, 0
 		}
+		if g.Selected == play.CottageID {
+			g.games.Cottage.EnterCottage()
+		}
 		g.games.Plays[g.Selected]++
 		g.Plays = g.games.Plays
 		g.saveGames()
@@ -381,6 +384,9 @@ func (g *Game) gameAction(slot int) {
 			}
 		default:
 			g.paused = !g.paused
+			if !g.paused && g.Selected == play.CottageID {
+				g.games.Cottage.EnterCottage()
+			}
 		}
 	case 1:
 		if g.restartConfirm {

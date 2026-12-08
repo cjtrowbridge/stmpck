@@ -16,6 +16,7 @@ const (
 	Arrange
 	Decorate
 	Activities
+	CatPicker
 )
 
 var Names = [...]string{"Gothic folly", "Thatched cottage", "Rammed-earth pyramid", "Superadobe cottage", "Brick cottage", "Log cabin", "Underground home"}
@@ -36,6 +37,7 @@ type State struct {
 	Explore, Item   int
 	Placement       [4]image.Point
 	Cat, Dog        bool
+	Feline          CatLife
 	Recipe          int
 	Cooking         bool   // An explicitly started meal, eligible for the history on completion.
 	Recency         [5]int // Zero means untried. One is the most recently completed.
@@ -49,6 +51,9 @@ func (s State) Valid() bool {
 		if p != (image.Point{}) && !onFloor(p) {
 			return false
 		}
+	}
+	if !s.Feline.valid() {
+		return false
 	}
 	if s.Recipe < 0 || s.Recipe >= 4 || s.Wait < 0 || s.Wait > SuggestionDelay || s.Suggested < 0 || s.Suggested > len(s.Recency) {
 		return false
@@ -68,7 +73,7 @@ func (s State) Valid() bool {
 	if s.Suggested > 0 && (s.Recency[s.Suggested-1] == 0 || s.Wait != 0 || s.Cooking) {
 		return false
 	}
-	return s.Item >= 0 && s.Item < len(Furniture) && s.Explore >= 0 && s.Explore < ExploreCycle && s.Scene >= Dress && s.Scene <= Activities && s.HairStyle >= 0 && s.HairStyle < len(styles) && s.EyeColor >= 0 && s.EyeColor < len(eyes) && s.Skin >= 0 && s.Skin < 5 && s.Hair >= 0 && s.Hair < 4 && s.Coat >= 0 && s.Coat < 5 && s.House >= 0 && s.House < len(Names) && s.Chair >= 0 && s.Chair < 6 && s.Facing >= 0 && s.Facing < 4 && s.Ritual >= 0 && s.Ritual < Cycle && s.Travel >= -Steps && s.Travel <= Steps && (s.Scene == Trail || s.Travel == 0)
+	return s.Item >= 0 && s.Item < len(Furniture) && s.Explore >= 0 && s.Explore < ExploreCycle && s.Scene >= Dress && s.Scene <= CatPicker && s.HairStyle >= 0 && s.HairStyle < len(styles) && s.EyeColor >= 0 && s.EyeColor < len(eyes) && s.Skin >= 0 && s.Skin < 5 && s.Hair >= 0 && s.Hair < 4 && s.Coat >= 0 && s.Coat < 5 && s.House >= 0 && s.House < len(Names) && s.Chair >= 0 && s.Chair < 6 && s.Facing >= 0 && s.Facing < 4 && s.Ritual >= 0 && s.Ritual < Cycle && s.Travel >= -Steps && s.Travel <= Steps && (s.Scene == Trail || s.Travel == 0)
 }
 
 func (s State) Dressing() bool { return s.Scene == Dress || s.Scene == Wardrobe }
@@ -109,10 +114,15 @@ func (s State) Actions() []string {
 		return []string{Furniture[s.Item], "", "Done", ""}
 	case ForestWalk:
 		return []string{"Head home", "", "", ""}
+	case CatPicker:
+		return []string{Cats[0].Name, Cats[1].Name, Cats[2].Name, "Back"}
 	case Decorate:
 		cat, dog := "Adopt cat", "Adopt dog"
 		if s.Cat {
-			cat = "Cat adopted"
+			cat = s.Feline.profile().Name
+			if s.Feline.Profile == 0 {
+				cat = "Choose cat"
+			}
 		}
 		if s.Dog {
 			dog = "Dog adopted"
@@ -123,7 +133,11 @@ func (s State) Actions() []string {
 		if s.Ritual < BrewEnd {
 			stir = "Stir"
 		}
-		return []string{ActivityNames[0], ActivityNames[1], ActivityNames[2], ActivityNames[3], ActivityNames[4], stir, "Done"}
+		call := ""
+		if s.Cat {
+			call = "Pspsps"
+		}
+		return []string{ActivityNames[0], ActivityNames[1], ActivityNames[2], ActivityNames[3], ActivityNames[4], stir, call, "Done"}
 	default:
 		suggestion := ""
 		if s.Suggested > 0 {
@@ -193,6 +207,13 @@ func (s *State) Act(slot int) bool {
 		default:
 			return false
 		}
+	case CatPicker:
+		if slot < len(Cats) {
+			s.Cat = true
+			s.Feline.Profile = slot + 1
+			s.EnterCottage()
+		}
+		s.Scene = Decorate
 	case Decorate:
 		switch slot {
 		case 0:
@@ -200,12 +221,13 @@ func (s *State) Act(slot int) bool {
 		case 1:
 			s.Facing = (s.Facing + 1) % 4
 		case 2:
+			s.leaveLap()
 			s.Scene = Wardrobe
 		case 3:
-			if s.Cat {
+			if s.Cat && s.Feline.Profile != 0 {
 				return false
 			}
-			s.Cat = true
+			s.Scene = CatPicker
 		case 4:
 			if s.Dog {
 				return false
@@ -221,7 +243,9 @@ func (s *State) Act(slot int) bool {
 		case slot == 5 && s.Ritual < BrewEnd:
 			s.Ritual = min(BrewEnd, s.Ritual+40)
 			s.Scene = Home
-		case slot == 6:
+		case slot == 6 && s.Cat:
+			s.callCat()
+		case slot == 7:
 			s.Scene = Home
 		default:
 			return false
@@ -272,9 +296,20 @@ func (s *State) Tick() bool {
 		}
 	}
 	if s.Scene == Home {
+		wasOnLap := s.Feline.Mode == catOnLap
+		if s.Cat {
+			s.tickCat()
+		}
+		settling := s.Cat && (s.Feline.Mode == catOnLap || s.Feline.Mode >= catLooking && s.Feline.Accept)
+		if settling && !s.Cooking && s.Ritual >= WalkEnd {
+			return !wasOnLap && s.Feline.Mode == catOnLap
+		}
 		s.Ritual = (s.Ritual + 1) % Cycle
 		if s.Ritual == 0 && s.Cooking {
 			s.finish(s.Recipe)
+			if settling {
+				s.Ritual = WalkEnd
+			}
 		}
 		return s.Ritual == BrewEnd || s.Ritual == WalkEnd || s.Ritual == 0
 	}
@@ -313,8 +348,11 @@ const SuggestionDelay = 5 * 60 * 60
 var ActivityNames = [...]string{"Make cocoa", "Make soup", "Make tea", "Make coffee", "Forest walk"}
 var Recipes = [...]string{"Cocoa", "Soup", "Tea", "Coffee"}
 
-func (s State) Panel() bool { return s.Scene == Decorate || s.Scene == Activities }
+func (s State) Panel() bool {
+	return s.Scene == Decorate || s.Scene == Activities || s.Scene == CatPicker
+}
 func (s *State) start(i int) {
+	s.leaveLap()
 	s.Suggested = 0
 	s.Wait = 0
 	s.Cooking = i != 4

@@ -37,6 +37,7 @@ func (g *Game) drawCottage(dst *ebiten.Image, s cottage.State, x, y, w, h float6
 		s.Explore = 0
 	}
 	s.Ritual = min(cottage.WalkEnd, s.Ritual/5*5)
+	s.TrimCatForPaint(g.Theme <= menu.Still)
 	s.Wait = 0
 	s.Suggested = 0
 	s.Recency = [5]int{} // Activity history does not change the artwork.

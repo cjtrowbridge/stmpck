@@ -32,12 +32,9 @@ func (p painter) firelight(s State, frame int) {
 	}
 }
 
-func petSpot(dog bool, t int) (image.Point, int, bool) {
-	route := [...]image.Point{{45, 86}, {64, 71}, {87, 85}, {70, 97}}
-	if dog {
-		route = [...]image.Point{{58, 95}, {90, 83}, {77, 69}, {41, 80}}
-		t += 17
-	}
+func dogSpot(t int) (image.Point, int, bool) {
+	route := [...]image.Point{{58, 95}, {90, 83}, {77, 69}, {41, 80}}
+	t += 17
 	const leg = 42
 	i := t / leg % 4
 	n := t % leg
@@ -48,18 +45,9 @@ func petSpot(dog bool, t int) (image.Point, int, bool) {
 	}
 	return from.Add(to.Sub(from).Mul(min(26, n)).Div(26)), d, n >= 26
 }
-func (p painter) pet(at image.Point, dog bool, dir, t int, rest bool) {
+func (p painter) dog(at image.Point, dir, t int, rest bool) {
 	x, y := at.X, at.Y
-	fur, light := 0xcf8958, 0xffcf93
-	if dog {
-		fur, light = 0xa16b45, 0xe7c597
-	}
-	if !dog && rest {
-		p.oval(x, y-2, 5, 3, fur)
-		p.poly(fur, x+1, y-3, x+2, y-7, x+4, y-3)
-		p.line(x-4, y-1, x, y, light)
-		return
-	}
+	fur, light := 0xa16b45, 0xe7c597
 	if !rest {
 		y -= t % 2
 	}
@@ -71,24 +59,18 @@ func (p painter) pet(at image.Point, dog bool, dir, t int, rest bool) {
 	p.box(x-3+step, y-2, 2, 3, fur)
 	p.box(x+2-step, y-2, 2, 3, light)
 	hx, hy := x+dir*4, y-7
-	if dog && rest {
+	if rest {
 		hy += 3
 	}
 	p.oval(hx, hy, 3, 3, fur)
-	if dog {
-		p.box(hx-dir*2-1, hy-2, 2, 4, umber)
-		p.box(hx+dir*3-1, hy, 3, 2, light)
-		p.box(hx+dir*4, hy, 1, 1, shadow)
-	} else {
-		p.poly(fur, hx-3, hy-1, hx-2, hy-5, hx, hy-2)
-		p.poly(fur, hx, hy-2, hx+2, hy-5, hx+3, hy-1)
-	}
+
+	p.box(hx-dir*2-1, hy-2, 2, 4, umber)
+	p.box(hx+dir*3-1, hy, 3, 2, light)
+	p.box(hx+dir*4, hy, 1, 1, shadow)
 	p.box(hx+dir, hy-1, 1, 1, shadow)
 	tailX := x - dir*7
 	tailY := y - 7
-	if dog {
-		tailY += t % 3
-	}
+	tailY += t % 3
 	p.line(x-dir*4, y-4, tailX, tailY, fur)
 	p.line(tailX, tailY, tailX+dir, tailY-2, light)
 }

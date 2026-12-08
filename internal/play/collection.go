@@ -87,6 +87,7 @@ func (c *Collection) New(id, option int, seed uint64) {
 		c.Crossing = NewCrossing(seed)
 	case CottageID:
 		c.Cottage = cottage.New()
+		c.Cottage.Feline.Seed = uint32(seed)
 	case ArcologyID:
 		c.OtherSites = nil
 		c.Cargo = nil

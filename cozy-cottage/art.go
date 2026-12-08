@@ -227,8 +227,8 @@ func (p painter) room(s State, t int) {
 	p.furnishing(s, 3, t)
 	at, face, sit := s.resident()
 	layers := []int{2, 1, 0, 4}
-	cat, catDir, catRest := petSpot(false, t)
-	dog, dogDir, dogRest := petSpot(true, t)
+	cat := s.catPosition()
+	dog, dogDir, dogRest := dogSpot(t)
 	if s.Cat {
 		layers = append(layers, 5)
 	}
@@ -237,6 +237,12 @@ func (p painter) room(s State, t int) {
 	}
 	depth := func(i int) int {
 		if i == 5 {
+			if s.Feline.Mode == catOnLap || s.Feline.Mode == catJumping {
+				return at.Y + 8
+			}
+			if s.Feline.Bed && (s.Feline.Mode == catNapping || s.Feline.Mode == toNap && cat == s.napSpot()) {
+				return max(cat.Y, s.Location(1).Y+1)
+			}
 			return cat.Y
 		}
 		if i == 6 {
@@ -258,11 +264,11 @@ func (p painter) room(s State, t int) {
 	}
 	for _, i := range layers {
 		if i == 5 {
-			p.pet(cat, false, catDir, t, catRest)
+			p.cat(s, cat, t)
 			continue
 		}
 		if i == 6 {
-			p.pet(dog, true, dogDir, t, dogRest)
+			p.dog(dog, dogDir, t, dogRest)
 			continue
 		}
 		if i != 4 {
@@ -278,6 +284,9 @@ func (p painter) room(s State, t int) {
 
 	}
 	p.firelight(s, t)
+	if s.Cat && s.Feline.Cue > 0 {
+		p.callBubble(at)
+	}
 	if s.Scene == Arrange {
 		q := s.Location(s.Item)
 		for _, dx := range []int{-1, 1} {
@@ -298,20 +307,7 @@ func (s State) resident() (image.Point, int, bool) {
 		}
 		return at, 0, false
 	}
-	window := image.Pt(40, 68)
-	gaze := 1
-	for _, o := range homes[s.House].openings {
-		if o.door {
-			continue
-		}
-		if o.face == 0 {
-			window = image.Pt(17+59*o.center/100, 78-30*o.center/100)
-		} else {
-			window = image.Pt(71+58*o.center/100, 50+30*o.center/100)
-			gaze = 2
-		}
-		break
-	}
+	window, gaze := s.windowSpot()
 	stops := [...]image.Point{{45, 87}, window, stove, s.Location(1).Add(image.Pt(2, -3)), chair}
 	faces := [...]int{0, gaze, 1, 3, s.Facing}
 	const segment = ExploreCycle / len(stops)
@@ -330,6 +326,23 @@ func (s State) resident() (image.Point, int, bool) {
 	return stops[next], faces[next], next == 3 || next == 4
 }
 
+func (s State) windowSpot() (image.Point, int) {
+	window := image.Pt(40, 68)
+	gaze := 1
+	for _, o := range homes[s.House].openings {
+		if o.door {
+			continue
+		}
+		if o.face == 0 {
+			window = image.Pt(17+59*o.center/100, 78-30*o.center/100)
+		} else {
+			window = image.Pt(71+58*o.center/100, 50+30*o.center/100)
+			gaze = 2
+		}
+		break
+	}
+	return window, gaze
+}
 func (p painter) furnishing(s State, item, t int) {
 	// Translate the drawing origin while sharing the original pixel buffer.
 	canvas := *p.RGBA
@@ -427,7 +440,7 @@ func Paint(dst *image.RGBA, s State, style, t int) {
 			if n > 24 {
 				d = -1
 			}
-			p.pet(image.Pt(79+dx, 99-abs(4-s.Explore/4%9)), true, d, s.Explore/4, false)
+			p.dog(image.Pt(79+dx, 99-abs(4-s.Explore/4%9)), d, s.Explore/4, false)
 		}
 		p.person(s, 72, 100-s.Explore/10%2, 1, 0, false, false, 0)
 	case Trail:
