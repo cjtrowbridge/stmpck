@@ -97,7 +97,7 @@ func factoryDescription(r a.Room) string {
 	case a.Smelter:
 		return "Refines bauxite into aluminum."
 	case a.Foundry:
-		return "Recovers aluminum from recycling or remelts clean aluminum scrap."
+		return "Makes aluminum from recycling or clean scrap."
 	case a.PumpWorks:
 		return "Builds pumps from hardware, steel and wire."
 	case a.ApplianceWorks:

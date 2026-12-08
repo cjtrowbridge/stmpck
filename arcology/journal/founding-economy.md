@@ -397,3 +397,5 @@ Firefox activated the bottom arrow twice on the west founding stair and once on 
 Build 85 makes mixed recycling the default foundry order. Ten shared recycling units supply a batch of 980 kg of aluminum. Waiting for recycling leaves the stock and treasury untouched. Clean scrap remains a separate order. The two orders yield the same finished batch, so a saved batch already in production still completes with its original output. Tests checked demand, shortage, deductions, a change of order during processing and the existing clean-scrap recovery economics.
 
 The wire mill draws copper through dies onto a drum, with a plating bath for its refined-copper order. Cable works feeds three conductors through a strander and a jacket extruder. Motor works winds a stator, lowers the rotor and tests the finished motor. Renderer review covered twelve samples per cycle, the compact catalog view, idle machinery, and wireframe presentation.
+
+Build 86 shortens the foundry description to fit the inspection panel.
