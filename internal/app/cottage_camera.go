@@ -47,8 +47,9 @@ func (g *Game) adjustCottage(x, y, dx, dy, factor float64) {
 	c.dy = max(-62., min(62., cy-55+(y-by-h/2)*(1/s-1/z)-dy/z))
 }
 
-func (g *Game) placeCottage(x, y float64) {
+func (g *Game) cottagePoint(x, y float64) image.Point {
 	bx, by, w, h := g.gameRect()
 	scale, cx, cy := g.cottageView.framing(w, h, g.games.Cottage.Scene)
-	g.games.Cottage.Place(image.Pt(int(math.Round(cx+(x-bx-w/2)/scale)), int(math.Round(cy+(y-by-h/2)/scale))))
+	return image.Pt(int(math.Round(cx+(x-bx-w/2)/scale)), int(math.Round(cy+(y-by-h/2)/scale)))
 }
+func (g *Game) placeCottage(x, y float64) { g.games.Cottage.Place(g.cottagePoint(x, y)) }

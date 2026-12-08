@@ -329,6 +329,11 @@ func (g *Game) gameAction(slot int) {
 	if g.Selected == play.CottageID && !g.setup && !g.paused && !g.restartConfirm {
 		s := &g.games.Cottage
 		scene := s.Scene
+		if scene == cottage.RadioControls && slot >= 0 && slot < 3 {
+			g.radioControl(slot, true)
+			g.cursor = slot
+			return
+		}
 		if s.Act(slot) {
 			g.cursor = slot
 			if s.Actions()[min(slot, len(s.Actions())-1)] == "" {

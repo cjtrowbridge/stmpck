@@ -29,7 +29,7 @@ func TestLookingAroundAndReturningFromForest(t *testing.T) {
 		s.Act(1)
 		s.Act(0)
 		s.Act(0)
-		for i := range Furniture {
+		for i := range Furniture[:RadioItem] {
 			q := image.Pt(54+i*8, 79)
 			if !s.Place(q) || s.Location(i) != q || s.Place(image.Pt(10, 1)) {
 				t.Fatal(i, q)
@@ -44,5 +44,19 @@ func TestLookingAroundAndReturningFromForest(t *testing.T) {
 		if s.Scene != ForestWalk || !s.Act(0) || s.Scene != Home || s.Placement != before.Placement || s.House != h {
 			t.Fatal(s)
 		}
+	}
+}
+
+func TestRadioFurnishing(t *testing.T) {
+	s := State{Scene: Decorate}
+	if s.Radio || !s.Act(7) || !s.Radio || s.Scene != Arrange || s.Item != RadioItem {
+		t.Fatal(s)
+	}
+	q := image.Pt(86, 79)
+	if !s.Place(q) || !s.Valid() || !s.Act(2) || !s.Act(0) || !s.Act(7) || s.Scene != RadioControls {
+		t.Fatal(s)
+	}
+	if !s.Act(3) || s.Location(RadioItem) != q || !s.Act(2) || s.Scene != Home {
+		t.Fatal(s)
 	}
 }

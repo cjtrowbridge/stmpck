@@ -1,0 +1,7 @@
+# Public Domain Lofi radio
+
+The bundled mono Opus album contains 16 distinct recordings with 44 minutes 23 seconds of music. All 11,524,878 bytes of audio live in the shared package. The two source copies of Lucid decode identically. Radio controls are available in Settings and on the cottage furnishing. Installation and placement persist in the save. Playback starts quietly each session and consumes one stream. Paused tracks resume in place.
+
+The album check decoded every embedded packet, validated the total PCM duration, and checked three full shuffle cycles. The Go suite passed with the race detector. In Firefox a new resident placed a radio, tapped it, played, paused, skipped, left for a forest walk and returned. Web Audio output confirmed silence and playback. A global station continued out of the cottage. Reload retained the furnishing and started silent. The five-second credit appeared on new tracks, opened the supplied album URL when clicked, expired and stayed hidden on resume.
+
+The driver regenerated and validated all 110 gallery images. Visual review covered the wireframe, default and vivid stills and sampled loops. Cottage images remain 561,533 bytes. Firefox default gallery median and p99 were 17.08 and 17.12 ms (previously 17.08 and 17.14 ms); intensity, freeze, navigation and save-isolation checks passed. The driver verified Linux amd64, WebAssembly and signed Android arm64 builds. Apple and Steam distribution were outside this development release.

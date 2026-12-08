@@ -227,6 +227,10 @@ func (p painter) room(s State, t int) {
 	p.furnishing(s, 3, t)
 	at, face, sit := s.resident()
 	layers := []int{2, 1, 0, 4}
+	const radioLayer = 7
+	if s.Radio {
+		layers = append(layers, radioLayer)
+	}
 	cat := s.catPosition()
 	dog, dogDir, dogRest := dogSpot(t)
 	if s.Cat {
@@ -236,6 +240,9 @@ func (p painter) room(s State, t int) {
 		layers = append(layers, 6)
 	}
 	depth := func(i int) int {
+		if i == radioLayer {
+			return s.Location(RadioItem).Y
+		}
 		if i == 5 {
 			if s.Feline.Mode == catOnLap || s.Feline.Mode == catJumping {
 				return at.Y + 8
@@ -263,6 +270,10 @@ func (p painter) room(s State, t int) {
 		}
 	}
 	for _, i := range layers {
+		if i == radioLayer {
+			p.furnishing(s, RadioItem, t)
+			continue
+		}
 		if i == 5 {
 			p.cat(s, cat, t)
 			continue
@@ -349,6 +360,20 @@ func (p painter) furnishing(s State, item, t int) {
 	canvas.Rect = canvas.Rect.Sub(s.Location(item).Sub(origins[item]))
 	p.RGBA = &canvas
 	switch item {
+	case RadioItem:
+		q := origins[item]
+		x, y := q.X, q.Y
+		p.oval(x, y, 8, 2, umber)
+		p.line(x+4, y-9, x+7, y-16, cream)
+		p.poly(wood, x-8, y-9, x+4, y-10, x+8, y-8, x-4, y-6)
+		p.poly(umber, x+4, y-9, x+8, y-8, x+8, y-2, x+4, y)
+		p.box(x-8, y-9, 13, 9, 0xa56e46)
+		p.box(x-6, y-7, 6, 5, 0x594737)
+		for j := 0; j < 3; j++ {
+			p.box(x-6, y-7+2*j, 6, 1, 0xbf986d)
+		}
+		p.box(x+1, y-7, 3, 2, honey)
+		p.box(x+2, y-4, 2, 2, cream)
 	case 0:
 		q := origins[0]
 		x, y := q.X, q.Y

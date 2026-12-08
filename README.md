@@ -42,6 +42,8 @@ Global popularity needs an honest source compatible with no gameplay surveillanc
 
 In [Cozy Cottage](cozy-cottage/README.md), dress for the snow, tour seven forest homes, and choose where your little self settles in with cocoa. Arrange the room, take a snowy forest walk, or mix optional wind and fireplace sounds.
 
+The [offline lofi radio](lofiradio/README.md) plays HoliznaCC0’s *Public Domain Lofi* from Settings or a radio placed in Cozy Cottage.
+
 ## Engineering method
 
 Plan coherent deliverables, implement the direct path with clear state ownership, and review complete behavior for opportunities to remove unnecessary work. Selected improvements follow measure → simplify → verify → compare, with explicit finding dispositions and a stopping condition. The [shared guidance](agentic-pipelines/references/deliverable_driven_simplicity.md) defines the method; [Foundation 4](ROADMAP.md#4-simplification-and-demoscenization) tracks its application. Local improvement does not depend on future telemetry services, and measured results remain specific to the tested revision and environment.

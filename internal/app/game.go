@@ -24,6 +24,8 @@ import (
 )
 
 type Game struct {
+	radio                                                           radioUI
+	albumOpener                                                     func(string)
 	cottageMix                                                      cottageMixer
 	cottageView                                                     cottageCamera
 	cottageCanvas                                                   cottageCanvas
@@ -109,7 +111,7 @@ func (g *Game) local(x, y int) (int, int) {
 	return int(float64(x-g.OffsetX) / g.InputScale), int(float64(y-g.OffsetY) / g.InputScale)
 }
 func newGame(root string) *Game {
-	g := &Game{State: menu.New(), mockOptions: [4]bool{false, true, false, false}, sparkleSeed: rand.Uint64(), width: 480, height: 800}
+	g := &Game{State: menu.New(), albumOpener: platformOpenAlbum, radio: radioUI{level: 1}, mockOptions: [4]bool{false, true, false, false}, sparkleSeed: rand.Uint64(), width: 480, height: 800}
 	g.initGames(root)
 	return g
 }
@@ -123,6 +125,9 @@ func (g *Game) Update() error {
 		g.pressed = false
 	}
 	suspended := g.pendingSuspend.Swap(false)
+	if err := g.updateRadio(suspended); err != nil {
+		return err
+	}
 	if err := g.syncCottageAudio(suspended); err != nil {
 		return err
 	}
@@ -196,6 +201,18 @@ func (g *Game) Update() error {
 		g.tick++
 		if g.Selected < 0 && !g.Settings {
 			g.updatePreviews()
+		}
+	}
+	if !g.creditBounds().Empty() && inpututil.IsKeyJustPressed(ebiten.KeyL) {
+		g.openAlbum()
+		return nil
+	}
+	if g.Settings {
+		for i, k := range [...]ebiten.Key{ebiten.KeyP, ebiten.KeyN, ebiten.KeyV} {
+			if inpututil.IsKeyJustPressed(k) {
+				g.radioControl(i, false)
+				return nil
+			}
 		}
 	}
 	mixKeys := g.cottageMixerKeys()
@@ -424,6 +441,20 @@ func (g *Game) Update() error {
 		g.lx, g.ly = fx, fy
 		if !held {
 			g.pressed = false
+			if g.gesture == "radio-credit" {
+				if g.travel < 12 && image.Pt(int(fx), int(fy)).In(g.creditBounds()) {
+					g.openAlbum()
+				}
+				return nil
+			}
+			if g.gesture == "cottage-map" && g.travel < 4 && g.games.Cottage.Scene == cottage.Home && g.games.Cottage.Radio {
+				q := g.cottagePoint(fx, fy).Sub(g.games.Cottage.Location(cottage.RadioItem))
+				if q.In(image.Rect(-9, -15, 10, 4)) {
+					g.games.Cottage.Scene = cottage.RadioControls
+					g.cursor = 0
+					g.saveGames()
+				}
+			}
 			if g.gesture == "cottage-place" {
 				g.saveGames()
 				return nil
@@ -499,6 +530,10 @@ func (g *Game) begin(x, y float64) {
 	g.ly = y
 	g.travel = 0
 	g.gesture = ""
+	if image.Pt(int(x), int(y)).In(g.creditBounds()) {
+		g.gesture = "radio-credit"
+		return
+	}
 	if g.beginCottageMixer(x, y) {
 		return
 	}
@@ -531,6 +566,12 @@ func (g *Game) activate(x, y float64) {
 		return
 	}
 	if g.Settings {
+		for i := 0; i < 3; i++ {
+			if image.Pt(int(x), int(y)).In(g.radioSettingsButton(i)) {
+				g.radioControl(i, false)
+				return
+			}
+		}
 		if y < 52 && (x < 64 || x >= float64(g.width-56)) {
 			g.Back()
 			return

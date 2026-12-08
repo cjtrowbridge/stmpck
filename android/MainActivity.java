@@ -46,6 +46,17 @@ public class MainActivity extends Activity {
         updater = new AppUpdater(this);
         Stmpckmobile.reportUpdateStatus("Check for a newer Android build.");
         Stmpckmobile.registerUpdater(new dev.cjtrowbridge.stmpck.stmpckmobile.Updater() {
+            @Override public void openAlbum(String address) {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        try {
+                            startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(address)));
+                        } catch (android.content.ActivityNotFoundException ignored) {
+                            android.widget.Toast.makeText(MainActivity.this, "No browser available", android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                });
+            }
             @Override public void checkForUpdate() {
                 runOnUiThread(new Runnable() {
                     @Override public void run() { updater.check(true); }

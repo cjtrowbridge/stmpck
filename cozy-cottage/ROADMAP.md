@@ -54,3 +54,8 @@ Extend the starter furnishings with a larger fireplace, comfier seating, beds an
 ## Open decisions
 
 All seven homes can be chosen immediately. The occupied cottage runs while its desktop window is unfocused. Suspending the app pauses the ritual. How players obtain additional furnishings and how far structural remodeling goes remain open. The next design decision is which furnishing the player should be able to replace first.
+
+## Lofi radio
+
+- [ ] Bundle a reusable offline shuffle player and add a placeable cottage radio with playback controls. [plans/current/lofi-radio.md](plans/current/lofi-radio.md)
+- [ ] Show a brief, clickable artist and track credit when a song starts. [plans/current/radio-credit.md](plans/current/radio-credit.md)

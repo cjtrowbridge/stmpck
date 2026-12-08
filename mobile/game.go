@@ -26,13 +26,18 @@ func Suspend() { game.Suspend() }
 func Resume()  { game.Resume() }
 
 // Updater is implemented by the Android Activity; it returns without blocking.
-type Updater interface{ CheckForUpdate() }
+type Updater interface {
+	CheckForUpdate()
+	OpenAlbum(address string)
+}
 
 func RegisterUpdater(updater Updater) {
 	if updater == nil {
+		game.SetAlbumOpener(nil)
 		game.SetUpdateCheck(nil)
 		return
 	}
+	game.SetAlbumOpener(updater.OpenAlbum)
 	game.SetUpdateCheck(func() { updater.CheckForUpdate() })
 }
 

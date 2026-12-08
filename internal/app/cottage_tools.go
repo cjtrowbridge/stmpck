@@ -46,8 +46,11 @@ func (g *Game) cottageToolButton(i int) image.Rectangle {
 	full := false
 	if g.games.Cottage.Scene == cottage.Decorate && i >= 2 {
 		switch i {
-		case 2:
-			row, col, full = 1, 0, true
+		case 2, 7:
+			row, col = 1, 0
+			if i == 7 {
+				col = 1
+			}
 		case 3, 4:
 			row, col = 2, i-3
 		case 5:
@@ -124,6 +127,9 @@ func (g *Game) drawCottageTools(dst *ebiten.Image, p palette) bool {
 			title = "Return " + s.CatName() + "?"
 			label(dst, "You can adopt again later.", r.Min.X+12, r.Min.Y+48, p.muted)
 		}
+		if s.Scene == cottage.RadioControls {
+			title = "Lofi radio"
+		}
 		if s.Scene == cottage.Decorate {
 			title = "Decorate"
 			petRow := g.cottageToolButton(3)
@@ -132,6 +138,9 @@ func (g *Game) drawCottageTools(dst *ebiten.Image, p palette) bool {
 		label(dst, title, r.Min.X+12, r.Min.Y+24, p.ink)
 	}
 	for i, name := range s.Actions() {
+		if s.Scene == cottage.RadioControls && i < 3 {
+			name = g.radioLabel(i)
+		}
 		if name == "" {
 			continue
 		}

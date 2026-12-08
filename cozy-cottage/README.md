@@ -45,3 +45,5 @@ With a cat at home, **Actions → Pspsps** shows a silent speech bubble. The cat
 Open **Actions** to make cocoa, soup, tea or coffee. Five minutes of game time after a chosen activity finishes, a third toolbar button can suggest one you have completed. Older choices are more likely. **Forest walk** takes the resident out along a snowy path. **Head home** returns immediately to the same house and arrangement.
 
 The speaker in the top-right opens the mixer. Tap a source name or picture to mute or unmute it, or drag its slider. The keyboard shortcut is M. Up and Down choose a source, Left and Right change its volume, and Enter toggles mute. The game starts silent. Wind softens indoors and fire plays inside. Both [ambience loops](../internal/app/ambience/README.md) are bundled for offline play.
+
+Use **Decorate → Add lofi radio** to place the radio, then tap it or choose **Decorate → Lofi radio** to play, pause, skip, change volume or move it. The cottage station pauses during a forest walk. Settings also offers the [same offline station](../lofiradio/README.md) for listening across the collection. A five-second artist and title credit links to the album.

@@ -27,3 +27,11 @@ func installLifecycle(g *Game) {
 	js.Global().Call("addEventListener", "focus", returning)
 	js.Global().Call("addEventListener", "pageshow", hidden)
 }
+
+func platformOpenAlbum(url string) {
+	a := js.Global().Get("document").Call("createElement", "a")
+	a.Set("href", url)
+	a.Set("target", "_blank")
+	a.Set("rel", "noopener noreferrer")
+	a.Call("click")
+}

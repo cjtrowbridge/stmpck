@@ -28,6 +28,9 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		p = palettes[1]
 	}
 	p = g.effectPalette(p)
+	if !g.radio.creditUntil.IsZero() {
+		defer g.drawRadioCredit(screen, p)
+	}
 	if reason := g.saveError.Load(); reason != nil {
 		defer g.drawSaveRetry(screen, p, *reason)
 	}
@@ -167,8 +170,8 @@ func (g *Game) drawSettings(dst *ebiten.Image, p palette) {
 	chevron(dst, 28, 26, -1, p.ink)
 	emoji(dst, "2699", float64(g.width-28), 26, 26)
 	label(dst, "Settings", 60, 31, p.ink)
-	label(dst, "Preview only - switches do not apply", 20, 66, p.muted)
-	label(dst, "or save settings yet.", 20, 84, p.muted)
+	g.drawRadioSettings(dst, p)
+	label(dst, "Preview switches (inactive)", 20, 98, p.muted)
 	names := [...]string{"Disable menu animations", "Disable all audio", "Disable haptics", "Reduce decorative effects"}
 	for i, name := range names {
 		y := float64(100 + i*58)
@@ -207,6 +210,7 @@ func (g *Game) drawSettings(dst *ebiten.Image, p palette) {
 		menuHelp = "Arrows / D-pad: move focus. Enter / A: choose."
 	}
 	lines := []string{
+		"Radio: P play/pause, N skip, V volume, L credit.",
 		menuHelp,
 		"Game arrows: move. Enter: confirm.",
 		"Space / pad Y: pause. R: new game.",

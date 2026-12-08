@@ -4,6 +4,7 @@ go 1.26.4
 
 require (
 	github.com/hajimehoshi/ebiten/v2 v2.9.9
+	github.com/pion/opus v0.1.0
 	golang.org/x/image v0.31.0
 )
 
