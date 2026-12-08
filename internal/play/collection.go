@@ -10,6 +10,9 @@ import (
 )
 
 type Collection struct {
+	ArcBuildTab      int `json:",omitempty"`
+	ArcFactoryScroll int `json:",omitempty"`
+
 	OtherSites map[int]*arcology.Settlement `json:",omitempty"`
 	Cargo      []Cargo                      `json:",omitempty"`
 	Arcology   arcology.Settlement

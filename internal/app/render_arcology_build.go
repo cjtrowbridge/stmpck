@@ -13,7 +13,6 @@ import (
 	"image/color"
 
 	"strings"
-	"time"
 )
 
 var arcTabs = [...]struct {
@@ -32,7 +31,6 @@ type arcBuilder struct {
 	open, placing    bool
 	tab, row, scroll int
 	selected         a.Room
-	picked           time.Time
 	message          string
 	sites            []bool
 	visible          [len(arcTabs)][]a.Room
@@ -40,8 +38,33 @@ type arcBuilder struct {
 }
 
 func (g *Game) openBuilder() {
-	g.arcBuild = arcBuilder{open: true}
+	g.arcBuild = arcBuilder{open: true, tab: max(0, min(g.games.ArcBuildTab, len(arcTabs)-1)), scroll: max(0, min(g.games.ArcFactoryScroll, int(a.RoomCount+8)*86))}
 	g.refreshBlueprints()
+	g.focusVisibleBlueprint()
+}
+
+// Keyboard browsing starts on the first visible card after returning to the list.
+func (g *Game) focusVisibleBlueprint() {
+	b := &g.arcBuild
+	b.row = 0
+	if b.tab == factoryTab {
+		for i, r := range b.visible[b.tab] {
+			if r < a.RoomCount && g.blueprintRect(i).Max.Y > 87 {
+				b.row = i
+				break
+			}
+		}
+	}
+}
+
+func (g *Game) setBuildTab(tab int) {
+	b := &g.arcBuild
+	b.tab = tab
+	g.games.ArcBuildTab = tab
+	b.message = ""
+	b.selected = a.Empty
+	g.scrollFactories(0)
+	g.focusVisibleBlueprint()
 }
 func (g *Game) refreshBlueprints() {
 	b := &g.arcBuild
@@ -105,6 +128,7 @@ func (g *Game) scrollFactories(delta int) {
 	}
 	bottom := g.blueprintRect(len(b.visible[factoryTab])-1).Max.Y + b.scroll
 	b.scroll = max(0, min(b.scroll+delta, max(0, bottom-(g.height-45))))
+	g.games.ArcFactoryScroll = b.scroll
 }
 func (g *Game) revealFactoryRow() {
 	b := &g.arcBuild
@@ -161,23 +185,14 @@ func (g *Game) builderTap(x, y float64) {
 		return
 	}
 	if y >= 40 && y < 80 {
-		b.tab = max(0, min(len(arcTabs)-1, int(x)*len(arcTabs)/g.width))
-		b.row, b.scroll = 0, 0
-		b.message = ""
-		b.selected = a.Empty
-		b.picked = time.Time{}
+		g.setBuildTab(max(0, min(len(arcTabs)-1, int(x)*len(arcTabs)/g.width)))
 		return
 	}
 	if n, ok := g.blueprintAt(x, y); ok {
 		if g.factoryRowAction(n) {
 			return
 		}
-		same := b.selected == b.visible[b.tab][n] && time.Since(b.picked) < 450*time.Millisecond
-		if !g.selectBlueprint(n) {
-			return
-		}
-		b.picked = time.Now()
-		if same {
+		if g.selectBlueprint(n) {
 			b.open = false
 			b.placing = true
 		}
@@ -356,10 +371,7 @@ func (g *Game) drawBuilder(dst *ebiten.Image, p palette) {
 	}
 	msg := b.message
 	if msg == "" {
-		msg = "Drag to a bay, or double-click to place."
-		if b.tab == factoryTab {
-			msg = "Scroll to browse. Double-tap to place."
-		}
+		msg = "Select a module, then choose a bay."
 	}
 	centered(dst, msg, float64(g.width)/2, float64(g.height-20), p.muted)
 }

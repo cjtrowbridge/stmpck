@@ -11,6 +11,21 @@ import (
 	"time"
 )
 
+func pickArcModule(t *testing.T, g *Game, tab int, room arcology.Room) {
+	t.Helper()
+	g.playTap((float64(tab)+.5)*float64(g.width)/float64(len(arcTabs)), 60)
+	for n, r := range g.arcBuild.visible[tab] {
+		if r == room {
+			box := g.blueprintRect(n)
+			g.playTap(float64(box.Min.X+15), float64(box.Min.Y+box.Dy()/2))
+			if g.arcBuild.placing {
+				return
+			}
+		}
+	}
+	t.Fatalf("could not select %s for placement", room.Name())
+}
+
 func TestArcologyFoundingInput(t *testing.T) {
 	for charter := 0; charter < 2; charter++ {
 		g := &Game{width: 393, height: 812, store: &storage.Store{Root: t.TempDir()}, games: play.NewCollection()}
@@ -38,15 +53,16 @@ func TestArcologyFoundingInput(t *testing.T) {
 			t.Fatal("duplicate build action")
 		}
 		g.openArcMenu()
-		g.chooseArcEntry(0)
+		pickArcModule(t, g, 0, arcology.Apartment)
+		tap(arcology.Founding - 1)
 		if charter == 0 {
 			tap(arcology.Founding + 6)
 			tap(arcology.Founding + 6)
-			if !g.arcMenu {
-				t.Fatal("missing double-tap menu")
+			if !g.arcBuild.open {
+				t.Fatal("missing double-tap catalog")
 			}
-			g.direction(3)
-			g.confirmGame()
+			pickArcModule(t, g, 1, arcology.Franchise)
+			tap(arcology.Founding + 6)
 		}
 		for n := 0; n < arcology.DayTicks; n++ {
 			g.updateExpansion()
@@ -56,12 +72,8 @@ func TestArcologyFoundingInput(t *testing.T) {
 		}
 		tap(g.games.Arcology.RoofDeckRow()*arcology.Cols + arcology.FirstCol)
 		g.openArcMenu()
-		for n, item := range g.arcItems {
-			if item.build == arcology.Beds {
-				g.chooseArcEntry(n)
-				break
-			}
-		}
+		pickArcModule(t, g, 1, arcology.Beds)
+		tap(g.games.Arcology.RoofDeckRow()*arcology.Cols + arcology.FirstCol)
 		tap(arcology.Founding + 1)
 		if !g.arcMenu || g.arcInspect.title != g.games.Arcology.RoomName(g.cursor) {
 			t.Fatal("missing civic inspection")
@@ -138,27 +150,28 @@ func TestArcologyCellMenu(t *testing.T) {
 	g.tapArcCell(9, now)
 	g.tapArcCell(arcology.Founding-arcology.Cols, now.Add(100*time.Millisecond))
 	g.tapArcCell(arcology.Founding-arcology.Cols, now.Add(time.Second))
-	if g.arcMenu {
+	if g.arcMenu || g.arcBuild.open {
 		t.Fatal("unrelated taps opened menu")
 	}
 	g.tapArcCell(arcology.Founding-arcology.Cols, now.Add(1200*time.Millisecond))
-	if !g.arcMenu || g.games.Arcology.Rooms[arcology.Founding-arcology.Cols] != arcology.Empty {
-		t.Fatal("double tap should only open menu")
+	if !g.arcBuild.open || g.arcMenu {
+		t.Fatal("expected full catalog")
 	}
-	r, h := g.arcMenuLayout()
-	for n, item := range g.arcItems {
-		if item.build == arcology.Tank {
-			g.playTap(float64(r.Min.X+12), float64(r.Min.Y+40+n*h+h/2))
-			break
-		}
+	pickArcModule(t, g, 2, arcology.Tank)
+	if g.games.Arcology.Rooms[g.cursor] != arcology.Empty {
+		t.Fatal("selection built too early")
 	}
-	if g.arcMenu || g.games.Arcology.Rooms[arcology.Founding-arcology.Cols] != arcology.Tank {
-		t.Fatal("tapped blueprint was not built")
+	g.expansionConfirm()
+	if g.games.Arcology.Rooms[g.cursor] != arcology.Tank {
+		t.Fatal("placement failed")
 	}
-	g.gameAction(3)
+	g.openBuilder()
+	if g.arcBuild.tab != 2 {
+		t.Fatal("lost tab after placing")
+	}
 	g.Back()
-	if g.arcMenu || g.Selected != play.ArcologyID {
-		t.Fatal("back should dismiss menu")
+	if g.arcBuild.open || g.Selected != play.ArcologyID {
+		t.Fatal("back should dismiss catalog")
 	}
 }
 
@@ -588,10 +601,11 @@ func TestPlaceBelowBasement(t *testing.T) {
 			now := time.Now()
 			g.tapArcCell(i, now)
 			g.tapArcCell(i, now.Add(time.Millisecond))
-			if !g.arcMenu || g.arcItems[0].build != arcology.Apartment {
-				t.Fatal("missing module options", n)
+			if !g.arcBuild.open {
+				t.Fatal("missing catalog", n)
 			}
-			g.chooseArcEntry(0)
+			pickArcModule(t, g, 0, arcology.Apartment)
+			g.playTap(px, py)
 		}
 		if s.Rooms[i] != arcology.Apartment || s.Floors() != row+1 {
 			t.Fatal("failed normal placement", n)
@@ -865,6 +879,17 @@ func TestFullFactoryList(t *testing.T) {
 	box := g.blueprintRect(n - 1)
 	if row, ok := g.blueprintAt(40, float64(box.Max.Y-3)); !ok || row != n-1 || box.Max.Y > g.height-45 || b.allowed[arcology.ClayMine] {
 		t.Fatal("last mine", row, box, b.scroll)
+	}
+	scroll := b.scroll
+	g.expansionDirection(0)
+	g.expansionDirection(2)
+	if b.scroll != scroll {
+		t.Fatal("tab switch lost offset")
+	}
+	g.Back()
+	g.openBuilder()
+	if b.tab != factoryTab || b.scroll != scroll {
+		t.Fatal("reopen lost factory location")
 	}
 	g.scrollFactories(-99999)
 	if b.scroll != 0 {

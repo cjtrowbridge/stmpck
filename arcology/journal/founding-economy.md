@@ -401,3 +401,7 @@ The wire mill draws copper through dies onto a drum, with a plating bath for its
 Build 86 shortens the foundry description to fit the inspection panel.
 
 Firefox placed a foundry and displayed its complete description and recycling order in the inspection panel. The native suite passed. The canonical publisher verified Linux, WebAssembly and Android on public main at e4ca102. The Pixel 4a running build 28 offered the update and downloaded the identical build 86 APK.
+
+### Build catalog position
+
+Build 87 opens the full catalog from an empty bay and stores the tab and factory list offset with the local game data. The next click after selecting a module chooses its destination. Regression checks cover both charters, placement below the basement, switching tabs, reopening the catalog, insufficient funds and ordinary room inspection.

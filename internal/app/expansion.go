@@ -101,10 +101,8 @@ func (g *Game) expansionDirection(d int) {
 			b := &g.arcBuild
 			switch d {
 			case 0, 2:
-				b.tab = (b.tab + d - 1 + len(arcTabs)) % len(arcTabs)
-				b.row, b.scroll = 0, 0
-				b.message = ""
-				b.selected = 0
+				g.setBuildTab((b.tab + d - 1 + len(arcTabs)) % len(arcTabs))
+				return
 			case 1:
 				b.row = max(0, b.row-1)
 			case 3:

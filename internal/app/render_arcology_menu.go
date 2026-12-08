@@ -87,9 +87,8 @@ func (g *Game) openArcMenu() {
 		g.inspectArc(0)
 		return
 	}
-	g.arcItems = g.arcModuleActions(g.arcItems[:0])
-	g.arcItems = append(g.arcItems, arcEntry{label: "Close", choice: -1})
-	g.arcMenuRow = 0
+	g.arcMenu = false
+	g.openBuilder()
 }
 
 func (g *Game) arcModuleActions(items []arcEntry) []arcEntry {
@@ -143,13 +142,6 @@ func (g *Game) arcModuleActions(items []arcEntry) []arcEntry {
 		case a.Lift, a.Lobby, a.LobbySeating:
 			for _, r := range s.Options(g.cursor) {
 				add("Install "+r.Name()+"   "+arcDollars(s.Quote(r)), r, 0)
-			}
-		case a.Empty:
-			for _, r := range s.Options(g.cursor) {
-				add(r.Name()+"   "+arcDollars(s.Quote(r)), r, 0)
-			}
-			if len(items) == 0 {
-				add("No construction available here", a.Empty, 0)
 			}
 		case a.Center, a.Board:
 			add("Trade policy", a.Empty, arcTrade)
