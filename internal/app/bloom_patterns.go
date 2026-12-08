@@ -61,6 +61,9 @@ func (g *Game) bloomButtonRect() (x, y, w, h float64) {
 }
 func (g *Game) bloomPickerRect() (x, y, w, h float64) {
 	w = math.Min(440, float64(g.width)-24)
+	if g.bloomColumns() == 4 {
+		w = math.Min(680, float64(g.width)-24)
+	}
 	h = math.Min(420, float64(g.height-menu.Header-86))
 	h = math.Max(120, h)
 	x = (float64(g.width) - w) / 2
@@ -68,6 +71,9 @@ func (g *Game) bloomPickerRect() (x, y, w, h float64) {
 	return
 }
 func (g *Game) bloomColumns() int {
+	if g.width >= 600 && g.width > g.height {
+		return 4
+	}
 	if g.width >= 400 || g.width > g.height {
 		return 3
 	}

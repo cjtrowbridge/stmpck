@@ -234,3 +234,39 @@ func TestAdditionalBloomStamps(t *testing.T) {
 		t.Fatal("expected period two on the wrapped board")
 	}
 }
+
+func TestBloomAcornAndDiehard(t *testing.T) {
+	for _, tc := range []struct {
+		name                   string
+		generation, population int
+	}{{"Acorn", 72, 10}, {"Diehard", 130, 0}} {
+		t.Run(tc.name, func(t *testing.T) {
+			for i, pattern := range BloomPatterns {
+				if pattern.Name != tc.name {
+					continue
+				}
+				b := BloomDemonstration(i)
+				for step := 0; step < tc.generation; step++ {
+					before := b.Cells
+					b.Step()
+					if before == b.Cells {
+						t.Fatalf("settled early at generation %d", step)
+					}
+				}
+				cells := b.Cells
+				count := 0
+				for _, alive := range cells {
+					if alive {
+						count++
+					}
+				}
+				b.Step()
+				if count != tc.population || b.Cells != cells {
+					t.Fatalf("expected %d stable cells at generation %d, found %d", tc.population, tc.generation, count)
+				}
+				return
+			}
+			t.Fatal("missing stamp")
+		})
+	}
+}
