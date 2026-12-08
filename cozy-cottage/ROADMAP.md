@@ -31,6 +31,8 @@ The first playthrough goes from dressing for the cold to settling in with cocoa.
 - [x] Walk in the forest and head home at any time. [plans/past/forest-walk.md](plans/past/forest-walk.md)
 - [x] Mix offline wind, snow and fire. [plans/past/ambience.md](plans/past/ambience.md)
 
+- [ ] Give wind distinct gusts, the hearth a wood fire and outdoor footsteps a recorded snow crunch. [plans/current/winter-sounds.md](plans/current/winter-sounds.md)
+
 ## Further decorating
 
 Extend the starter furnishings with a larger fireplace, comfier seating, beds and pillows, and warm fairy lights. Possible interactions include sitting on the cabin porch and misting the underground home's moss. The player can enjoy a favorite arrangement indefinitely.

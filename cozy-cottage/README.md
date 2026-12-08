@@ -40,4 +40,4 @@ At home, choose **Arrange**. The first button shows the selected furnishing. Pre
 
 **Forest walk** takes the resident out along a snowy path. **Head home** returns immediately to the same house and arrangement.
 
-The speaker in the top-right opens the mixer. Tap a source name or picture to mute or unmute it, or drag its slider. The keyboard shortcut is M. Up and Down choose a source, Left and Right change its volume, and Enter toggles mute. The game starts silent. Wind and snow soften indoors, and fire plays inside. All three [ambience loops](../internal/app/ambience/README.md) are bundled for offline play.
+The speaker in the top-right opens the mixer. Tap a source name or picture to mute or unmute it, or drag its slider. The keyboard shortcut is M. Up and Down choose a source, Left and Right change its volume, and Enter toggles mute. The game starts silent. Wind softens indoors, the fire plays inside, and footsteps crunch in the snow during outdoor walks. All three [ambience loops](../internal/app/ambience/README.md) are bundled for offline play.

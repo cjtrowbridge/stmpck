@@ -53,6 +53,10 @@ func newAmbiencePlayer(i int) (*audio.Player, error) {
 	}
 	return ctx.NewPlayer(audio.NewInfiniteLoop(bytes.NewReader(pcm), int64(len(pcm))))
 }
+func snowWalking(s cottage.State) bool {
+	return s.Scene == cottage.ForestWalk || (s.Scene == cottage.Trail && s.Travel != 0)
+}
+
 func (g *Game) syncCottageAudio(suspended bool) error {
 	m := &g.cottageMix
 	playing := g.cottagePlaying() && !suspended && !g.away.Load()
@@ -62,8 +66,11 @@ func (g *Game) syncCottageAudio(suspended bool) error {
 	inside := g.cottageInside() || g.games.Cottage.Scene == cottage.Wardrobe
 	for i := range soundNames {
 		gain := m.volume[i] * .32
-		if inside && i != 2 {
+		if inside && i == 0 {
 			gain *= .55
+		}
+		if i == 1 && !snowWalking(g.games.Cottage) {
+			gain = 0
 		}
 		if i == 2 && !inside {
 			gain = 0
