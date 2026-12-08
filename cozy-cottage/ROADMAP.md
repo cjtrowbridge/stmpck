@@ -32,6 +32,13 @@ The first playthrough goes from dressing for the cold to settling in with cocoa.
 - [x] Mix offline wind, snow and fire. [plans/past/ambience.md](plans/past/ambience.md)
 - [x] Give wind distinct gusts, the hearth a wood fire and outdoor footsteps a recorded snow crunch. [plans/past/winter-sounds.md](plans/past/winter-sounds.md)
 
+## Hearth and companions
+
+- [ ] Warm each room with animated stove light and remove snow audio. [plans/current/firelight.md](plans/current/firelight.md)
+- [ ] Organize decorating and activities into home modals. [plans/current/home-menus.md](plans/current/home-menus.md)
+- [ ] Adopt a wandering cat and dog. [plans/current/companions.md](plans/current/companions.md)
+- [ ] Suggest a previously completed activity after five minutes. [plans/current/suggestions.md](plans/current/suggestions.md)
+
 ## Further decorating
 
 Extend the starter furnishings with a larger fireplace, comfier seating, beds and pillows, and warm fairy lights. Possible interactions include sitting on the cabin porch and misting the underground home's moss. The player can enjoy a favorite arrangement indefinitely.

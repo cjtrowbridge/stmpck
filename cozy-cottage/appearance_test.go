@@ -12,7 +12,7 @@ func TestAppearanceFromEarlierHome(t *testing.T) {
 		t.Fatal(s, err)
 	}
 	home := s
-	if !s.Act(3) || s.Scene != Wardrobe {
+	if !s.Act(0) || !s.Act(2) || s.Scene != Wardrobe {
 		t.Fatal("could not open wardrobe")
 	}
 	for slot, choices := range map[int]int{1: len(hairColors), 2: len(styles), 3: len(eyes)} {

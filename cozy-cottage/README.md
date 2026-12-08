@@ -36,8 +36,10 @@ On a viewing, the resident strolls to a window, looks out at the snow, visits th
 
 Drag to pan inside. Tap the status below the room to recenter. Use the desktop scroll wheel or pinch with two fingers to zoom. On a keyboard, + and − zoom, I/J/K/L pan, and Home restores the opening view.
 
-At home, choose **Arrange**. The first button shows the selected furnishing. Press it to cycle through the chair, cot, stove with kettle, and rug. Tap or drag on the floor to place the selected piece, or nudge it with W/A/S/D. Choose **Done** to return to the room. Cocoa and sitting follow the new stove and chair positions.
+At home, open the paint palette for **Decorate**, then choose **Arrange**. The first button shows the selected furnishing. Press it to cycle through the chair, cot, stove with kettle, and rug. Tap or drag on the floor to place the selected piece, or nudge it with W/A/S/D. Choose **Done** to return to the room. Cocoa and sitting follow the new stove and chair positions.
 
-**Forest walk** takes the resident out along a snowy path. **Head home** returns immediately to the same house and arrangement.
+Decorate also lets you turn the chair, dress your resident and adopt a cat, a dog or both. Cats wander and curl up. Dogs sniff around the room and bound ahead on walks. The animated stove casts amber light onto nearby walls and furniture.
 
-The speaker in the top-right opens the mixer. Tap a source name or picture to mute or unmute it, or drag its slider. The keyboard shortcut is M. Up and Down choose a source, Left and Right change its volume, and Enter toggles mute. The game starts silent. Wind softens indoors, the fire plays inside, and footsteps crunch in the snow during outdoor walks. All three [ambience loops](../internal/app/ambience/README.md) are bundled for offline play.
+Open **Actions** to make cocoa, soup, tea or coffee. Five minutes of game time after a chosen activity finishes, a third toolbar button can suggest one you have completed. Older choices are more likely. **Forest walk** takes the resident out along a snowy path. **Head home** returns immediately to the same house and arrangement.
+
+The speaker in the top-right opens the mixer. Tap a source name or picture to mute or unmute it, or drag its slider. The keyboard shortcut is M. Up and Down choose a source, Left and Right change its volume, and Enter toggles mute. The game starts silent. Wind softens indoors and fire plays inside. Both [ambience loops](../internal/app/ambience/README.md) are bundled for offline play.

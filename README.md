@@ -40,7 +40,7 @@ Global popularity needs an honest source compatible with no gameplay surveillanc
 
 [Arcology](arcology/README.md) opens with a choice of founding charter. Build apartments and rooftop farms, trade food, manage water and inspect residents’ budgets. Regional connections are planned.
 
-In [Cozy Cottage](cozy-cottage/README.md), dress for the snow, tour seven forest homes, and choose where your little self settles in with cocoa. Arrange the room, take a snowy forest walk, or mix optional wind, snow and fireplace sounds.
+In [Cozy Cottage](cozy-cottage/README.md), dress for the snow, tour seven forest homes, and choose where your little self settles in with cocoa. Arrange the room, take a snowy forest walk, or mix optional wind and fireplace sounds.
 
 ## Engineering method
 

@@ -33,13 +33,18 @@ func TestCottageFirstWinter(t *testing.T) {
 	}
 	s.Act(1)
 	s.Act(0)
+	s.Act(0)
 	if !s.Place(image.Pt(68, 88)) {
 		t.Fatal("place chair")
 	}
 	s.Act(2)
+	s.Act(0)
 	s.Act(1)
-	s.Act(2)
-	s.Act(3)
+	s.Act(5)
+	s.Act(1)
+	s.Act(0)
+	s.Act(1)
+	s.Act(5)
 	if s.Scene != cottage.Home || s.Ritual == 0 {
 		t.Fatal(*s)
 	}
@@ -60,7 +65,8 @@ func TestCottageFirstWinter(t *testing.T) {
 	if s.Ritual != cottage.WalkEnd {
 		t.Fatal("idle cycle")
 	}
-	s.Act(3)
+	s.Act(0)
+	s.Act(2)
 	if s.Scene != cottage.Wardrobe {
 		t.Fatal("wardrobe")
 	}

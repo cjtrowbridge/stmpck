@@ -17,15 +17,15 @@ import (
 
 //go:embed ambience/*.ulaw
 var cottageSounds embed.FS
-var soundNames = [...]string{"Wind", "Snow", "Fire"}
-var soundFiles = [...]string{"wind", "snow", "fire"}
+var soundNames = [...]string{"Wind", "Fire"}
+var soundFiles = [...]string{"wind", "fire"}
 
 type cottageMixer struct {
 	open     bool
 	selected int
-	volume   [3]float64
-	players  [3]*audio.Player
-	enabled  [3]bool
+	volume   [len(soundNames)]float64
+	players  [len(soundNames)]*audio.Player
+	enabled  [len(soundNames)]bool
 }
 
 func (g *Game) cottagePlaying() bool {
@@ -53,10 +53,6 @@ func newAmbiencePlayer(i int) (*audio.Player, error) {
 	}
 	return ctx.NewPlayer(audio.NewInfiniteLoop(bytes.NewReader(pcm), int64(len(pcm))))
 }
-func snowWalking(s cottage.State) bool {
-	return s.Scene == cottage.ForestWalk || (s.Scene == cottage.Trail && s.Travel != 0)
-}
-
 func (g *Game) syncCottageAudio(suspended bool) error {
 	m := &g.cottageMix
 	playing := g.cottagePlaying() && !suspended && !g.away.Load()
@@ -69,10 +65,7 @@ func (g *Game) syncCottageAudio(suspended bool) error {
 		if inside && i == 0 {
 			gain *= .55
 		}
-		if i == 1 && !snowWalking(g.games.Cottage) {
-			gain = 0
-		}
-		if i == 2 && !inside {
+		if i == 1 && !inside {
 			gain = 0
 		}
 		p := m.players[i]
@@ -104,7 +97,7 @@ func (g *Game) mixerButton() image.Rectangle {
 }
 func (g *Game) mixerPanel() image.Rectangle {
 	b := g.mixerButton()
-	return image.Rect(max(2, g.width-248), b.Max.Y, g.width-4, b.Max.Y+3*44)
+	return image.Rect(max(2, g.width-248), b.Max.Y, g.width-4, b.Max.Y+len(soundNames)*44)
 }
 func (g *Game) toggleSource(i int) {
 	m := &g.cottageMix
@@ -121,7 +114,7 @@ func (g *Game) changeCottageVolume(x float64) {
 	g.cottageMix.enabled[i] = v > 0
 }
 func (g *Game) beginCottageMixer(x, y float64) bool {
-	if !g.cottagePlaying() {
+	if !g.cottagePlaying() || g.games.Cottage.Panel() {
 		return false
 	}
 	pos := image.Pt(int(x), int(y))
@@ -150,7 +143,7 @@ func (g *Game) beginCottageMixer(x, y float64) bool {
 	return true
 }
 func (g *Game) cottageMixerKeys() bool {
-	if !g.cottagePlaying() {
+	if !g.cottagePlaying() || g.games.Cottage.Panel() {
 		return false
 	}
 	m := &g.cottageMix
@@ -162,10 +155,10 @@ func (g *Game) cottageMixerKeys() bool {
 		return false
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyArrowDown) {
-		m.selected = (m.selected + 1) % 3
+		m.selected = (m.selected + 1) % len(soundNames)
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyArrowUp) {
-		m.selected = (m.selected + 2) % 3
+		m.selected = (m.selected + len(soundNames) - 1) % len(soundNames)
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
 		g.toggleSource(m.selected)
@@ -186,14 +179,13 @@ func (g *Game) cottageMixerKeys() bool {
 // Pixel emoji stay legible with the game's bundled bitmap font on every target.
 var soundIcons = [...][]string{
 	{"....##.", ".....##", "######.", ".......", "####...", "....##.", "...##.."},
-	{"...#...", "#..#..#", ".#.#.#.", "#######", ".#.#.#.", "#..#..#", "...#..."},
 	{"...#...", "..##...", ".###.#.", ".#####.", "###+###", "##+++##", ".##+##."},
 	{"...#...", "..##.#.", "####..#", "####..#", "####..#", "..##.#.", "...#..."},
 }
 
 func drawSoundIcon(dst *ebiten.Image, id int, x, y float64, p palette) {
 	col := p.ink
-	if id == 2 {
+	if id == 1 {
 		col = p.b
 	}
 	for j, row := range soundIcons[id] {
@@ -210,12 +202,12 @@ func drawSoundIcon(dst *ebiten.Image, id int, x, y float64, p palette) {
 	}
 }
 func (g *Game) drawCottageMixer(dst *ebiten.Image, p palette) {
-	if !g.cottagePlaying() {
+	if !g.cottagePlaying() || g.games.Cottage.Panel() {
 		return
 	}
 	b := g.mixerButton()
 	rect(dst, float64(b.Min.X), float64(b.Min.Y), float64(b.Dx()), float64(b.Dy()), p.panel)
-	drawSoundIcon(dst, 3, float64(b.Min.X+17), float64(b.Min.Y+14), p)
+	drawSoundIcon(dst, 2, float64(b.Min.X+17), float64(b.Min.Y+14), p)
 	m := &g.cottageMix
 	if !m.open {
 		return

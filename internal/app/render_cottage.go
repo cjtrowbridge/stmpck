@@ -37,6 +37,9 @@ func (g *Game) drawCottage(dst *ebiten.Image, s cottage.State, x, y, w, h float6
 		s.Explore = 0
 	}
 	s.Ritual = min(cottage.WalkEnd, s.Ritual/5*5)
+	s.Wait = 0
+	s.Suggested = 0
+	s.Recency = [5]int{} // Activity history does not change the artwork.
 	v := &g.cottageCanvas
 	bounds := image.Rect(0, -8, cottage.Width, cottage.Height)
 	if s.House == 0 && (s.Scene == cottage.Home || s.Scene == cottage.Visit) {
@@ -75,7 +78,7 @@ func (g *Game) cottageDressing() bool {
 	return g.Selected == play.CottageID && !g.setup && !g.paused && !g.restartConfirm && g.games.Cottage.Dressing()
 }
 func (g *Game) cottageTwoRows() bool {
-	return g.cottageDressing() || (g.cottageInside() && g.games.Cottage.Scene == cottage.Home)
+	return g.cottageDressing()
 }
 func (g *Game) dressButton(i int) image.Rectangle {
 	y := g.height - 110 + (i/3)*52

@@ -28,6 +28,7 @@ func TestLookingAroundAndReturningFromForest(t *testing.T) {
 		}
 		s.Act(1)
 		s.Act(0)
+		s.Act(0)
 		for i := range Furniture {
 			q := image.Pt(54+i*8, 79)
 			if !s.Place(q) || s.Location(i) != q || s.Place(image.Pt(10, 1)) {
@@ -37,6 +38,7 @@ func TestLookingAroundAndReturningFromForest(t *testing.T) {
 		}
 		s.Act(2)
 		before := s
+		s.Act(1)
 		s.Act(4)
 		s.Tick()
 		if s.Scene != ForestWalk || !s.Act(0) || s.Scene != Home || s.Placement != before.Placement || s.House != h {

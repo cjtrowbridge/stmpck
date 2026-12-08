@@ -85,6 +85,10 @@ func (g *Game) Back() {
 		g.cottageMix.open = false
 		return
 	}
+	if g.cottagePlaying() && g.games.Cottage.Panel() {
+		g.closeCottagePanel()
+		return
+	}
 	if g.tech.open {
 		g.closeTech()
 		return
@@ -152,8 +156,8 @@ func (g *Game) Open(row int) {
 		return
 	}
 	id := g.Selected
-	g.cottageMix.enabled = [3]bool{}
-	g.cottageMix.volume = [3]float64{}
+	g.cottageMix.enabled = [len(soundNames)]bool{}
+	g.cottageMix.volume = [len(soundNames)]float64{}
 	g.cottageMix.open = false
 	g.cottageView = cottageCamera{}
 	g.salvageUI = salvagePanel{}
@@ -324,6 +328,9 @@ func (g *Game) gameAction(slot int) {
 		scene := s.Scene
 		if s.Act(slot) {
 			g.cursor = slot
+			if s.Actions()[min(slot, len(s.Actions())-1)] == "" {
+				g.cursor = 0
+			}
 			if s.Scene != scene {
 				if s.Scene == cottage.Visit {
 					g.cottageView = cottageCamera{}
@@ -545,6 +552,9 @@ func (g *Game) optionCount() int {
 	return len(g.setupLabels())
 }
 func (g *Game) playTap(x, y float64) {
+	if g.tapCottageTools(int(x), int(y)) {
+		return
+	}
 	if g.cottageInside() {
 		_, by, _, h := g.gameRect()
 		if y >= by+h && y < by+h+35 {
@@ -870,12 +880,15 @@ func (g *Game) statusText() string {
 				return cottage.Names[s.House] + " / For sale"
 			default:
 				if s.Ritual < cottage.BrewEnd {
-					return "Cocoa on the stove"
+					return cottage.Recipes[s.Recipe] + " on the stove"
 				}
 				if s.Ritual < cottage.WalkEnd {
+					if s.Recipe == 1 {
+						return "Carrying the soup bowl"
+					}
 					return "Carrying the mug"
 				}
-				return "Settled in with cocoa"
+				return "Enjoying " + cottage.Recipes[s.Recipe]
 			}
 		}
 		return g.additionStatus()

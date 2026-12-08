@@ -1,7 +1,10 @@
 // Package cottage holds the offline rules for Cozy Cottage.
 package cottage
 
-import "image"
+import (
+	"image"
+	"math/rand/v2"
+)
 
 const (
 	Dress = iota
@@ -11,6 +14,8 @@ const (
 	Wardrobe
 	ForestWalk
 	Arrange
+	Decorate
+	Activities
 )
 
 var Names = [...]string{"Gothic folly", "Thatched cottage", "Rammed-earth pyramid", "Superadobe cottage", "Brick cottage", "Log cabin", "Underground home"}
@@ -27,9 +32,14 @@ type State struct {
 	HairStyle, EyeColor     int
 	House, Chair, Facing    int
 	// Travel is a signed countdown to the adjacent cottage.
-	Travel, Ritual int
-	Explore, Item  int
-	Placement      [4]image.Point
+	Travel, Ritual  int
+	Explore, Item   int
+	Placement       [4]image.Point
+	Cat, Dog        bool
+	Recipe          int
+	Cooking         bool   // An explicitly started meal, eligible for the history on completion.
+	Recency         [5]int // Zero means untried. One is the most recently completed.
+	Wait, Suggested int    // Remaining active ticks and one-based activity choice.
 }
 
 func New() State { return State{Chair: 0} }
@@ -40,7 +50,25 @@ func (s State) Valid() bool {
 			return false
 		}
 	}
-	return s.Item >= 0 && s.Item < len(Furniture) && s.Explore >= 0 && s.Explore < ExploreCycle && s.Scene >= Dress && s.Scene <= Arrange && s.HairStyle >= 0 && s.HairStyle < len(styles) && s.EyeColor >= 0 && s.EyeColor < len(eyes) && s.Skin >= 0 && s.Skin < 5 && s.Hair >= 0 && s.Hair < 4 && s.Coat >= 0 && s.Coat < 5 && s.House >= 0 && s.House < len(Names) && s.Chair >= 0 && s.Chair < 6 && s.Facing >= 0 && s.Facing < 4 && s.Ritual >= 0 && s.Ritual < Cycle && s.Travel >= -Steps && s.Travel <= Steps && (s.Scene == Trail || s.Travel == 0)
+	if s.Recipe < 0 || s.Recipe >= 4 || s.Wait < 0 || s.Wait > SuggestionDelay || s.Suggested < 0 || s.Suggested > len(s.Recency) {
+		return false
+	}
+	var seen [6]bool
+	for _, rank := range s.Recency {
+		if rank < 0 || rank > len(s.Recency) || (rank > 0 && seen[rank]) {
+			return false
+		}
+		seen[rank] = true
+	}
+	for rank := 2; rank < len(seen); rank++ {
+		if seen[rank] && !seen[rank-1] {
+			return false
+		}
+	}
+	if s.Suggested > 0 && (s.Recency[s.Suggested-1] == 0 || s.Wait != 0 || s.Cooking) {
+		return false
+	}
+	return s.Item >= 0 && s.Item < len(Furniture) && s.Explore >= 0 && s.Explore < ExploreCycle && s.Scene >= Dress && s.Scene <= Activities && s.HairStyle >= 0 && s.HairStyle < len(styles) && s.EyeColor >= 0 && s.EyeColor < len(eyes) && s.Skin >= 0 && s.Skin < 5 && s.Hair >= 0 && s.Hair < 4 && s.Coat >= 0 && s.Coat < 5 && s.House >= 0 && s.House < len(Names) && s.Chair >= 0 && s.Chair < 6 && s.Facing >= 0 && s.Facing < 4 && s.Ritual >= 0 && s.Ritual < Cycle && s.Travel >= -Steps && s.Travel <= Steps && (s.Scene == Trail || s.Travel == 0)
 }
 
 func (s State) Dressing() bool { return s.Scene == Dress || s.Scene == Wardrobe }
@@ -78,15 +106,30 @@ func (s State) Actions() []string {
 	case Visit:
 		return []string{"Outside", "Buy home", "", ""}
 	case Arrange:
-		return []string{Furniture[s.Item], "Turn chair", "Done", ""}
+		return []string{Furniture[s.Item], "", "Done", ""}
 	case ForestWalk:
 		return []string{"Head home", "", "", ""}
-	default:
-		actions := []string{"Arrange", "Turn chair", "Make cocoa", "Dress", "Forest walk", ""}
-		if s.Ritual < BrewEnd {
-			actions[3] = "Stir"
+	case Decorate:
+		cat, dog := "Adopt cat", "Adopt dog"
+		if s.Cat {
+			cat = "Cat adopted"
 		}
-		return actions
+		if s.Dog {
+			dog = "Dog adopted"
+		}
+		return []string{"Arrange", "Turn chair", "Dress", cat, dog, "Done"}
+	case Activities:
+		stir := ""
+		if s.Ritual < BrewEnd {
+			stir = "Stir"
+		}
+		return []string{ActivityNames[0], ActivityNames[1], ActivityNames[2], ActivityNames[3], ActivityNames[4], stir, "Done"}
+	default:
+		suggestion := ""
+		if s.Suggested > 0 {
+			suggestion = ActivityNames[s.Suggested-1]
+		}
+		return []string{"Decorate", "Actions", suggestion}
 	}
 }
 func (s *State) Act(slot int) bool {
@@ -140,13 +183,45 @@ func (s *State) Act(slot int) bool {
 		}
 		s.Scene = Home
 		s.Explore = 0
+		s.finish(4)
 	case Arrange:
 		switch slot {
 		case 0:
 			s.Item = (s.Item + 1) % len(Furniture)
+		case 2:
+			s.Scene = Home
+		default:
+			return false
+		}
+	case Decorate:
+		switch slot {
+		case 0:
+			s.Scene = Arrange
 		case 1:
 			s.Facing = (s.Facing + 1) % 4
 		case 2:
+			s.Scene = Wardrobe
+		case 3:
+			if s.Cat {
+				return false
+			}
+			s.Cat = true
+		case 4:
+			if s.Dog {
+				return false
+			}
+			s.Dog = true
+		case 5:
+			s.Scene = Home
+		}
+	case Activities:
+		switch {
+		case slot < 5:
+			s.start(slot)
+		case slot == 5 && s.Ritual < BrewEnd:
+			s.Ritual = min(BrewEnd, s.Ritual+40)
+			s.Scene = Home
+		case slot == 6:
 			s.Scene = Home
 		default:
 			return false
@@ -154,22 +229,14 @@ func (s *State) Act(slot int) bool {
 	case Home:
 		switch slot {
 		case 0:
-			s.Scene = Arrange
+			s.Scene = Decorate
 		case 1:
-			s.Facing = (s.Facing + 1) % 4
+			s.Scene = Activities
 		case 2:
-			s.Ritual = 0
-		case 3:
-			if s.Ritual >= BrewEnd {
-				s.Scene = Wardrobe
-				return true
+			if s.Suggested == 0 {
+				return false
 			}
-			s.Ritual = min(BrewEnd, s.Ritual+40)
-		case 4:
-			s.Scene = ForestWalk
-			s.Explore = 0
-		default:
-			return false
+			s.start(s.Suggested - 1)
 		}
 	}
 	return true
@@ -191,8 +258,24 @@ func (s *State) Tick() bool {
 	if s.Scene == Visit || s.Scene == ForestWalk {
 		s.Explore = (s.Explore + 1) % ExploreCycle
 	}
+	if s.Scene >= Home && !s.Cooking && s.Scene != ForestWalk && s.Wait > 0 {
+		s.Wait--
+		if s.Wait == 0 {
+			total := 0
+			for _, weight := range s.Recency {
+				total += weight
+			}
+			if total > 0 {
+				s.Suggested = s.pick(rand.IntN(total))
+				return true
+			}
+		}
+	}
 	if s.Scene == Home {
 		s.Ritual = (s.Ritual + 1) % Cycle
+		if s.Ritual == 0 && s.Cooking {
+			s.finish(s.Recipe)
+		}
 		return s.Ritual == BrewEnd || s.Ritual == WalkEnd || s.Ritual == 0
 	}
 	return false
@@ -223,4 +306,45 @@ func (s *State) Place(p image.Point) bool {
 	}
 	s.Placement[s.Item] = p
 	return true
+}
+
+const SuggestionDelay = 5 * 60 * 60
+
+var ActivityNames = [...]string{"Make cocoa", "Make soup", "Make tea", "Make coffee", "Forest walk"}
+var Recipes = [...]string{"Cocoa", "Soup", "Tea", "Coffee"}
+
+func (s State) Panel() bool { return s.Scene == Decorate || s.Scene == Activities }
+func (s *State) start(i int) {
+	s.Suggested = 0
+	s.Wait = 0
+	s.Cooking = i != 4
+	if i == 4 {
+		s.Scene = ForestWalk
+		s.Explore = 0
+		return
+	}
+	s.Scene = Home
+	s.Ritual = 0
+	s.Recipe = i
+}
+func (s *State) finish(i int) {
+	old := s.Recency[i]
+	for j, rank := range s.Recency {
+		if rank > 0 && (old == 0 || rank < old) {
+			s.Recency[j]++
+		}
+	}
+	s.Recency[i] = 1
+	s.Cooking = false
+	s.Wait = SuggestionDelay
+	s.Suggested = 0
+}
+func (s State) pick(ticket int) int {
+	for i, weight := range s.Recency {
+		if ticket < weight {
+			return i + 1
+		}
+		ticket -= weight
+	}
+	return 0
 }

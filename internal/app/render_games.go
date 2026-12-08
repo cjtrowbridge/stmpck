@@ -348,6 +348,10 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 	}
 	if g.Selected == play.CottageID && !g.setup && !g.paused {
 		names = g.games.Cottage.Actions()
+		if g.drawCottageTools(dst, p) {
+			g.drawCottageMixer(dst, p)
+			return
+		}
 		g.drawCottageMixer(dst, p)
 		if g.cottageTwoRows() {
 			for i, name := range names {

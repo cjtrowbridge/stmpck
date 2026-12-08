@@ -321,7 +321,7 @@ func (g *Game) Update() error {
 		_, wheel := ebiten.Wheel()
 		g.scrollFactories(int(math.Round(-wheel * 45)))
 	}
-	if !g.cottageMix.open && g.mapZoomInput() {
+	if !g.cottageMix.open && !(g.cottagePlaying() && g.games.Cottage.Panel()) && g.mapZoomInput() {
 		return nil
 	}
 	// Single-pointer interactions resume once the pinch has fully ended.
@@ -511,7 +511,7 @@ func (g *Game) begin(x, y float64) {
 			if g.Selected == play.ArcologyID && !g.arcMenu && !g.arcBuild.open && !g.arcBuild.placing && !g.restartConfirm {
 				g.gesture = "arc-map"
 			}
-			if g.cottageInside() {
+			if g.cottageInside() && !g.games.Cottage.Panel() {
 				g.gesture = "cottage-map"
 				if g.games.Cottage.Scene == cottage.Arrange {
 					g.gesture = "cottage-place"

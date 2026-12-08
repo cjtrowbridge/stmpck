@@ -201,8 +201,15 @@ func (p painter) person(s State, x, y, k, face int, mug, sitting bool, lift int)
 		if face >= 2 {
 			side = -7
 		}
-		b(side, -8-lift, 5, 4, cream)
-		b(side+1, -9-lift, 3, 1, umber)
+		cup := [...]int{cream, 0xb95e40, 0x8db896, 0x82a5bd}[s.Recipe]
+		if s.Recipe == 1 {
+			b(side-1, -8-lift, 7, 2, cup)
+			b(side, -6-lift, 5, 2, cup)
+			b(side+4, -10-lift, 1, 3, cream)
+		} else {
+			b(side, -8-lift, 5, 4, cup)
+		}
+		b(side+1, -9-lift, 3, 1, [...]int{umber, 0xe4a24a, 0xb9984d, 0x48332e}[s.Recipe])
 	}
 }
 
@@ -219,8 +226,22 @@ func (p painter) room(s State, t int) {
 	}
 	p.furnishing(s, 3, t)
 	at, face, sit := s.resident()
-	layers := [...]int{2, 1, 0, 4}
+	layers := []int{2, 1, 0, 4}
+	cat, catDir, catRest := petSpot(false, t)
+	dog, dogDir, dogRest := petSpot(true, t)
+	if s.Cat {
+		layers = append(layers, 5)
+	}
+	if s.Dog {
+		layers = append(layers, 6)
+	}
 	depth := func(i int) int {
+		if i == 5 {
+			return cat.Y
+		}
+		if i == 6 {
+			return dog.Y
+		}
 		if i == 4 {
 			if sit {
 				return at.Y + 7
@@ -236,6 +257,14 @@ func (p painter) room(s State, t int) {
 		}
 	}
 	for _, i := range layers {
+		if i == 5 {
+			p.pet(cat, false, catDir, t, catRest)
+			continue
+		}
+		if i == 6 {
+			p.pet(dog, true, dogDir, t, dogRest)
+			continue
+		}
 		if i != 4 {
 			p.furnishing(s, i, t)
 			continue
@@ -248,6 +277,7 @@ func (p painter) room(s State, t int) {
 		p.person(s, at.X, at.Y, 1, face, mug, sit, lift)
 
 	}
+	p.firelight(s, t)
 	if s.Scene == Arrange {
 		q := s.Location(s.Item)
 		for _, dx := range []int{-1, 1} {
@@ -332,11 +362,30 @@ func (p painter) furnishing(s State, item, t int) {
 		p.box(77, 63, 3, 4, shadow)
 		p.box(62, 51, 20, 14, shadow)
 		p.box(65, 55, 10, 7, umber)
-		p.poly(honey, 66, 61, 69, 55, 71, 58, 74, 56, 74, 61)
+		p.poly(0xe47f39, 65, 61, 67+t%2, 55+t%3, 70, 58, 72+t%2, 54+t%3, 75, 61)
+		p.poly(0xffce74, 67, 61, 69, 58-t%2, 71, 60, 73, 57+t%2, 73, 61)
+		p.box(68+t%4, 61, 3, 1, cream)
 		p.oval(77, 48, 4, 4, shadow)
 		p.oval(77, 48, 2, 2, walls[s.House])
 		p.oval(76, 51, 6, 3, 0x586979)
 		p.line(71, 51, 68, 48, shadow)
+		if s.Scene == Home && s.Ritual < BrewEnd {
+			switch s.Recipe {
+			case 1:
+				p.box(69, 47, 12, 5, 0x905840)
+				p.oval(75, 47, 6, 2, honey)
+				p.box(72, 46, 2, 1, leaf)
+				p.line(79, 46, 81, 41, wood)
+			case 2:
+				p.oval(76, 50, 6, 3, 0x8ca879)
+				p.line(71, 49, 68, 46, 0x8ca879)
+				p.box(74, 46, 4, 1, cream)
+			case 3:
+				p.poly(0xabb8ae, 72, 43, 79, 43, 80, 47, 78, 48, 80, 52, 71, 52, 73, 48)
+				p.box(75, 41, 2, 2, shadow)
+				p.line(80, 45, 82, 48, shadow)
+			}
+		}
 		if s.Scene == Home && s.Ritual < BrewEnd {
 			p.line(71, 44, 69+t%3, 40, cream)
 		}
@@ -368,6 +417,18 @@ func Paint(dst *image.RGBA, s State, style, t int) {
 		for i := 0; i < 6; i++ {
 			p.oval(63-i*6-shift%6, 101+i/2+i%2, 1, 1, frost)
 		}
+		if s.Dog {
+			n := s.Explore / 3 % 48
+			dx := n
+			if n >= 24 {
+				dx = 48 - n
+			}
+			d := 1
+			if n > 24 {
+				d = -1
+			}
+			p.pet(image.Pt(79+dx, 99-abs(4-s.Explore/4%9)), true, d, s.Explore/4, false)
+		}
 		p.person(s, 72, 100-s.Explore/10%2, 1, 0, false, false, 0)
 	case Trail:
 		offset := 0
@@ -382,6 +443,9 @@ func Paint(dst *image.RGBA, s State, style, t int) {
 		p.exterior(s.House, 74-offset, t)
 		p.person(s, 46, 105-abs(s.Travel)/6%2, 1, 0, false, false, 0)
 	default:
+		if s.Panel() {
+			s.Scene = Home
+		}
 		p.room(s, t)
 	}
 }
