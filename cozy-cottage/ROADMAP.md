@@ -17,11 +17,11 @@ The first playthrough goes from dressing for the cold to settling in with cocoa.
 
 ## Cottage architecture and appearance
 
-- [ ] Build the grey-brick folly with directional slate courses on its cross-gables, clear windows between buttresses and a Victorian glass sun-nook. [plans/current/gothic-folly.md](plans/current/gothic-folly.md)
-- [ ] Choose hair style, hair color and eye color independently and retain the look when returning home. [plans/current/winter-appearance.md](plans/current/winter-appearance.md)
-- [ ] Show windblown chimney smoke on all seven exteriors. [plans/current/chimney-smoke.md](plans/current/chimney-smoke.md)
-- [ ] Shape the thatched cottage around a steep, layered reed roof and low sheltered facade. [plans/current/thatch.md](plans/current/thatch.md)
-- [ ] Embed the underground home in a sod bank with snowy shoulders, a green crown, stone steps and matching interior and exterior joinery. [plans/current/sod-bank.md](plans/current/sod-bank.md)
+- [x] Build the grey-brick folly with directional slate courses on its cross-gables, clear windows between buttresses and a Victorian glass sun-nook. [plans/past/gothic-folly.md](plans/past/gothic-folly.md)
+- [x] Choose hair style, hair color and eye color independently and retain the look when returning home. [plans/past/winter-appearance.md](plans/past/winter-appearance.md)
+- [x] Show windblown chimney smoke on all seven exteriors. [plans/past/chimney-smoke.md](plans/past/chimney-smoke.md)
+- [x] Shape the thatched cottage around a steep, layered reed roof and low sheltered facade. [plans/past/thatch.md](plans/past/thatch.md)
+- [x] Embed the underground home in a sod bank with snowy shoulders, a green crown, stone steps and matching interior and exterior joinery. [plans/past/sod-bank.md](plans/past/sod-bank.md)
 
 ## Further decorating
 
