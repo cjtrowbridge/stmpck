@@ -169,9 +169,7 @@ func TestDirectionalPassengerStops(t *testing.T) {
 	if json.Unmarshal(raw, &resumed) != nil || !resumed.Valid() {
 		t.Fatal("mixed destinations failed to resume")
 	}
-	for range 3 {
-		resumed.tickLift()
-	}
+	resumed.tickLift()
 	if resumed.People[0].Travel.Riding || resumed.People[0].Travel.Level != -2 || !resumed.People[7].Travel.Riding || !resumed.People[8].Travel.Riding || resumed.People[9].Travel.Wait == 0 {
 		t.Fatal("intermediate exchange")
 	}
@@ -279,9 +277,7 @@ func TestAdjacentShaftQueuesAndRemoval(t *testing.T) {
 	check(12, 0)
 	s.ToggleStop(col+1, Street-2)
 	check(6, 6)
-	for range 2 {
-		s.tickLift()
-	}
+	s.tickLift()
 	eastRide := 0
 	for _, p := range s.People {
 		if p.Travel.Riding && p.Travel.Column() == col+1 {

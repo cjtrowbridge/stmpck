@@ -209,6 +209,7 @@ func (s *Settlement) Workplace(p *Resident) int {
 }
 
 func (s *Settlement) tickLift() {
+	passengers := false
 	for i := range s.People {
 		p := &s.People[i]
 		t := &p.Travel
@@ -227,10 +228,7 @@ func (s *Settlement) tickLift() {
 				}
 			}
 		case t.Riding:
-			if s.CarPositionAt(t.Column(), false, t.Car) == (t.Destination-s.LobbyRow())*FloorTicks {
-				t.Riding = false
-				t.Level = t.Destination - s.LobbyRow()
-			}
+			// The passenger service clock handles drop-offs at every landing.
 		case t.Wait > 0:
 			t.Wait = min(t.Wait+1, DayTicks*100)
 		case t.EntryTicks > 0:
@@ -252,13 +250,21 @@ func (s *Settlement) tickLift() {
 				}
 			}
 		}
+		if t.Wait > 0 || t.Riding {
+			passengers = true
+		}
 	}
-	s.dispatchPassengers()
+	if passengers {
+		// Each settlement tick spans two simulated minutes.
+		for range 2 {
+			s.dispatchPassengers()
+		}
+	}
 }
 func direction(from, to int) int { return max(-1, min(1, to-from)) }
 
 // Keep saved positions in their original units. A passenger car travels one
-// landing per tick, including the remaining fraction of a legacy in-flight trip.
+// landing per service step, including the remaining fraction of a legacy in-flight trip.
 func movePassengerCar(position *int, dir int) {
 	step := FloorTicks
 	if rem := (*position * dir) % FloorTicks; rem != 0 {
@@ -299,6 +305,11 @@ func (s *Settlement) dispatchPassengers() {
 			waiting = append(waiting, i)
 		}
 		if t.Riding {
+			if s.CarPositionAt(t.Column(), false, t.Car) == (t.Destination-s.LobbyRow())*FloorTicks {
+				t.Riding = false
+				t.Level = t.Destination - s.LobbyRow()
+				continue
+			}
 			active = true
 			loads[t.Column()][t.Car]++
 			dirs[t.Column()][t.Car] = int8(direction(s.LobbyRow()+t.Level, t.Destination))

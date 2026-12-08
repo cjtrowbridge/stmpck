@@ -421,3 +421,7 @@ The deterministic native rush-hour test requests 160 simultaneous trips in both 
 The eight-seat limit, independent drop-offs and disabled stops remain covered. An occupied car at a landing boards compatible waiting passengers before idle cars are dispatched. Passing-car tests cover a saved position between landings. The forty-car bank cleared even synchronized demand promptly, so shifts and stair routing retain their existing behavior. The measurements describe this workload, not an observation of the player's save.
 
 Firefox resumed a forty-car settlement with forty queued residents and confirmed all reached the hostel. The native suite passed. The canonical publisher verified Linux, WebAssembly and Android artifacts at cc21856. A Pixel 4a on build 28 offered the update and downloaded the identical build 88 APK.
+
+### Passenger travel in tall arcologies
+
+Passenger dispatch now runs two one-minute service steps per two-minute settlement tick. Both steps check boarding and drop-offs at each landing. Freight, stairs, walking and the settlement calendar continue on their existing clocks. The native twenty-floor nonstop test reached the top in ten ticks (twenty simulated minutes). The existing 160-passenger rush benchmark recorded 90th-percentile boarding at tick indices 52, 11 and 1 with one, four and forty cars respectively, previously 104, 23 and 3. The last arrivals occurred at indices 60, 16 and 3, previously 120, 32 and 7. These indices start at zero and the benchmark observes trips at tick boundaries.

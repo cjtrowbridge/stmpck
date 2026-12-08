@@ -88,7 +88,6 @@ func TestPassingPassengerCarFromOlderSave(t *testing.T) {
 	if s.Cars[col].Position != -FloorTicks {
 		t.Fatal("skipped landing")
 	}
-	s.tickLift()
 	p := s.People[1].Travel
 	if !p.Riding || p.Column() != col || p.Car != 0 {
 		t.Fatal("passing car left a rider", p)
@@ -99,5 +98,30 @@ func TestPassingPassengerCarFromOlderSave(t *testing.T) {
 		if p.Travel.Riding || p.Travel.Level != -2 {
 			t.Fatal("missed destination")
 		}
+	}
+}
+
+func TestTwentyFloorPassengerTrip(t *testing.T) {
+	s := New(true)
+	s.PeakResidents = 50
+	s.Cash = 150_000_000
+	col := s.East + 1
+	for level := 1; level <= 20; level++ {
+		s.ExpandSky()
+		if !s.Build((s.LobbyRow()-level)*Cols+col, Lift) {
+			t.Fatal("extend shaft", level)
+		}
+	}
+	dest := s.LobbyRow() - 20
+	s.People = []Resident{{Home: dest*Cols + col - 1, Travel: Passenger{Shaft: col + 1, Riding: true, Destination: dest}}}
+	for tick := 1; tick <= 10; tick++ {
+		s.tickLift()
+		if pos := s.CarPositionAt(col, false, 0); pos != -2*tick*FloorTicks {
+			t.Fatalf("tick %d: position %d", tick, pos)
+		}
+	}
+	s.tickLift()
+	if p := s.People[0].Travel; p.Level != -20 || p.Riding {
+		t.Fatal("missed twentieth floor", p)
 	}
 }
