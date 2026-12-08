@@ -7,6 +7,7 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Brick](brick.md)
 - [Caliban](caliban.md)
 - [Cluster](cluster.md)
+- [Cozy Cottage](../../cozy-cottage/ROADMAP.md)
 - [Crossing](crossing.md)
 - [Deduction](deduction.md)
 - [Canonize deliverable-driven engineering](deliverable-driven-engineering.md)

@@ -1,0 +1,121 @@
+// Package cottage holds the offline rules for Cozy Cottage.
+package cottage
+
+const (
+	Dress = iota
+	Trail
+	Visit
+	Home
+)
+
+var Names = [...]string{"Gothic folly", "Thatched cottage", "Rammed-earth pyramid", "Superadobe cottage", "Brick cottage", "Log cabin", "Underground home"}
+
+const (
+	BrewEnd = 180
+	WalkEnd = 300
+	Cycle   = 1800
+	Steps   = 48
+)
+
+type State struct {
+	Scene, Skin, Hair, Coat int
+	House, Chair, Facing    int
+	// Travel is a signed countdown to the adjacent cottage.
+	Travel, Ritual int
+}
+
+func New() State { return State{Chair: 0} }
+
+func (s State) Valid() bool {
+	return s.Scene >= Dress && s.Scene <= Home && s.Skin >= 0 && s.Skin < 5 && s.Hair >= 0 && s.Hair < 4 && s.Coat >= 0 && s.Coat < 5 && s.House >= 0 && s.House < len(Names) && s.Chair >= 0 && s.Chair < 6 && s.Facing >= 0 && s.Facing < 4 && s.Ritual >= 0 && s.Ritual < Cycle && s.Travel >= -Steps && s.Travel <= Steps && (s.Scene == Trail || s.Travel == 0)
+}
+
+func (s State) Actions() [4]string {
+	switch s.Scene {
+	case Dress:
+		return [4]string{"Skin", "Hair", "Coat", "Set out"}
+	case Trail:
+		return [4]string{"Previous", "Inspect", "Next", ""}
+	case Visit:
+		return [4]string{"Outside", "Buy home", "", ""}
+	default:
+		actions := [4]string{"Move chair", "Turn chair", "Make cocoa", ""}
+		if s.Ritual < BrewEnd {
+			actions[3] = "Stir"
+		}
+		return actions
+	}
+}
+func (s *State) Act(slot int) bool {
+	if slot < 0 || slot > 3 || s.Travel != 0 {
+		return false
+	}
+	switch s.Scene {
+	case Dress:
+		switch slot {
+		case 0:
+			s.Skin = (s.Skin + 1) % 5
+		case 1:
+			s.Hair = (s.Hair + 1) % 4
+		case 2:
+			s.Coat = (s.Coat + 1) % 5
+		case 3:
+			s.Scene = Trail
+		}
+	case Trail:
+		switch slot {
+		case 0:
+			s.Travel = -Steps
+		case 1:
+			s.Scene = Visit
+		case 2:
+			s.Travel = Steps
+		default:
+			return false
+		}
+	case Visit:
+		switch slot {
+		case 0:
+			s.Scene = Trail
+		case 1:
+			s.Scene = Home
+		default:
+			return false
+		}
+	case Home:
+		switch slot {
+		case 0:
+			s.Chair = (s.Chair + 1) % 6
+		case 1:
+			s.Facing = (s.Facing + 1) % 4
+		case 2:
+			s.Ritual = 0
+		case 3:
+			if s.Ritual >= BrewEnd {
+				return false
+			}
+			s.Ritual = min(BrewEnd, s.Ritual+40)
+		}
+	}
+	return true
+}
+
+// Tick reports milestones worth checkpointing. No elapsed-wall-time catch-up.
+func (s *State) Tick() bool {
+	if s.Travel != 0 {
+		dir := 1
+		if s.Travel < 0 {
+			dir = -1
+		}
+		s.Travel -= dir
+		if s.Travel == 0 {
+			s.House = (s.House + dir + len(Names)) % len(Names)
+			return true
+		}
+	}
+	if s.Scene == Home {
+		s.Ritual = (s.Ritual + 1) % Cycle
+		return s.Ritual == BrewEnd || s.Ritual == WalkEnd || s.Ritual == 0
+	}
+	return false
+}

@@ -2,6 +2,7 @@
 package app
 
 import (
+	cottage "ebe-boilerplate/cozy-cottage"
 	"image"
 	"image/color"
 	"math"
@@ -23,6 +24,7 @@ import (
 )
 
 type Game struct {
+	cottageCanvas                                                   cottageCanvas
 	salvageUI                                                       salvagePanel
 	wideSalvage                                                     bool
 	shoreMenu                                                       bool
@@ -119,13 +121,23 @@ func (g *Game) Update() error {
 		g.pressed = false
 	}
 	suspended := g.pendingSuspend.Swap(false)
-	inactive := !ebiten.IsFocused() || (g.Selected == play.ArcologyID && g.away.Load())
+	inactive := !ebiten.IsFocused() || ((g.Selected == play.ArcologyID || g.Selected == play.CottageID) && g.away.Load())
 	if inactive && !suspended && !g.away.Load() && g.Selected == play.ArcologyID && g.games.Arcology.DontPause && !g.Settings && !g.setup && !g.restartConfirm {
 		g.pressed = false
 		g.arcTapTime = time.Time{}
 		if !g.paused && !(g.arcMenu && g.arcSpeedMenu) {
 			g.persistTick(g.updateExpansion())
 		}
+		return nil
+	}
+	// Keep the occupied cottage alive beside other desktop windows. A suspended
+	// mobile app and the tour retain the ordinary pause behavior.
+	if inactive && !suspended && !g.away.Load() && g.Selected == play.CottageID && g.games.Cottage.Scene == cottage.Home && !g.paused && !g.setup && !g.Settings {
+		g.pressed = false
+		if g.Autoplay() {
+			g.tick++
+		}
+		g.tickCottage()
 		return nil
 	}
 	if suspended || inactive {

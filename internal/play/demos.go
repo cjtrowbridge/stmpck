@@ -9,6 +9,9 @@ func NewDemonstrations() Collection {
 	for id := 0; id < Count; id++ {
 		c.New(id, 0, uint64(id+11))
 	}
+	for _, slot := range []int{0, 2, 3, 1, 1} {
+		c.Cottage.Act(slot)
+	}
 	c.Snake.Running = true
 	c.Bounce.Serve()
 	c.Bloom = BloomDemonstration(0)
@@ -25,6 +28,10 @@ func NewDemonstrations() Collection {
 	return c
 }
 func (c *Collection) Demonstrate(n int) {
+	c.Cottage.Tick()
+	if n == 360 {
+		c.Cottage.Act(1)
+	}
 	if n%40 == 0 {
 		c.Merge.Move([4]int{0, 3, 2, 1}[(n/40)%4])
 	}

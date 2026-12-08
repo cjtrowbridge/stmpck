@@ -2,6 +2,7 @@ package play
 
 import (
 	"ebe-boilerplate/arcology"
+	cottage "ebe-boilerplate/cozy-cottage"
 	"ebe-boilerplate/robinson"
 	"ebe-boilerplate/salvagecorps"
 	"encoding/json"
@@ -10,6 +11,7 @@ import (
 )
 
 type Collection struct {
+	Cottage          cottage.State
 	ArcBuildTab      int `json:",omitempty"`
 	ArcFactoryScroll int `json:",omitempty"`
 
@@ -83,6 +85,8 @@ func (c *Collection) New(id, option int, seed uint64) {
 		c.Wave = NewWave(seed)
 	case CrossingID:
 		c.Crossing = NewCrossing(seed)
+	case CottageID:
+		c.Cottage = cottage.New()
 	case ArcologyID:
 		c.OtherSites = nil
 		c.Cargo = nil
@@ -139,7 +143,7 @@ func Decode(data []byte) (Collection, error) {
 }
 func (c *Collection) Validate() error {
 	bad := func() error { return errors.New("invalid game save") }
-	if c.Version != 1 {
+	if c.Version != 1 || (c.Ready[CottageID] && !c.Cottage.Valid()) {
 		return bad()
 	}
 	if c.Ready[0] {

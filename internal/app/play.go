@@ -1,6 +1,7 @@
 package app
 
 import (
+	cottage "ebe-boilerplate/cozy-cottage"
 	"fmt"
 	"image"
 	"math"
@@ -161,7 +162,7 @@ func (g *Game) Open(row int) {
 	if id >= play.CalibanID {
 		g.paused = true
 	}
-	if id == play.DeductionID || id == play.ShiftID || id == play.ClusterID || id == play.RobinsonID || id == play.SalvageID || id == play.ArcologyID {
+	if id == play.DeductionID || id == play.ShiftID || id == play.ClusterID || id == play.RobinsonID || id == play.SalvageID || id == play.ArcologyID || id == play.CottageID {
 		g.paused = false
 	}
 	g.restartConfirm = false
@@ -303,6 +304,18 @@ func (g *Game) gameRect() (x, y, w, h float64) {
 	return
 }
 func (g *Game) gameAction(slot int) {
+	if g.Selected == play.CottageID && !g.setup && !g.paused && !g.restartConfirm {
+		s := &g.games.Cottage
+		scene := s.Scene
+		if s.Act(slot) {
+			g.cursor = slot
+			if s.Scene != scene {
+				g.cursor = 0
+			}
+			g.saveGames()
+		}
+		return
+	}
 	if g.Selected == play.SalvageID && !g.setup && g.salvageUI.open {
 		return
 	}
@@ -390,6 +403,20 @@ func (g *Game) direction(d int) {
 		return
 	}
 	if g.Selected >= play.FlowID {
+		if g.Selected == play.CottageID {
+			actions := g.games.Cottage.Actions()
+			step := 1
+			if d <= 1 {
+				step = -1
+			}
+			for i := 0; i < 4; i++ {
+				g.cursor = (g.cursor + step + 4) % 4
+				if actions[g.cursor] != "" {
+					break
+				}
+			}
+			return
+		}
 		g.additionDirection(d)
 		return
 	}
@@ -456,6 +483,10 @@ func (g *Game) confirmGame() {
 		return
 	}
 	if g.Selected >= play.FlowID {
+		if g.Selected == play.CottageID {
+			g.gameAction(g.cursor)
+			return
+		}
 		g.additionConfirm()
 		g.saveGames()
 		return
@@ -595,6 +626,9 @@ func (g *Game) playTap(x, y float64) {
 		return
 	}
 	if g.Selected >= play.FlowID {
+		if g.Selected == play.CottageID {
+			return
+		}
 		g.additionTap(x, y)
 		return
 	}
@@ -702,6 +736,9 @@ func (g *Game) updatePlay(up, down, left, right, enter bool) {
 	switch g.Selected {
 	case play.SalvageID:
 		changed = g.games.Salvage.Tick()
+	case play.CottageID:
+		g.tickCottage()
+		return
 	case play.SnakeID:
 		changed = g.games.Snake.Tick()
 	case play.TerritoryID:
@@ -775,6 +812,28 @@ func (g *Game) statusText() string {
 		return "Paused - press play to resume"
 	}
 	if g.Selected >= play.FlowID {
+		if g.Selected == play.CottageID {
+			s := g.games.Cottage
+			switch s.Scene {
+			case cottage.Dress:
+				return "Choose your winter look"
+			case cottage.Trail:
+				if s.Travel != 0 {
+					return "Walking the forest path"
+				}
+				return cottage.Names[s.House]
+			case cottage.Visit:
+				return cottage.Names[s.House] + " / For sale"
+			default:
+				if s.Ritual < cottage.BrewEnd {
+					return "Cocoa on the stove"
+				}
+				if s.Ritual < cottage.WalkEnd {
+					return "Carrying the mug"
+				}
+				return "Settled in with cocoa"
+			}
+		}
 		return g.additionStatus()
 	}
 	switch g.Selected {
@@ -844,6 +903,15 @@ func (g *Game) territorySwipe(x, y, endX, endY float64) {
 	from := play.Point{X: (x - bx) / bw, Y: (y - by) / bh}
 	to := play.Point{X: (endX - bx) / bw, Y: (endY - by) / bh}
 	if g.games.Territory.OrderBetween(1, from, to) {
+		g.saveGames()
+	}
+}
+
+func (g *Game) tickCottage() {
+	if g.games.Cottage.Tick() {
+		if g.games.Cottage.Actions()[g.cursor] == "" {
+			g.cursor = 0
+		}
 		g.saveGames()
 	}
 }

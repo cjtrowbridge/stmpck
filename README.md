@@ -4,7 +4,7 @@ STMPCK (pronounced “stimpack”) is a collection of small games for self-direc
 
 Designed primarily for neurodivergent people and welcoming to everyone, STMPCK brings a demoscene approach to familiar game mechanics: the simplest possible codebase and app, capable of experiences ranging from monochrome wireframes to extravagant audiovisual delight.
 
-It contains twenty-one playable games: Merge, Snake, Territory, Linear, Bounce, Flow, Caliban, Bloom, Echo, Brick, Planets, Drift, Stack, Deduction, Bubble Volley, Wave, Crossing, Shift, Robinson, Salvage Corps, and Arcology. They share bundled gameplay sprite previews, eight bounded intensity levels, emoji sorting tabs, and local session saves. Selecting a card opens setup. Players explicitly start or resume a saved game. The thirteen games added between the original five and Robinson await phone testing. Robinson’s opening level has been played through on a Pixel 4a. The principles below are binding design commitments, not a claim that all release requirements are complete.
+It contains twenty-two playable games: Merge, Snake, Territory, Linear, Bounce, Flow, Caliban, Bloom, Echo, Brick, Planets, Drift, Stack, Deduction, Bubble Volley, Wave, Crossing, Shift, Robinson, Salvage Corps, Arcology, and Cozy Cottage. They share bundled gameplay sprite previews, eight bounded intensity levels, emoji sorting tabs, and local session saves. Selecting a card opens setup. Players explicitly start or resume a saved game. The thirteen games added between the original five and Robinson await phone testing. Robinson’s opening level has been played through on a Pixel 4a. The principles below are binding design commitments, not a claim that all release requirements are complete.
 
 ## Foundational principles and promises
 
@@ -39,6 +39,8 @@ Global popularity needs an honest source compatible with no gameplay surveillanc
 [Salvage Corps](salvagecorps/README.md) opens in a procedural spacecraft yard. Choose a wreck, sort galley scrap and recover a membrane cassette to bring its water recycler online. Flight and the additional life paths are in design.
 
 [Arcology](arcology/README.md) opens with a choice of founding charter. Build apartments and rooftop farms, trade food, manage water and inspect residents’ budgets. Regional connections are planned.
+
+In [Cozy Cottage](cozy-cottage/README.md), dress for the snow, tour seven forest homes, and choose where your little self settles in with cocoa.
 
 ## Engineering method
 

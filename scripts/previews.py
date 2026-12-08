@@ -25,7 +25,7 @@ ASSETS = ROOT / "internal/preview/assets"
 
 
 def source_digest():
-    paths = sorted({*ROOT.glob("internal/play/*.go"), *ROOT.glob("arcology/**/*.go"), *ROOT.glob("robinson/**/*.go"), *ROOT.glob("robinson/view/*.svg"), *ROOT.glob("salvagecorps/**/*.go"), *ROOT.glob("salvagecorps/**/*.svg"), *ROOT.glob("internal/app/render*.go"), *ROOT.glob("internal/presentation/*.go"),
+    paths = sorted({*ROOT.glob("internal/play/*.go"), *ROOT.glob("arcology/**/*.go"), *ROOT.glob("cozy-cottage/*.go"), *ROOT.glob("robinson/**/*.go"), *ROOT.glob("robinson/view/*.svg"), *ROOT.glob("salvagecorps/**/*.go"), *ROOT.glob("salvagecorps/**/*.svg"), *ROOT.glob("internal/app/render*.go"), *ROOT.glob("internal/presentation/*.go"),
                     ROOT / "internal/app/game.go", ROOT / "internal/menu/state.go",
                     ROOT / "internal/app/draw.go", ROOT / "internal/app/effects.go",
                     ROOT / "internal/app/preview_capture.go", ROOT / "internal/preview/assets.go",

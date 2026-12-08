@@ -103,7 +103,7 @@ func TestWorldwideAndDiscovery(t *testing.T) {
 	s := New()
 	s.RecordPlay(3)
 	s.SetTab(Worldwide)
-	if s.HasGlobalRanking || !slices.Equal(s.Order(), []int{1, 12, 13, 0, 9, 15, 4, 11, 16, 8, 14, 3, 17, 7, 2, 10, 5, 6, 18, 19, 20}) {
+	if s.HasGlobalRanking || !slices.Equal(s.Order(), []int{1, 12, 13, 0, 9, 15, 4, 11, 16, 8, 14, 3, 17, 7, 2, 10, 5, 6, 18, 19, 20, 21}) {
 		t.Fatal("placeholder order", s.Order())
 	}
 	if s.SetGlobalRanking([]int{0, 1, 1, 3, 4}) || s.SetGlobalRanking([]int{0}) {

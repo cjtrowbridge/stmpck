@@ -28,6 +28,10 @@ func (g *Game) renderGame(dst *ebiten.Image, c *play.Collection, id int, x, y, w
 	if w <= 0 || h <= 0 {
 		return
 	}
+	if id == play.CottageID {
+		g.drawCottage(dst, c.Cottage, x, y, w, h, active)
+		return
+	}
 	if id == play.ArcologyID {
 		g.arcScene(dst, &c.Arcology, x, y, w, h, p, active)
 		return
@@ -236,6 +240,8 @@ func (g *Game) setupLabels() []string {
 		return []string{"Partnership", "Resident co-op"}
 	case play.RobinsonID:
 		return []string{"Shore camp"}
+	case play.CottageID:
+		return []string{"Dress for the snow"}
 	case play.SalvageID:
 		return []string{"Explore the yard"}
 	case play.BrickID:
@@ -339,6 +345,10 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 			}
 		}
 	}
+	if g.Selected == play.CottageID && !g.setup && !g.paused {
+		actions := g.games.Cottage.Actions()
+		names = actions[:]
+	}
 	if g.restartConfirm {
 		names = []string{"Confirm", "Cancel", "", ""}
 	}
@@ -365,6 +375,9 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 			continue
 		}
 		rect(dst, x+4, y, w-8, 48, p.panel)
+		if g.Selected == play.CottageID && !g.setup && !g.paused && i == g.cursor {
+			vector.StrokeRect(dst, float32(x+4), float32(y), float32(w-8), 48, 2, p.a, false)
+		}
 		if g.Selected == play.ArcologyID && !g.setup && !g.restartConfirm && i == 0 {
 			cx := x + w/2 - 6
 			vector.StrokeRect(dst, float32(cx), float32(y+6), 12, 12, 1, p.ink, false)
