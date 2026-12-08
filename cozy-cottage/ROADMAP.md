@@ -62,8 +62,8 @@ All seven homes can be chosen immediately. The occupied cottage runs while its d
 
 ## Room controls
 
-- [ ] Move the chair directly. [plans/current/move-chair.md](plans/current/move-chair.md)
-- [ ] Control the radio in the cottage mixer. [plans/current/radio-mixer.md](plans/current/radio-mixer.md)
-- [ ] Replace the cottage radio popup with a movable playback toolbar and show song credits only there. [plans/current/radio-toolbar.md](plans/current/radio-toolbar.md)
-- [ ] Walk through the cottage door. [plans/current/walk-door.md](plans/current/walk-door.md)
-- [ ] Double the maximum wind and fire volume. [plans/current/ambient-gain.md](plans/current/ambient-gain.md)
+- [x] Move the chair directly. [plans/past/move-chair.md](plans/past/move-chair.md)
+- [x] Control the radio in the cottage mixer. [plans/past/radio-mixer.md](plans/past/radio-mixer.md)
+- [x] Replace the cottage radio popup with a movable playback toolbar and show song credits only there. [plans/past/radio-toolbar.md](plans/past/radio-toolbar.md)
+- [x] Walk through the cottage door. [plans/past/walk-door.md](plans/past/walk-door.md)
+- [x] Double the maximum wind and fire volume. [plans/past/ambient-gain.md](plans/past/ambient-gain.md)

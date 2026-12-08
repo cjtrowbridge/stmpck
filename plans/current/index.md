@@ -29,8 +29,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
-- [Move the chair directly](../../cozy-cottage/plans/current/move-chair.md)
-- [Control the radio in the cottage mixer](../../cozy-cottage/plans/current/radio-mixer.md)
-- [Movable radio toolbar](../../cozy-cottage/plans/current/radio-toolbar.md)
-- [Walk through the cottage door](../../cozy-cottage/plans/current/walk-door.md)
-- [Double the maximum wind and fire volume](../../cozy-cottage/plans/current/ambient-gain.md)
