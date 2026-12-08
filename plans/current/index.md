@@ -3,7 +3,6 @@
 Active planning, implementation or specific outstanding acceptance. Each plan states its remaining work and closure condition. Completed implementation requirements live in past even when a parent still has acceptance work.
 
 - [Bloom](bloom.md)
-- [Acorn and Diehard](bloom-acorn-diehard.md)
 - [Breathing borders and progressive sparkles](breathing-sparkles.md)
 - [Brick](brick.md)
 - [Caliban](caliban.md)

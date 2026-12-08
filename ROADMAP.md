@@ -326,7 +326,7 @@ A cellular-automaton sandbox based on Conway's Game of Life, with Bloom as the S
 - [x] **Recognizable preview patterns:** Gallery playback cycles Glider, Blinker, Toad, Beacon, Block, and Pulsar every two seconds, evolving each with the actual simulation. Still-preview intensity levels freeze playback. Plan: [plans/past/bloom-preview-patterns.md](plans/past/bloom-preview-patterns.md).
 - [x] **Pattern picker and placement:** Patterns, P, or controller right shoulder opens a paused popup with named visual thumbnails. Choose a pattern and grid position, inspect its placement preview, then Place/confirm or Cancel/Back. Centered stamps wrap around edges and add live cells without erasing existing ones. Keyboard/controller navigation is supported; native screen-reader verification remains pending. Plan: [plans/past/bloom-pattern-picker.md](plans/past/bloom-pattern-picker.md).
 - [x] **Additional insertable patterns:** Add Lightweight spaceship, Pentadecathlon and R-pentomino to the paused picker. Plan: [plans/past/bloom-additional-stamps.md](plans/past/bloom-additional-stamps.md).
-- [ ] **Acorn and Diehard:** Add both seven-cell seeds to the paused picker. Plan: [plans/current/bloom-acorn-diehard.md](plans/current/bloom-acorn-diehard.md).
+- [x] **Acorn and Diehard:** Add both seven-cell seeds to the paused picker. Plan: [plans/past/bloom-acorn-diehard.md](plans/past/bloom-acorn-diehard.md).
 
 ### Echo
 
