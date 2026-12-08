@@ -4,4 +4,4 @@ This plan owns the [room view requirement](../../ROADMAP.md#room-view). Fill the
 
 Use the existing pixel painter, input dispatch and pinch tracker. Check seven architectural silhouettes and their cutaways, viewport clipping and gesture anchoring, then review previews, validate builds, publish and check the test phone. Camera movement is local to the view.
 
-Implementation, browser playthrough and canonical validation passed. See the [room view journal](../../journal/room-view.md). The development publication and Pixel gesture checks are pending.
+Implementation, browser playthrough and canonical validation passed. See the [room view journal](../../journal/room-view.md). Publication, Pixel 4a save compatibility, two-finger zoom, one-finger drag and recenter checks also passed.

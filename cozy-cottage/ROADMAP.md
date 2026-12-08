@@ -13,7 +13,7 @@ The first playthrough goes from dressing for the cold to settling in with cocoa.
 
 ## Room view
 
-- [ ] Fill the play area, raise the room by 50%, integrate architectural openings and support indoor zoom and pan. [plans/current/room-view.md](plans/current/room-view.md)
+- [x] Fill the play area, raise the room by 50%, integrate architectural openings and support indoor zoom and pan. [plans/past/room-view.md](plans/past/room-view.md)
 
 ## Further decorating
 
