@@ -235,7 +235,7 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Clear passenger rush-hour queues with faster trips and shared directional dispatch. [plans/past/passenger-rush.md](plans/past/passenger-rush.md)
 
-- [ ] Halve passenger elevator travel time for taller arcologies. [plans/current/tall-passenger-service.md](plans/current/tall-passenger-service.md)
+- [x] Halve passenger elevator travel time for taller arcologies. [plans/past/tall-passenger-service.md](plans/past/tall-passenger-service.md)
 
 ## Manufacturing and semiconductors
 
