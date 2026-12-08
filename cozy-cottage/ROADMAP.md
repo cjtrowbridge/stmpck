@@ -72,5 +72,5 @@ All seven homes can be chosen immediately. The occupied cottage runs while its d
 
 ## Books and reading
 
-- [ ] Place a bookshelf in Decorate. [plans/current/bookshelf.md](plans/current/bookshelf.md)
-- [ ] Let the resident fetch a book and read in their chair. [plans/current/reading.md](plans/current/reading.md)
+- [x] Place a bookshelf in Decorate. [plans/past/bookshelf.md](plans/past/bookshelf.md)
+- [x] Let the resident fetch a book and read in their chair. [plans/past/reading.md](plans/past/reading.md)
