@@ -26,10 +26,10 @@ The first playthrough goes from dressing for the cold to settling in with cocoa.
 
 ## Everyday cottage life
 
-- [ ] Explore each room on a tour. [plans/current/inspection.md](plans/current/inspection.md)
-- [ ] Place furnishings freely and zoom with the wheel. [plans/current/placement.md](plans/current/placement.md)
-- [ ] Walk in the forest and head home at any time. [plans/current/forest-walk.md](plans/current/forest-walk.md)
-- [ ] Mix offline wind, snow and fire. [plans/current/ambience.md](plans/current/ambience.md)
+- [x] Explore each room on a tour. [plans/past/inspection.md](plans/past/inspection.md)
+- [x] Place furnishings freely and zoom with the wheel. [plans/past/placement.md](plans/past/placement.md)
+- [x] Walk in the forest and head home at any time. [plans/past/forest-walk.md](plans/past/forest-walk.md)
+- [x] Mix offline wind, snow and fire. [plans/past/ambience.md](plans/past/ambience.md)
 
 ## Further decorating
 
