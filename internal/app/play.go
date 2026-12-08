@@ -262,7 +262,11 @@ func (g *Game) shoreWide() bool {
 func (g *Game) gameRect() (x, y, w, h float64) {
 	x, w = g.cardBounds()
 	if g.Selected == play.CottageID {
-		return 0, menu.Header, float64(g.width), max(1., float64(g.height-menu.Header-98))
+		bottom := 98
+		if g.cottageDressing() {
+			bottom += 52
+		}
+		return 0, menu.Header, float64(g.width), max(1., float64(g.height-menu.Header-bottom))
 	}
 	y = menu.Header + 8
 	if g.Selected == play.ArcologyID {
@@ -416,8 +420,11 @@ func (g *Game) direction(d int) {
 			if d <= 1 {
 				step = -1
 			}
-			for i := 0; i < 4; i++ {
-				g.cursor = (g.cursor + step + 4) % 4
+			if g.cottageDressing() && (d == 1 || d == 3) {
+				step *= 3
+			}
+			for range actions {
+				g.cursor = (g.cursor + step + len(actions)) % len(actions)
 				if actions[g.cursor] != "" {
 					break
 				}
@@ -531,6 +538,17 @@ func (g *Game) optionCount() int {
 	return len(g.setupLabels())
 }
 func (g *Game) playTap(x, y float64) {
+	if g.cottageDressing() {
+		for i := range g.games.Cottage.Actions() {
+			if image.Pt(int(x), int(y)).In(g.dressButton(i)) {
+				g.gameAction(i)
+				return
+			}
+		}
+		if y >= float64(g.height-114) {
+			return
+		}
+	}
 	if g.cottageInside() {
 		_, by, w, h := g.gameRect()
 		if y >= by+h && y < float64(g.height-62) {
@@ -835,7 +853,7 @@ func (g *Game) statusText() string {
 		if g.Selected == play.CottageID {
 			s := g.games.Cottage
 			switch s.Scene {
-			case cottage.Dress:
+			case cottage.Dress, cottage.Wardrobe:
 				return "Choose your winter look"
 			case cottage.Trail:
 				if s.Travel != 0 {

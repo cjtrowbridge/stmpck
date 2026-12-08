@@ -4,23 +4,23 @@ Cozy Cottage is an offline decorating game set in a large forest on a dark, wind
 
 ## First visit
 
-Choose **Dress for the snow** in the gallery setup. Tap Skin, Hair, or Coat to cycle through the choices. Set out and walk to the previous or next cottage along the path. Inspect opens the cutaway interior. Step outside to keep touring or choose Buy home to settle there. Every home is affordable.
+Choose **Dress for the snow** in the gallery setup. Tap Skin, Hair color, Hair style, Eye color, or Coat to cycle through the choices. Set out and walk to the previous or next cottage along the path. Inspect opens the cutaway interior. Step outside to keep touring or choose Buy home to settle there. Every home is affordable.
 
-At home, Move chair cycles through six floor positions and Turn chair changes its facing. Make cocoa starts a pot, and Stir helps it along. Your character carries the mug to the chair, sips, and eventually makes another pot. The room can run in an unfocused desktop window. Leaving the game saves it locally. On a keyboard, use arrows to highlight an action and Enter to choose it.
+At home, Move chair cycles through six floor positions and Turn chair changes its facing. Make cocoa starts a pot, and Stir helps it along. Your character carries the mug to the chair, sips, and eventually makes another pot. Once the cocoa is ready, Dress reopens the appearance controls. Done returns you to the room. The room can run in an unfocused desktop window. Leaving the game saves it locally. On a keyboard, use arrows to highlight an action and Enter to choose it.
 
 ## Finding a home
 
-The isometric view looks down from one corner. Inside, the near walls fall away so you can see the furniture and place it on a square floor grid. All seven homes start with a basic wood stove, a kettle, a big chair, and a cot. You can look around each one before choosing.
+The isometric view looks down from one corner. Inside, the near walls fall away so you can see the furniture and place it on a square floor grid. Smoke rises from the chimney of every cottage and bends with the forest wind. All seven homes start with a basic wood stove, a kettle, a big chair, and a cot. You can look around each one before choosing.
 
 | Cottage | What makes it feel like home |
 | --- | --- |
-| Gothic folly | A tall pointed window frames the spruce tops. There’s room for a reading chair in its stone alcove. |
-| Thatched cottage | Thick thatch slopes low over the entrance. The space under the eaves could just fit a bed piled with quilts. |
+| Gothic folly | Slate courses turn with the cross-gables over weathered grey brick. Stepped buttresses flank pointed windows and a tiny iron-and-glass sun-nook with a potted fern. |
+| Thatched cottage | Layers of golden reeds hang over the timber-framed doorway and warm casements. A small attic window sits under the straw gable. |
 | Rammed-earth pyramid | Banded earthen walls rise to a sharp, high point. The tip itself is the chimney, with smoke blowing sideways from the peak. |
 | Superadobe cottage | Rounded earth domes shelter a curved window bay where cushions could follow the wall. |
 | Brick cottage | Red brick shows through the snow. The chimney wall gives a future fireplace a natural spot. |
 | Log cabin | Dark logs frame a covered porch where you could sit with a warm mug and watch the snow. |
-| Underground home | A round door opens into the hillside beneath an earth roof. A small window on either side brings light to the moss and plants growing on the interior walls. |
+| Underground home | Stone steps lead up through snowy shoulders to a grass-covered bank. The crown above the warm room stays green. A round green door sits beneath a curved timber brow. A small window on either side brings light to the moss and plants growing on the interior walls. |
 
 ## Living there
 

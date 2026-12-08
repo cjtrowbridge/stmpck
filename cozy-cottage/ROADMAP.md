@@ -15,6 +15,14 @@ The first playthrough goes from dressing for the cold to settling in with cocoa.
 
 - [x] Fill the play area, raise the room by 50%, integrate architectural openings and support indoor zoom and pan. [plans/past/room-view.md](plans/past/room-view.md)
 
+## Cottage architecture and appearance
+
+- [ ] Build the grey-brick folly with directional slate courses on its cross-gables, clear windows between buttresses and a Victorian glass sun-nook. [plans/current/gothic-folly.md](plans/current/gothic-folly.md)
+- [ ] Choose hair style, hair color and eye color independently and retain the look when returning home. [plans/current/winter-appearance.md](plans/current/winter-appearance.md)
+- [ ] Show windblown chimney smoke on all seven exteriors. [plans/current/chimney-smoke.md](plans/current/chimney-smoke.md)
+- [ ] Shape the thatched cottage around a steep, layered reed roof and low sheltered facade. [plans/current/thatch.md](plans/current/thatch.md)
+- [ ] Embed the underground home in a sod bank with snowy shoulders, a green crown, stone steps and matching interior and exterior joinery. [plans/current/sod-bank.md](plans/current/sod-bank.md)
+
 ## Further decorating
 
 Extend the starter furnishings with a larger fireplace, comfier seating, beds and pillows, and warm fairy lights. Possible interactions include sitting on the cabin porch and misting the underground home's moss. The player can enjoy a favorite arrangement indefinitely.

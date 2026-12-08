@@ -6,6 +6,7 @@ import (
 
 	cottage "ebe-boilerplate/cozy-cottage"
 	"ebe-boilerplate/internal/menu"
+	"ebe-boilerplate/internal/play"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
@@ -34,6 +35,9 @@ func (g *Game) drawCottage(dst *ebiten.Image, s cottage.State, x, y, w, h float6
 	s.Ritual = min(cottage.WalkEnd, s.Ritual/5*5)
 	v := &g.cottageCanvas
 	bounds := image.Rect(0, -8, cottage.Width, cottage.Height)
+	if s.House == 0 && (s.Scene == cottage.Home || s.Scene == cottage.Visit) {
+		bounds.Min.Y = -28
+	}
 	if active {
 		bounds = image.Rect(-144, -128, 288, 256)
 	}
@@ -48,7 +52,7 @@ func (g *Game) drawCottage(dst *ebiten.Image, s cottage.State, x, y, w, h float6
 		v.state, v.style, v.frame = s, style, frame
 	}
 	scale := math.Min(w/float64(bounds.Dx()), h/float64(bounds.Dy()))
-	cx, cy := 72., 60.
+	cx, cy := float64(bounds.Min.X+bounds.Max.X)/2, float64(bounds.Min.Y+bounds.Max.Y)/2
 	if active {
 		camera := cottageCamera{}
 		if g.cottageInside() {
@@ -61,4 +65,12 @@ func (g *Game) drawCottage(dst *ebiten.Image, s cottage.State, x, y, w, h float6
 	op.GeoM.Scale(scale, scale)
 	op.GeoM.Translate(x+w/2+(float64(bounds.Min.X)-cx)*scale, y+h/2+(float64(bounds.Min.Y)-cy)*scale)
 	dst.DrawImage(v.texture, &op)
+}
+
+func (g *Game) cottageDressing() bool {
+	return g.Selected == play.CottageID && !g.setup && !g.paused && !g.restartConfirm && g.games.Cottage.Dressing()
+}
+func (g *Game) dressButton(i int) image.Rectangle {
+	y := g.height - 110 + (i/3)*52
+	return image.Rect((i%3)*g.width/3+4, y, (i%3+1)*g.width/3-4, y+48)
 }

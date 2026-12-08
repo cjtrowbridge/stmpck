@@ -105,7 +105,7 @@ func (p painter) tree(x, y, h, c int) {
 	}
 }
 
-var walls = [...]int{0x888098, 0xcda873, 0xbe805e, 0xd7aa88, 0xb16b5a, 0xa7805d, 0x8d9174}
+var walls = [...]int{0x989c99, 0xcda873, 0xbe805e, 0xd7aa88, 0xb16b5a, 0xa7805d, 0x8d9174}
 
 func (p painter) forest(t int) {
 	r := p.Rect
@@ -131,7 +131,7 @@ func (p painter) forest(t int) {
 }
 func (p painter) person(s State, x, y, k, face int, mug bool, lift int) {
 	skin := [...]int{0xf4c6a1, 0xdfa17e, 0xbb805f, 0x98644c, 0x754938}[s.Skin]
-	hair := [...]int{0x45323a, 0x955735, 0xc59b65, 0x9992a0}[s.Hair]
+	hair := hairColors[s.Hair].rgb
 	coat := [...]int{0xa1525a, 0x458381, 0xb78641, 0x756794, 0x44658a}[s.Coat]
 	b := func(a, b, w, h, c int) { p.box(x+a*k, y+b*k, w*k, h*k, c) }
 	b(-4, -5, 3, 4, 0x4c4d65)
@@ -149,7 +149,26 @@ func (p painter) person(s State, x, y, k, face int, mug bool, lift int) {
 	b(-5, -20, 10, 3, hair)
 	b(2, -18, 2, 2, hair)
 	b(-2, -17, 1, 2, hair)
-	b(-5, -17, 2, 4+s.Hair, hair)
+	b(-5, -17, 2, 4, hair)
+	switch s.HairStyle {
+	case 1: // Chin-length bob, tucked behind the cheek.
+		b(-6, -19, 3, 8, hair)
+		b(-5, -12, 3, 1, hair)
+		b(3, -19, 2, 4, hair)
+	case 2:
+		for _, curl := range [][2]int{{-6, -19}, {-5, -22}, {-2, -23}, {1, -22}, {4, -20}, {-6, -16}} {
+			b(curl[0], curl[1], 3, 3, hair)
+		}
+	case 3:
+		b(-7, -22, 4, 4, hair)
+		b(-8, -21, 6, 2, hair)
+		b(-5, -19, 2, 1, honey)
+	case 4:
+		for i := 0; i < 4; i++ {
+			b(-6+i%2, -17+i*2, 3, 3, hair)
+		}
+		b(-5, -9, 2, 1, honey)
+	}
 	b(-5, -12, 10, 2, honey)
 	b(1, -11, 2, 4, honey)
 	if face != 1 && face != 2 {
@@ -157,7 +176,10 @@ func (p painter) person(s State, x, y, k, face int, mug bool, lift int) {
 		if face == 3 {
 			eye = -2
 		}
-		b(eye, -16, 1, 1, shadow)
+		b(eye-1, -17, 2, 1, hair)
+		b(eye-1, -16, 3, 2, cream)
+		b(eye, -16, 2, 2, eyes[s.EyeColor].rgb)
+		b(eye+1, -16, 1, 1, shadow)
 		b(eye-1, -14, 2, 1, 0xc18272)
 	} else {
 		b(-4, -18, 8, 5, hair)
@@ -191,8 +213,7 @@ func (p painter) room(s State, t int) {
 	for i := 0; i < 8; i++ {
 		p.line(35+i*4, 84+i*2, 33+i*4, 85+i*2, honey)
 	}
-	p.line(13, 72, 72, 42, wood)
-	p.line(72, 42, 132, 72, wood)
+
 	// Iron stove, firebox and kettle beneath the chimney.
 	flueTop := 46 - int(50*wallProfile(s.House, 0, 55./59.))
 	p.box(67, flueTop, 4, 52-flueTop, shadow)
@@ -251,7 +272,7 @@ func Paint(dst *image.RGBA, s State, style, t int) {
 	p := painter{dst, style}
 	p.forest(t)
 	switch s.Scene {
-	case Dress:
+	case Dress, Wardrobe:
 		p.oval(72, 109, 22, 5, 0x819cab)
 		p.person(s, 72, 109, 4, 0, false, 0)
 	case Trail:
@@ -262,9 +283,9 @@ func Paint(dst *image.RGBA, s State, style, t int) {
 				dir = -1
 			}
 			offset = dir * (Steps - abs(s.Travel)) * Width / Steps
-			p.exterior((s.House+dir+len(Names))%len(Names), 74+dir*Width-offset)
+			p.exterior((s.House+dir+len(Names))%len(Names), 74+dir*Width-offset, t)
 		}
-		p.exterior(s.House, 74-offset)
+		p.exterior(s.House, 74-offset, t)
 		p.person(s, 46, 105-abs(s.Travel)/6%2, 1, 0, false, 0)
 	default:
 		p.room(s, t)

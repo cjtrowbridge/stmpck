@@ -21,7 +21,7 @@ func (c cottageCamera) framing(w, h float64, scene int) (scale, cx, cy float64) 
 	}
 	base := math.Min(math.Max(w/132, h/135), math.Min(w/102, h/112))
 	cy = 55
-	if scene == cottage.Trail || scene == cottage.Dress {
+	if scene == cottage.Trail || scene == cottage.Dress || scene == cottage.Wardrobe {
 		base = math.Min(w/92, h/105)
 		cy = 65
 	}

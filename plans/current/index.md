@@ -29,3 +29,13 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
+
+- [Cozy Cottage — Gothic folly](../../cozy-cottage/plans/current/gothic-folly.md)
+
+- [Cozy Cottage — Winter appearance](../../cozy-cottage/plans/current/winter-appearance.md)
+
+- [Cozy Cottage — chimney smoke](../../cozy-cottage/plans/current/chimney-smoke.md)
+
+- [Cozy Cottage — thatched cottage](../../cozy-cottage/plans/current/thatch.md)
+
+- [Cozy Cottage — sod-bank home](../../cozy-cottage/plans/current/sod-bank.md)

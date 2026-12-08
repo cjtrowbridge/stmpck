@@ -9,7 +9,7 @@ func NewDemonstrations() Collection {
 	for id := 0; id < Count; id++ {
 		c.New(id, 0, uint64(id+11))
 	}
-	for _, slot := range []int{0, 2, 3, 1, 1} {
+	for _, slot := range []int{0, 4, 5, 1, 1} {
 		c.Cottage.Act(slot)
 	}
 	c.Snake.Running = true

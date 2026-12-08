@@ -355,8 +355,25 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 		}
 	}
 	if g.Selected == play.CottageID && !g.setup && !g.paused {
-		actions := g.games.Cottage.Actions()
-		names = actions[:]
+		names = g.games.Cottage.Actions()
+		if g.cottageDressing() {
+			for i, name := range names {
+				r := g.dressButton(i)
+				x, y := float64(r.Min.X), float64(r.Min.Y)
+				rect(dst, x, y, float64(r.Dx()), float64(r.Dy()), p.panel)
+				if i == g.cursor {
+					vector.StrokeRect(dst, float32(x), float32(y), float32(r.Dx()), float32(r.Dy()), 2, p.a, false)
+				}
+				cx := float64(r.Min.X+r.Max.X) / 2
+				if value := g.games.Cottage.AppearanceName(i); value != "" {
+					centered(dst, name, cx, y+15, p.ink)
+					centered(dst, value, cx, y+33, p.muted)
+				} else {
+					centered(dst, name, cx, y+24, p.ink)
+				}
+			}
+			return
+		}
 	}
 	if g.restartConfirm {
 		names = []string{"Confirm", "Cancel", "", ""}

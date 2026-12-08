@@ -6,6 +6,7 @@ const (
 	Trail
 	Visit
 	Home
+	Wardrobe
 )
 
 var Names = [...]string{"Gothic folly", "Thatched cottage", "Rammed-earth pyramid", "Superadobe cottage", "Brick cottage", "Log cabin", "Underground home"}
@@ -19,6 +20,7 @@ const (
 
 type State struct {
 	Scene, Skin, Hair, Coat int
+	HairStyle, EyeColor     int
 	House, Chair, Facing    int
 	// Travel is a signed countdown to the adjacent cottage.
 	Travel, Ritual int
@@ -27,19 +29,45 @@ type State struct {
 func New() State { return State{Chair: 0} }
 
 func (s State) Valid() bool {
-	return s.Scene >= Dress && s.Scene <= Home && s.Skin >= 0 && s.Skin < 5 && s.Hair >= 0 && s.Hair < 4 && s.Coat >= 0 && s.Coat < 5 && s.House >= 0 && s.House < len(Names) && s.Chair >= 0 && s.Chair < 6 && s.Facing >= 0 && s.Facing < 4 && s.Ritual >= 0 && s.Ritual < Cycle && s.Travel >= -Steps && s.Travel <= Steps && (s.Scene == Trail || s.Travel == 0)
+	return s.Scene >= Dress && s.Scene <= Wardrobe && s.HairStyle >= 0 && s.HairStyle < len(styles) && s.EyeColor >= 0 && s.EyeColor < len(eyes) && s.Skin >= 0 && s.Skin < 5 && s.Hair >= 0 && s.Hair < 4 && s.Coat >= 0 && s.Coat < 5 && s.House >= 0 && s.House < len(Names) && s.Chair >= 0 && s.Chair < 6 && s.Facing >= 0 && s.Facing < 4 && s.Ritual >= 0 && s.Ritual < Cycle && s.Travel >= -Steps && s.Travel <= Steps && (s.Scene == Trail || s.Travel == 0)
 }
 
-func (s State) Actions() [4]string {
+func (s State) Dressing() bool { return s.Scene == Dress || s.Scene == Wardrobe }
+
+type tint struct {
+	name string
+	rgb  int
+}
+
+var hairColors = [...]tint{{"Espresso", 0x45323a}, {"Auburn", 0x955735}, {"Honey", 0xc59b65}, {"Silver", 0x9992a0}}
+var eyes = [...]tint{{"Brown", 0x65402e}, {"Blue", 0x4585c2}, {"Green", 0x518558}, {"Hazel", 0xa27b39}, {"Grey", 0x7c8792}}
+var styles = [...]string{"Crop", "Bob", "Curls", "Bun", "Braid"}
+
+func (s State) AppearanceName(slot int) string {
+	switch slot {
+	case 1:
+		return hairColors[s.Hair].name
+	case 2:
+		return styles[s.HairStyle]
+	case 3:
+		return eyes[s.EyeColor].name
+	}
+	return ""
+}
+func (s State) Actions() []string {
 	switch s.Scene {
-	case Dress:
-		return [4]string{"Skin", "Hair", "Coat", "Set out"}
+	case Dress, Wardrobe:
+		done := "Set out"
+		if s.Scene == Wardrobe {
+			done = "Done"
+		}
+		return []string{"Skin", "Hair color", "Hair style", "Eye color", "Coat", done}
 	case Trail:
-		return [4]string{"Previous", "Inspect", "Next", ""}
+		return []string{"Previous", "Inspect", "Next", ""}
 	case Visit:
-		return [4]string{"Outside", "Buy home", "", ""}
+		return []string{"Outside", "Buy home", "", ""}
 	default:
-		actions := [4]string{"Move chair", "Turn chair", "Make cocoa", ""}
+		actions := []string{"Move chair", "Turn chair", "Make cocoa", "Dress"}
 		if s.Ritual < BrewEnd {
 			actions[3] = "Stir"
 		}
@@ -47,20 +75,28 @@ func (s State) Actions() [4]string {
 	}
 }
 func (s *State) Act(slot int) bool {
-	if slot < 0 || slot > 3 || s.Travel != 0 {
+	if slot < 0 || slot >= len(s.Actions()) || s.Travel != 0 {
 		return false
 	}
 	switch s.Scene {
-	case Dress:
+	case Dress, Wardrobe:
 		switch slot {
 		case 0:
 			s.Skin = (s.Skin + 1) % 5
 		case 1:
 			s.Hair = (s.Hair + 1) % 4
 		case 2:
-			s.Coat = (s.Coat + 1) % 5
+			s.HairStyle = (s.HairStyle + 1) % len(styles)
 		case 3:
-			s.Scene = Trail
+			s.EyeColor = (s.EyeColor + 1) % len(eyes)
+		case 4:
+			s.Coat = (s.Coat + 1) % 5
+		case 5:
+			if s.Scene == Dress {
+				s.Scene = Trail
+			} else {
+				s.Scene = Home
+			}
 		}
 	case Trail:
 		switch slot {
@@ -92,7 +128,8 @@ func (s *State) Act(slot int) bool {
 			s.Ritual = 0
 		case 3:
 			if s.Ritual >= BrewEnd {
-				return false
+				s.Scene = Wardrobe
+				return true
 			}
 			s.Ritual = min(BrewEnd, s.Ritual+40)
 		}

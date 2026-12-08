@@ -31,3 +31,21 @@ func TestCottageViewportAndPinch(t *testing.T) {
 		}
 	}
 }
+
+func TestDressingFocus(t *testing.T) {
+	g := Game{}
+	g.Selected = play.CottageID
+	g.games.Cottage = cottage.New()
+	g.direction(0)
+	if g.cursor != 5 {
+		t.Fatal("set out not reachable", g.cursor)
+	}
+	g.direction(1)
+	if g.cursor != 2 {
+		t.Fatal("up from set out should reach hair style", g.cursor)
+	}
+	g.direction(3)
+	if g.cursor != 5 {
+		t.Fatal("down should return to set out", g.cursor)
+	}
+}
