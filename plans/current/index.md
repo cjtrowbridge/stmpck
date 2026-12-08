@@ -29,3 +29,5 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
+- [Bookshelf furnishing](../../cozy-cottage/plans/current/bookshelf.md)
+- [Idle reading](../../cozy-cottage/plans/current/reading.md)

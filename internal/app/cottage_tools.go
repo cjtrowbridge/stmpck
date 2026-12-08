@@ -63,8 +63,8 @@ func (g *Game) cottageToolButton(i int) image.Rectangle {
 			}
 		case 6:
 			row, col = 4, 0
-		case 8:
-			row, col, full = 2, 0, true
+		case 8, 9:
+			row, col = 2, i-8
 		}
 	}
 	rows, section := 4, 2

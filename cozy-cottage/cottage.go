@@ -35,18 +35,19 @@ type State struct {
 	HairStyle, EyeColor     int
 	House, Chair, Facing    int
 	// Travel is a signed countdown to the adjacent cottage.
-	Travel, Ritual     int
-	Explore, Item      int
-	Doorway            int
-	Placement          [5]image.Point
-	Radio, FairyLights bool
-	Cat, Dog           bool
-	Feline             CatLife
-	Candidates         [CatCardCount]int
-	Recipe             int
-	Cooking            bool   // An explicitly started meal, eligible for the history on completion.
-	Recency            [5]int // Zero means untried. One is the most recently completed.
-	Wait, Suggested    int    // Remaining active ticks and one-based activity choice.
+	Travel, Ritual                int
+	Explore, Item                 int
+	Doorway                       int
+	Placement                     [6]image.Point
+	Radio, FairyLights, Bookshelf bool
+	Reading                       int // Active reading routine tick, zero while idle.
+	Cat, Dog                      bool
+	Feline                        CatLife
+	Candidates                    [CatCardCount]int
+	Recipe                        int
+	Cooking                       bool   // An explicitly started meal, eligible for the history on completion.
+	Recency                       [5]int // Zero means untried. One is the most recently completed.
+	Wait, Suggested               int    // Remaining active ticks and one-based activity choice.
 }
 
 func New() State { return State{Chair: 0} }
@@ -70,6 +71,9 @@ func (s State) Valid() bool {
 				return false
 			}
 		}
+	}
+	if s.Reading < 0 || s.Reading >= readingEnd || (s.Cooking && s.Reading != 0) || (!s.Bookshelf && (s.Item == ShelfItem || s.Reading != 0 || s.Placement[ShelfItem] != (image.Point{}))) {
+		return false
 	}
 	if !s.Radio && (s.Item == RadioItem || s.Placement[RadioItem] != (image.Point{})) {
 		return false
@@ -136,7 +140,11 @@ func (s State) Actions() []string {
 	case Visit:
 		return []string{"Outside", "Buy home", "", ""}
 	case Arrange:
-		return []string{Furniture[s.Item], "", "Done", ""}
+		remove := ""
+		if s.Item == ShelfItem {
+			remove = "Remove shelf"
+		}
+		return []string{Furniture[s.Item], remove, "Done", ""}
 	case ForestWalk:
 		if s.Doorway < 0 {
 			return []string{"", "", "", ""}
@@ -165,7 +173,11 @@ func (s State) Actions() []string {
 		if s.FairyLights {
 			lights = "Remove fairy lights"
 		}
-		actions := []string{"Move chair", "Turn chair", "Dress", cat, dog, "Done", "", radio, lights}
+		shelf := "Add bookshelf"
+		if s.Bookshelf {
+			shelf = "Move bookshelf"
+		}
+		actions := []string{"Move chair", "Turn chair", "Dress", cat, dog, "Done", "", radio, lights, shelf}
 		if s.Cat {
 			actions[6] = "Return cat"
 		}
@@ -242,11 +254,21 @@ func (s *State) Act(slot int) bool {
 	case Arrange:
 		switch slot {
 		case 0:
-			count := len(Furniture)
-			if !s.Radio {
-				count--
+			for {
+				s.Item = (s.Item + 1) % len(Furniture)
+				if (s.Item != RadioItem || s.Radio) && (s.Item != ShelfItem || s.Bookshelf) {
+					break
+				}
 			}
-			s.Item = (s.Item + 1) % count
+		case 1:
+			if s.Item != ShelfItem {
+				return false
+			}
+			s.Bookshelf = false
+			s.Reading = 0
+			s.Placement[ShelfItem] = image.Point{}
+			s.Item = 0
+			s.Scene = Home
 		case 2:
 			s.Scene = Home
 		default:
@@ -302,6 +324,10 @@ func (s *State) Act(slot int) bool {
 			s.Scene = Arrange
 		case 8:
 			s.FairyLights = !s.FairyLights
+		case 9:
+			s.Bookshelf = true
+			s.Item = ShelfItem
+			s.Scene = Arrange
 		}
 	case Activities:
 		switch {
@@ -379,10 +405,24 @@ func (s *State) Tick() bool {
 			s.tickCat()
 		}
 		settling := s.Cat && (s.Feline.Mode == catOnLap || s.Feline.Mode >= catLooking && s.Feline.Accept)
+		if s.Reading != 0 {
+			if settling && s.Reading == returnBook-1 {
+				return !wasOnLap && s.Feline.Mode == catOnLap
+			}
+			s.Reading++
+			if s.Reading == readingEnd {
+				s.Reading = 0
+			}
+			return s.Reading == takeBook || s.Reading == readBook || s.Reading == returnBook || s.Reading == shelveBook || s.Reading == 0
+		}
 		if settling && !s.Cooking && s.Ritual >= WalkEnd {
 			return !wasOnLap && s.Feline.Mode == catOnLap
 		}
 		s.Ritual = (s.Ritual + 1) % Cycle
+		if s.Bookshelf && !s.Cooking && s.Ritual == WalkEnd+300 && rand.IntN(2) == 0 {
+			s.Reading = 1
+			return true
+		}
 		if s.Ritual == 0 && s.Cooking {
 			s.finish(s.Recipe)
 			if settling {
@@ -394,11 +434,12 @@ func (s *State) Tick() bool {
 	return false
 }
 
-var Furniture = [...]string{"Chair", "Cot", "Stove", "Rug", "Radio"}
+var Furniture = [...]string{"Chair", "Cot", "Stove", "Rug", "Radio", "Bookshelf"}
 
 const RadioItem = 4
+const ShelfItem = 5
 
-var origins = [...]image.Point{{61, 82}, {106, 71}, {72, 65}, {64, 85}, {44, 74}}
+var origins = [...]image.Point{{61, 82}, {106, 71}, {72, 65}, {64, 85}, {44, 74}, {39, 66}}
 
 const ExploreCycle = 1440
 
@@ -444,6 +485,7 @@ func (s *State) start(i int) {
 		return
 	}
 	s.Scene = Home
+	s.Reading = 0
 	s.Ritual = 0
 	s.Recipe = i
 }

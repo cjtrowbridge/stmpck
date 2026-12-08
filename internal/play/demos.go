@@ -1,6 +1,7 @@
 package play
 
 import "ebe-boilerplate/arcology"
+import cottage "ebe-boilerplate/cozy-cottage"
 import sc "ebe-boilerplate/salvagecorps"
 
 // Demonstrations use real rules and never touch the player's saved sessions.
@@ -9,9 +10,12 @@ func NewDemonstrations() Collection {
 	for id := 0; id < Count; id++ {
 		c.New(id, 0, uint64(id+11))
 	}
-	for _, slot := range []int{0, 4, 5, 1, 1, 0, 3, 0, 4, 5} {
+	for _, slot := range []int{0, 4, 5, 1, 1, 0, 3, 0, 4, 9, 2} {
 		c.Cottage.Act(slot)
 	}
+	// Begin the capture as the resident gets up to choose a book.
+	c.Cottage.Ritual = cottage.WalkEnd
+	c.Cottage.Reading = 1
 	c.Snake.Running = true
 	c.Bounce.Serve()
 	c.Bloom = BloomDemonstration(0)

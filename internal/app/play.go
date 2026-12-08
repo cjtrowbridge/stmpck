@@ -893,6 +893,9 @@ func (g *Game) statusText() string {
 			case cottage.Visit:
 				return cottage.Names[s.House] + " / For sale"
 			default:
+				if s.Reading != 0 {
+					return s.ReadingStatus()
+				}
 				if s.Ritual < cottage.BrewEnd {
 					return cottage.Recipes[s.Recipe] + " on the stove"
 				}

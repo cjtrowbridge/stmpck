@@ -38,6 +38,8 @@ Drag to pan inside. Tap the status below the room to recenter. Use the desktop s
 
 At home, open the paint palette for **Decorate**, then choose **Move chair**. The first button shows the selected furnishing. Press it to cycle through the chair, cot, stove with kettle, and rug. Tap or drag on the floor to place the selected piece, or nudge it with W/A/S/D. Choose **Done** to return to the room. Cocoa and sitting follow the new stove and chair positions.
 
+**Decorate → Add bookshelf** places a stocked wooden shelf. When the resident has a quiet moment, they may pick a book, carry it to the chair, read for about a minute and a half, and put it away. Choose **Move bookshelf** to reposition or remove it.
+
 **Decorate → Add fairy lights** hangs a strand of warm bulbs along both walls. Choose **Remove fairy lights** to take it down. The cottage remembers your choice.
 
 Decorate also lets you turn the chair, dress your resident and adopt a cat, a dog or both. Compare three cats by affection, energy and how well they get along with dogs. **Reshuffle** shows three different cats from a pool of nine. The current choices stay available when you reopen the picker. Under **Decorate → Pets**, **Return cat** opens a confirmation. Choose **Keep cat** to cancel, or confirm the return to make room for another adoption. An affectionate cat may greet you when you resume. Livelier cats spend longer at the window. A cat uneasy around the dog prefers the cot. Cats sleep for minutes at a time. Dogs sniff around the room and bound ahead on walks. The animated stove casts amber light onto nearby walls and furniture.

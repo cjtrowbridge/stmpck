@@ -49,6 +49,7 @@ func (g *Game) drawCottage(dst *ebiten.Image, s cottage.State, x, y, w, h float6
 		s.Explore = 0
 	}
 	s.Ritual = min(cottage.WalkEnd, s.Ritual/5*5)
+	s.TrimReadingForPaint(g.Theme <= menu.Still)
 	s.TrimCatForPaint(g.Theme <= menu.Still)
 	s.Wait = 0
 	s.Suggested = 0

@@ -69,3 +69,8 @@ All seven homes can be chosen immediately. The occupied cottage runs while its d
 - [x] Double the maximum wind and fire volume. [plans/past/ambient-gain.md](plans/past/ambient-gain.md)
 - [x] Reduce cottage door sizes. [plans/past/door-scale.md](plans/past/door-scale.md)
 - [x] Add removable fairy lights to both interior walls. [plans/past/fairy-lights.md](plans/past/fairy-lights.md)
+
+## Books and reading
+
+- [ ] Place a bookshelf in Decorate. [plans/current/bookshelf.md](plans/current/bookshelf.md)
+- [ ] Let the resident fetch a book and read in their chair. [plans/current/reading.md](plans/current/reading.md)

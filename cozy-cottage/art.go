@@ -231,6 +231,10 @@ func (p painter) room(s State, t int) {
 	at, face, sit := s.resident()
 	layers := []int{2, 1, 0, 4}
 	const radioLayer = 7
+	const shelfLayer = 8
+	if s.Bookshelf {
+		layers = append(layers, shelfLayer)
+	}
 	if s.Radio {
 		layers = append(layers, radioLayer)
 	}
@@ -254,6 +258,9 @@ func (p painter) room(s State, t int) {
 		layers = append(layers, 6)
 	}
 	depth := func(i int) int {
+		if i == shelfLayer {
+			return s.Location(ShelfItem).Y
+		}
 		if i == radioLayer {
 			return s.Location(RadioItem).Y
 		}
@@ -284,6 +291,10 @@ func (p painter) room(s State, t int) {
 		}
 	}
 	for _, i := range layers {
+		if i == shelfLayer {
+			p.bookshelf(s)
+			continue
+		}
 		if i == radioLayer {
 			p.furnishing(s, RadioItem, t)
 			continue
@@ -307,11 +318,14 @@ func (p painter) room(s State, t int) {
 			continue
 		}
 		lift := 0
-		mug := s.Scene == Home && s.Ritual >= BrewEnd
+		mug := s.Reading == 0 && s.Scene == Home && s.Ritual >= BrewEnd
 		if mug && sit && t%30 < 5 {
 			lift = 4
 		}
 		p.person(s, at.X, at.Y, 1, face, mug, sit, lift)
+		if s.hasBook() {
+			p.heldBook(at, face, sit, t)
+		}
 
 	}
 	p.firelight(s, t)
@@ -333,6 +347,13 @@ func (s State) resident() (image.Point, int, bool) {
 	if s.Scene != Visit {
 		n := max(0, min(WalkEnd-BrewEnd, s.Ritual-BrewEnd))
 		at := stove.Add(chair.Sub(stove).Mul(n).Div(WalkEnd - BrewEnd))
+		if s.Reading != 0 {
+			pos, face, sit := s.readingPose()
+			if s.Doorway == 0 {
+				return pos, face, sit
+			}
+			at = pos
+		}
 		if s.Doorway != 0 {
 			at, face := s.walkToDoor(at)
 			return at, face, false
