@@ -229,7 +229,7 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Support ten cars per shaft and summarize the fleet in the landing inspection. [plans/past/ten-car-shafts.md](plans/past/ten-car-shafts.md)
 
-- [ ] Extend stairwells down from their lowest landing. [plans/current/basement-stairs.md](plans/current/basement-stairs.md)
+- [x] Extend stairwells down from their lowest landing. [plans/past/basement-stairs.md](plans/past/basement-stairs.md)
 
 ## Manufacturing and semiconductors
 

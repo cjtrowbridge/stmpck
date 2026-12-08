@@ -389,3 +389,5 @@ Firefox bought the tenth car and showed the summarized landing inspection. The c
 ### Downward stairwell extensions
 
 Build 84 adds the downward arrow and landing action to the west and east founding stairwells and player-built stairwells. Each purchase extends the selected stair by one level. The native suite checked three consecutive levels for each stair type, eligibility before and after the excavation unlock, charges, and save/load.
+
+Firefox activated the bottom arrow twice on the west founding stair and once on a separately built stair. The canonical publisher verified Linux, WebAssembly and Android at 2c974f5. The Pixel 4a running build 28 offered and downloaded the matching build 84 APK.
