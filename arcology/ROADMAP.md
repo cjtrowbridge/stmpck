@@ -219,6 +219,13 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Build water tanks on any buildable floor. [plans/past/water-tank-placement.md](plans/past/water-tank-placement.md)
 
+## Manufacturing and semiconductors
+
+- [x] Design the manufacturing catalog and semiconductor progression. [plans/past/manufacturing-design.md](plans/past/manufacturing-design.md)
+- [ ] Build one Factories tab with semiconductor fabricators, workshops, factories and mines. Show unavailable Sacramento mineral deposits on disabled mine cards.
+- [ ] Implement regional materials, workshop orders, production and aluminum recovery.
+- [ ] Implement the late-game precision fabs, tested chip trade and AI facility upgrades.
+
 ## Proposed scope
 
 - [ ] Rotate artwork exhibited in the community center to reflect public sentiment as residents’ concerns and hopes change.
