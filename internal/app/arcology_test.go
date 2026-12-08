@@ -4,6 +4,7 @@ import (
 	"ebe-boilerplate/arcology"
 	"ebe-boilerplate/internal/play"
 	"ebe-boilerplate/internal/storage"
+	"fmt"
 	"math"
 	"strings"
 	"testing"
@@ -868,5 +869,56 @@ func TestFullFactoryList(t *testing.T) {
 	g.scrollFactories(-99999)
 	if b.scroll != 0 {
 		t.Fatal("first heading unreachable")
+	}
+}
+
+func TestTenCarLandingInspection(t *testing.T) {
+	for _, kind := range []arcology.Room{arcology.Lift, arcology.FreightShaft} {
+		g := idleGame(t, play.ArcologyID)
+		s := &g.games.Arcology
+		s.PeakResidents = 50
+		col := arcology.FirstCol + 6
+		bay := (s.LobbyRow()-1)*arcology.Cols + col
+		if !s.Build(bay, kind) {
+			t.Fatal("shaft setup")
+		}
+		g.cursor = bay
+		g.openArcMenu()
+		cash := s.Cash
+		freight := kind == arcology.FreightShaft
+		action := arcAddPassenger
+		if freight {
+			action = arcAddFreight
+		}
+		for count := 1; count <= 10; count++ {
+			add := -1
+			summary := false
+			for _, entry := range g.arcInspect.lines {
+				if strings.HasPrefix(entry.label, "Car ") {
+					t.Fatal("individual car row", entry.label)
+				}
+				if entry.label == fmt.Sprintf("Cars: %d/10   Capacity: 8 per car", count) {
+					summary = true
+				}
+			}
+			for n, entry := range g.arcItems {
+				if entry.choice == action {
+					add = n
+				}
+			}
+			if !summary || (add >= 0) != (count < 10) {
+				t.Fatal(kind, count, g.arcItems)
+			}
+			if add >= 0 {
+				g.chooseArcEntry(add)
+			}
+		}
+		if s.AddCar(col, freight) || cash-s.Cash != 9*arcology.ExtraCarCost {
+			t.Fatal("purchase limit")
+		}
+		loaded, err := g.store.Load()
+		if err != nil || loaded.Arcology.CarCount(col, freight) != 10 {
+			t.Fatal("saved fleet", err)
+		}
 	}
 }

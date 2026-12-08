@@ -394,3 +394,41 @@ func TestRemoveLegacyLiftPreservesUtility(t *testing.T) {
 		t.Fatal("legacy founding rooms or lift state")
 	}
 }
+
+func TestTenthCarReceivesTrips(t *testing.T) {
+	for _, kind := range []Room{Lift, FreightShaft} {
+		s := New(true)
+		s.PeakResidents = 50
+		col := FirstCol + 6
+		if !s.Build((Street-1)*Cols+col, kind) {
+			t.Fatal("install shaft")
+		}
+		freight := kind == FreightShaft
+		for n := 1; n < 10; n++ {
+			if !s.AddCar(col, freight) {
+				t.Fatal(kind, n)
+			}
+		}
+		for n := 0; n < 10; n++ {
+			s.People = append(s.People, Resident{})
+			p := &s.People[n]
+			if freight {
+				p.Delivery = Delivery{Amount: 1, Stage: InTransit, Freight: true, Elevator: true, Shaft: col + 1, Garden: Street*Cols + col, Outlet: (Street-1)*Cols + col}
+			} else {
+				s.request(p, Street-1)
+				p.Travel.Wait = 30
+			}
+		}
+		if freight {
+			s.dispatchFreight() // Board at the lobby.
+			s.dispatchFreight()
+		} else {
+			s.tickLift()
+		}
+		for car := 0; car < 10; car++ {
+			if s.CarPositionAt(col, freight, car) != -1 {
+				t.Fatalf("car %d in %s did not depart", car+1, kind.Name())
+			}
+		}
+	}
+}

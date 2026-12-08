@@ -1,6 +1,6 @@
 package arcology
 
-const MaxCars = 4
+const MaxCars = 10
 const ExtraCarCost = 60_000
 
 type ShaftService struct {

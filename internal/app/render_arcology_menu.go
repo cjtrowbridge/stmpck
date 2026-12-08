@@ -129,7 +129,7 @@ func (g *Game) arcModuleActions(items []arcEntry) []arcEntry {
 					if freight {
 						name, action = "freight", arcAddFreight
 					}
-					add(fmt.Sprintf("Add %s car (%d/%d)  %s", name, n, a.MaxCars, arcDollars(a.ExtraCarCost)), a.Empty, action)
+					add(fmt.Sprintf("Add %s car   %s", name, arcDollars(a.ExtraCarCost)), a.Empty, action)
 				}
 			}
 		}
