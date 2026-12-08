@@ -377,3 +377,5 @@ Firefox verified the shipped WebAssembly landing inspection, the $112,500 refund
 ### Basement elevator extensions and the factory catalog
 
 Build 82 adds downward extension at the bottom passenger or freight landing. Repeated extensions use ordinary construction and excavation, including cost and occupancy checks. The factory catalog shows four permanent headings and all 31 cards. Each card gives a plain-language production summary, with the price and any lock reason displayed separately. The full native suite passed, including four basement extensions for each elevator type and keyboard access through the last mine on a narrow screen.
+
+Firefox exercised two bottom-arrow extensions, scrolled the catalog to the final mine, and placed a $120,000 wood shop from the workshop section. The canonical publisher verified the public Linux, WebAssembly and Android artifacts at 016533c. The Pixel 4a running build 28 displayed the update offer and downloaded the matching build 82 APK. Phone verification covered update delivery.

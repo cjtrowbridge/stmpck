@@ -28,5 +28,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Streamline the implementation](streamline-implementation.md)
 - [Canonical test-phone launch](test-phone-launch.md)
 - [Wave](wave.md)
-- [Extend elevators down from the lowest landing](../../arcology/plans/current/lower-landings.md)
-- [Show the complete manufacturing catalog under permanent headings](../../arcology/plans/current/factory-list.md)
