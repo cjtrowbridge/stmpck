@@ -483,7 +483,7 @@ The [playable founding economy](arcology/plans/past/founding-economy.md) shipped
 
 [cozy-cottage/ROADMAP.md](cozy-cottage/ROADMAP.md)
 
-Create a character, tour seven cottages in a snowy forest, choose a home, and place and turn the chair for cocoa by the stove. Expanded furnishings remain planned.
+Create a character, tour seven cottages in a snowy forest, choose a home, and place and turn the chair for cocoa by the stove. Inside a cottage, pinch to zoom and drag to look around. Expanded furnishings remain planned.
 
 ## Future PvP modes
 

@@ -33,9 +33,13 @@ func (g *Game) drawCottage(dst *ebiten.Image, s cottage.State, x, y, w, h float6
 	}
 	s.Ritual = min(cottage.WalkEnd, s.Ritual/5*5)
 	v := &g.cottageCanvas
-	if v.texture == nil {
-		v.pixels = image.NewRGBA(image.Rect(0, 0, cottage.Width, cottage.Height))
-		v.texture = ebiten.NewImage(cottage.Width, cottage.Height)
+	bounds := image.Rect(0, -8, cottage.Width, cottage.Height)
+	if active {
+		bounds = image.Rect(-144, -128, 288, 256)
+	}
+	if v.texture == nil || v.pixels.Rect != bounds {
+		v.pixels = image.NewRGBA(bounds)
+		v.texture = ebiten.NewImage(bounds.Dx(), bounds.Dy())
 		v.style = -1
 	}
 	if v.state != s || v.style != style || v.frame != frame {
@@ -43,9 +47,18 @@ func (g *Game) drawCottage(dst *ebiten.Image, s cottage.State, x, y, w, h float6
 		v.texture.WritePixels(v.pixels.Pix)
 		v.state, v.style, v.frame = s, style, frame
 	}
-	scale := math.Min(w/cottage.Width, h/cottage.Height)
+	scale := math.Min(w/float64(bounds.Dx()), h/float64(bounds.Dy()))
+	cx, cy := 72., 60.
+	if active {
+		camera := cottageCamera{}
+		if g.cottageInside() {
+			camera = g.cottageView
+		}
+		scale, cx, cy = camera.framing(w, h, s.Scene)
+		dst = dst.SubImage(image.Rect(int(x), int(y), int(x+w), int(y+h))).(*ebiten.Image)
+	}
 	var op ebiten.DrawImageOptions
 	op.GeoM.Scale(scale, scale)
-	op.GeoM.Translate(x+(w-cottage.Width*scale)/2, y+(h-cottage.Height*scale)/2)
+	op.GeoM.Translate(x+w/2+(float64(bounds.Min.X)-cx)*scale, y+h/2+(float64(bounds.Min.Y)-cy)*scale)
 	dst.DrawImage(v.texture, &op)
 }

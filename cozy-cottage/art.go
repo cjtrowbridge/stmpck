@@ -57,13 +57,13 @@ func abs(i int) int {
 	return i
 }
 func (p painter) poly(c int, xy ...int) {
-	lo, hi := Height, 0
+	lo, hi := xy[1], xy[1]
 	for i := 1; i < len(xy); i += 2 {
 		lo = min(lo, xy[i])
 		hi = max(hi, xy[i])
 	}
 	var hits [16]int
-	for y := max(0, lo); y <= min(Height-1, hi); y++ {
+	for y := max(p.Rect.Min.Y, lo); y <= min(p.Rect.Max.Y-1, hi); y++ {
 		n := 0
 		for i := 0; i < len(xy); i += 2 {
 			j := (i + 2) % len(xy)
@@ -108,101 +108,26 @@ func (p painter) tree(x, y, h, c int) {
 var walls = [...]int{0x888098, 0xcda873, 0xbe805e, 0xd7aa88, 0xb16b5a, 0xa7805d, 0x8d9174}
 
 func (p painter) forest(t int) {
-	p.box(0, 0, Width, Height, night)
+	r := p.Rect
+	p.box(r.Min.X, r.Min.Y, r.Dx(), r.Dy(), night)
+	p.box(r.Min.X, 75, r.Dx(), max(1, r.Max.Y-75), frost)
 	p.oval(119, 12, 7, 7, cream)
-	for i := 0; i < 19; i++ {
-		x := (13 + i*31) % Width
-		p.box(x, (i*7)%35, 1, 1, snow)
-	}
-	p.poly(0x39425d, 0, 50, 34, 21, 60, 36, 94, 18, 143, 43, 143, 90, 0, 90)
-	p.poly(frost, 0, 76, 48, 58, 112, 69, 143, 57, 143, 128, 0, 128)
-	for i := 0; i < 13; i++ {
-		x := (i*31 + 8) % 150
-		p.tree(x, 63+i%4*4, 23+i%5*3, pine)
-	}
-	p.poly(snow, 0, 124, 72, 77, 92, 72, 85, 85, 43, 128, 0, 128)
-	for i := 0; i < 28; i++ {
-		x := (i*37+t*2)%150 - 3
-		y := (i*23 + t) % 124
-		p.line(x, y, x+2, y+1, snow)
-	}
-}
-func (p painter) exterior(h, x int) {
-	c := walls[h]
-	p.oval(x, 89, 33, 7, 0x819cab)
-	switch h {
-	case 0:
-		// A stone folly with a high lancet window and a crenellated tower.
-		p.poly(c, x-22, 81, x-22, 39, x+1, 30, x+1, 88)
-		p.poly(0x68687b, x+1, 30, x+18, 38, x+18, 82, x+1, 88)
-		for i := 0; i < 4; i++ {
-			a := x - 22 + i*6
-			b := 38 - i*2
-			p.box(a, b-5, 4, 7, c)
-			p.box(a, b-5, 4, 2, snow)
+	for offset := -Width; offset <= Width; offset += Width {
+		for i := 0; i < 48; i++ {
+			p.box(offset+(13+i*31)%Width, (i*7)%154-116, 1, 1, snow)
 		}
-		p.poly(cream, x-16, 60, x-16, 48, x-12, 41, x-8, 46, x-8, 57)
-		p.line(x-12, 46, x-12, 58, shadow)
-	case 2:
-		p.poly(c, x, 24, x+36, 81, x+3, 91, x-31, 82)
-		p.poly(wood, x, 24, x+36, 81, x+3, 91)
-		for i := 1; i < 5; i++ {
-			y := 26 + i*11
-			p.line(x-i*6, y, x+i/2, y+i*2, honey)
+		p.poly(0x39425d, offset, 50, offset+34, 21, offset+60, 36, offset+94, 18, offset+Width, 50, offset+Width, 90, offset, 90)
+		p.poly(frost, offset, 76, offset+48, 58, offset+112, 69, offset+Width, 76, offset+Width, 91, offset, 91)
+		for i := 0; i < 13; i++ {
+			p.tree(offset+(i*31+8)%Width, 63+i%4*4, 23+i%5*3, pine)
 		}
-		p.line(x-1, 23, x-5, 18, frost)
-		p.line(x-5, 18, x-12, 16, frost)
-	case 3, 6:
-		if h == 3 {
-			p.oval(x+20, 73, 18, 16, c)
-			p.oval(x-4, 72, 25, 27, c)
-			p.line(x-8, 46, x-16, 49, snow)
-		} else {
-			p.oval(x, 81, 36, 20, leaf)
-			p.oval(x, 69, 31, 10, snow)
-			p.oval(x, 82, 11, 10, umber)
-		}
-	default:
-		p.poly(c, x-26, 56, x+10, 60, x+10, 87, x-26, 80)
-		p.poly(umber, x+10, 60, x+28, 50, x+28, 79, x+10, 87)
-		if h == 5 || h == 4 {
-			for i := 0; i < 5; i++ {
-				p.line(x-26, 59+i*4, x+9, 63+i*4, umber)
-				if h == 4 {
-					for j := 0; j < 3; j++ {
-						a := x - 24 + j*12 + i%2*5
-						p.line(a, 60+i*4, a, 62+i*4, umber)
-					}
-				}
-			}
-		}
-		top := 43
-		if h == 0 {
-			top = 25
-		}
-		p.poly(shadow, x-32, 57, x-14, top, x+16, top+4, x+32, 51, x+10, 65)
-		p.poly(snow, x-32, 57, x-14, top, x+16, top+4, x+6, 60)
-		if h == 1 {
-			p.poly(0xb49159, x-32, 57, x+7, 61, x+31, 51, x+30, 56, x+10, 68, x-32, 61)
-			for i := 0; i < 19; i++ {
-				a := x - 31 + i*2
-				b := 58 + i/3
-				p.line(a, b, a-1, b+3, honey)
-			}
-		}
-		if h == 4 || h == 5 {
-			p.box(x+11, 39, 5, 10, umber)
+		for i := 0; i < 80; i++ {
+			x := offset + (i*37+t*2)%Width
+			y := (i*23+t)%384 - 128
+			p.line(x, y, x+2, y+1, snow)
 		}
 	}
-	if h != 6 {
-		p.box(x-4, 72, 8, 14, umber)
-	}
-	p.box(x+1, 79, 1, 2, honey)
-	for _, dx := range []int{-16, 15} {
-		p.box(x+dx-1, 70, 8, 8, shadow)
-		p.box(x+dx, 71, 6, 5, cream)
-		p.box(x+dx+3, 71, 1, 5, wood)
-	}
+	p.poly(snow, -Width, 256, 72, 77, 92, 72, 85, 85, -45, 256)
 }
 func (p painter) person(s State, x, y, k, face int, mug bool, lift int) {
 	skin := [...]int{0xf4c6a1, 0xdfa17e, 0xbb805f, 0x98644c, 0x754938}[s.Skin]
@@ -253,26 +178,11 @@ func (p painter) room(s State, t int) {
 	c := walls[s.House]
 	p.poly(shadow, 13, 74, 72, 45, 132, 74, 132, 79, 72, 116, 13, 79)
 	p.poly(umber, 13, 74, 72, 44, 132, 74, 72, 111)
-	p.poly(c, 13, 74, 13, 41, 72, 11, 72, 44)
-	p.poly(c, 72, 11, 132, 41, 132, 74, 72, 44)
+	// The original wall rise was 33 pixels. Keep the furnishings at their original scale.
+	p.wall(s.House, 0, 13, 74, 72, 44, 50, true, t)
+	p.wall(s.House, 1, 72, 44, 132, 74, 50, true, t)
 	for i := 1; i < 6; i++ {
 		p.line(13+10*i, 74-5*i, 72+10*i, 110-6*i, wood)
-	}
-	for i := 0; i < 5; i++ {
-		y := 21 + i*6
-		switch s.House {
-		case 0, 2, 4, 5:
-			p.line(73, y, 130, y+29, umber)
-		case 6:
-			for j := 0; j < 4; j++ {
-				x := 78 + j*11
-				p.oval(x, y+j*5, 3+i%2, 2, leaf)
-			}
-		case 1:
-			p.line(80+i*10, 16+i*5, 80+i*10, 40+i*5, wood)
-		case 3:
-			p.oval(118, y+24, 4, 2, honey)
-		}
 	}
 	// A woven rug anchors the chair on the floor.
 	p.poly(0x85515d, 34, 83, 60, 69, 94, 86, 68, 101)
@@ -283,17 +193,9 @@ func (p painter) room(s State, t int) {
 	}
 	p.line(13, 72, 72, 42, wood)
 	p.line(72, 42, 132, 72, wood)
-	p.poly(shadow, 25, 42, 51, 29, 51, 51, 25, 64)
-	p.poly(0x34465c, 27, 43, 49, 32, 49, 50, 27, 61)
-	p.poly(pine, 30, 57, 34, 45, 39, 53, 43, 40, 48, 49)
-	for i := 0; i < 6; i++ {
-		x := 28 + (i*7+t)%20
-		p.box(x, 45-(x-28)/2+(i*3+t)%10, 1, 1, snow)
-	}
-	p.line(38, 38, 38, 56, wood)
-	p.line(26, 52, 50, 40, wood)
 	// Iron stove, firebox and kettle beneath the chimney.
-	p.box(67, 18, 4, 34, shadow)
+	flueTop := 46 - int(50*wallProfile(s.House, 0, 55./59.))
+	p.box(67, flueTop, 4, 52-flueTop, shadow)
 	p.box(64, 64, 3, 4, shadow)
 	p.box(77, 63, 3, 4, shadow)
 	p.box(62, 51, 20, 14, shadow)

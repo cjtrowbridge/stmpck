@@ -1,0 +1,33 @@
+package app
+
+import (
+	"math"
+	"testing"
+
+	cottage "ebe-boilerplate/cozy-cottage"
+	"ebe-boilerplate/internal/play"
+)
+
+func TestCottageViewportAndPinch(t *testing.T) {
+	for _, size := range [][2]int{{360, 800}, {1024, 600}, {2400, 500}} {
+		g := Game{}
+		g.Selected = play.CottageID
+		g.games.Cottage.Scene = cottage.Home
+		g.width, g.height = size[0], size[1]
+		x, y, w, h := g.gameRect()
+		if x != 0 || w != float64(g.width) || y+h != float64(g.height-98) {
+			t.Fatal("unused play area", size)
+		}
+		s, cx, cy := g.cottageView.framing(w, h, cottage.Home)
+		if cx-w/(2*s) < -144.0001 || cx+w/(2*s) > 288.0001 || cy-h/(2*s) < -128.0001 || cy+h/(2*s) > 256.0001 {
+			t.Fatal("visible world ends inside viewport", size)
+		}
+		mx, my := x+w*.53, y+h*.52
+		beforeX, beforeY := cx+(mx-x-w/2)/s, cy+(my-y-h/2)/s
+		g.adjustCottage(mx, my, 8, -6, 1.5)
+		z, cx, cy := g.cottageView.framing(w, h, cottage.Home)
+		if math.Abs(beforeX-(cx+(mx+8-x-w/2)/z)) > .0001 || math.Abs(beforeY-(cy+(my-6-y-h/2)/z)) > .0001 {
+			t.Fatal("pinch lost world point", size)
+		}
+	}
+}

@@ -148,6 +148,7 @@ func (g *Game) Open(row int) {
 		return
 	}
 	id := g.Selected
+	g.cottageView = cottageCamera{}
 	g.salvageUI = salvagePanel{}
 	g.setup = true
 	g.resumeMenu = g.games.Ready[id]
@@ -260,6 +261,9 @@ func (g *Game) shoreWide() bool {
 }
 func (g *Game) gameRect() (x, y, w, h float64) {
 	x, w = g.cardBounds()
+	if g.Selected == play.CottageID {
+		return 0, menu.Header, float64(g.width), max(1., float64(g.height-menu.Header-98))
+	}
 	y = menu.Header + 8
 	if g.Selected == play.ArcologyID {
 		y = 82
@@ -310,6 +314,9 @@ func (g *Game) gameAction(slot int) {
 		if s.Act(slot) {
 			g.cursor = slot
 			if s.Scene != scene {
+				if s.Scene == cottage.Visit {
+					g.cottageView = cottageCamera{}
+				}
 				g.cursor = 0
 			}
 			g.saveGames()
@@ -524,6 +531,19 @@ func (g *Game) optionCount() int {
 	return len(g.setupLabels())
 }
 func (g *Game) playTap(x, y float64) {
+	if g.cottageInside() {
+		_, by, w, h := g.gameRect()
+		if y >= by+h && y < float64(g.height-62) {
+			if x < 48 {
+				g.adjustCottage(w/2, by+h/2, 0, 0, 1/1.25)
+			} else if x >= w-48 {
+				g.adjustCottage(w/2, by+h/2, 0, 0, 1.25)
+			} else {
+				g.cottageView = cottageCamera{}
+			}
+			return
+		}
+	}
 	if g.arcBuild.open || g.arcBuild.placing {
 		g.builderTap(x, y)
 		return

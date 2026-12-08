@@ -24,6 +24,7 @@ import (
 )
 
 type Game struct {
+	cottageView                                                     cottageCamera
 	cottageCanvas                                                   cottageCanvas
 	salvageUI                                                       salvagePanel
 	wideSalvage                                                     bool
@@ -347,6 +348,9 @@ func (g *Game) Update() error {
 		}
 		fx, fy := float64(x), float64(y)
 		g.travel = math.Max(g.travel, math.Hypot(fx-g.sx, fy-g.sy))
+		if g.gesture == "cottage-map" && g.cottageInside() && g.travel >= 4 {
+			g.adjustCottage(fx, fy, fx-g.lx, fy-g.ly, 1)
+		}
 		if (g.gesture == "arc-map" || g.gesture == "arc-pan") && g.travel >= 12 && !g.Settings && !g.arcMenu && !g.arcBuild.open && !g.arcBuild.placing && g.Selected == play.ArcologyID && !g.setup && !g.restartConfirm {
 			fromX, fromY := g.lx, g.ly
 			if g.gesture == "arc-map" {
@@ -406,7 +410,7 @@ func (g *Game) Update() error {
 		g.lx, g.ly = fx, fy
 		if !held {
 			g.pressed = false
-			if g.gesture == "factory-scroll" {
+			if g.gesture == "factory-scroll" || g.gesture == "cottage-map" {
 				return nil
 			}
 			if g.arcBuild.placing && g.travel >= 12 && !g.Settings {
@@ -482,6 +486,9 @@ func (g *Game) begin(x, y float64) {
 		if u >= 0 && u < 1 && v >= 0 && v < 1 {
 			if g.Selected == play.ArcologyID && !g.arcMenu && !g.arcBuild.open && !g.arcBuild.placing && !g.restartConfirm {
 				g.gesture = "arc-map"
+			}
+			if g.cottageInside() {
+				g.gesture = "cottage-map"
 			}
 			if g.Selected == play.PlanetsID {
 				g.planetDragFrom = g.games.Planets.At(u, v)

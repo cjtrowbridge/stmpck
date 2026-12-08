@@ -11,6 +11,10 @@ This is the deliverable plan for [Cozy Cottage in the collection roadmap](../ROA
 
 The first playthrough goes from dressing for the cold to settling in with cocoa. Local saves preserve the character, home, and chair placement. See the [first winter playthrough](journal/first-winter.md) for verification and its limits.
 
+## Room view
+
+- [ ] Fill the play area, raise the room by 50%, integrate architectural openings and support indoor zoom and pan. [plans/current/room-view.md](plans/current/room-view.md)
+
 ## Further decorating
 
 Extend the starter furnishings with a larger fireplace, comfier seating, beds and pillows, and warm fairy lights. Possible interactions include sitting on the cabin porch and misting the underground home's moss. The player can enjoy a favorite arrangement indefinitely.

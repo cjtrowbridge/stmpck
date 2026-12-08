@@ -297,6 +297,15 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 			g.salvageStatus(dst, p)
 		} else {
 			centered(dst, g.statusText(), float64(g.width)/2, y+h+18, p.ink)
+			if g.cottageInside() {
+				for _, v := range []struct {
+					x     float64
+					label string
+				}{{0, "-"}, {w - 48, "+"}} {
+					rect(dst, v.x, y+h, 48, 35, p.panel)
+					centered(dst, v.label, v.x+24, y+h+17, p.ink)
+				}
+			}
 		}
 		if g.Selected == play.DeductionID {
 			g.drawDeductionDigits(dst, p)

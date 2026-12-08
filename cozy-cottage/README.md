@@ -29,3 +29,7 @@ Start with the chair. Turn it toward the window and your little self can watch t
 The cocoa ritual runs on game time. Your character can finish it on their own, and time away carries no care penalty.
 
 See the [game roadmap](ROADMAP.md) for the first playable experience and open decisions.
+
+## Looking around
+
+Inside any home, drag the room with one finger or a mouse. Spread two fingers to look closer or pinch them together to step back. The − and + buttons and the mouse wheel also zoom. Tap the status text between those buttons to recenter. On a keyboard, use + and − to zoom, I/J/K/L to pan, and Home to restore the opening view.

@@ -10,9 +10,10 @@ import (
 )
 
 type pinchGesture struct {
-	pinching  bool
-	pinchIDs  [2]ebiten.TouchID
-	pinchSpan float64
+	pinching   bool
+	pinchIDs   [2]ebiten.TouchID
+	pinchSpan  float64
+	midX, midY float64
 }
 
 type arcCamera struct{ scale, left, top, depth, height float64 }
@@ -58,11 +59,15 @@ func (c *arcCamera) zoom(u, v, factor float64) {
 func (g *Game) mapZoomInput() bool {
 	ui := &g.pinch
 	arc := g.Selected == play.ArcologyID
-	if g.arcBuild.open || g.arcBuild.placing || g.Settings || g.setup || g.restartConfirm || !(arc && !g.arcMenu || g.Selected == play.SalvageID && !g.salvageUI.open) {
+	cottage := g.cottageInside()
+	if g.arcBuild.open || g.arcBuild.placing || g.Settings || g.setup || g.restartConfirm || !(cottage || arc && !g.arcMenu || g.Selected == play.SalvageID && !g.salvageUI.open) {
 		ui.pinching = false
 		return false
 	}
 	bx, by, w, h := g.salvageRect()
+	if cottage {
+		bx, by, w, h = g.gameRect()
+	}
 	if arc {
 		bx, by, w, h = g.gameRect()
 		g.arcCamera.height = float64(g.games.Arcology.UpperRows) * arcHeight / arcology.Rows
@@ -72,6 +77,10 @@ func (g *Game) mapZoomInput() bool {
 		bx, by, w, h = 0, 0, float64(g.width), float64(g.height)
 	}
 	zoom := func(x, y, factor float64) {
+		if cottage {
+			g.adjustCottage(x, y, 0, 0, factor)
+			return
+		}
 		if g.tech.open {
 			g.tech.scale(x, y, factor)
 			return
@@ -99,6 +108,16 @@ func (g *Game) mapZoomInput() bool {
 	if inpututil.IsKeyJustPressed(ebiten.KeyMinus) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadSubtract) {
 		zoom(bx+w/2, by+h/2, 1/1.2)
 	}
+	if cottage {
+		for key, delta := range cottagePanKeys {
+			if ebiten.IsKeyPressed(key) {
+				g.adjustCottage(bx+w/2, by+h/2, delta[0]*w/100, delta[1]*h/100, 1)
+			}
+		}
+		if inpututil.IsKeyJustPressed(ebiten.KeyHome) {
+			g.cottageView = cottageCamera{}
+		}
+	}
 	ids := ebiten.AppendTouchIDs(nil)
 	if ui.pinching && len(ids) < 2 {
 		if len(ids) == 0 {
@@ -117,9 +136,15 @@ func (g *Game) mapZoomInput() bool {
 	}
 	span := math.Hypot(float64(x2-x1), float64(y2-y1))
 	pair := [2]ebiten.TouchID{min(a, b), max(a, b)}
+	mx, my := float64(x1+x2)/2, float64(y1+y2)/2
 	if ui.pinching && pair == ui.pinchIDs && ui.pinchSpan >= 4 && span >= 4 {
-		zoom(float64(x1+x2)/2, float64(y1+y2)/2, span/ui.pinchSpan)
+		if cottage {
+			g.adjustCottage(ui.midX, ui.midY, mx-ui.midX, my-ui.midY, span/ui.pinchSpan)
+		} else {
+			zoom(mx, my, span/ui.pinchSpan)
+		}
 	}
+	ui.midX, ui.midY = mx, my
 	ui.pinchIDs = pair
 	ui.pinchSpan = span
 	ui.pinching = true
@@ -129,3 +154,5 @@ func (g *Game) mapZoomInput() bool {
 	g.pressed = false
 	return true
 }
+
+var cottagePanKeys = map[ebiten.Key][2]float64{ebiten.KeyI: {0, 1}, ebiten.KeyK: {0, -1}, ebiten.KeyJ: {1, 0}, ebiten.KeyL: {-1, 0}}
