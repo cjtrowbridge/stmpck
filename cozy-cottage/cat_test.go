@@ -17,7 +17,7 @@ func TestChoosingCatAndEarlierSave(t *testing.T) {
 	if s.Scene != CatPicker {
 		t.Fatal(s)
 	}
-	s.Act(3)
+	s.Act(4)
 	if !s.Cat || s.Feline.Profile != 0 {
 		t.Fatal("cancel changed earlier cat")
 	}
@@ -151,5 +151,68 @@ func TestStandingResidentCanBeCalledTo(t *testing.T) {
 	s.Act(2)
 	if s.Feline.Mode == catOnLap || s.Scene != Wardrobe {
 		t.Fatal("wardrobe must release the lap")
+	}
+}
+
+func TestReshuffleReturnAndAdoptAgain(t *testing.T) {
+	s := New()
+	s.Scene = CatPicker
+	s.Dog = true
+	s.House = 6
+	s.Chair = 3
+	for range 24 {
+		before := s.catIDs()
+		if !s.Act(CatCardCount) || s.Scene != CatPicker || !s.Valid() {
+			t.Fatal("reshuffle", s)
+		}
+		for i, id := range s.Candidates {
+			for _, old := range before {
+				if old == id {
+					t.Fatal("repeated previous candidate")
+				}
+			}
+			if s.Actions()[i] != Cats[id-1].Name || s.CatCard(i) != Cats[id-1] {
+				t.Fatal("profile mismatch")
+			}
+		}
+	}
+	data, _ := json.Marshal(s)
+	var resumed State
+	if err := json.Unmarshal(data, &resumed); err != nil || resumed != s {
+		t.Fatal("lost lineup", err)
+	}
+	want := s.Candidates[1]
+	s.Act(4)
+	s.Act(3)
+	s.Act(1)
+	if !s.Cat || s.Feline.Profile != want {
+		t.Fatal("wrong adoption", s)
+	}
+	original := s
+	s.Act(6)
+	if s.Scene != CatReturn || !s.Cat {
+		t.Fatal("returned before confirmation")
+	}
+	s.Act(0)
+	if s != original {
+		t.Fatal("cancel changed save")
+	}
+	s.Act(6)
+	s.Act(1)
+	if s.Scene != Decorate || s.Cat || s.Feline.Profile != 0 || s.Feline.Mode != catUnsettled || !s.Dog || s.House != 6 || s.Chair != 3 {
+		t.Fatal(s)
+	}
+	s.Act(5)
+	s.Act(1)
+	if s.Actions()[6] != "" || s.Act(6) {
+		t.Fatal("absent cat could be called")
+	}
+	s.Act(7)
+	s.Act(0)
+	s.Act(3)
+	s.Act(3)
+	s.Act(0)
+	if !s.Valid() || !s.Cat || s.Feline.Profile == want {
+		t.Fatal("readoption", s)
 	}
 }

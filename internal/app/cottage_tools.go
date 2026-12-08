@@ -17,6 +17,9 @@ func (g *Game) cottageToolFrame() image.Rectangle {
 		height = 342
 		w = min(420, g.width-12)
 	}
+	if g.games.Cottage.Scene == cottage.CatReturn {
+		height = 126
+	}
 	h := min(height, g.height-menu.Header-8)
 	x := (g.width - w) / 2
 	y := menu.Header + (g.height-menu.Header-h)/2
@@ -28,11 +31,16 @@ func (g *Game) cottageToolButton(i int) image.Rectangle {
 	}
 	r := g.cottageToolFrame().Inset(8)
 	if g.games.Cottage.Scene == cottage.CatPicker {
-		if i == len(cottage.Cats) {
-			return image.Rect(r.Min.X, r.Max.Y-35, r.Max.X, r.Max.Y)
+		if i >= cottage.CatCardCount {
+			x := r.Min.X + (i-cottage.CatCardCount)*r.Dx()/2
+			return image.Rect(x+2, r.Max.Y-40, x+r.Dx()/2-2, r.Max.Y)
 		}
-		h := (r.Dy() - 68) / len(cottage.Cats)
+		h := (r.Dy() - 68) / cottage.CatCardCount
 		return image.Rect(r.Min.X, r.Min.Y+27+i*h, r.Max.X, r.Min.Y+27+(i+1)*h-3)
+	}
+	if g.games.Cottage.Scene == cottage.CatReturn {
+		x := r.Min.X + i*r.Dx()/2
+		return image.Rect(x+2, r.Max.Y-44, x+r.Dx()/2-2, r.Max.Y)
 	}
 	row, col := i/2, i%2
 	full := false
@@ -43,7 +51,12 @@ func (g *Game) cottageToolButton(i int) image.Rectangle {
 		case 3, 4:
 			row, col = 2, i-3
 		case 5:
-			row, col, full = 3, 0, true
+			row, col, full = 3, 0, !g.games.Cottage.Cat
+			if !full {
+				col = 1
+			}
+		case 6:
+			row, col = 3, 0
 		}
 	}
 	h := (r.Dy() - 54) / 4
@@ -58,7 +71,17 @@ func (g *Game) cottageToolButton(i int) image.Rectangle {
 	}
 	return image.Rect(x+2, y, x+w-2, y+h-3)
 }
-func (g *Game) closeCottagePanel() { s := &g.games.Cottage; g.gameAction(len(s.Actions()) - 1) }
+func (g *Game) closeCottagePanel() {
+	s := g.games.Cottage
+	switch s.Scene {
+	case cottage.CatReturn:
+		g.gameAction(0)
+	case cottage.Decorate:
+		g.gameAction(5)
+	default:
+		g.gameAction(len(s.Actions()) - 1)
+	}
+}
 func (g *Game) tapCottageTools(x, y int) bool {
 	if !g.cottagePlaying() {
 		return false
@@ -97,6 +120,10 @@ func (g *Game) drawCottageTools(dst *ebiten.Image, p palette) bool {
 		if s.Scene == cottage.CatPicker {
 			title = "Choose your cat"
 		}
+		if s.Scene == cottage.CatReturn {
+			title = "Return " + s.CatName() + "?"
+			label(dst, "You can adopt again later.", r.Min.X+12, r.Min.Y+48, p.muted)
+		}
 		if s.Scene == cottage.Decorate {
 			title = "Decorate"
 			petRow := g.cottageToolButton(3)
@@ -114,7 +141,7 @@ func (g *Game) drawCottageTools(dst *ebiten.Image, p palette) bool {
 		if i == g.cursor {
 			vector.StrokeRect(dst, float32(x), float32(y), float32(r.Dx()), float32(r.Dy()), 2, p.a, false)
 		}
-		if s.Scene == cottage.CatPicker && i < len(cottage.Cats) {
+		if s.Scene == cottage.CatPicker && i < cottage.CatCardCount {
 			g.drawCatCard(dst, r, i, p)
 			continue
 		}
@@ -139,7 +166,7 @@ func (g *Game) drawCottageTools(dst *ebiten.Image, p palette) bool {
 }
 
 func (g *Game) drawCatCard(dst *ebiten.Image, r image.Rectangle, i int, p palette) {
-	cat := cottage.Cats[i]
+	cat := g.games.Cottage.CatCard(i)
 	left, top := r.Min.X+8, r.Min.Y
 	// A little pointed-ear portrait uses the same coat and bib as the room sprite.
 	cy := top + r.Dy()/2 - 5

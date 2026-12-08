@@ -17,6 +17,7 @@ const (
 	Decorate
 	Activities
 	CatPicker
+	CatReturn
 )
 
 var Names = [...]string{"Gothic folly", "Thatched cottage", "Rammed-earth pyramid", "Superadobe cottage", "Brick cottage", "Log cabin", "Underground home"}
@@ -38,6 +39,7 @@ type State struct {
 	Placement       [4]image.Point
 	Cat, Dog        bool
 	Feline          CatLife
+	Candidates      [CatCardCount]int
 	Recipe          int
 	Cooking         bool   // An explicitly started meal, eligible for the history on completion.
 	Recency         [5]int // Zero means untried. One is the most recently completed.
@@ -51,6 +53,20 @@ func (s State) Valid() bool {
 		if p != (image.Point{}) && !onFloor(p) {
 			return false
 		}
+	}
+	ids := s.catIDs()
+	for i, id := range ids {
+		if id < 1 || id > len(Cats) {
+			return false
+		}
+		for _, other := range ids[:i] {
+			if id == other {
+				return false
+			}
+		}
+	}
+	if s.Scene == CatReturn && !s.Cat {
+		return false
 	}
 	if !s.Feline.valid() {
 		return false
@@ -73,7 +89,7 @@ func (s State) Valid() bool {
 	if s.Suggested > 0 && (s.Recency[s.Suggested-1] == 0 || s.Wait != 0 || s.Cooking) {
 		return false
 	}
-	return s.Item >= 0 && s.Item < len(Furniture) && s.Explore >= 0 && s.Explore < ExploreCycle && s.Scene >= Dress && s.Scene <= CatPicker && s.HairStyle >= 0 && s.HairStyle < len(styles) && s.EyeColor >= 0 && s.EyeColor < len(eyes) && s.Skin >= 0 && s.Skin < 5 && s.Hair >= 0 && s.Hair < 4 && s.Coat >= 0 && s.Coat < 5 && s.House >= 0 && s.House < len(Names) && s.Chair >= 0 && s.Chair < 6 && s.Facing >= 0 && s.Facing < 4 && s.Ritual >= 0 && s.Ritual < Cycle && s.Travel >= -Steps && s.Travel <= Steps && (s.Scene == Trail || s.Travel == 0)
+	return s.Item >= 0 && s.Item < len(Furniture) && s.Explore >= 0 && s.Explore < ExploreCycle && s.Scene >= Dress && s.Scene <= CatReturn && s.HairStyle >= 0 && s.HairStyle < len(styles) && s.EyeColor >= 0 && s.EyeColor < len(eyes) && s.Skin >= 0 && s.Skin < 5 && s.Hair >= 0 && s.Hair < 4 && s.Coat >= 0 && s.Coat < 5 && s.House >= 0 && s.House < len(Names) && s.Chair >= 0 && s.Chair < 6 && s.Facing >= 0 && s.Facing < 4 && s.Ritual >= 0 && s.Ritual < Cycle && s.Travel >= -Steps && s.Travel <= Steps && (s.Scene == Trail || s.Travel == 0)
 }
 
 func (s State) Dressing() bool { return s.Scene == Dress || s.Scene == Wardrobe }
@@ -115,7 +131,9 @@ func (s State) Actions() []string {
 	case ForestWalk:
 		return []string{"Head home", "", "", ""}
 	case CatPicker:
-		return []string{Cats[0].Name, Cats[1].Name, Cats[2].Name, "Back"}
+		return []string{s.CatCard(0).Name, s.CatCard(1).Name, s.CatCard(2).Name, "Reshuffle", "Back"}
+	case CatReturn:
+		return []string{"Keep cat", "Return cat"}
 	case Decorate:
 		cat, dog := "Adopt cat", "Adopt dog"
 		if s.Cat {
@@ -127,7 +145,11 @@ func (s State) Actions() []string {
 		if s.Dog {
 			dog = "Dog adopted"
 		}
-		return []string{"Arrange", "Turn chair", "Dress", cat, dog, "Done"}
+		actions := []string{"Arrange", "Turn chair", "Dress", cat, dog, "Done"}
+		if s.Cat {
+			actions = append(actions, "Return cat")
+		}
+		return actions
 	case Activities:
 		stir := ""
 		if s.Ritual < BrewEnd {
@@ -208,10 +230,20 @@ func (s *State) Act(slot int) bool {
 			return false
 		}
 	case CatPicker:
-		if slot < len(Cats) {
+		if slot == CatCardCount {
+			s.shuffleCats()
+			return true
+		}
+		if slot < CatCardCount {
 			s.Cat = true
-			s.Feline.Profile = slot + 1
+			s.Feline.Profile = s.catIDs()[slot]
 			s.EnterCottage()
+		}
+		s.Scene = Decorate
+	case CatReturn:
+		if slot == 1 {
+			s.Cat = false
+			s.Feline = CatLife{Seed: s.Feline.Seed}
 		}
 		s.Scene = Decorate
 	case Decorate:
@@ -235,6 +267,8 @@ func (s *State) Act(slot int) bool {
 			s.Dog = true
 		case 5:
 			s.Scene = Home
+		case 6:
+			s.Scene = CatReturn
 		}
 	case Activities:
 		switch {
@@ -349,7 +383,7 @@ var ActivityNames = [...]string{"Make cocoa", "Make soup", "Make tea", "Make cof
 var Recipes = [...]string{"Cocoa", "Soup", "Tea", "Coffee"}
 
 func (s State) Panel() bool {
-	return s.Scene == Decorate || s.Scene == Activities || s.Scene == CatPicker
+	return s.Scene == Decorate || s.Scene == Activities || s.Scene == CatPicker || s.Scene == CatReturn
 }
 func (s *State) start(i int) {
 	s.leaveLap()

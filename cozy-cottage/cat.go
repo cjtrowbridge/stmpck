@@ -1,6 +1,10 @@
 package cottage
 
-import "image"
+import (
+	"image"
+	"math/rand/v2"
+	"slices"
+)
 
 type CatProfile struct {
 	Name                    string
@@ -12,6 +16,42 @@ var Cats = [...]CatProfile{
 	{"Ember", 5, 1, 4, 0xcd8353, 0xffcf91},
 	{"Miso", 3, 5, 5, 0x565664, 0xf2ddbb},
 	{"Fern", 2, 3, 1, 0x9298aa, 0xdddde1},
+	{"Maple", 4, 2, 2, 0xbe895d, 0xf1dfbd},
+	{"Pip", 2, 5, 4, 0xe6d8be, 0x6b5956},
+	{"Clover", 5, 3, 5, 0x8a7564, 0xf4dec9},
+	{"Soot", 3, 1, 3, 0x494853, 0x858190},
+	{"Birch", 4, 4, 1, 0xd6d5cc, 0x898e91},
+	{"Honey", 1, 2, 4, 0xdcaf6a, 0xf8e5bd},
+}
+
+const CatCardCount = 3
+
+// Zero-valued lineups in earlier saves show the original three cats.
+func (s State) catIDs() [CatCardCount]int {
+	if s.Candidates == ([CatCardCount]int{}) {
+		return [CatCardCount]int{1, 2, 3}
+	}
+	return s.Candidates
+}
+func (s State) CatCard(slot int) CatProfile { return Cats[s.catIDs()[slot]-1] }
+func (s State) CatName() string {
+	if s.Feline.Profile == 0 {
+		return "your cat"
+	}
+	return s.Feline.profile().Name
+}
+
+func (s *State) shuffleCats() {
+	old := s.catIDs()
+	pool := make([]int, 0, len(Cats)-len(old))
+	for i := range Cats {
+		id := i + 1
+		if !slices.Contains(old[:], id) {
+			pool = append(pool, id)
+		}
+	}
+	rand.Shuffle(len(pool), func(i, j int) { pool[i], pool[j] = pool[j], pool[i] })
+	copy(s.Candidates[:], pool)
 }
 
 const (

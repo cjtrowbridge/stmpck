@@ -44,6 +44,9 @@ The first playthrough goes from dressing for the cold to settling in with cocoa.
 - [x] Choose a cat by its appearance and personality. [plans/past/cat-profiles.md](plans/past/cat-profiles.md)
 - [x] Give cats unhurried routines and a silent call. [plans/past/cat-routines.md](plans/past/cat-routines.md)
 
+- [ ] Reshuffle the adoption choices. [plans/current/cat-reshuffle.md](plans/current/cat-reshuffle.md)
+- [ ] Confirm before returning a cat. [plans/current/cat-return.md](plans/current/cat-return.md)
+
 ## Further decorating
 
 Extend the starter furnishings with a larger fireplace, comfier seating, beds and pillows, and warm fairy lights. Possible interactions include sitting on the cabin porch and misting the underground home's moss. The player can enjoy a favorite arrangement indefinitely.
