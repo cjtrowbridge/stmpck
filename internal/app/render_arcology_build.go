@@ -12,6 +12,7 @@ import (
 	"image"
 	"image/color"
 
+	"strings"
 	"time"
 )
 
@@ -28,18 +29,18 @@ var arcTabs = [...]struct {
 }
 
 type arcBuilder struct {
-	open, placing                  bool
-	tab, row, section, catalogPage int
-	selected                       a.Room
-	picked                         time.Time
-	message                        string
-	sites                          []bool
-	visible                        [len(arcTabs)][]a.Room
-	allowed                        [a.RoomCount]bool
+	open, placing    bool
+	tab, row, scroll int
+	selected         a.Room
+	picked           time.Time
+	message          string
+	sites            []bool
+	visible          [len(arcTabs)][]a.Room
+	allowed          [a.RoomCount]bool
 }
 
 func (g *Game) openBuilder() {
-	g.arcBuild = arcBuilder{open: true, section: 1}
+	g.arcBuild = arcBuilder{open: true}
 	g.refreshBlueprints()
 }
 func (g *Game) refreshBlueprints() {
@@ -82,9 +83,45 @@ func (g *Game) blueprintRect(n int) image.Rectangle {
 	step := max(1, min(46, (g.height-130)/max(1, len(g.arcBuild.visible[g.arcBuild.tab]))))
 	w := min(550, g.width-16)
 	x := (g.width - w) / 2
+	if g.arcBuild.tab == factoryTab {
+		top := 87 - g.arcBuild.scroll
+		for i, r := range g.arcBuild.visible[factoryTab] {
+			height := 86
+			if r >= a.RoomCount {
+				height = 30
+			}
+			if i == n {
+				return image.Rect(x, top, x+w, top+height)
+			}
+			top += height
+		}
+	}
 	return image.Rect(x, 87+n*step, x+w, 87+(n+1)*step)
 }
+func (g *Game) scrollFactories(delta int) {
+	b := &g.arcBuild
+	if b.tab != factoryTab || len(b.visible[factoryTab]) == 0 {
+		return
+	}
+	bottom := g.blueprintRect(len(b.visible[factoryTab])-1).Max.Y + b.scroll
+	b.scroll = max(0, min(b.scroll+delta, max(0, bottom-(g.height-45))))
+}
+func (g *Game) revealFactoryRow() {
+	b := &g.arcBuild
+	if b.tab != factoryTab {
+		return
+	}
+	box := g.blueprintRect(b.row)
+	if box.Min.Y < 87 {
+		g.scrollFactories(box.Min.Y - 87)
+	} else if box.Max.Y > g.height-45 {
+		g.scrollFactories(box.Max.Y - (g.height - 45))
+	}
+}
 func (g *Game) blueprintAt(x, y float64) (int, bool) {
+	if g.arcBuild.tab == factoryTab && (y < 87 || y >= float64(g.height-45)) {
+		return 0, false
+	}
 	for i := range g.arcBuild.visible[g.arcBuild.tab] {
 		if image.Pt(int(x), int(y)).In(g.blueprintRect(i)) {
 			return i, true
@@ -125,7 +162,8 @@ func (g *Game) builderTap(x, y float64) {
 	}
 	if y >= 40 && y < 80 {
 		b.tab = max(0, min(len(arcTabs)-1, int(x)*len(arcTabs)/g.width))
-		b.row = 0
+		b.row, b.scroll = 0, 0
+		b.message = ""
 		b.selected = a.Empty
 		b.picked = time.Time{}
 		return
@@ -232,15 +270,22 @@ func (g *Game) drawBuilder(dst *ebiten.Image, p palette) {
 			centered(dst, t.name, (float64(i)+.5)*w, 60, p.ink)
 		}
 	}
+	screen := dst
+	if b.tab == factoryTab && g.height > 132 {
+		dst = dst.SubImage(image.Rect(0, 87, g.width, g.height-45)).(*ebiten.Image)
+	}
 	for i, r := range b.visible[b.tab] {
 		box := g.blueprintRect(i)
+		if !box.Overlaps(dst.Bounds()) {
+			continue
+		}
 		if r >= a.RoomCount {
 			ink := p.muted
 			if i == b.row {
 				ink = p.a
 			}
 			rect(dst, float64(box.Min.X), float64(box.Min.Y+1), float64(box.Dx()), float64(box.Dy()-2), p.edge)
-			label(dst, g.factoryHeader(r), box.Min.X+10, (box.Min.Y+box.Max.Y)/2+4, ink)
+			label(dst, a.Sections[r-a.RoomCount].Name, box.Min.X+10, (box.Min.Y+box.Max.Y)/2+4, ink)
 			continue
 		}
 		ink, bg := p.ink, p.panel
@@ -261,29 +306,50 @@ func (g *Game) drawBuilder(dst *ebiten.Image, p palette) {
 		available := max(1, box.Dx()-len(price)*7-len(r.Name())*7-28)
 		width := min(float64(available), height*float64(r.Width()), 68.)
 		g.drawBlueprintArt(dst, r, float64(box.Min.X+4), float64(box.Max.Y-4), width, height, p)
-		flow := arcFlow(r)
-		if b.tab == factoryTab {
-			if reason := s.LockReason(r); reason != "" {
-				flow = reason
-			} else if !b.allowed[r] {
-				flow = "No eligible bay"
-			} else if s.Cash < s.Quote(r) {
-				flow = "Short $" + compactNumber(float64(s.Quote(r)-s.Cash))
-			}
-		}
 		if b.tab == factoryTab {
 			left := box.Min.X + int(width) + 9
-			cardLine(dst, r.Name(), left, y-7, box.Max.X-left-len(price)*7-15, ink)
-			cardLine(dst, flow, left, y+9, box.Max.X-left-7, ink)
-			label(dst, price, box.Max.X-10-7*len(price), y-7, ink)
+			top := box.Min.Y + 17
+			cardLine(dst, r.Name(), left, top, box.Max.X-left-len(price)*7-15, ink)
+			label(dst, price, box.Max.X-10-7*len(price), top, ink)
+			capacity := max(1, (box.Max.X-left-7)/7)
+			text := ""
+			for _, word := range strings.Fields(factoryDescription(r)) {
+				if text != "" && len(text)+len(word)+1 > capacity {
+					top += 14
+					label(dst, text, left, top, ink)
+					text = ""
+				}
+				if text != "" {
+					text += " "
+				}
+				text += word
+			}
+			label(dst, text, left, top+14, ink)
+			reason := s.LockReason(r)
+			if reason == "" && !b.allowed[r] {
+				reason = "No eligible bay"
+			}
+			if reason != "" {
+				cardLine(dst, reason, left, box.Max.Y-5, box.Max.X-left-7, p.muted)
+			}
 			continue
 		}
-		if flow != "" {
+		if flow := arcFlow(r); flow != "" {
 			y -= 6
 			label(dst, flow, box.Min.X+int(width)+9, y+14, ink)
 		}
 		label(dst, r.Name(), box.Min.X+int(width)+9, y, ink)
 		label(dst, price, box.Max.X-10-7*len(price), y, ink)
+	}
+	dst = screen
+	if b.tab == factoryTab && len(b.visible[factoryTab]) > 0 {
+		view := g.height - 45 - 87
+		content := g.blueprintRect(len(b.visible[factoryTab])-1).Max.Y + b.scroll - 87
+		if content > view && view > 0 {
+			x := float64(g.blueprintRect(0).Max.X + 2)
+			rect(dst, x, 87, 3, float64(view), p.panel)
+			rect(dst, x, 87+float64(b.scroll*view)/float64(content), 3, float64(view*view)/float64(content), p.muted)
+		}
 	}
 	if len(b.visible[b.tab]) == 0 {
 		centered(dst, "No available sites", float64(g.width)/2, 110, p.muted)
@@ -291,6 +357,9 @@ func (g *Game) drawBuilder(dst *ebiten.Image, p palette) {
 	msg := b.message
 	if msg == "" {
 		msg = "Drag to a bay, or double-click to place."
+		if b.tab == factoryTab {
+			msg = "Scroll to browse. Double-tap to place."
+		}
 	}
 	centered(dst, msg, float64(g.width)/2, float64(g.height-20), p.muted)
 }
@@ -324,7 +393,7 @@ func cardLine(dst *ebiten.Image, str string, x, y, width int, ink color.Color) {
 }
 func arcFlow(r a.Room) string {
 	if r.Manufacturing() {
-		return r.Orders()[0].Description()
+		return factoryDescription(r)
 	}
 	if r.Industry() {
 		return r.Recipe().Description

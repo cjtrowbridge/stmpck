@@ -101,8 +101,12 @@ func (g *Game) arcModuleActions(items []arcEntry) []arcEntry {
 			add("Manufacturing and freight", a.Empty, arcManufacture)
 		}
 	}
-	if r, _ := g.raiseChoice(g.cursor, g.arcStair); r != a.Empty {
-		add("Extend up one floor   "+arcDollars(s.Quote(r)), a.Empty, arcRaise)
+	if r, target := g.extensionChoice(g.cursor, g.arcStair); r != a.Empty {
+		direction := "up"
+		if target > g.cursor {
+			direction = "down"
+		}
+		add("Extend "+direction+" one floor   "+arcDollars(s.Quote(r)), a.Empty, arcExtend)
 	}
 	if g.arcStair == 0 && (s.BuiltStop(g.cursor%a.Cols, g.cursor/a.Cols) || s.MachineryAt(g.cursor%a.Cols, g.cursor/a.Cols)) {
 		add("Remove entire shaft", a.Empty, arcRemoveShaft)
@@ -329,8 +333,8 @@ func (g *Game) chooseArcEntry(n int) {
 		g.openArcMenu()
 		return
 	}
-	if item.choice == arcRaise {
-		g.raiseTransport(g.cursor, g.arcStair)
+	if item.choice == arcExtend {
+		g.extendTransport(g.cursor, g.arcStair)
 		return
 	}
 	if item.choice == arcRedrill {

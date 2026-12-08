@@ -640,7 +640,7 @@ func TestTopModuleRaiseActions(t *testing.T) {
 	s := &g.games.Arcology
 	col := s.StairWest
 	row := arcStairTopRow(s, col)
-	g.raiseTransport(row*arcology.Cols+col, westStair)
+	g.extendTransport(row*arcology.Cols+col, westStair)
 	if arcStairTopRow(s, col) != row-1 {
 		t.Fatal("founding stair extension")
 	}
@@ -651,7 +651,7 @@ func TestTopModuleRaiseActions(t *testing.T) {
 	}
 	top, _, _ := s.StairSpan(col)
 	i = top*arcology.Cols + col
-	g.raiseTransport(i, 0)
+	g.extendTransport(i, 0)
 	if s.Rooms[i-arcology.Cols] != arcology.Stairwell {
 		t.Fatal("new stair extension")
 	}
@@ -796,5 +796,77 @@ func TestRemoveShaftFromLandingAndHoist(t *testing.T) {
 		if err != nil || game.Arcology.BuiltStop(col, s.LobbyRow()) || g.arcMenu {
 			t.Fatal("saved removal", err)
 		}
+	}
+}
+
+func TestDownwardExtensionUsesNextBasement(t *testing.T) {
+	for _, kind := range []arcology.Room{arcology.Lift, arcology.FreightShaft} {
+		g := &Game{width: 393, height: 812, games: play.NewCollection(), store: &storage.Store{Root: t.TempDir()}}
+		g.games.New(play.ArcologyID, 1, 1)
+		s := &g.games.Arcology
+		s.PeakResidents = 50
+		col := arcology.FirstCol + 6
+		i := s.LobbyRow()*arcology.Cols + col
+		if !s.Build(i, kind) {
+			t.Fatal("initial shaft")
+		}
+		for range 4 {
+			r, target := g.extensionChoice(i, 0)
+			if r != kind || target != i+arcology.Cols {
+				t.Fatal("next basement", i, r, target)
+			}
+			cash := s.Cash
+			g.extendTransport(i, 0)
+			if !s.ShaftStop(col, target/arcology.Cols) || s.Cash != cash-s.Quote(kind) || !s.Valid() {
+				t.Fatal("extension", target)
+			}
+			if r, _ := g.extensionChoice(i, 0); r != arcology.Empty {
+				t.Fatal("arrow on intermediate landing")
+			}
+			i = target
+		}
+		if !s.Build(i+arcology.Cols, arcology.Apartment) {
+			t.Fatal("blocked basement setup")
+		}
+		if r, _ := g.extensionChoice(i, 0); r != arcology.Empty {
+			t.Fatal("arrow into occupied room")
+		}
+	}
+}
+
+func TestFullFactoryList(t *testing.T) {
+	g := &Game{width: 320, height: 480, games: play.NewCollection()}
+	g.games.New(play.ArcologyID, 1, 1)
+	g.Selected = play.ArcologyID
+	g.openBuilder()
+	g.builderTap(310, 60)
+	b := &g.arcBuild
+	n := 0
+	for section, group := range arcology.Sections {
+		if b.visible[b.tab][n] != arcology.RoomCount+arcology.Room(section) {
+			t.Fatal("heading", section)
+		}
+		g.factoryRowAction(n)
+		n++
+		for _, r := range group.Rooms {
+			if b.visible[b.tab][n] != r || !strings.HasSuffix(factoryDescription(r), ".") {
+				t.Fatal("description", r)
+			}
+			n++
+		}
+	}
+	if n != len(b.visible[b.tab]) {
+		t.Fatal("missing rows")
+	}
+	for range n {
+		g.expansionDirection(3)
+	}
+	box := g.blueprintRect(n - 1)
+	if row, ok := g.blueprintAt(40, float64(box.Max.Y-3)); !ok || row != n-1 || box.Max.Y > g.height-45 || b.allowed[arcology.ClayMine] {
+		t.Fatal("last mine", row, box, b.scroll)
+	}
+	g.scrollFactories(-99999)
+	if b.scroll != 0 {
+		t.Fatal("first heading unreachable")
 	}
 }

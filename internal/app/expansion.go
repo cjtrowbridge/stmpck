@@ -102,13 +102,15 @@ func (g *Game) expansionDirection(d int) {
 			switch d {
 			case 0, 2:
 				b.tab = (b.tab + d - 1 + len(arcTabs)) % len(arcTabs)
-				b.row = 0
+				b.row, b.scroll = 0, 0
+				b.message = ""
 				b.selected = 0
 			case 1:
 				b.row = max(0, b.row-1)
 			case 3:
 				b.row = min(max(0, len(b.visible[b.tab])-1), b.row+1)
 			}
+			g.revealFactoryRow()
 			return
 		}
 		if g.arcMenu {
@@ -289,9 +291,9 @@ func (g *Game) expansionTap(x, y float64) {
 		gx, gy, gw, gh := g.arcCamera.frame(bx, by, bw, bh)
 		gx, gy, gw, gh = settlementFrame(&g.games.Arcology, gx, gy, gw, gh)
 		v := (y - gy) / gh
-		arrow, i, stair := g.raiseArrow(x, y, gx, gy, gw, gh)
+		arrow, i, stair := g.extensionArrow(x, y, gx, gy, gw, gh)
 		if image.Pt(int(x), int(y)).In(arrow) {
-			g.raiseTransport(i, stair)
+			g.extendTransport(i, stair)
 			return
 		}
 		target := arcTarget(&g.games.Arcology, (x-gx)/gw, v)

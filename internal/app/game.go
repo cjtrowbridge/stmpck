@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"ebe-boilerplate/arcology"
 	"ebe-boilerplate/internal/menu"
 	"ebe-boilerplate/internal/play"
 	"ebe-boilerplate/internal/storage"
@@ -295,6 +296,10 @@ func (g *Game) Update() error {
 			g.scrollCharter(int(-wheel * 36))
 		}
 	}
+	if g.arcBuild.open && g.arcBuild.tab == factoryTab && !g.Settings {
+		_, wheel := ebiten.Wheel()
+		g.scrollFactories(int(math.Round(-wheel * 45)))
+	}
 	if g.mapZoomInput() {
 		return nil
 	}
@@ -367,7 +372,18 @@ func (g *Game) Update() error {
 			}
 		}
 		if held && g.arcBuild.open && g.travel >= 12 && !g.Settings {
-			if n, ok := g.blueprintAt(g.sx, g.sy); ok && g.selectBlueprint(n) {
+			// A vertical drag on the list scrolls. The illustration remains a
+			// handle for dragging a blueprint straight onto the map.
+			row, hit := g.blueprintAt(g.sx, g.sy)
+			handle := hit && g.arcBuild.visible[g.arcBuild.tab][row] < arcology.RoomCount && g.sx < float64(g.blueprintRect(row).Min.X+68)
+			if g.arcBuild.tab == factoryTab && (g.gesture == "factory-scroll" || g.gesture == "vertical" && !handle) && g.sy >= 87 {
+				prev := g.ly
+				if g.gesture != "factory-scroll" {
+					prev = g.sy
+				}
+				g.gesture = "factory-scroll"
+				g.scrollFactories(int(math.Round(prev - fy)))
+			} else if n, ok := g.blueprintAt(g.sx, g.sy); ok && g.selectBlueprint(n) {
 				g.arcBuild.placing = true
 				g.arcBuild.open = false
 			}
@@ -378,6 +394,9 @@ func (g *Game) Update() error {
 		g.lx, g.ly = fx, fy
 		if !held {
 			g.pressed = false
+			if g.gesture == "factory-scroll" {
+				return nil
+			}
 			if g.arcBuild.placing && g.travel >= 12 && !g.Settings {
 				g.dropBlueprint(g.buildTarget(fx, fy))
 				return nil

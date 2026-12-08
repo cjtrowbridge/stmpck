@@ -223,6 +223,10 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Remove a complete elevator shaft. [plans/past/shaft-removal.md](plans/past/shaft-removal.md)
 
+- [ ] Extend elevators down from the lowest landing. [plans/current/lower-landings.md](plans/current/lower-landings.md)
+
+- [ ] Show the complete manufacturing catalog under permanent headings. [plans/current/factory-list.md](plans/current/factory-list.md)
+
 ## Manufacturing and semiconductors
 
 - [x] Design the manufacturing catalog and semiconductor progression. [plans/past/manufacturing-design.md](plans/past/manufacturing-design.md)

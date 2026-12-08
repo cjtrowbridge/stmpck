@@ -848,15 +848,19 @@ func (g *Game) arcScene(dst *ebiten.Image, s *a.Settlement, x, y, w, h float64, 
 	}
 	if active && !g.touch && !g.arcMenu && !g.arcBuild.open && !g.arcBuild.placing && !g.Settings {
 		mx, my := g.local(ebiten.CursorPosition())
-		arrow, _, _ := g.raiseArrow(float64(mx), float64(my), x, y, w, h)
+		arrow, i, stair := g.extensionArrow(float64(mx), float64(my), x, y, w, h)
 		if !arrow.Empty() {
 			defer func() {
 				ax, ay := float64(arrow.Min.X), float64(arrow.Min.Y)
 				z := float64(arrow.Dx())
 				rect(dst, ax, ay, z, z, p.edge)
-				line(dst, ax+.5*z, ay+.8*z, ax+.5*z, ay+.22*z, 2, p.ink)
-				line(dst, ax+.24*z, ay+.48*z, ax+.5*z, ay+.22*z, 2, p.ink)
-				line(dst, ax+.5*z, ay+.22*z, ax+.76*z, ay+.48*z, 2, p.ink)
+				tail, tip := .8, .22
+				if _, target := g.extensionChoice(i, stair); target > i {
+					tail, tip = .2, .78
+				}
+				line(dst, ax+.5*z, ay+tail*z, ax+.5*z, ay+tip*z, 2, p.ink)
+				line(dst, ax+.24*z, ay+.48*z, ax+.5*z, ay+tip*z, 2, p.ink)
+				line(dst, ax+.5*z, ay+tip*z, ax+.76*z, ay+.48*z, 2, p.ink)
 			}()
 		}
 	}

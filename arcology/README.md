@@ -126,7 +126,7 @@ The [manufacturing design](plans/past/manufacturing-design.md) describes the Fac
 
 ### Operating a manufacturing district
 
-Open **Build → Factories**. Select a section, select a blueprint, then place it in a highlighted bay. Sacramento can import materials for manufacturing from the first day. Its six mine cards explain why no local mine can be placed. Open a workshop’s manufacturing report to change its order, allow purchases for missing inputs, or rely on local stock and regional deliveries. One paid operator starts one batch per day. Sales reserve the next day’s inputs. Choose **Hold goods for local projects** to accumulate frames, cable and pumps for a fab.
+Open **Build → Factories**. Scroll through the four category headings, select a blueprint, then place it in a highlighted bay. Each card describes the materials it uses and the goods it produces. Sacramento can import materials for manufacturing from the first day. Its six mine cards explain why no local mine can be placed. Open a workshop’s manufacturing report to change its order, allow purchases for missing inputs, or rely on local stock and regional deliveries. One paid operator starts one batch per day. Sales reserve the next day’s inputs. Choose **Hold goods for local projects** to accumulate frames, cable and pumps for a fab.
 
 At 200 peak residents, open **Regional freight** through the community center, board room or a producer. Found a site by transferring $2.5m from the current treasury. The copper foothills have copper and tin, the iron gorge has iron and bauxite, and the silica basin has silica and clay. Each site continues to run while another is open. A staffed underground mine can supply a regional buyer. Its cargo arrives at the next daily settlement. Delivering the first shipment opens wafer preparation, photomasks and packaging for both charters.
 
@@ -137,3 +137,5 @@ A fab needs a matching mask set, a wafer, a pump, two cables and an aluminum fra
 Place passenger shafts side by side to share queues. Riders choose the shorter line at their floor for their direction of travel, among shafts that serve their destination. An extra car still uses the same shaft and landing. Touching freight shafts also share new pickup orders.
 
 Open a landing or its machinery room and select **Remove entire shaft**. The confirmation shows the bay and salvage refund. Removal includes every car and landing in that column and credits 75% of the recorded installation and extra-car costs. Boarded passengers return to the lobby, and interrupted freight goes back into stock at its source.
+
+Hover over the lowest passenger or freight landing to extend the shaft down one floor. The same action is available in the landing inspection. The upper machinery room offers the upward extension.

@@ -459,7 +459,7 @@ const (
 	arcPlusBig
 	arcModuleBack
 	arcAutoDrill
-	arcRaise
+	arcExtend
 	arcTech
 	arcRedrill
 	arcResetRate

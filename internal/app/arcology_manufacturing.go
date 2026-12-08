@@ -27,69 +27,87 @@ func compactCurrency(v float64) string {
 }
 
 const factoryTab = 5
-const catalogMore = a.RoomCount + 4
 
 func (g *Game) factoryCatalog() {
 	b := &g.arcBuild
 	entries := b.visible[factoryTab][:0]
-	// Page within a section so controls stay large enough on a phone.
-	per := max(2, (g.height-140)/43-5)
 	for i, section := range a.Sections {
 		entries = append(entries, a.RoomCount+a.Room(i))
-		if b.section != i {
-			continue
-		}
-		b.catalogPage = min(b.catalogPage, (len(section.Rooms)-1)/per)
-		start := b.catalogPage * per
-		entries = append(entries, section.Rooms[start:min(start+per, len(section.Rooms))]...)
-		if len(section.Rooms) > per {
-			entries = append(entries, catalogMore)
-		}
+		entries = append(entries, section.Rooms...)
 	}
 	b.visible[factoryTab] = entries
+	g.scrollFactories(0)
 }
-func (g *Game) factoryHeader(r a.Room) string {
-	if r == catalogMore {
-		return fmt.Sprintf("More blueprints   (page %d)", g.arcBuild.catalogPage+1)
-	}
-	n := int(r - a.RoomCount)
-	prefix := "+ "
-	if g.arcBuild.section == n {
-		prefix = "- "
-	}
-	return prefix + a.Sections[n].Name
-}
+
 func (g *Game) factoryRowAction(n int) bool {
 	b := &g.arcBuild
 	if b.tab != factoryTab || n < 0 || n >= len(b.visible[b.tab]) {
 		return false
 	}
 	r := b.visible[b.tab][n]
-	if r < a.RoomCount {
-		if !b.allowed[r] {
-			b.message = g.games.Arcology.LockReason(r)
-			if b.message == "" {
-				b.message = "No eligible bay"
-			}
-			return true
-		}
-		return false
+	if r >= a.RoomCount {
+		return true
 	}
-	if r == catalogMore {
-		per := max(2, (g.height-140)/43-5)
-		b.catalogPage = (b.catalogPage + 1) % ((len(a.Sections[b.section].Rooms) + per - 1) / per)
-	} else {
-		section := int(r - a.RoomCount)
-		if section == b.section {
-			section = -1
+	if !b.allowed[r] {
+		b.message = g.games.Arcology.LockReason(r)
+		if b.message == "" {
+			b.message = "No eligible bay"
 		}
-		b.section = section
-		b.catalogPage = 0
+		return true
 	}
-	b.message = ""
-	b.selected = a.Empty
-	g.refreshBlueprints()
-	return true
+	return false
+}
+
+func factoryDescription(r a.Room) string {
+	if r.Fab() {
+		return "Uses wafers, chemicals, refined copper and water to make chip dies."
+	}
+	if r >= a.CopperMine && r <= a.ClayMine {
+		return "Extracts " + r.ProcessName(0) + " from underground deposits."
+	}
+	switch r {
+	case a.WaferShop:
+		return "Turns silica, chemicals and water into silicon wafers."
+	case a.MaskShop:
+		return "Uses optical blanks and chemicals to make photomasks."
+	case a.PackagingShop:
+		return "Packages dies with refined copper and ceramic carriers into tested chips."
+	case a.PrintShop:
+		return "Prints fittings from polymer and reuses polymer scrap."
+	case a.LaserShop:
+		return "Cuts plywood into kits, acrylic into signs and sheet metal into panels."
+	case a.MetalShop:
+		return "Makes frames from aluminum, brackets from steel, and housings from steel and hardware."
+	case a.WoodShop:
+		return "Cuts lumber into shelving or adds hardware to make furniture, leaving sawdust."
+	case a.Pottery:
+		return "Fires clay into ceramics, planters, tiles and chip carriers."
+	case a.ChemicalFactory:
+		return "Uses water and electricity to produce industrial chemicals."
+	case a.BronzeForge:
+		return "Casts copper and tin into bronze hardware."
+	case a.Metalworks:
+		return "Smelts iron and recycled material into steel."
+	case a.WireMill:
+		return "Draws copper into wire or uses chemicals to refine it."
+	case a.Glassworks:
+		return "Melts silica into glass or optical blanks."
+	case a.CableWorks:
+		return "Coats wire with insulating chemicals to make cable."
+	case a.Smelter:
+		return "Refines bauxite into aluminum."
+	case a.Foundry:
+		return "Remelts aluminum scrap into fresh aluminum."
+	case a.PumpWorks:
+		return "Builds pumps from hardware, steel and wire."
+	case a.ApplianceWorks:
+		return "Assembles appliances from steel, cable and glass."
+	case a.MotorWorks:
+		return "Builds electric motors from wire and steel."
+	case a.TransitWorks:
+		return "Fits motors to frames to make vehicles."
+	}
+	return ""
 }
 
 const siteAction = -1000

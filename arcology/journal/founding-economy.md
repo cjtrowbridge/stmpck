@@ -373,3 +373,7 @@ Build 81 distributes waiting passengers at a landing by direction across touchin
 Regression checks split twelve people six per shaft after the second shaft opened, sent all twelve to the remaining eligible shaft when a stop was disabled, and verified both shafts boarded passengers. Other checks cover a gap between banks, independent car counts, freight recovery, legacy utility space, and rebuilding after save/load.
 
 Firefox verified the shipped WebAssembly landing inspection, the $112,500 refund quote for a $150,000 shaft, cancellation, confirmation, and the resulting saved columns. The native suite and preview gate passed. The canonical publisher verified the public Linux, WebAssembly and Android artifacts at b802da6. The Pixel 4a running build 28 offered and downloaded the matching build 81 APK. Browser and model checks covered gameplay, and the phone check covered update delivery.
+
+### Basement elevator extensions and the factory catalog
+
+Build 82 adds downward extension at the bottom passenger or freight landing. Repeated extensions use ordinary construction and excavation, including cost and occupancy checks. The factory catalog shows four permanent headings and all 31 cards. Each card gives a plain-language production summary, with the price and any lock reason displayed separately. The full native suite passed, including four basement extensions for each elevator type and keyboard access through the last mine on a narrow screen.

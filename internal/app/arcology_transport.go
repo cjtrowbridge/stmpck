@@ -7,7 +7,7 @@ import (
 )
 
 // Return the module used to price and build one new landing.
-func (g *Game) raiseChoice(i, stair int) (a.Room, int) {
+func (g *Game) extensionChoice(i, stair int) (a.Room, int) {
 	s := &g.games.Arcology
 	if i < 0 || i >= len(s.Rooms) {
 		return a.Empty, -1
@@ -26,6 +26,12 @@ func (g *Game) raiseChoice(i, stair int) (a.Room, int) {
 		if s.FreightOnly(col) {
 			r = a.FreightShaft
 		}
+	} else if s.BuiltStop(col, row) && !s.BuiltStop(col, row+1) {
+		target = i + a.Cols
+		r = a.Lift
+		if s.FreightOnly(col) {
+			r = a.FreightShaft
+		}
 	} else if row > 0 && s.Rooms[i] == a.Stairwell && s.Rooms[i-a.Cols] != a.Stairwell {
 		r = a.Stairwell
 		target -= a.Cols
@@ -35,9 +41,9 @@ func (g *Game) raiseChoice(i, stair int) (a.Room, int) {
 	}
 	return a.Empty, -1
 }
-func (g *Game) raiseTransport(i, stair int) {
+func (g *Game) extendTransport(i, stair int) {
 	s := &g.games.Arcology
-	r, target := g.raiseChoice(i, stair)
+	r, target := g.extensionChoice(i, stair)
 	if r == a.Empty {
 		return
 	}
@@ -54,8 +60,8 @@ func (g *Game) raiseTransport(i, stair int) {
 	}
 }
 
-// Hit testing and drawing share the same upper-right arrow bounds.
-func (g *Game) raiseArrow(mx, my, gx, gy, gw, gh float64) (image.Rectangle, int, int) {
+// Hit testing and drawing share the same arrow bounds.
+func (g *Game) extensionArrow(mx, my, gx, gy, gw, gh float64) (image.Rectangle, int, int) {
 	s := &g.games.Arcology
 	u, v := (mx-gx)/gw, (my-gy)/gh
 	i := arcTarget(s, u, v)
@@ -79,11 +85,17 @@ func (g *Game) raiseArrow(mx, my, gx, gy, gw, gh float64) (image.Rectangle, int,
 	} else {
 		return image.Rectangle{}, 0, 0
 	}
-	if r, _ := g.raiseChoice(i, stair); r == a.Empty {
+	r, target := g.extensionChoice(i, stair)
+	if r == a.Empty {
 		return image.Rectangle{}, 0, 0
 	}
 	size := int(min(28., gw*arcBay*.65))
 	right := int(gx + (left+arcBay)*gw)
 	top := int(gy + (arcTop+float64(row)*arcHeight/a.Rows)*gh)
+	if target > i {
+		// Leave the floor-number toggle on the left accessible.
+		size = min(size, int(gw*arcBay*.45))
+		top = int(gy+(arcTop+float64(row+1)*arcHeight/a.Rows)*gh) - size
+	}
 	return image.Rect(right-size, top, right, top+size), i, stair
 }
