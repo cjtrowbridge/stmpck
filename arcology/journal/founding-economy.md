@@ -391,3 +391,9 @@ Firefox bought the tenth car and showed the summarized landing inspection. The c
 Build 84 adds the downward arrow and landing action to the west and east founding stairwells and player-built stairwells. Each purchase extends the selected stair by one level. The native suite checked three consecutive levels for each stair type, eligibility before and after the excavation unlock, charges, and save/load.
 
 Firefox activated the bottom arrow twice on the west founding stair and once on a separately built stair. The canonical publisher verified Linux, WebAssembly and Android at 2c974f5. The Pixel 4a running build 28 offered and downloaded the matching build 84 APK.
+
+### Foundry recycling and electrical factory illustrations
+
+Build 85 makes mixed recycling the default foundry order. Ten shared recycling units supply a batch of 980 kg of aluminum. Waiting for recycling leaves the stock and treasury untouched. Clean scrap remains a separate order. The two orders yield the same finished batch, so a saved batch already in production still completes with its original output. Tests checked demand, shortage, deductions, a change of order during processing and the existing clean-scrap recovery economics.
+
+The wire mill draws copper through dies onto a drum, with a plating bath for its refined-copper order. Cable works feeds three conductors through a strander and a jacket extruder. Motor works winds a stator, lowers the rotor and tests the finished motor. Renderer review covered twelve samples per cycle, the compact catalog view, idle machinery, and wireframe presentation.

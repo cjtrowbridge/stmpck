@@ -97,7 +97,7 @@ func factoryDescription(r a.Room) string {
 	case a.Smelter:
 		return "Refines bauxite into aluminum."
 	case a.Foundry:
-		return "Remelts aluminum scrap into fresh aluminum."
+		return "Recovers aluminum from recycling or remelts clean aluminum scrap."
 	case a.PumpWorks:
 		return "Builds pumps from hardware, steel and wire."
 	case a.ApplianceWorks:
@@ -169,7 +169,9 @@ func (g *Game) industrialReport(kind int) {
 			p := s.Plant(i)
 			o := r.Orders()[p.Order]
 			info(g.factoryStatus(i))
-			if len(o.Inputs) > 0 {
+			if r == a.Foundry && p.Order == 0 {
+				info("Supply: local and regional recycling")
+			} else if len(o.Inputs) > 0 {
 				if p.LocalOnly {
 					add("Supply: local and regional only", arcSupplyPolicy)
 				} else {
@@ -183,7 +185,14 @@ func (g *Game) industrialReport(kind int) {
 				info("Batch margin before payroll and water: " + arcDollars(receipts-inputs-o.Power-o.Processing))
 			}
 			if len(r.Orders()) > 1 {
-				add("Change order: "+r.ProcessName(p.Order), arcNextOrder)
+				name := r.ProcessName(p.Order)
+				if r == a.Foundry {
+					name = "mixed recycling"
+					if p.Order == 1 {
+						name = "clean aluminum scrap"
+					}
+				}
+				add("Change order: "+name, arcNextOrder)
 			}
 			for _, m := range o.Inputs {
 				info(fmt.Sprintf("%s: %d needed / %d stored", m.Good, m.Qty, s.Goods(m.Good)))
@@ -195,7 +204,7 @@ func (g *Game) industrialReport(kind int) {
 			if o.Processing > 0 {
 				info("Processing cost: " + arcDollars(o.Processing))
 			}
-			if r == a.Foundry && f != nil {
+			if r == a.Foundry && p.Order == 1 && f != nil {
 				info(fmt.Sprintf("Recovered locally: %d kg", f.LocalScrap))
 				info(fmt.Sprintf("Imported scrap: %d kg", f.ImportedScrap))
 				if total := f.LocalScrap + f.ImportedScrap; total > 0 {

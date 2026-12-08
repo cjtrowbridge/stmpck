@@ -28,6 +28,13 @@ func drawManufacturing(dst *ebiten.Image, r a.Room, x, y, w, h float64, p palett
 	}
 	d.box(.015, .025, .97, .94, shell)
 	d.box(.025, .90, .95, .04, dark)
+	if r == a.WireMill || r == a.CableWorks || r == a.MotorWorks {
+		// Factory cards are taller than the three-bay room. Keep its machinery in proportion.
+		d.h = min(h, w/2.1)
+		d.y += (h - d.h) / 2
+		d.electricalLine(r, t, recipe)
+		return
+	}
 	feed := stage(t, 0, .19)
 	work := stage(t, .2, .68)
 	dispatch := stage(t, .70, .98)
@@ -199,19 +206,6 @@ func drawManufacturing(dst *ebiten.Image, r a.Room, x, y, w, h float64, p palett
 			d.box(u, .72, .069, .063, dark)
 			d.box(u+.008, .727, .05, .027, gold)
 		}
-	case r == a.WireMill || r == a.CableWorks:
-		reel(.19, .61, .105, .16, gold)
-		reel(.79, .61, .10, .15, blue)
-		d.stroke(.22, .55, .76, .55, .023, gold)
-		for j := 0; j < 3; j++ {
-			u := .37 + float64(j)*.09
-			reel(u, .52, .039, .052, steel)
-			reel(u, .62, .037, .05, dark)
-		}
-		if r == a.CableWorks {
-			d.box(.48, .36, .115, .29, blue)
-			d.stroke(.58, .55, .77, .55, .043, blue)
-		}
 	case r == a.Glassworks:
 		furnace(.09, .31, .30, .44)
 		rail(.38, .75, .42)
@@ -227,14 +221,6 @@ func drawManufacturing(dst *ebiten.Image, r a.Room, x, y, w, h float64, p palett
 		d.stroke(.45, .41, .66, .41, .05, blue)
 		d.stroke(.66, .41, .66, .67, .05, blue)
 		d.stroke(.66, .67, .51, .67, .044, blue)
-	case r == a.MotorWorks:
-		reel(.19, .53, .08, .12, gold)
-		d.stroke(.24, .52, .46, .52, .018, gold)
-		d.box(.40, .42, .25, .25, steel)
-		for j := 0; j < 5; j++ {
-			d.box(.42+.042*float64(j), .44, .018, .21, gold)
-		}
-		d.stroke(.65, .54, .79, .54+.026*swing, .042, steel)
 	case r == a.ApplianceWorks:
 		frame(.19, .31, .34, .46)
 		screen(.23, .38, .26, .17)
@@ -283,5 +269,147 @@ func drawManufacturing(dst *ebiten.Image, r a.Room, x, y, w, h float64, p palett
 				d.tote(px, .78, stage(t, .68, .76), steel, ore)
 			}
 		}
+	}
+}
+
+// Rotating face and two feet ground a drum on the shop floor. Radius is in
+// room heights so the drum stays round at different viewport scales.
+func (d industryDrawing) shopDrum(x, y, radius, turns float64, rim, winding, hub color.Color) {
+	rx := radius * d.h / d.w
+	d.stroke(x-rx*.76, .86, x, y, .065, rim)
+	d.stroke(x+rx*.76, .86, x, y, .065, rim)
+	d.oval(x, y, rx, radius, rim)
+	d.oval(x, y, rx*.84, radius*.84, winding)
+	d.oval(x, y, rx*.70, radius*.70, hub)
+	d.oval(x, y, rx*.64, radius*.64, winding)
+	d.oval(x, y, rx*.42, radius*.42, hub)
+	for i := range 3 {
+		angle := turns*2*math.Pi + float64(i)*2*math.Pi/3
+		d.stroke(x, y, x+rx*.70*math.Cos(angle), y+radius*.70*math.Sin(angle), .031, rim)
+	}
+	d.oval(x, y, rx*.18, radius*.18, rim)
+}
+
+func (d industryDrawing) electricalLine(room a.Room, t float64, recipe int) {
+	body := d.tint(0x617e8c, d.p.muted)
+	steel := d.tint(0xbccbd0, d.p.ink)
+	dark := d.tint(0x263841, d.p.edge)
+	copper := d.tint(0xe28a51, d.p.a)
+	jacket := d.tint(0x51bbae, d.p.a)
+	yellow := d.tint(0xe9bc62, d.p.ink)
+	work := stage(t, .12, .73)
+	out := stage(t, .78, .98)
+	d.box(.025, .85, .95, .075, dark)
+	d.box(.025, .85, .95, .025, steel)
+	switch room {
+	case a.WireMill:
+		// Rod enters a drawbench. Each die reduces the wire before the take-up drum.
+		if recipe == 1 {
+			// Electrorefining order: copper plates hang from busbars in the bath.
+			d.box(.17, .39, .57, .40, body)
+			d.box(.19, .43, .53, .19, jacket)
+			for j := range 5 {
+				x := .23 + .09*float64(j)
+				d.box(x, .31, .034, .29, copper)
+			}
+			d.box(.15, .28, .61, .045, steel)
+			d.box(.67, .12, .045, .73, body)
+			d.box(.43, .12, .40, .045, yellow)
+			x := .49 + .33*out
+			y := .40 - .18*stage(t, .57, .74) + .34*out
+			d.stroke(x, .16, x, y, .025, steel)
+			d.box(x-.035, y, .070, .21, copper)
+			d.box(.76, .78, .19, .06, body)
+			return
+		}
+		d.shopDrum(.115, .61, .20, -work*2, body, copper, dark)
+		d.box(.23, .61, .46, .21, body)
+		d.box(.22, .82, .49, .045, steel)
+		d.stroke(.11, .41, .33, .46, .057, copper)
+		for j := range 3 {
+			x := .30 + float64(j)*.135
+			d.box(x, .39, .052, .24, steel)
+			d.box(x+.009, .40, .033, .082, dark)
+			if j < 2 {
+				d.stroke(x+.026, .46, x+.160, .46, .042-float64(j)*.012, copper)
+			}
+			d.box(x-.025, .67, .085, .081, dark)
+			d.box(x-.014, .684, .038, .018, yellow)
+		}
+		x := .83 + .077*out
+		if out == 0 {
+			d.stroke(.598, .46, .83, .36, .019, copper)
+		}
+		d.shopDrum(x, .59, .235, work*4, steel, copper, dark)
+	case a.CableWorks:
+		// Three coloured conductors converge at the strander, then a pellet
+		// hopper feeds the extrusion head that applies the outer sheath.
+		for j, c := range []color.Color{copper, steel, yellow} {
+			y := .27 + float64(j)*.20
+			rx := .09 * d.h / d.w
+			d.box(.07, y, .025, .85-y, body)
+			d.oval(.088, y, rx, .09, c)
+			d.oval(.088, y, rx*.35, .032, dark)
+			d.stroke(.09+rx, y, .32, .52, .028, c)
+		}
+		d.box(.29, .42, .09, .26, body)
+		d.box(.30, .68, .055, .18, steel)
+		for j := range 3 {
+			x := .382 + .045*float64(j)
+			dy := .023 * math.Sin(34*work+float64(j)*2)
+			d.stroke(x, .52+dy, x+.045, .52-dy, .035, copper)
+		}
+		d.box(.51, .44, .15, .23, body)
+		d.box(.55, .67, .06, .18, steel)
+		d.box(.505, .18, .156, .13, jacket)
+		d.stroke(.513, .30, .574, .45, .068, jacket)
+		d.stroke(.653, .30, .592, .45, .068, jacket)
+		d.box(.67, .56, .105, .11, body)
+		d.box(.68, .55, .085, .04, jacket)
+		d.box(.69, .67, .024, .18, body)
+		if out == 0 {
+			d.stroke(.655, .52, .856, .39, .064, dark)
+			d.stroke(.655, .50, .856, .37, .027, jacket)
+		}
+		d.shopDrum(.855+.057*out, .60, .225, -work*3, steel, jacket, dark)
+	case a.MotorWorks:
+		// The winding head builds the stator on the left. A hoist lowers the
+		// rotor onto the centerline, then the assembled motor runs on a test bed.
+		d.box(.05, .72, .25, .13, body)
+		d.box(.075, .22, .037, .50, steel)
+		d.box(.08, .22, .13, .041, steel)
+		d.stroke(.19, .25, .19+.023*math.Sin(35*work), .41, .036, copper)
+		d.oval(.18, .53, .085, .18, body)
+		d.oval(.18, .53, .061, .127, copper)
+		d.oval(.18, .53, .039, .081, dark)
+		d.box(.33, .12, .49, .044, yellow)
+		d.box(.34, .16, .022, .69, body)
+		d.box(.43, .76, .52, .08, steel)
+		x := .70 + .13*out
+		d.box(x-.13, .68, .045, .078, body)
+		d.box(x+.07, .68, .045, .078, body)
+		d.box(x-.12, .43, .22, .27, jacket)
+		d.oval(x+.10, .565, .035, .134, body)
+		d.oval(x+.118, .565, .019, .077, dark)
+		for _, dy := range []float64{-.089, .089} {
+			d.oval(x+.10, .565+dy, .006, .014, steel)
+		}
+		for j := range 3 {
+			d.box(x-.103, .46+.070*float64(j), .17, .023, dark)
+		}
+		d.box(x-.06, .36, .083, .073, body)
+		pos := stage(t, .13, .60)
+		rx := .45 + .23*pos
+		ry := .32 + .24*stage(t, .17, .38)
+		if pos < 1 {
+			d.stroke(rx, .17, rx, ry-.047, .019, steel)
+			d.box(rx-.053, ry-.047, .106, .094, copper)
+			d.stroke(rx-.087, ry, rx+.082, ry, .031, steel)
+		}
+		d.stroke(x+.12, .565, x+.17, .565, .051, steel)
+		d.box(.86, .20, .10, .115, body)
+		d.box(.87, .22, .076, .069, dark)
+		angle := -1.15 + 2.1*stage(t, .6, .73)*(1-out)
+		d.stroke(.907, .277, .907+.026*math.Sin(angle), .277-.052*math.Cos(angle), .02, yellow)
 	}
 }

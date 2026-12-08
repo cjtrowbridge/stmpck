@@ -141,3 +141,5 @@ Open a landing or its machinery room and select **Remove entire shaft**. The con
 Hover over the lowest passenger or freight landing to extend the shaft down one floor. The same action is available in the landing inspection. The upper machinery room offers the upward extension.
 
 Both founding stairwells and player-built stairwells have a down arrow at the lowest landing. Select it or choose **Extend down one floor** in the landing inspection. Each additional flight costs $35,000. Excavating below the existing basement unlocks at 50 residents.
+
+The aluminum foundry sorts the shared recycling stock by default. A batch consumes ten recycling units and yields 980 kg of aluminum. Choose the clean-scrap order to remelt fabrication offcuts and recovered window frames.

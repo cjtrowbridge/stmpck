@@ -142,7 +142,10 @@ func init() {
 	recycled := order("aluminum kg", 980, 58, mat("scrap kg", 1000))
 	recycled.Processing = 40
 	add(Smelter, "Aluminum smelter", 4, 2, 1800000, primary)
-	add(Foundry, "Aluminum foundry", 3, 2, 540000, recycled)
+	// A mixed recycling batch contains one ton of recoverable aluminum.
+	mixed := recycled
+	mixed.Inputs = []Material{mat("recycling", 10)}
+	add(Foundry, "Aluminum foundry", 3, 2, 540000, mixed, recycled)
 	add(PumpWorks, "Pump works", 3, 2, 630000, order("pump", 1, 6, mat("hardware", 1), mat("steel", 2), mat("wire", 2)))
 	add(ApplianceWorks, "Appliance factory", 3, 2, 720000, order("appliance", 1, 8, mat("steel", 2), mat("cable", 1), mat("glass", 1)))
 	add(MotorWorks, "Motor works", 3, 1, 580000, order("motor", 1, 5, mat("wire", 1), mat("steel", 1)))

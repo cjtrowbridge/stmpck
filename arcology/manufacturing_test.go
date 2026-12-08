@@ -15,7 +15,7 @@ func TestManufacturingCatalogAndClosedLoop(t *testing.T) {
 	if len(seen) != 31 {
 		t.Fatal(len(seen))
 	}
-	primary, recovered := Smelter.Orders()[0], Foundry.Orders()[0]
+	primary, recovered := Smelter.Orders()[0], Foundry.Orders()[1]
 	if (primary.Power+primary.Processing)*recovered.Products[0].Qty != 100*(recovered.Power+recovered.Processing)*primary.Products[0].Qty {
 		t.Fatal("conversion cost per kg")
 	}
@@ -29,6 +29,18 @@ func TestManufacturingCatalogAndClosedLoop(t *testing.T) {
 		t.Fatal(s.Manufacture.Stock)
 	}
 	s.Rooms[i] = Foundry
+	if s.Demand()["recycling"] != 10 || s.runFactories([]int{i}, 1) != 0 || s.Plant(i).Reason != "Awaiting recycling" {
+		t.Fatal("missing shared recycling")
+	}
+	s.Recycling = 11
+	if s.runFactories([]int{i}, 1) == 0 || s.Recycling != 1 || s.Goods("scrap kg") != 10 {
+		t.Fatal("wrong foundry feedstock")
+	}
+	s.CycleOrder(i)
+	s.completeProduction()
+	if s.Goods("aluminum kg") != 980 {
+		t.Fatal("mixed recycling output")
+	}
 	s.ToggleMarketSupply(i)
 	if s.runFactories([]int{i}, 1) != 0 || s.Plant(i).Reason != "Awaiting scrap kg" {
 		t.Fatal(s.Plant(i))
@@ -36,7 +48,7 @@ func TestManufacturingCatalogAndClosedLoop(t *testing.T) {
 	s.ToggleMarketSupply(i)
 	s.runFactories([]int{i}, 1)
 	s.completeProduction()
-	if s.Goods("aluminum kg") != 980 || s.Manufacture.ImportedScrap != 990 || s.Manufacture.LocalScrap != 10 {
+	if s.Goods("aluminum kg") != 1960 || s.Manufacture.ImportedScrap != 990 || s.Manufacture.LocalScrap != 10 {
 		t.Fatal(s.Manufacture)
 	}
 }
