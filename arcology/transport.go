@@ -274,6 +274,44 @@ func (s *Settlement) RaiseFoundingStair(side, top int) bool {
 	return true
 }
 
+// Founding stairwells occupy their own strip beside the anchor column.
+func (s *Settlement) CanLowerStair(col, row int, founding bool) bool {
+	if col < 0 || col >= Cols || row < 0 || row >= s.Floors() {
+		return false
+	}
+	bottom := s.BasementBottom(col)
+	if row >= bottom && !s.liftAvailable() {
+		return false
+	}
+	if founding {
+		return (col == s.StairWest || col == s.StairEast) && row == bottom
+	}
+	_, last, ok := s.StairSpan(col)
+	target := (row+1)*Cols + col
+	return ok && last == row && s.Rooms[s.RoomAnchor(target)] == Empty && !s.MachineryAt(col, row+1)
+}
+
+func (s *Settlement) LowerStair(col, row int, founding bool) bool {
+	cost := s.Quote(Stairwell)
+	if !s.CanLowerStair(col, row, founding) || !s.commitProject(cost) {
+		return false
+	}
+	next := row + 1
+	if next == s.Floors() {
+		s.appendGround()
+	}
+	if next > s.BasementBottom(col) {
+		s.BasementDepth[col]++
+	}
+	if !founding {
+		i := next*Cols + col
+		s.Rooms[i] = Stairwell
+		s.Paid[i] = cost
+	}
+	s.accounts().Construction += cents(cost)
+	return true
+}
+
 // ShaftRefund returns cents, using the same 75% salvage rate as room replacement.
 func (s *Settlement) ShaftRefund(col int) int64 {
 	if !s.BuiltStop(col, s.LobbyRow()) {

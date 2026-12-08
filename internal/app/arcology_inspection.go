@@ -478,6 +478,7 @@ const (
 	arcInstallFrame
 	arcRemoveShaft
 	arcConfirmRemoval
+	arcExtendDown
 )
 
 func (g *Game) showArcInspection() {

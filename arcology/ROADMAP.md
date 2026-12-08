@@ -227,7 +227,9 @@ Each lobby serves the nearest three stories above and below by stairs. The playa
 
 - [x] Show the complete manufacturing catalog under permanent headings. [plans/past/factory-list.md](plans/past/factory-list.md)
 
-- [ ] Support ten cars per shaft and summarize the fleet in the landing inspection. [plans/current/ten-car-shafts.md](plans/current/ten-car-shafts.md)
+- [x] Support ten cars per shaft and summarize the fleet in the landing inspection. [plans/past/ten-car-shafts.md](plans/past/ten-car-shafts.md)
+
+- [ ] Extend stairwells down from their lowest landing. [plans/current/basement-stairs.md](plans/current/basement-stairs.md)
 
 ## Manufacturing and semiconductors
 

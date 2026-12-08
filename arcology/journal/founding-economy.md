@@ -383,3 +383,9 @@ Firefox exercised two bottom-arrow extensions, scrolled the catalog to the final
 ### Ten-car elevator shafts
 
 Build 83 raises the passenger and freight limit to ten cars per shaft, including the original car. Landing inspections summarize the installed count and per-car capacity. Tests purchased nine additional cars through each landing menu, reloaded both fleets, rejected an eleventh purchase without charging the treasury, and dispatched all ten cars in both shaft types.
+
+Firefox bought the tenth car and showed the summarized landing inspection. The canonical publisher verified Linux, WebAssembly and Android artifacts at 6da69f5. The Pixel 4a running build 28 offered and downloaded the matching build 83 APK.
+
+### Downward stairwell extensions
+
+Build 84 adds the downward arrow and landing action to the west and east founding stairwells and player-built stairwells. Each purchase extends the selected stair by one level. The native suite checked three consecutive levels for each stair type, eligibility before and after the excavation unlock, charges, and save/load.

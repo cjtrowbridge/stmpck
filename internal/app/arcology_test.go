@@ -641,7 +641,7 @@ func TestTopModuleRaiseActions(t *testing.T) {
 	s := &g.games.Arcology
 	col := s.StairWest
 	row := arcStairTopRow(s, col)
-	g.extendTransport(row*arcology.Cols+col, westStair)
+	g.extendTransport(row*arcology.Cols+col, westStair, false)
 	if arcStairTopRow(s, col) != row-1 {
 		t.Fatal("founding stair extension")
 	}
@@ -652,7 +652,7 @@ func TestTopModuleRaiseActions(t *testing.T) {
 	}
 	top, _, _ := s.StairSpan(col)
 	i = top*arcology.Cols + col
-	g.extendTransport(i, 0)
+	g.extendTransport(i, 0, false)
 	if s.Rooms[i-arcology.Cols] != arcology.Stairwell {
 		t.Fatal("new stair extension")
 	}
@@ -812,16 +812,16 @@ func TestDownwardExtensionUsesNextBasement(t *testing.T) {
 			t.Fatal("initial shaft")
 		}
 		for range 4 {
-			r, target := g.extensionChoice(i, 0)
+			r, target := g.extensionChoice(i, 0, true)
 			if r != kind || target != i+arcology.Cols {
 				t.Fatal("next basement", i, r, target)
 			}
 			cash := s.Cash
-			g.extendTransport(i, 0)
+			g.extendTransport(i, 0, true)
 			if !s.ShaftStop(col, target/arcology.Cols) || s.Cash != cash-s.Quote(kind) || !s.Valid() {
 				t.Fatal("extension", target)
 			}
-			if r, _ := g.extensionChoice(i, 0); r != arcology.Empty {
+			if r, _ := g.extensionChoice(i, 0, true); r != arcology.Empty {
 				t.Fatal("arrow on intermediate landing")
 			}
 			i = target
@@ -829,7 +829,7 @@ func TestDownwardExtensionUsesNextBasement(t *testing.T) {
 		if !s.Build(i+arcology.Cols, arcology.Apartment) {
 			t.Fatal("blocked basement setup")
 		}
-		if r, _ := g.extensionChoice(i, 0); r != arcology.Empty {
+		if r, _ := g.extensionChoice(i, 0, true); r != arcology.Empty {
 			t.Fatal("arrow into occupied room")
 		}
 	}
@@ -919,6 +919,62 @@ func TestTenCarLandingInspection(t *testing.T) {
 		loaded, err := g.store.Load()
 		if err != nil || loaded.Arcology.CarCount(col, freight) != 10 {
 			t.Fatal("saved fleet", err)
+		}
+	}
+}
+
+func TestLowerBothFoundingStairsAndBuiltStair(t *testing.T) {
+	for _, stair := range []int{westStair, eastStair, 0} {
+		g := idleGame(t, play.ArcologyID)
+		s := &g.games.Arcology
+		col := s.StairWest
+		if stair == eastStair {
+			col = s.StairEast
+		}
+		if stair == 0 {
+			col = s.StairEast + 1
+			if !s.Build((s.LobbyRow()-1)*arcology.Cols+col, arcology.Stairwell) {
+				t.Fatal("new stair")
+			}
+		}
+		row := s.BasementBottom(col)
+		if r, _ := g.extensionChoice(row*arcology.Cols+col, stair, true); r != arcology.Empty {
+			t.Fatal("early excavation")
+		}
+		s.PeakResidents = 50
+		for range 3 {
+			g.cursor = row*arcology.Cols + col
+			g.arcStair = stair
+			g.openArcMenu()
+			n := -1
+			for j, item := range g.arcItems {
+				if item.choice == arcExtendDown {
+					n = j
+				}
+			}
+			if n < 0 {
+				t.Fatal("missing down action", stair, row)
+			}
+			cash := s.Cash
+			g.chooseArcEntry(n)
+			row++
+			if cash-s.Cash != s.Quote(arcology.Stairwell) || s.BasementBottom(col) != row || !s.Valid() {
+				t.Fatal("excavation", stair, row)
+			}
+			if stair == 0 {
+				if s.Rooms[row*arcology.Cols+col] != arcology.Stairwell || s.StairColumn(row, s.LobbyRow(), col) != col {
+					t.Fatal("player-built route")
+				}
+			} else if s.Rooms[row*arcology.Cols+col] != arcology.Empty {
+				t.Fatal("founding stairs overwrote neighboring bay")
+			}
+			if r, _ := g.extensionChoice(g.cursor, stair, true); r != arcology.Empty {
+				t.Fatal("intermediate arrow")
+			}
+		}
+		loaded, err := g.store.Load()
+		if err != nil || loaded.Arcology.BasementBottom(col) != row {
+			t.Fatal(err)
 		}
 	}
 }

@@ -432,3 +432,28 @@ func TestTenthCarReceivesTrips(t *testing.T) {
 		}
 	}
 }
+
+func TestStairLoweringRespectsCashAndOccupiedBays(t *testing.T) {
+	s := New(true)
+	s.PeakResidents = 50
+	col := s.StairEast + 1
+	if !s.Build((s.LobbyRow()-1)*Cols+col, Stairwell) {
+		t.Fatal("stair setup")
+	}
+	_, bottom, _ := s.StairSpan(col)
+	target := (bottom+1)*Cols + col
+	if !s.Build(target, Apartment) {
+		t.Fatal("occupied landing setup")
+	}
+	credit := s.Cash
+	if s.LowerStair(col, bottom, false) || s.Cash != credit || s.Rooms[target] != Apartment {
+		t.Fatal("occupied landing disturbed")
+	}
+	s.Cash = 0
+	col = s.StairWest
+	bottom = s.BasementBottom(col)
+	floors := s.Floors()
+	if s.LowerStair(col, bottom, true) || s.BasementBottom(col) != bottom || s.Floors() != floors {
+		t.Fatal("unfunded excavation")
+	}
+}

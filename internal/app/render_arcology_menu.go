@@ -32,7 +32,7 @@ func (g *Game) tapArcCell(i int, now time.Time) {
 		if i == eastStair {
 			col = s.StairEast
 		}
-		g.cursor = s.RoomAnchor(g.cursor/a.Cols*a.Cols + col)
+		g.cursor = g.cursor/a.Cols*a.Cols + col
 	} else {
 		i = g.games.Arcology.RoomAnchor(i)
 	}
@@ -101,12 +101,11 @@ func (g *Game) arcModuleActions(items []arcEntry) []arcEntry {
 			add("Manufacturing and freight", a.Empty, arcManufacture)
 		}
 	}
-	if r, target := g.extensionChoice(g.cursor, g.arcStair); r != a.Empty {
-		direction := "up"
-		if target > g.cursor {
-			direction = "down"
-		}
-		add("Extend "+direction+" one floor   "+arcDollars(s.Quote(r)), a.Empty, arcExtend)
+	if r, _ := g.extensionChoice(g.cursor, g.arcStair, false); r != a.Empty {
+		add("Extend up one floor   "+arcDollars(s.Quote(r)), a.Empty, arcExtend)
+	}
+	if r, _ := g.extensionChoice(g.cursor, g.arcStair, true); r != a.Empty {
+		add("Extend down one floor   "+arcDollars(s.Quote(r)), a.Empty, arcExtendDown)
 	}
 	if g.arcStair == 0 && (s.BuiltStop(g.cursor%a.Cols, g.cursor/a.Cols) || s.MachineryAt(g.cursor%a.Cols, g.cursor/a.Cols)) {
 		add("Remove entire shaft", a.Empty, arcRemoveShaft)
@@ -333,8 +332,8 @@ func (g *Game) chooseArcEntry(n int) {
 		g.openArcMenu()
 		return
 	}
-	if item.choice == arcExtend {
-		g.extendTransport(g.cursor, g.arcStair)
+	if item.choice == arcExtend || item.choice == arcExtendDown {
+		g.extendTransport(g.cursor, g.arcStair, item.choice == arcExtendDown)
 		return
 	}
 	if item.choice == arcRedrill {

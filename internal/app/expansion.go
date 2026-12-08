@@ -291,9 +291,9 @@ func (g *Game) expansionTap(x, y float64) {
 		gx, gy, gw, gh := g.arcCamera.frame(bx, by, bw, bh)
 		gx, gy, gw, gh = settlementFrame(&g.games.Arcology, gx, gy, gw, gh)
 		v := (y - gy) / gh
-		arrow, i, stair := g.extensionArrow(x, y, gx, gy, gw, gh)
+		arrow, i, stair, down := g.extensionArrow(x, y, gx, gy, gw, gh)
 		if image.Pt(int(x), int(y)).In(arrow) {
-			g.extendTransport(i, stair)
+			g.extendTransport(i, stair, down)
 			return
 		}
 		target := arcTarget(&g.games.Arcology, (x-gx)/gw, v)

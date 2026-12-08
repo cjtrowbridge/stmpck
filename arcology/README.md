@@ -139,3 +139,5 @@ Place passenger shafts side by side to share queues. Riders choose the shorter l
 Open a landing or its machinery room and select **Remove entire shaft**. The confirmation shows the bay and salvage refund. Removal includes every car and landing in that column and credits 75% of the recorded installation and extra-car costs. Boarded passengers return to the lobby, and interrupted freight goes back into stock at its source.
 
 Hover over the lowest passenger or freight landing to extend the shaft down one floor. The same action is available in the landing inspection. The upper machinery room offers the upward extension.
+
+Both founding stairwells and player-built stairwells have a down arrow at the lowest landing. Select it or choose **Extend down one floor** in the landing inspection. Each additional flight costs $35,000. Excavating below the existing basement unlocks at 50 residents.
