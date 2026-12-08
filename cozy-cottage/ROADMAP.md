@@ -23,6 +23,8 @@ The first playthrough goes from dressing for the cold to settling in with cocoa.
 - [x] Shape the thatched cottage around a steep, layered reed roof and low sheltered facade. [plans/past/thatch.md](plans/past/thatch.md)
 - [x] Embed the underground home in a sod bank with snowy shoulders, a green crown, stone steps and matching interior and exterior joinery. [plans/past/sod-bank.md](plans/past/sod-bank.md)
 
+- [ ] Draw the resident’s profile eye as one pixel in the chosen color. [plans/current/profile-eye.md](plans/current/profile-eye.md)
+
 ## Further decorating
 
 Extend the starter furnishings with a larger fireplace, comfier seating, beds and pillows, and warm fairy lights. Possible interactions include sitting on the cabin porch and misting the underground home's moss. The player can enjoy a favorite arrangement indefinitely.

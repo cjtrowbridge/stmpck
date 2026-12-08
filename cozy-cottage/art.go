@@ -176,10 +176,7 @@ func (p painter) person(s State, x, y, k, face int, mug bool, lift int) {
 		if face == 3 {
 			eye = -2
 		}
-		b(eye-1, -17, 2, 1, hair)
-		b(eye-1, -16, 3, 2, cream)
-		b(eye, -16, 2, 2, eyes[s.EyeColor].rgb)
-		b(eye+1, -16, 1, 1, shadow)
+		b(eye, -16, 1, 1, eyes[s.EyeColor].rgb)
 		b(eye-1, -14, 2, 1, 0xc18272)
 	} else {
 		b(-4, -18, 8, 5, hair)
