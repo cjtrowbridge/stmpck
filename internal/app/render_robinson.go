@@ -107,6 +107,9 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 	if g.paused {
 		msg = "Paused"
 	}
+	if c.Beach() && !g.paused && !g.restartConfirm {
+		g.drawShoreAutoPause(dst, p)
+	}
 	if msg != "" {
 		width := min(labelWidth(msg), max(0, int(w)-120))
 		if g.touch {
@@ -228,12 +231,21 @@ func (g *Game) drawShoreResources(dst *ebiten.Image, stock robinson.Inventory, x
 		box := g.resourceCell(j, x, y, w)
 		xx, yy := float64(box.Min.X), float64(box.Min.Y)
 		rect(dst, xx, yy, float64(box.Dx()), row-1, p.panel)
-		emoji(dst, shoreResourceIcons[item], xx+icon/2.+3, yy+row/2., icon)
+		g.shoreResourceIcon(dst, item, xx+icon/2.+3, yy+row/2., icon)
 		label(dst, hud.text[item], int(xx)+icon+6, int(yy)+17, p.ink)
 	}
 }
 
+func (g *Game) shoreResourceIcon(dst *ebiten.Image, item robinson.Item, x, y, size float64) {
+	if item == robinson.StoneOre {
+		view.Entity(dst, "boulder-split", x-size/2, y-size/2, size, size, g.shoreStyle())
+		return
+	}
+	emoji(dst, shoreResourceIcons[item], x, y, size)
+}
+
 var shoreItemGuide = [robinson.ItemCount][3]string{
+	robinson.StoneOre: {"Stone gathered from beach boulders.", "Collect a boulder within reach for one ore.", "Carry or store up to 100 per stack. Clearing the boulder opens that tile to people and crabs."},
 	robinson.Timber:   {"Building wood.", "Gather driftwood or forest timber, cut mature trees, or reclaim wooden structures.", "Build fences, gates and food stores."},
 	robinson.Seeds:    {"Fruit crop seeds.", "Take seeds from the wreck or salvage crate. Gather seeds left in beds after the first raid.", "Sow a fruit bed or replant an empty bed."},
 	robinson.Bait:     {"Bait for a box trap.", "Take bait from the wreck or salvage crate. Lifting an armed trap returns its bait.", "Set a bait box or reload a spent one to catch a crab or rat."},
@@ -253,7 +265,7 @@ func (g *Game) shoreResourceAt(x, y int) robinson.Item {
 	return robinson.ItemCount
 }
 
-var shoreItemOrder = [...]robinson.Item{robinson.Timber, robinson.Seeds, robinson.Bait, robinson.Fruit, robinson.CrabMeat, robinson.Meals, robinson.Compost}
+var shoreItemOrder = [...]robinson.Item{robinson.Timber, robinson.Seeds, robinson.Bait, robinson.Fruit, robinson.CrabMeat, robinson.Meals, robinson.Compost, robinson.StoneOre}
 
 func (g *Game) resourceCell(j int, x, y, w float64) image.Rectangle {
 	cell := 19 + g.shoreResources.width + 12

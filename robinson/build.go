@@ -128,7 +128,7 @@ func (c *Camp) Gather(i int, only string) string {
 	}
 	for _, a := range c.Actions(i) {
 		switch a {
-		case "Lift chest", "Collect seeds", "Gather timber", "Gather driftwood", "Harvest", "Collect", "Cut timber", "Take compost", "Move box", "Reclaim fence", "Reclaim gate", "Reclaim store", "Lift bed", "Lift sapling", "Lift compost pile":
+		case "Gather stone ore", "Lift chest", "Collect seeds", "Gather timber", "Gather driftwood", "Harvest", "Collect", "Cut timber", "Take compost", "Move box", "Reclaim fence", "Reclaim gate", "Reclaim store", "Lift bed", "Lift sapling", "Lift compost pile":
 			if allows(a) && c.Apply(i, a) {
 				return a
 			}
@@ -178,4 +178,44 @@ func (c *Camp) reclaimAction(i int) string {
 		return "Reclaim fence"
 	}
 	return ""
+}
+
+// PickBuilding matches the finished structure under the pointer to carried stock.
+// Growth, trap contents and gate position do not change which item places it.
+func (c *Camp) PickBuilding(i int) (int, bool) {
+	if !c.Beach() || c.Hearts == 0 || i < 0 || i >= c.cellCount() {
+		return 0, false
+	}
+	s := c.structure(i)
+	var item Item
+	switch {
+	case c.fenced(i):
+		item = FenceItem
+	case s.Kind == "gate":
+		item = GateItem
+	case s.Kind == "box":
+		item = BaitBoxItem
+	case s.Kind == "store":
+		item = FoodStoreItem
+	case s.Kind == "chest" || c.ContainerAt(i) == WreckChest:
+		item = WoodenChest
+	case s.Kind == "pile":
+		item = PileItem
+	case s.Kind == "bed":
+		item = BedItem
+	case s.Kind == "tree":
+		item = TimberSapling
+		if s.Active || c.Quantity(TimberSapling) == 0 {
+			item = FedSapling
+		}
+		if c.Quantity(item) == 0 {
+			item = TimberSapling
+		}
+	default:
+		return 0, false
+	}
+	if c.Quantity(item) == 0 {
+		return 0, false
+	}
+	return RecipeFor(item)
 }

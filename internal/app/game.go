@@ -38,6 +38,7 @@ type Game struct {
 	wideSalvage                                                     bool
 	shoreResources                                                  shoreResourceHUD
 	shoreTool                                                       shoreTools
+	shoreClock                                                      shoreAwayClock
 	shoreInactive                                                   bool
 	shoreBag                                                        shoreInventoryUI
 	shoreScale, shorePanX, shorePanY                                float64
@@ -162,12 +163,19 @@ func (g *Game) Update() error {
 		g.tickCottage()
 		return nil
 	}
-	if g.Selected == play.RobinsonID && (suspended || inactive || g.away.Load()) {
+	shoreAway := suspended || inactive || g.away.Load()
+	if g.Selected == play.RobinsonID {
+		g.advanceAwayShore(time.Now(), shoreAway)
+	}
+	if g.Selected == play.RobinsonID && shoreAway {
 		if !g.shoreInactive {
 			g.saveGames()
 		}
 		g.shoreTool.tapped = time.Time{}
 		g.shoreTool.gathering = false
+		g.shoreTool.paintTile = 0
+		g.gesture = ""
+		g.shoreWalking = false
 		g.shoreInactive = true
 		g.pressed = false
 		return nil
@@ -204,6 +212,15 @@ func (g *Game) Update() error {
 		}
 		if inpututil.IsKeyJustPressed(ebiten.KeyE) {
 			g.openPack()
+			return nil
+		}
+		if g.games.Robinson.Beach() && inpututil.IsKeyJustPressed(ebiten.KeyQ) {
+			x, y := g.local(ebiten.CursorPosition())
+			g.pickShoreBuilding(x, y)
+			return nil
+		}
+		if g.games.Robinson.Beach() && inpututil.IsKeyJustPressed(ebiten.KeyP) {
+			g.toggleShoreAutoPause()
 			return nil
 		}
 		if inpututil.IsKeyJustPressed(ebiten.KeyG) {

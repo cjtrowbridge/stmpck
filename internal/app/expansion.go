@@ -318,7 +318,11 @@ func (g *Game) expansionTap(x, y float64) bool {
 		g.arcInspect.tapX = x
 		g.arcInspect.tapY = y
 	case play.RobinsonID:
-		if image.Pt(int(x), int(y)).In(g.packBox()) {
+		if g.games.Robinson.Beach() && image.Pt(int(x), int(y)).In(g.shoreAutoPauseBox()) {
+			g.toggleShoreAutoPause()
+			return false
+		}
+		if !g.games.Robinson.Beach() && image.Pt(int(x), int(y)).In(g.packBox()) {
 			g.openPack()
 			return false
 		}

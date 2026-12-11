@@ -19,14 +19,16 @@ const BeachWidth, BeachRows = 45, 28
 const BeachWreck = 3*BeachWidth + BeachWidth/2
 
 type Camp struct {
-	HalfHeart        bool               `json:",omitempty"` // The last occupied heart is half full.
-	Rocks            *[rockWords]uint64 `json:",omitempty"`
-	SoloContact      bool               `json:",omitempty"`
-	OffsetX, OffsetY float64            `json:",omitempty"`
-	RatFrom          int                `json:",omitempty"` // Previous waypoint plus one.
-	RespawnFrames    int                `json:",omitempty"`
-	Graves           map[int]Inventory  `json:",omitempty"`
-	WreckCollected   bool               `json:",omitempty"`
+	FedTree           bool               `json:",omitempty"`
+	ContinueUnfocused bool               `json:",omitempty"`
+	HalfHeart         bool               `json:",omitempty"` // The last occupied heart is half full.
+	Rocks             *[rockWords]uint64 `json:",omitempty"`
+	SoloContact       bool               `json:",omitempty"`
+	OffsetX, OffsetY  float64            `json:",omitempty"`
+	RatFrom           int                `json:",omitempty"` // Previous waypoint plus one.
+	RespawnFrames     int                `json:",omitempty"`
+	Graves            map[int]Inventory  `json:",omitempty"`
+	WreckCollected    bool               `json:",omitempty"`
 
 	Sites                  map[int]Structure `json:",omitempty"`
 	Wave                   CrabWave
@@ -250,6 +252,12 @@ func (c *Camp) actions(i int) []string {
 	if i == c.site(Wreck) {
 		return []string{"Salvage"}
 	}
+	if c.Rock(i) {
+		if c.room(StoneOre, PackSlots) > 0 {
+			return []string{"Gather stone ore"}
+		}
+		return nil
+	}
 	site := c.structure(i)
 	switch site.Kind {
 	case "bed":
@@ -422,6 +430,11 @@ func (c *Camp) act(i int, a string) {
 	case "Lift compost pile":
 		c.Meat++
 		c.removeSite(i, site)
+	case "Gather stone ore":
+		rocks := *c.Rocks
+		rocks[i/64] &^= 1 << uint(i%64)
+		c.Rocks = &rocks
+		c.Stone++
 	case "Gather timber":
 		c.Wood++
 	case "Gather driftwood":
@@ -519,6 +532,7 @@ func (c *Camp) act(i int, a string) {
 		if a == "Plant + feed" {
 			c.Nursery = true
 			sapling.Due -= 2
+			sapling.Active = true
 		}
 		c.putSite(i, sapling)
 	case "Cut timber":
@@ -754,7 +768,7 @@ func (c *Camp) Valid() bool {
 			return false
 		}
 	}
-	for _, v := range []int{c.Turn, c.Seed, c.Bait, c.Fruit, c.Meals, c.Meat, c.Compost, c.Wood, c.Chests, c.CropDue, c.BatchDue, c.TreeDue, c.Ripe, c.Escapes} {
+	for _, v := range []int{c.Turn, c.Seed, c.Bait, c.Fruit, c.Meals, c.Meat, c.Compost, c.Wood, c.Chests, c.Stone, c.CropDue, c.BatchDue, c.TreeDue, c.Ripe, c.Escapes} {
 		if v < 0 || v > 1<<30 {
 			return false
 		}

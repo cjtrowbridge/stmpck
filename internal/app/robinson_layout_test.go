@@ -4,7 +4,9 @@ import (
 	"ebe-boilerplate/internal/play"
 	"ebe-boilerplate/internal/storage"
 	"ebe-boilerplate/robinson"
+	"image"
 	"testing"
+	"time"
 )
 
 func TestShoreDirectPlay(t *testing.T) {
@@ -146,5 +148,81 @@ func TestShoreFillsViewportAndForestIsReachable(t *testing.T) {
 				t.Fatal("forest hit target", size, zoom, xx, yy)
 			}
 		}
+	}
+}
+
+func TestShorePackAndRecipesShareViewport(t *testing.T) {
+	for _, size := range [][2]int{{320, 530}, {393, 812}, {610, 350}, {800, 340}, {540, 540}} {
+		g := &Game{width: size[0], height: size[1]}
+		g.games.Robinson = robinson.New()
+		g.openPack()
+		for focus := 0; focus < 3; focus++ {
+			g.setPackTab(focus)
+			pack := g.inventoryGrid(0)
+			grid := image.Rect(pack.x, pack.y-28, pack.x+8*pack.width, pack.y+pack.cell*pack.rows)
+			if !g.shoreTool.build || !grid.In(image.Rect(0, 0, g.width, g.height)) || pack.pages()*pack.rows < 8 {
+				t.Fatal(size, grid)
+			}
+			for _, card := range g.shoreCards() {
+				if card.box.Overlaps(grid) || g.width > g.height && card.box.Max.X > grid.Min.X || g.width <= g.height && card.box.Max.Y > grid.Min.Y {
+					t.Fatal(size, card, grid)
+				}
+			}
+		}
+	}
+}
+
+func TestShoreFocusClock(t *testing.T) {
+	g := &Game{store: &storage.Store{Root: t.TempDir()}}
+	g.Selected = play.RobinsonID
+	c := &g.games.Robinson
+	*c = robinson.New()
+	now := time.Now()
+	tick := func(d time.Duration, away bool) { now = now.Add(d); g.advanceAwayShore(now, away) }
+	tick(0, false)
+	tick(time.Second*2, true)
+	if c.Turn != 0 {
+		t.Fatal("default ran while unfocused")
+	}
+	c.ContinueUnfocused = true
+	tick(0, false)
+	tick(time.Second*2, true)
+	if c.Turn != 2 {
+		t.Fatal("inactive clock", c.Turn)
+	}
+	tick(time.Second, false)
+	if c.Turn != 3 {
+		t.Fatal("resume", c.Turn)
+	}
+	for _, modal := range []string{"inventory", "entity", "pause", "settings", "setup", "new"} {
+		g.shoreBag.open = robinson.NoContainer
+		g.shoreMenu = false
+		g.paused = false
+		g.Settings = false
+		g.setup = false
+		g.restartConfirm = false
+		switch modal {
+		case "inventory":
+			g.shoreBag.open = robinson.PersonalPack
+		case "entity":
+			g.shoreMenu = true
+		case "pause":
+			g.paused = true
+		case "settings":
+			g.Settings = true
+		case "setup":
+			g.setup = true
+		case "new":
+			g.restartConfirm = true
+		}
+		tick(time.Second*2, true)
+		if c.Turn != 3 {
+			t.Fatal(modal)
+		}
+	}
+	g.restartConfirm = false
+	tick(time.Second*20, false)
+	if c.Turn != 3 {
+		t.Fatal("modal time replayed")
 	}
 }

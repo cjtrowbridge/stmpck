@@ -175,6 +175,7 @@ func (g *Game) Open(row int) {
 	}
 	id := g.Selected
 	g.shoreTool = shoreTools{}
+	g.shoreClock = shoreAwayClock{}
 	g.shoreFX = shoreFeedback{}
 	g.shoreMenu = false
 	g.cottageMix.enabled = [len(soundFiles)]bool{}
@@ -284,6 +285,7 @@ func (g *Game) startGame() {
 	g.cursor = 0
 	if g.Selected == play.RobinsonID {
 		g.cursor = g.games.Robinson.WreckTile()
+		g.shoreClock = shoreAwayClock{}
 		g.shoreFX = shoreFeedback{}
 		g.shoreScale = 1
 		g.shorePanX, g.shorePanY = 0, 0

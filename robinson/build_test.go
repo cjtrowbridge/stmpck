@@ -97,3 +97,36 @@ func TestCraftPackCapacityAndPlacement(t *testing.T) {
 		t.Fatal("dropped crafted fences")
 	}
 }
+
+func TestPickCarriedBuilding(t *testing.T) {
+	c := New()
+	at := c.Player + 1
+	for n, b := range Blueprints {
+		trial := c
+		*trial.Inventory.count(b.Product) = 1
+		if !trial.Apply(at, b.Action) {
+			t.Fatal(b.Name, "placement")
+		}
+		if _, ok := trial.PickBuilding(at); ok {
+			t.Fatal("raw stock selected", b.Name)
+		}
+		*trial.Inventory.count(b.Product) = 1
+		if b.Product == GateItem {
+			trial.Apply(at, "Open gate")
+		}
+		if b.Product == FedSapling {
+			trial.Crafted[TimberSapling-FenceItem] = 1
+		}
+		if m, ok := trial.PickBuilding(at); !ok || m != n {
+			t.Fatal("selection", b.Name, m)
+		}
+	}
+	c.Chests = 1
+	if _, ok := c.PickBuilding(c.WreckTile()); ok {
+		t.Fatal("intact ship picked as chest")
+	}
+	c.Wrack.BrokeAt = 1
+	if _, ok := c.PickBuilding(c.WreckTile()); !ok {
+		t.Fatal("salvage chest")
+	}
+}

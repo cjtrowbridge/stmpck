@@ -4,7 +4,7 @@ package robinson
 // store only the state belonging to that tile, and share the same interaction rules.
 type Structure struct {
 	Kind       string
-	Active     bool       `json:",omitempty"` // Open gate, armed box or enriched bed.
+	Active     bool       `json:",omitempty"` // Open gate, armed box enriched bed or fed tree.
 	Due, Yield int        `json:",omitempty"`
 	Seeds      uint8      `json:",omitempty"`
 	Stock      *Inventory `json:",omitempty"`
@@ -44,7 +44,7 @@ func (c *Camp) structure(i int) Structure {
 	case c.Box:
 		return Structure{Kind: "box", Active: c.Armed, Yield: c.Catch}
 	case c.Tree:
-		return Structure{Kind: "tree", Due: c.TreeDue}
+		return Structure{Kind: "tree", Due: c.TreeDue, Active: c.FedTree}
 	case c.Pile:
 		return Structure{Kind: "pile", Due: c.BatchDue}
 	}
@@ -73,7 +73,7 @@ func (c *Camp) putSite(i int, s Structure) {
 	case "box":
 		c.Box, c.Armed, c.Catch = i, s.Active, s.Yield
 	case "tree":
-		c.Tree, c.TreeDue = i, s.Due
+		c.Tree, c.TreeDue, c.FedTree = i, s.Due, s.Active
 	case "pile":
 		c.Pile, c.BatchDue = i, s.Due
 	}
@@ -95,7 +95,7 @@ func (c *Camp) removeSite(i int, s Structure) {
 		case "box":
 			c.Box, c.Armed, c.Catch = -1, false, 0
 		case "tree":
-			c.Tree, c.TreeDue = -1, 0
+			c.Tree, c.TreeDue, c.FedTree = -1, 0, false
 		case "pile":
 			c.Pile, c.BatchDue = -1, 0
 		}

@@ -45,12 +45,16 @@ func (g *Game) shoreTile(x, y float64) int {
 func (g *Game) hammerBox() image.Rectangle {
 	x, y, w, h := g.gameRect()
 	r, b := int(x+w)-4, int(y+h)-4
-	return image.Rect(r-48, b-48, r, b)
+	width := 48
+	if g.games.Robinson.Beach() {
+		width = 82
+	}
+	return image.Rect(r-width, b-48, r, b)
 }
 func (g *Game) packBox() image.Rectangle { return g.hammerBox().Sub(image.Pt(52, 0)) }
 func (g *Game) shoreButtonAt(x, y int) bool {
 	p := image.Pt(x, y)
-	return p.In(g.packBox()) || p.In(g.hammerBox())
+	return g.games.Robinson.Beach() && p.In(g.shoreAutoPauseBox()) || p.In(g.hammerBox()) || !g.games.Robinson.Beach() && p.In(g.packBox())
 }
 func (g *Game) shoreStick() image.Rectangle { return image.Rect(6, g.height-70, 70, g.height-6) }
 func (g *Game) openShoreBuild(tile int) {
@@ -143,6 +147,15 @@ func (g *Game) shoreOverlay(dst *ebiten.Image, p palette) {
 		centered(dst, "↑", 38, float64(r.Min.Y+12), p.ink)
 		centered(dst, "←   →", 38, float64(r.Min.Y+32), p.ink)
 		centered(dst, "↓", 38, float64(r.Min.Y+52), p.ink)
+	}
+	if c.Beach() {
+		r := g.hammerBox()
+		rect(dst, float64(r.Min.X), float64(r.Min.Y), float64(r.Dx()), 48, p.edge)
+		rect(dst, float64(r.Min.X+2), float64(r.Min.Y+2), float64(r.Dx()-4), 44, p.panel)
+		for j, id := range [...]string{"1f392", "1f528"} {
+			emoji(dst, id, float64(r.Min.X+24+34*j), float64(r.Min.Y+24), 31)
+		}
+		return
 	}
 	for j, r := range [...]image.Rectangle{g.packBox(), g.hammerBox()} {
 		rect(dst, float64(r.Min.X), float64(r.Min.Y), 48, 48, p.edge)
@@ -260,7 +273,7 @@ type shoreCard struct {
 }
 
 func (g *Game) shortShoreRecipes() bool {
-	return g.height < 310 || g.craftSidebar() > 0 && g.height < 434
+	return g.recipeBottom() < 385
 }
 func (g *Game) shoreCards() []shoreCard {
 	var cards []shoreCard
@@ -268,10 +281,10 @@ func (g *Game) shoreCards() []shoreCard {
 	w := min(760, area-16)
 	left := (area - w) / 2
 	top := 86
-	ch := min(148, max(42, (g.height-top-68)/2))
+	ch := min(148, max(42, (g.recipeBottom()-top-26)/2))
 	short := g.shortShoreRecipes()
 	if short {
-		ch = max(48, g.height-top-38)
+		ch = max(48, g.recipeBottom()-top)
 	}
 	section := -1
 	var last string
@@ -307,7 +320,7 @@ func (g *Game) shoreCards() []shoreCard {
 
 var shoreDescriptions = map[string]string{
 	"Forest":        "Gather one timber here as often as you like.",
-	"Beach boulder": "Shelter on the inland side as crabs pass.",
+	"Beach boulder": "Gather for ore, or leave it as shelter.",
 	"Fence":         "Lashed timber rails block a crossing.",
 	"Gate":          "Open the gate to let traffic through.",
 	"Fruit bed":     "Ripe fruit can be picked and eaten.",
@@ -363,7 +376,7 @@ func (g *Game) shorePanelDraw(dst *ebiten.Image, p palette) {
 	mid := float64(g.width) / 2
 	if g.shoreTool.build {
 		if g.games.Robinson.Beach() {
-			g.drawPackTabs(dst, p, g.shoreTool.tab+1)
+			g.drawPackTabs(dst, p)
 		} else {
 			label(dst, "Build", 12, 24, p.ink)
 			for i, title := range []string{"Fortifications", "Settlement"} {
@@ -384,7 +397,7 @@ func (g *Game) shorePanelDraw(dst *ebiten.Image, p palette) {
 				label(dst, b.Section, r.Min.X, r.Min.Y-6, p.ink)
 			}
 			edge := p.edge
-			if j == g.shoreTool.selection {
+			if j == g.shoreTool.selection && !g.shoreBag.packFocus {
 				edge = p.a
 			}
 			rect(dst, x, y, w, h, edge)
@@ -437,7 +450,7 @@ func (g *Game) shorePanelDraw(dst *ebiten.Image, p palette) {
 		rect(dst, float64(left+2), float64(top+2), float64(panel.Dx()-4), float64(panel.Dy()-4), p.background)
 		if g.shoreTool.resource > 0 {
 			item := robinson.Item(g.shoreTool.resource - 1)
-			emoji(dst, shoreResourceIcons[item], float64(left+25), float64(top+20), 21)
+			g.shoreResourceIcon(dst, item, float64(left+25), float64(top+20), 21)
 			label(dst, robinson.Items[item].Name, left+43, top+24, p.ink)
 			y := top + 44
 			for j, paragraph := range shoreItemGuide[item] {
@@ -694,4 +707,21 @@ func (g *Game) shorePaintTouches() (stick, mapPoint image.Point, ok bool) {
 		return a, b, true
 	}
 	return b, a, true
+}
+
+func (g *Game) pickShoreBuilding(x, y int) {
+	if g.shoreTool.blueprint > 0 {
+		g.shoreTool = shoreTools{}
+		g.pressed = false
+		g.gesture = ""
+		g.games.Robinson.Last = "Build selection cleared"
+		return
+	}
+	if g.shoreButtonAt(x, y) || g.shoreResourceAt(x, y) != robinson.ItemCount || g.touch && image.Pt(x, y).In(g.shoreStick()) {
+		return
+	}
+	tile := g.shoreTile(float64(x), float64(y))
+	if n, ok := g.games.Robinson.PickBuilding(tile); ok {
+		g.equipShoreItem(n)
+	}
 }

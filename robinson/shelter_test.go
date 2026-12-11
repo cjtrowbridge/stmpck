@@ -107,3 +107,42 @@ func TestShoreWarningFollowsRoute(t *testing.T) {
 		t.Fatal("out of range")
 	}
 }
+
+func TestGatherStoneOre(t *testing.T) {
+	c := New()
+	at := 0
+	for !c.Rock(at) {
+		at++
+	}
+	// Approach an exposed stone from beside the formation.
+	c.Player = at - BeachWidth
+	before := c
+	c.Wood = 6400
+	if c.Gather(at, "") != "" || !c.Rock(at) {
+		t.Fatal("full pack removed shelter")
+	}
+	c.Wood = 0
+	c.Stone = 99
+	if c.Gather(at, "Gather driftwood") != "" || c.Gather(at+3*BeachWidth, "Gather stone ore") != "" {
+		t.Fatal("wrong type or range")
+	}
+	if c.Gather(at, "") != "Gather stone ore" || c.Rock(at) || !c.openSand(at) || !c.FreeBuildingSite(at) || c.Stone != 100 || !before.Rock(at) {
+		t.Fatal("stone collection")
+	}
+	if c.Collect(at) || c.Used() != 1 {
+		t.Fatal("collected twice or wrong stack size")
+	}
+	c.Stone++
+	item, n := c.Inventory.Slot(1)
+	if item != StoneOre || n != 1 {
+		t.Fatal("stack split")
+	}
+	b, _ := json.Marshal(c)
+	var restored Camp
+	if json.Unmarshal(b, &restored) != nil || !restored.UpgradeLayout() || restored.Rock(at) || restored.Stone != 101 {
+		t.Fatal("stone save")
+	}
+	if restored.Move(Ship, false, StoneOre, 101) != 101 || restored.Cargo.Stone != 101 {
+		t.Fatal("ore transfer")
+	}
+}

@@ -33,3 +33,7 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Catalog interaction and presentation refinements](catalog-refinements.md)
 
 - [Cozy Cottage refinements](../../cozy-cottage/plans/current/catalog-cozy-cottage.md)
+- [Gather beach boulders as stone ore](../../robinson/plans/current/stone-ore.md)
+- [Keep inventory and recipes together behind one control](../../robinson/plans/current/shared-pack-layout.md)
+- [Choose whether switching windows pauses the shore](../../robinson/plans/current/shore-auto-pause.md)
+- [Equip the hovered structure or clear the build tool with Q](../../robinson/plans/current/pick-building.md)

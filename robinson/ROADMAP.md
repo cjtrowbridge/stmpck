@@ -90,3 +90,7 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 - [x] Show five hearts and half-heart crab contact damage. [robinson/plans/past/shore-injury.md](plans/past/shore-injury.md)
 - [x] Warn when a hostile route intersects the castaway. [robinson/plans/past/shore-warning.md](plans/past/shore-warning.md)
 - [x] Scatter impassable rock shelters on the beach. [robinson/plans/past/shore-rocks.md](plans/past/shore-rocks.md)
+- [ ] Gather beach boulders as stone ore. [robinson/plans/current/stone-ore.md](plans/current/stone-ore.md)
+- [ ] Keep inventory and recipes together behind one control. [robinson/plans/current/shared-pack-layout.md](plans/current/shared-pack-layout.md)
+- [ ] Choose whether switching windows pauses the shore. [robinson/plans/current/shore-auto-pause.md](plans/current/shore-auto-pause.md)
+- [ ] Equip the hovered structure or clear the build tool with Q. [robinson/plans/current/pick-building.md](plans/current/pick-building.md)

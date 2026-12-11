@@ -4,7 +4,8 @@ package robinson
 // preserves the original JSON keys and is also the stock used by recipes.
 type Inventory struct {
 	Seed, Bait, Fruit, Meals, Meat, Compost, Wood, Chests int
-	Crafted                                               [ItemCount - FenceItem]int `json:",omitzero"`
+	Stone                                                 int                       `json:",omitempty"`
+	Crafted                                               [StoneOre - FenceItem]int `json:",omitzero"`
 }
 type Item int
 
@@ -25,6 +26,7 @@ const (
 	BedItem
 	FedSapling
 	TimberSapling
+	StoneOre
 	ItemCount
 )
 
@@ -34,7 +36,7 @@ var Items = [...]struct {
 }{
 	{"Seed", 100}, {"Bait", 100}, {"Fruit", 50}, {"Meal", 10},
 	{"Crab meat", 20}, {"Compost", 100}, {"Timber", 100}, {"Wooden chest", 10},
-	{"Fence", 100}, {"Gate", 50}, {"Bait box", 20}, {"Food store", 10}, {"Compost pile", 20}, {"Fruit bed", 50}, {"Fed sapling", 50}, {"Timber sapling", 50},
+	{"Fence", 100}, {"Gate", 50}, {"Bait box", 20}, {"Food store", 10}, {"Compost pile", 20}, {"Fruit bed", 50}, {"Fed sapling", 50}, {"Timber sapling", 50}, {"Stone ore", 100},
 }
 
 const PackSlots = 64
@@ -70,10 +72,12 @@ func (k Container) Slots() int {
 }
 
 func (v *Inventory) count(i Item) *int {
-	if i >= FenceItem && i < ItemCount {
+	if i >= FenceItem && i < StoneOre {
 		return &v.Crafted[i-FenceItem]
 	}
 	switch i {
+	case StoneOre:
+		return &v.Stone
 	case Seeds:
 		return &v.Seed
 	case Bait:
