@@ -69,3 +69,49 @@ func TestFirstWaveAndReplant(t *testing.T) {
 		t.Fatal("new crop")
 	}
 }
+
+func TestWildFoodBetweenWaves(t *testing.T) {
+	c := New()
+	c.Wave.Opening = Established
+	c.WaveDue = 1000
+	for round := 1; round <= 2; round++ {
+		c.Turn = round * 40
+		c.Wave.Tiles[0] = uint16(ForestPath + 1)
+		c.tickWave()
+		if len(c.Sites) != round {
+			t.Fatal("expected one new wild plant per crossing")
+		}
+		c.tickWave()
+		if len(c.Sites) != round {
+			t.Fatal("duplicate during quiet interval")
+		}
+	}
+	var plant int
+	for tile, s := range c.Sites {
+		if s.Kind != "wild" || tile/BeachWidth < 5 || c.Rock(tile) {
+			t.Fatal("invalid sprout")
+		}
+		plant = tile
+	}
+	data, _ := json.Marshal(c)
+	var saved Camp
+	if json.Unmarshal(data, &saved) != nil || !saved.UpgradeLayout() || !reflect.DeepEqual(c, saved) {
+		t.Fatal("save")
+	}
+	c.Player = plant - 1
+	if !c.Beside(plant) {
+		c.Player = plant + 1
+	}
+	c.Inventory = Inventory{Stone: 6400}
+	if c.Collect(plant) {
+		t.Fatal("full pack")
+	}
+	c.Stone = 6300
+	if !c.Collect(plant) || c.Seed != 1 || c.Fruit != 0 || c.Sites[plant].Yield != 1 {
+		t.Fatal("first free slot should recover seed")
+	}
+	c.Stone = 0
+	if !c.Collect(plant) || c.Seed != 1 || c.Fruit != 1 || c.Sites[plant].Kind != "" {
+		t.Fatal("remaining fruit")
+	}
+}

@@ -51,6 +51,7 @@ var Items = [...]struct {
 
 const PackSlots = 64
 const ShipSlots = 128
+const FoodStoreSlots = 512
 
 type Container int
 
@@ -74,7 +75,13 @@ func (k Container) Name() string {
 	}
 	return "Shipwreck"
 }
-func (k Container) Slots() int {
+func (c *Camp) IsFoodStore(k Container) bool {
+	return c.Beach() && (k == FoodStore || k > FoodStore && c.Sites[int(k-FoodStore-1)].Kind == "store")
+}
+func (c *Camp) ContainerSlots(k Container) int {
+	if c.IsFoodStore(k) {
+		return FoodStoreSlots
+	}
 	if k == Ship {
 		return ShipSlots
 	}
@@ -213,7 +220,10 @@ func (c *Camp) Move(k Container, take bool, i Item, n int) int {
 	}
 	src, dst, slots := c.Stock(k), &c.Inventory, PackSlots
 	if !take {
-		src, dst, slots = dst, src, k.Slots()
+		if c.IsFoodStore(k) && i != Fruit && i != CrabMeat {
+			return 0
+		}
+		src, dst, slots = dst, src, c.ContainerSlots(k)
 	}
 	a := src.count(i)
 	b := dst.count(i)

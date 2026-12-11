@@ -101,3 +101,5 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 - [x] Store 100 food and journey into the forest. [robinson/plans/past/forest-journey.md](plans/past/forest-journey.md)
 - [x] Robber crabs carry off food. [robinson/plans/past/robber-crabs.md](plans/past/robber-crabs.md)
 - [x] Harvest ten food and one seed. [robinson/plans/past/garden-harvest.md](plans/past/garden-harvest.md)
+- [ ] Forage wild food between crab waves. [robinson/plans/current/wild-food.md](plans/current/wild-food.md)
+- [ ] Build and defend a dedicated food store. [robinson/plans/current/dedicated-store.md](plans/current/dedicated-store.md)

@@ -28,19 +28,22 @@ func TestCompostBinAndGardenBed(t *testing.T) {
 func TestProvisionedForestJourney(t *testing.T) {
 	c := New()
 	c.TakeAll(Ship)
-	chest := c.Player + 1
-	c.Craft(WoodenChest)
-	c.Apply(chest, "Place chest")
+	c.Planted = true
+	first, second := c.Player+1, c.Player-1
+	for _, tile := range []int{first, second} {
+		c.Craft(FoodStoreItem)
+		c.Apply(tile, "Build store")
+	}
 	c.Fruit = 99
 	c.Meat = 50
 	c.Graves = map[int]Inventory{c.Player: {Fruit: 100}}
-	if c.Move(Ship, false, Fruit, 50) != 50 || c.Move(c.ContainerAt(chest), false, CrabMeat, 49) != 49 || c.ForestOpen || c.StoredFood() != 99 || c.openSand(ForestPath) {
+	if c.Move(c.ContainerAt(first), false, Fruit, 50) != 50 || c.Move(c.ContainerAt(second), false, CrabMeat, 49) != 49 || c.ForestOpen || c.StoredFood() != 99 || c.openSand(ForestPath) {
 		t.Fatal("early unlock")
 	}
-	if c.Move(c.ContainerAt(chest), false, CrabMeat, 1) != 1 || !c.ForestOpen || c.Terrain(ForestPath) != "forest-path" || !c.openSand(ForestPath) || c.openSand(ForestPath+1) {
+	if c.Move(c.ContainerAt(second), false, CrabMeat, 1) != 1 || !c.ForestOpen || c.Terrain(ForestPath) != "forest-path" || !c.openSand(ForestPath) || c.openSand(ForestPath+1) {
 		t.Fatal("forest opening")
 	}
-	c.TakeAll(Ship)
+	c.TakeAll(c.ContainerAt(first))
 	c.Player = ForestPath - BeachWidth
 	for range 12 {
 		c.Walk(0, 1)
@@ -134,5 +137,54 @@ func TestTenFoodAndOneSeed(t *testing.T) {
 	c.Fruit = 40
 	if !c.Apply(c.Plot-1, "Harvest") || c.Fruit != 50 || c.Seed != 0 || c.Wave.SeedDrop != 1 {
 		t.Fatal("leave seed on bed")
+	}
+}
+
+func TestFoodStoresAndCrabDefenses(t *testing.T) {
+	c := New()
+	at := 12*BeachWidth + 22
+	c.Player = at - 1
+	c.Inventory = Inventory{Wood: 2, Fruit: 54, Meat: 10}
+	if !c.Craft(FoodStoreItem) || !c.Apply(at, "Build store") || !c.BuiltFoodStore {
+		t.Fatal("place food store")
+	}
+	k := c.ContainerAt(at)
+	if c.ContainerSlots(k) != 512 || c.MoveAll(k, false) != 64 || c.Wood != 1 || c.StoredFood() != 64 {
+		t.Fatal("food filter")
+	}
+	c.Cargo = Inventory{Fruit: 100}
+	c.ShipOpened = true
+	if c.StoredFood() != 64 || c.ForestOpen {
+		t.Fatal("wreck counted")
+	}
+	for _, closed := range []bool{true, false} {
+		trial := c
+		trial.Player = at - 100
+		trial.Rocks = new([rockWords]uint64)
+		for dir := 0; dir < 4; dir++ {
+			tile := trial.Neighbor(at, dir)
+			if dir == 1 {
+				trial.putSite(tile, Structure{Kind: "gate", Active: !closed})
+			} else {
+				trial.BeachFence[tile/64] |= 1 << uint(tile%64)
+			}
+		}
+		trial.Wave = CrabWave{Opening: Established}
+		trial.Wave.Tiles[0] = uint16(at - 2*BeachWidth + 2)
+		for range 12 {
+			trial.Turn++
+			trial.tickWave()
+		}
+		want := 63
+		if closed {
+			want = 64
+		}
+		if trial.StoredFood() != want {
+			t.Fatal("gate protection", closed, trial.StoredFood())
+		}
+	}
+	c.Stored.Wood = 1
+	if c.Move(k, true, Timber, 1) != 1 || c.Move(k, false, Timber, 1) != 0 {
+		t.Fatal("old stock withdraw-only")
 	}
 }

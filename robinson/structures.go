@@ -52,8 +52,11 @@ func (c *Camp) structure(i int) Structure {
 }
 
 func (c *Camp) putSite(i int, s Structure) {
+	if c.Beach() && s.Kind == "store" {
+		c.BuiltFoodStore = true
+	}
 	at := c.originalSite(s.Kind)
-	if _, exists := c.Sites[i]; s.Kind == "chest" || exists || at >= 0 && at != i {
+	if _, exists := c.Sites[i]; s.Kind == "wild" || s.Kind == "chest" || exists || at >= 0 && at != i {
 		if c.Sites == nil {
 			c.Sites = make(map[int]Structure)
 		}
@@ -129,11 +132,15 @@ func (c *Camp) validSites() bool {
 		}
 		switch s.Kind {
 		case "store", "chest":
-			if s.Stock == nil || !s.Stock.valid(PackSlots) {
+			if s.Stock == nil || !s.Stock.valid(c.ContainerSlots(c.ContainerAt(i))) {
 				return false
 			}
 		case "box":
 			if s.Yield > 2 || s.Active && s.Yield != 0 {
+				return false
+			}
+		case "wild":
+			if s.Seeds > 1 || s.Yield > 1 || (s.Seeds == 0 && s.Yield == 0) || s.Stock != nil || s.Active || s.Due != 0 {
 				return false
 			}
 		case "bed", "pile", "tree", "gate":

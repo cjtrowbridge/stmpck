@@ -21,6 +21,7 @@ const BeachWidth, BeachRows = 45, 28
 const BeachWreck = 3*BeachWidth + BeachWidth/2
 
 type Camp struct {
+	BuiltFoodStore                 bool               `json:",omitempty"`
 	Planted, ForestOpen, Journeyed bool               `json:",omitempty"`
 	OreLeft                        map[int]oreDeposit `json:",omitempty"`
 	FedTree                        bool               `json:",omitempty"`
@@ -181,6 +182,8 @@ func (c *Camp) Name(i int) string {
 
 	}
 	switch c.structure(i).Kind {
+	case "wild":
+		return "Wild food plant"
 	case "chest":
 		return "Wooden chest"
 	case "bed":
@@ -268,6 +271,11 @@ func (c *Camp) actions(i int) []string {
 	}
 	site := c.structure(i)
 	switch site.Kind {
+	case "wild":
+		if (site.Seeds > 0 && c.room(Seeds, PackSlots) > 0) || (site.Yield > 0 && c.room(Fruit, PackSlots) > 0) {
+			return []string{"Forage wild plant"}
+		}
+		return nil
 	case "bed":
 		var a []string
 		if site.Seeds > 0 && c.room(Seeds, PackSlots) > 0 {
@@ -473,6 +481,20 @@ func (c *Camp) act(i int, a string) {
 		if c.Beach() {
 			c.Last = "Use timber to build a compost bin or a snare"
 		}
+	case "Forage wild plant":
+		if site.Seeds > 0 && c.room(Seeds, PackSlots) > 0 {
+			c.Seed++
+			site.Seeds--
+		}
+		if site.Yield > 0 && c.room(Fruit, PackSlots) > 0 {
+			c.Fruit++
+			site.Yield--
+		}
+		if site.Yield == 0 && site.Seeds == 0 {
+			c.removeSite(i, site)
+		} else {
+			c.putSite(i, site)
+		}
 	case "Collect seeds":
 		got := min(int(site.Seeds), c.room(Seeds, PackSlots))
 		c.Seed += got
@@ -485,6 +507,7 @@ func (c *Camp) act(i int, a string) {
 		c.putSite(i, Structure{Kind: "bed"})
 	case "Sow fruit":
 		c.Planted = true
+		c.checkStores()
 		c.Seed--
 		if c.Wave.Opening == AwaitPlant {
 			c.Wave.Opening = AwaitRaid
@@ -800,7 +823,7 @@ func (c *Camp) Valid() bool {
 	if !c.CrabPose.valid() || !c.CastawayPose.valid() {
 		return false
 	}
-	if !c.Cargo.valid(ShipSlots) || !c.Stored.valid(PackSlots) {
+	if !c.Cargo.valid(ShipSlots) || !c.Stored.valid(c.ContainerSlots(FoodStore)) {
 		return false
 	}
 	if c.Beach() && (c.Frame < 0 || c.Frame >= 60 || c.Plot < 0 || c.Plot > c.cellCount() || c.Destination < 0 || c.Destination > c.cellCount() || c.Door < 0 || c.Door > c.cellCount() || c.Depot < 0 || c.Depot > c.cellCount()) {
@@ -870,7 +893,7 @@ func (c *Camp) Order(i int) bool {
 	return true
 }
 func (c *Camp) openSand(i int) bool {
-	return (c.isForestPath(i) || i >= c.firstSand() && i < c.cellCount()-c.Cols()) && !c.wall(i) && !c.hull(i) && i != c.site(Wreck) && (c.structure(i).Kind == "" || c.structure(i).Kind == "gate")
+	return (c.isForestPath(i) || i >= c.firstSand() && i < c.cellCount()-c.Cols()) && !c.wall(i) && !c.hull(i) && i != c.site(Wreck) && (c.structure(i).Kind == "" || c.structure(i).Kind == "gate" || c.structure(i).Kind == "wild")
 }
 
 // Tick advances one frame of active play. Report changes at movement or world boundaries.
@@ -969,8 +992,15 @@ func (c *Camp) UpgradeLayout() bool {
 		c.splitCargo()
 	}
 	if c.Beach() {
-		c.checkStores()
+		c.BuiltFoodStore = c.BuiltFoodStore || c.Depot > 0 || c.ForestOpen
+		for _, s := range c.Sites {
+			if s.Kind == "store" {
+				c.BuiltFoodStore = true
+				break
+			}
+		}
 		c.Planted = c.Planted || c.Harvested || c.CropDue > 0 || c.Ripe > 0 || c.Wave.Opening == AwaitRaid || c.Wave.SeedDrop > 0
+		c.checkStores()
 	}
 	if c.Beach() || c.LayoutVersion == 4 {
 		return c.Valid()

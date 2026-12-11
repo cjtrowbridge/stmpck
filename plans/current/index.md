@@ -33,3 +33,5 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Catalog interaction and presentation refinements](catalog-refinements.md)
 
 - [Cozy Cottage refinements](../../cozy-cottage/plans/current/catalog-cozy-cottage.md)
+- [Forage wild food between crab waves](../../robinson/plans/current/wild-food.md)
+- [Build and defend a dedicated food store](../../robinson/plans/current/dedicated-store.md)

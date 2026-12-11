@@ -63,7 +63,7 @@ func (g *Game) inventoryGrid(side int) shoreGrid {
 	}
 	total := 8
 	if side == 1 {
-		total = g.shoreBag.open.Slots() / 8
+		total = g.games.Robinson.ContainerSlots(g.shoreBag.open) / 8
 	}
 	top, bottom := 48, g.height-62
 	x, y, w, h := 8, top, g.width-16, bottom-top
@@ -75,7 +75,7 @@ func (g *Game) inventoryGrid(side int) shoreGrid {
 		x += side * (w + 8)
 	} else {
 		usable := h - 8 - 68
-		packH := 34 + min(8*48, max(1, usable*8/(8+g.shoreBag.open.Slots()/8)))
+		packH := 34 + min(8*48, max(1, usable*8/(8+min(16, g.games.Robinson.ContainerSlots(g.shoreBag.open)/8))))
 		if side == 0 {
 			h = packH
 		} else {
@@ -240,7 +240,11 @@ func (g *Game) transferSlot(side, slot int, bulk bool) {
 	moved := g.games.Robinson.Move(ui.open, side == 1, i, n)
 	ui.message = fmt.Sprintf("%s   %d moved", robinson.Items[i].Name, moved)
 	if moved == 0 {
-		ui.message = "Destination full"
+		if side == 0 && g.games.Robinson.IsFoodStore(ui.open) && i != robinson.Fruit && i != robinson.CrabMeat {
+			ui.message = "Food stores accept fruit and crab meat"
+		} else {
+			ui.message = "Destination full"
+		}
 	} else {
 		g.saveGames()
 	}

@@ -72,7 +72,7 @@ func TestWreckChests(t *testing.T) {
 	c.Turn = 150
 	c.changeTide()
 	k := c.ContainerAt(BeachWreck)
-	if k != WreckChest || k.Slots() != 64 || c.Stock(k).Used() > 64 {
+	if k != WreckChest || c.ContainerSlots(k) != 64 || c.Stock(k).Used() > 64 {
 		t.Fatal("wreck storage")
 	}
 	n := 0
@@ -91,7 +91,7 @@ func TestWreckChests(t *testing.T) {
 		t.Fatal("wreck pickup")
 	}
 	tile := c.Player + BeachWidth
-	if !c.Apply(tile, "Place chest") || c.Chests != 0 || c.ContainerAt(tile).Slots() != 64 {
+	if !c.Apply(tile, "Place chest") || c.Chests != 0 || c.ContainerSlots(c.ContainerAt(tile)) != 64 {
 		t.Fatal("placement")
 	}
 	c.Wood = 19

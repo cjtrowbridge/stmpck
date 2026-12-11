@@ -11,16 +11,19 @@ var binFeeds = [...]struct {
 }
 
 func (c *Camp) StoredFood() int {
-	n := c.Cargo.Fruit + c.Cargo.Meat + c.Stored.Fruit + c.Stored.Meat
+	n := 0
+	if c.Depot > 0 {
+		n = c.Stored.Fruit + c.Stored.Meat
+	}
 	for _, s := range c.Sites {
-		if s.Stock != nil {
+		if s.Kind == "store" && s.Stock != nil {
 			n += s.Stock.Fruit + s.Stock.Meat
 		}
 	}
 	return n
 }
 func (c *Camp) checkStores() {
-	if c.Beach() && !c.ForestOpen && c.StoredFood() >= FoodGoal {
+	if c.Beach() && c.Planted && c.BuiltFoodStore && !c.ForestOpen && c.StoredFood() >= FoodGoal {
 		c.ForestOpen = true
 		c.Last = "A path opened at the center of the forest edge"
 	}

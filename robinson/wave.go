@@ -84,14 +84,14 @@ func (c *Camp) startWave() {
 		w.Action[i] = Resting
 	}
 	c.WaveDue = c.Turn + 35
-	c.Last = "Robber crabs are crossing the shore"
+	c.Last = "Robber crabs crossing. watch out!"
 }
 
 type shoreDistances [BeachWidth * BeachRows]uint16
 
 // One reverse breadth-first pass supplies a route for every crab. A second small
-// field is needed only while the opening raiders seek the bed.
-func (c *Camp) waveDistances(crop bool) shoreDistances {
+// field leads empty-clawed robbers to a nearby crop or stocked food store.
+func (c *Camp) waveDistances(raid bool) shoreDistances {
 	var dist shoreDistances
 	var q [BeachWidth * BeachRows]int
 	end := 0
@@ -102,10 +102,24 @@ func (c *Camp) waveDistances(crop bool) shoreDistances {
 			end++
 		}
 	}
-	if crop {
-		for _, bed := range c.Wave.RaidBeds {
+	if raid {
+		approach := func(bed int) {
 			for dir := 0; dir < 4; dir++ {
 				add(c.Neighbor(bed, dir), 1)
+			}
+		}
+		if c.Wave.Opening == AwaitRaid {
+			for _, bed := range c.Wave.RaidBeds {
+				approach(bed)
+			}
+		} else if !c.Wave.Foraging {
+			if c.Depot > 0 && (c.Stored.Fruit > 0 || c.Stored.Meat > 0) {
+				approach(c.Depot - 1)
+			}
+			for tile, s := range c.Sites {
+				if s.Kind == "store" && s.Stock != nil && (s.Stock.Fruit > 0 || s.Stock.Meat > 0) {
+					approach(tile)
+				}
 			}
 		}
 	} else {
@@ -130,12 +144,12 @@ func (c *Camp) tickWave() {
 		return
 	}
 	route := c.waveDistances(false)
-	var towardBed shoreDistances
+	var towardFood shoreDistances
 	if w.Opening == AwaitRaid && len(w.RaidBeds) == 0 && c.site(Bed) >= 0 {
 		w.RaidBeds = []int{c.site(Bed)}
 	}
-	if w.Opening == AwaitRaid {
-		towardBed = c.waveDistances(true)
+	if w.Opening == AwaitRaid || !w.Foraging && c.BuiltFoodStore {
+		towardFood = c.waveDistances(true)
 	}
 	for n, encoded := range w.Tiles {
 		if encoded == 0 {
@@ -203,8 +217,8 @@ func (c *Camp) tickWave() {
 			continue
 		}
 		path := &route
-		if c.Hearts > 0 && w.Opening == AwaitRaid && towardBed[at] > 0 && towardBed[at] <= 10 {
-			path = &towardBed
+		if c.Hearts > 0 && w.Loot[n] == 0 && (w.Opening == AwaitRaid || !w.Foraging) && towardFood[at] > 0 && towardFood[at] <= 10 {
+			path = &towardFood
 		}
 		next := c.waveStep(at, path)
 		if next == at {
@@ -220,6 +234,9 @@ func (c *Camp) tickWave() {
 		w.Tiles[n] = uint16(next + 1)
 		w.Facing[n] = pose.Facing
 		w.Action[n] = Scuttling
+	}
+	if w.Count() == 0 {
+		c.sproutWildFood()
 	}
 }
 

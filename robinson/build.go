@@ -16,7 +16,7 @@ var Blueprints = []Blueprint{
 	{"Build gate", "Gate", "gate", "Barriers", "1 timber", "Open for passage. Close to block the route.", 0, GateItem, Timber, ItemCount},
 	{"Set snare", "Snare", "snare", "Traps & snares", "1 timber", "Catches one passing robber crab. Collect the crab and the broken snare’s timber together.", 0, CrabTrapItem, Timber, ItemCount},
 	{"Place chest", "Wooden chest", "salvage-crate", "Storage & processing", "1 timber", "Holds 64 slots. Empty it to pick it up and place it elsewhere.", 1, WoodenChest, Timber, ItemCount},
-	{"Build store", "Food store", "store", "Storage & processing", "1 timber", "Stores supplies in 64 slots. Crabs can raid stored fruit.", 1, FoodStoreItem, Timber, ItemCount},
+	{"Build store", "Food store", "store", "Storage & processing", "1 timber", "Holds 512 stacks of fruit or crab meat. Fence it against robber crabs. Store 100 food to open the forest path.", 1, FoodStoreItem, Timber, ItemCount},
 	{"Build compost bin", "Compost bin", "pile", "Storage & processing", "1 timber", "Load wood, a dead crab or pirate remains. Collect compost and reuse the bin.", 1, PileItem, Timber, ItemCount},
 	{"Apply compost", "Garden bed", "bed", "", "", "Apply compost to bare ground.", -1, Compost, ItemCount, ItemCount},
 	{"Plant + feed", "Fed sapling", "sprout", "Planting", "Fruit + compost", "Grows timber faster and unlocks the nursery.", 1, FedSapling, Fruit, Compost},
@@ -131,7 +131,7 @@ func (c *Camp) Gather(i int, only string) string {
 	}
 	for _, a := range c.Actions(i) {
 		switch a {
-		case "Mine boulder", "Lift chest", "Collect seeds", "Gather timber", "Gather driftwood", "Harvest", "Collect", "Cut timber", "Take compost", "Pick up snare", "Reclaim fence", "Reclaim gate", "Reclaim store", "Lift bed", "Lift sapling", "Pick up compost bin":
+		case "Forage wild plant", "Mine boulder", "Lift chest", "Collect seeds", "Gather timber", "Gather driftwood", "Harvest", "Collect", "Cut timber", "Take compost", "Pick up snare", "Reclaim fence", "Reclaim gate", "Reclaim store", "Lift bed", "Lift sapling", "Pick up compost bin":
 			if allows(a) && c.Apply(i, a) {
 				return a
 			}

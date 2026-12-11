@@ -10,6 +10,7 @@ import (
 	"image/color"
 	"math"
 	"math/rand/v2"
+	"strings"
 
 	"ebe-boilerplate/robinson/view"
 )
@@ -63,9 +64,9 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 	if c.Wave.Opening == robinson.AwaitPlant {
 		countdown = "Shore camp"
 	} else if n := c.Wave.Count(); n > 0 {
-		countdown = fmt.Sprintf("%d robber crabs crossing", n)
+		countdown = fmt.Sprintf("%d robber crabs crossing. watch out!", n)
 		if n == 1 {
-			countdown = "1 robber crab crossing"
+			countdown = "1 robber crab crossing. watch out!"
 		}
 	}
 	if c.Hearts == 0 {
@@ -75,7 +76,12 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 			countdown = "Waves stopped"
 		}
 	}
-	label(dst, countdown, 16, int(y)-13, p.ink)
+	if first, second, ok := strings.Cut(countdown, " crossing."); ok && 32+labelWidth(countdown)+c.MaxHearts()*24 > g.width {
+		label(dst, first, 16, int(y)-15, p.ink)
+		label(dst, "crossing."+second, 16, int(y)-2, p.ink)
+	} else {
+		label(dst, countdown, 16, int(y)-13, p.ink)
+	}
 	lift := float32(0)
 	ink := p.b
 	if g.shoreFX.frames > 0 {
@@ -92,8 +98,8 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 		if c.ForestOpen {
 			food = robinson.FoodGoal
 		}
-		lines := [...]string{"Plant seeds", fmt.Sprintf("Grow and collect 100 food  %d/%d", food, robinson.FoodGoal), "Journey into the forest"}
-		done := [...]bool{c.Planted, c.ForestOpen, c.Journeyed}
+		lines := [...]string{"Plant seeds", "Build a food store", fmt.Sprintf("Grow and store 100 food  %d/%d", food, robinson.FoodGoal), "Journey into the forest"}
+		done := [...]bool{c.Planted, c.BuiltFoodStore, c.ForestOpen, c.Journeyed}
 		for i, line := range lines {
 			mark := "[ ] "
 			if done[i] {
@@ -283,7 +289,7 @@ func (g *Game) shoreResourceIcon(dst *ebiten.Image, item robinson.Item, x, y, si
 var shoreItemGuide = [robinson.ItemCount][3]string{
 	robinson.StoneOre: {"Stone gathered from beach boulders.", "Mine nearby boulders for 40–50 units each. About 90% of the material on this beach is stone.", "Carry or store up to 100 per stack. Clearing the boulder opens that tile to people and crabs."},
 	robinson.Timber:   {"Building wood.", "Gather driftwood or forest timber, cut mature trees, or reclaim wooden structures.", "Build fences, gates and food stores."},
-	robinson.Seeds:    {"Fruit crop seeds.", "Take seeds from the wreck or salvage crate. Gather seeds left in beds after the first raid.", "Double-tap an empty garden bed to sow fruit."},
+	robinson.Seeds:    {"Fruit crop seeds.", "Take seeds from the wreck or salvage crate. Gather seeds left after the first raid or forage wild plants between waves.", "Double-tap an empty garden bed to sow fruit."},
 	robinson.Fruit:    {"Fresh fruit from a crop bed.", "A full harvest gives ten fruit and one seed. Extra compost speeds ripening.", "Eat fruit to heal one heart, grow timber, or store it toward the 100-food goal."},
 	robinson.CrabMeat: {"Meat from a trapped crab.", "Collect a sprung snare to recover the crab and one timber.", "Eat crab to heal up to two hearts, compost it, or store it toward the 100-food goal."},
 	robinson.Compost:  {"Fertilizer for crops and saplings.", "Load a wooden compost bin with timber, crab meat or pirate remains. Collect the mature compost.", "Select compost from your pack and apply it to bare ground to create a garden bed."},

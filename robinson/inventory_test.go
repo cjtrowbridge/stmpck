@@ -20,7 +20,7 @@ func TestInventoryCapacityAndTransfers(t *testing.T) {
 	if n := c.Move(Ship, false, Timber, 1<<30); n != 6100 || c.Cargo.Wood != 6300 {
 		t.Fatal("all stacks", n)
 	}
-	c.Stored = Inventory{Wood: 6300, Meat: 19}
+	c.Stored = Inventory{Fruit: (FoodStoreSlots - 1) * 50, Meat: 19}
 	if c.Move(FoodStore, false, CrabMeat, 10) != 1 || c.Stored.Meat != 20 || c.Meat != 19 {
 		t.Fatal("deposit into nearly full store")
 	}

@@ -180,12 +180,12 @@ func (c *Camp) InEnemyPath() bool {
 		if crosses(x, y, at, n, crabContactRadius, func(tile int) int {
 			if !ready {
 				route = c.waveDistances(false)
-				if c.Wave.Opening == AwaitRaid {
+				if c.Wave.Opening == AwaitRaid || !c.Wave.Foraging && c.BuiltFoodStore {
 					crops = c.waveDistances(true)
 				}
 				ready = true
 			}
-			if crops[tile] > 0 && crops[tile] <= 10 {
+			if c.Wave.Loot[n] == 0 && crops[tile] > 0 && crops[tile] <= 10 {
 				return c.waveStep(tile, &crops)
 			}
 			return c.waveStep(tile, &route)
