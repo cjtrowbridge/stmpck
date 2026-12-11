@@ -36,6 +36,7 @@ type Game struct {
 	cottageCanvas                                                   cottageCanvas
 	salvageUI                                                       salvagePanel
 	wideSalvage                                                     bool
+	shoreResources                                                  shoreResourceHUD
 	shoreTool                                                       shoreTools
 	shoreInactive                                                   bool
 	shoreBag                                                        shoreInventoryUI
@@ -191,6 +192,9 @@ func (g *Game) Update() error {
 		return nil
 	}
 	if g.Selected == play.RobinsonID && !g.Settings && !g.setup && !g.paused && !g.restartConfirm {
+		if g.shoreTool.keyboardTarget && g.shoreTool.targetPointer != image.Pt(ebiten.CursorPosition()) {
+			g.shoreTool.keyboardTarget = false
+		}
 		if g.shoreTool.build || g.shoreMenu {
 			g.shorePanelInput()
 			return nil

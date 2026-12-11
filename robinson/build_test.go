@@ -35,3 +35,24 @@ func TestBuildAndCollectionReach(t *testing.T) {
 		t.Fatal("diagonal harvest")
 	}
 }
+
+func TestRenewableForestTimber(t *testing.T) {
+	c := New()
+	tile := BeachWidth*(BeachRows-1) + 8
+	if c.Collect(tile) {
+		t.Fatal("collected remotely")
+	}
+	c.Player = tile - BeachWidth - 1
+	for n := 1; n <= 3; n++ {
+		if !c.Collect(tile) || c.Wood != n || c.Terrain(tile) != "forest" {
+			t.Fatal("repeated diagonal harvest", n)
+		}
+	}
+	if c.GrewTimber || c.Complete {
+		t.Fatal("forest advanced nursery milestone")
+	}
+	c.Wood = PackSlots*100 - 1
+	if !c.Apply(tile, "Gather timber") || c.Collect(tile) || c.Wood != PackSlots*100 {
+		t.Fatal("pack capacity")
+	}
+}

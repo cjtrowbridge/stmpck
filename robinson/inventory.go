@@ -68,6 +68,10 @@ func (v *Inventory) count(i Item) *int {
 		panic("unknown Robinson item")
 	}
 }
+
+// Quantity returns the total of every stack of the given item.
+func (v *Inventory) Quantity(i Item) int { return *v.count(i) }
+
 func (v *Inventory) Used() int {
 	n := 0
 	for i := Item(0); i < ItemCount; i++ {

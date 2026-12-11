@@ -2,7 +2,7 @@ package robinson
 
 import "math"
 
-const TideSeconds = 600
+const TideSeconds = 300
 const WoodVariants = 50
 const (
 	Empty uint8 = iota
@@ -13,8 +13,10 @@ const (
 
 type ShorePiece struct{ State, Variant uint8 }
 type Wrack struct {
-	Seed   uint32
-	Pieces [15]ShorePiece
+	BrokeAt   int       // Simulation second of the first high tide experienced by this wreck.
+	Collected [2]uint64 // Forest branches and wreck planks, stable across tides.
+	Seed      uint32
+	Pieces    [15]ShorePiece
 }
 
 func shoreHash(n uint32) uint32 {
@@ -49,6 +51,10 @@ func (c *Camp) pieceHash(i int) uint32 {
 func (c *Camp) changeTide() {
 	switch c.Turn % TideSeconds {
 	case TideSeconds / 2:
+		if c.Wrack.BrokeAt == 0 {
+			c.Wrack.BrokeAt = c.Turn
+			c.Last = "High tide broke up the wreck"
+		}
 		for i, p := range c.Wrack.Pieces {
 			if p.State == Empty {
 				continue
@@ -71,7 +77,7 @@ func HighWater(x float64) float64 {
 	return 5.68 + .26*math.Sin(x*.43) + .12*math.Sin(x*1.27) + .045*math.Cos(x*3.1)
 }
 
-// TideLevel runs low to high to low over ten minutes of simulation time.
+// TideLevel runs low to high to low over five minutes of simulation time.
 func (c *Camp) TideLevel() float64 {
 	t := float64(c.Turn%TideSeconds) + float64(c.Frame)/60
 	return .5 - .5*math.Cos(2*math.Pi*t/TideSeconds)
@@ -118,3 +124,53 @@ func (c *Camp) driftwoodAt(tile int) int {
 	}
 	return -1
 }
+
+const WreckPlanks = 64
+const ForestBranches = BeachWidth
+const plankStartCol = BeachWidth/2 - 8
+
+// Debris positions and shapes are seeded. Only the harvested bits need to be saved.
+func (c *Camp) Debris(i int) (x, y float64, variant int, visible bool) {
+	if !c.Beach() || c.Wrack.Collected[i/64]&(uint64(1)<<uint(i%64)) != 0 {
+		return
+	}
+	h := shoreHash(c.Wrack.Seed + uint32(i+1)*196613)
+	variant = int(h % WoodVariants)
+	dx := .12 + float64((h>>8)%76)/100
+	dy := float64((h>>16)%100) / 100
+	if i < ForestBranches {
+		return float64(i) + dx, float64(BeachRows) - 2.3 + dy, variant, true
+	}
+	if c.Wrack.BrokeAt == 0 {
+		return
+	}
+	x = float64(plankStartCol+(i-ForestBranches)/4) + dx
+	y = HighWater(x) - .55 + dy*.98
+	return x, y, variant, true
+}
+
+// WreckTravel reaches one after the splinters wash from the hull to the tide mark.
+func (c *Camp) WreckTravel() float64 {
+	return min(1., (float64(c.Turn-c.Wrack.BrokeAt)+float64(c.Frame)/60)/4.)
+}
+func (c *Camp) debrisAt(tile int) int {
+	if !c.Beach() || tile < 0 || tile >= c.cellCount() {
+		return -1
+	}
+	col, row := tile%BeachWidth, tile/BeachWidth
+	first, count := col, 1
+	if row < BeachRows-3 {
+		if row < 4 || row > 6 || col < plankStartCol || col >= plankStartCol+WreckPlanks/4 || c.Wrack.BrokeAt == 0 || c.WreckTravel() < 1 {
+			return -1
+		}
+		first, count = ForestBranches+4*(col-plankStartCol), 4
+	}
+	for i := first; i < first+count; i++ {
+		_, y, _, ok := c.Debris(i)
+		if ok && int(y) == row {
+			return i
+		}
+	}
+	return -1
+}
+func (c *Camp) looseWood(tile int) bool { return c.driftwoodAt(tile) >= 0 || c.debrisAt(tile) >= 0 }

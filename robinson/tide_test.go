@@ -8,7 +8,7 @@ import (
 func TestTidalCycleAndCollection(t *testing.T) {
 	c := New()
 	c.Player = 10*BeachWidth + 2
-	for range 300 * 60 {
+	for range TideSeconds / 2 * 60 {
 		c.Tick()
 	}
 	if c.TideLevel() != 1 {
@@ -48,7 +48,7 @@ func TestTidalCycleAndCollection(t *testing.T) {
 	if err = json.Unmarshal(bytes, &resumed); err != nil || !resumed.Valid() {
 		t.Fatal("resume", err)
 	}
-	for range 300 * 60 {
+	for range TideSeconds / 2 * 60 {
 		c.Tick()
 		resumed.Tick()
 	}
@@ -95,5 +95,63 @@ func TestWrackVariantsAndActorDirection(t *testing.T) {
 	c.crabTurn()
 	if c.CrabPose.Action != Scuttling {
 		t.Fatal("scuttle")
+	}
+}
+
+func TestFirstCrestBreaksHullOnceAndKeepsCargo(t *testing.T) {
+	c := New()
+	c.Stock(Ship).Wood = 13
+	c.Turn = TideSeconds/2 - 1
+	c.Frame = 59
+	c.Tick()
+	if c.Wrack.BrokeAt != 150 || c.Terrain(BeachWreck) != "salvage-crate" || c.ContainerAt(BeachWreck+1) != NoContainer || c.Stock(Ship).Wood != 13 || c.WreckTravel() != 0 {
+		t.Fatal("breakup or cargo", c.Turn)
+	}
+	for range 4 * 60 {
+		c.Tick()
+	}
+	if c.WreckTravel() != 1 {
+		t.Fatal("planks still afloat")
+	}
+	for i := ForestBranches; i < ForestBranches+WreckPlanks; i++ {
+		x, y, _, exists := c.Debris(i)
+		if !exists {
+			continue
+		}
+		tile := int(y)*BeachWidth + int(x)
+		c.Player = tile + BeachWidth
+		before := c.Wood
+		for c.debrisAt(tile) >= 0 {
+			if !c.Collect(tile) {
+				t.Fatal("stranded fragment unreachable")
+			}
+		}
+		if c.Wood == before {
+			t.Fatal("no planks gathered")
+		}
+	}
+	for i := range WreckPlanks {
+		if _, _, _, ok := c.Debris(ForestBranches + i); ok {
+			t.Fatal("fragment left", i)
+		}
+	}
+	x, y, _, ok := c.Debris(12)
+	tile := int(y)*BeachWidth + int(x)
+	c.Player = tile - 1
+	if !ok || !c.Collect(tile) {
+		t.Fatal("forest driftwood")
+	}
+	c.Turn += TideSeconds - 4
+	c.changeTide()
+	if c.Wrack.BrokeAt != 150 {
+		t.Fatal("broke twice")
+	}
+	bytes, _ := json.Marshal(c)
+	var resumed Camp
+	if err := json.Unmarshal(bytes, &resumed); err != nil || !resumed.UpgradeLayout() || resumed != c {
+		t.Fatal("resume", err)
+	}
+	if _, _, _, ok := resumed.Debris(12); ok {
+		t.Fatal("collected branch came back")
 	}
 }

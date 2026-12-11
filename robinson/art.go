@@ -9,8 +9,14 @@ func (c *Camp) Terrain(i int) string {
 	case !c.Beach() && !c.Coastal && i == Wreck:
 		return "box"
 	case i == c.site(Wreck):
+		if c.Beach() && c.Wrack.BrokeAt != 0 {
+			return "salvage-crate"
+		}
 		return "wreck"
 	case i == c.site(Bed):
+		if c.Wave.SeedDrop > 0 && c.CropDue == 0 && c.Ripe == 0 {
+			return "seed-bed"
+		}
 		if c.Ripe > 0 {
 			return "fruit"
 		}

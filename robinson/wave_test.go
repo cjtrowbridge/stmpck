@@ -1,0 +1,69 @@
+package robinson
+
+import (
+	"encoding/json"
+	"testing"
+)
+
+func TestFirstWaveAndReplant(t *testing.T) {
+	c := New()
+	tick := func(n int) {
+		for range n * 60 {
+			c.Tick()
+		}
+	}
+	tick(50)
+	if c.Wave.Count() != 0 {
+		t.Fatal("wave before planting")
+	}
+	bed := c.Player + 1
+	c.Seed = 1
+	if !c.Apply(bed, "Sow fruit") {
+		t.Fatal("first crop")
+	}
+	tick(3)
+	if c.Wave.Count() != 0 {
+		t.Fatal("early wave")
+	}
+	tick(1)
+	if c.Wave.Count() != WaveSize || !c.Wave.Foraging {
+		t.Fatal("wave size")
+	}
+	var columns [BeachWidth]int
+	for _, at := range c.Wave.Tiles {
+		columns[(int(at)-1)%BeachWidth]++
+	}
+	for _, n := range columns {
+		if n != 3 {
+			t.Fatal("missing rank or empty lane")
+		}
+	}
+	data, _ := json.Marshal(c)
+	var restored Camp
+	if json.Unmarshal(data, &restored) != nil || !restored.UpgradeLayout() || restored != c {
+		t.Fatal("save during wave")
+	}
+	for n := 0; n < 20 && c.Wave.Opening == AwaitRaid; n++ {
+		tick(1)
+		for range 60 {
+			restored.Tick()
+		}
+	}
+	if c != restored || c.Wave.SeedDrop != 3 || c.Ripe != 0 || c.CropDue != 0 || c.Hearts != 2 {
+		t.Fatal("first raid")
+	}
+	c.Bait = 6300
+	c.Seed = 99
+	if !c.Collect(bed) || c.Seed != 100 || c.Wave.SeedDrop != 2 || c.Collect(bed) {
+		t.Fatal("partial seed pickup")
+	}
+	c.Bait = 0
+	c.Seed = 0
+	if !c.Collect(bed) || c.Seed != 2 || !c.Apply(bed, "Sow fruit") {
+		t.Fatal("replant")
+	}
+	tick(5)
+	if c.Ripe != 2 || c.Wave.Opening != Established {
+		t.Fatal("new crop")
+	}
+}

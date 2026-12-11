@@ -98,6 +98,9 @@ func (g *Game) drawInventory(dst *ebiten.Image, p palette) {
 		name := "Pack"
 		if side == 1 {
 			name = ui.open.Name()
+			if ui.open == robinson.Ship && g.games.Robinson.Wrack.BrokeAt != 0 {
+				name = "Salvage crate"
+			}
 		}
 		label(dst, fmt.Sprintf("%s  %d/%d", name, v.Used(), r.total*8), r.x, r.y-12, p.ink)
 		if r.pages() > 1 {

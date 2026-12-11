@@ -61,3 +61,17 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 - [x] Directional shore actors. [robinson/plans/past/shore-actors.md](plans/past/shore-actors.md)
 
 - [x] Inspect, collect and build within the marked shore area. [robinson/plans/past/shore-building.md](plans/past/shore-building.md)
+
+- [ ] Quiet the shore reach guide. [robinson/plans/current/reach-guide.md](plans/current/reach-guide.md)
+
+- [ ] Show compact resource totals on the shore. [robinson/plans/current/resource-hud.md](plans/current/resource-hud.md)
+
+- [ ] Use the full shore viewport and choose a camp on return. [robinson/plans/current/shore-viewport.md](plans/current/shore-viewport.md)
+
+- [ ] Gather unlimited timber at the forest edge. [robinson/plans/current/forest-timber.md](plans/current/forest-timber.md)
+
+- [ ] Explain what each shore recipe does. [robinson/plans/current/recipe-descriptions.md](plans/current/recipe-descriptions.md)
+
+- [ ] Scatter forest driftwood and break the wreck at the first high tide. [robinson/plans/current/wreck-breakup.md](plans/current/wreck-breakup.md)
+
+- [ ] Introduce planting with a shore-wide crab raid and recoverable seeds. [robinson/plans/current/crab-waves.md](plans/current/crab-waves.md)

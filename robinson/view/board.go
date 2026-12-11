@@ -96,7 +96,10 @@ func DrawWindow(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, left, firs
 	}
 	if c.Beach() {
 
-		drawLanding(dst, "wreck", x+float64(robinson.BeachWidth/2-1-left)*cell, y+(2.05-float64(first))*cell, 3*cell, 1.94*cell, style)
+		if c.Wrack.BrokeAt == 0 {
+			drawLanding(dst, "wreck", x+float64(robinson.BeachWidth/2-1-left)*cell, y+(2.05-float64(first))*cell, 3*cell, 1.94*cell, style)
+		}
+		drawWave(dst, c, x, y, cell, left, first, cols, rows, style, animate)
 		cx := x + float64(c.Player%c.Cols()-left)*cell
 		cy := y + float64(c.Player/c.Cols()-first)*cell
 		castaway(dst, c.CastawayPose, cx+cell/2, cy+cell/2, cell, style, animate)

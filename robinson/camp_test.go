@@ -283,8 +283,8 @@ func TestBeachClockAndOrders(t *testing.T) {
 	for range 41 * 60 {
 		c.Tick()
 	}
-	if c.Crab < 0 {
-		t.Fatal("idle wave")
+	if c.Wave.Count() == 0 {
+		t.Fatal("expected a wave across the coast")
 	}
 	data, _ := json.Marshal(c)
 	var restored Camp

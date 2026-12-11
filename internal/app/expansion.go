@@ -17,6 +17,12 @@ func (g *Game) expansionAction(slot int) bool {
 	if g.restartConfirm {
 		return false
 	}
+	if g.Selected == play.RobinsonID && slot == 1 {
+		g.setup, g.resumeMenu = true, true
+		g.option = 0
+		g.shoreTool = shoreTools{}
+		return true
+	}
 	if g.Selected == play.RobinsonID && (slot == 2 || slot == 3) {
 		if !g.paused {
 			if slot == 2 {
@@ -161,6 +167,7 @@ func (g *Game) expansionDirection(d int) {
 	if g.Selected == play.RobinsonID {
 		c := &g.games.Robinson
 		g.shoreTool.tapped = time.Time{}
+		g.shoreTool.keyboardTarget = false
 		g.cursor = c.Neighbor(c.Player, d)
 		c.Apply(g.cursor, "Walk")
 		g.shoreMenu = false
@@ -533,10 +540,6 @@ func (g *Game) expansionFooter(names []string) {
 		if !g.paused {
 			names[2] = g.arcVerb()
 		}
-		return
-	}
-	if g.Selected == play.RobinsonID {
-		names[2], names[3] = "Zoom -", "Zoom +"
 		return
 	}
 	switch g.Selected {

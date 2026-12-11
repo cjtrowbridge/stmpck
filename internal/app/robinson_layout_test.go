@@ -114,3 +114,27 @@ func TestShoreContainerGridHitTargets(t *testing.T) {
 		}
 	}
 }
+
+func TestShoreFillsViewportAndForestIsReachable(t *testing.T) {
+	for _, size := range [][2]int{{320, 670}, {800, 340}, {360, 900}} {
+		g := &Game{width: size[0], height: size[1]}
+		g.Selected = play.RobinsonID
+		c := &g.games.Robinson
+		*c = robinson.New()
+		c.Player = (c.Rows()-2)*c.Cols() + c.Cols()/2
+		for _, zoom := range []float64{.5, 1, 3} {
+			g.shoreScale = zoom
+			x, y, w, h := g.gameRect()
+			l, first, cols, rows, cell := g.shoreWindow()
+			if x != 0 || w != float64(g.width) || y+h != float64(g.height) || float64(cols)*cell+1e-6 < w || float64(rows)*cell+1e-6 < h {
+				t.Fatal("map coverage", size, zoom)
+			}
+			forest := c.Player + c.Cols()
+			xx := x + (float64(forest%c.Cols()-l)+.5)*cell
+			yy := g.shoreMapTop(y) + (float64(forest/c.Cols()-first)+.5)*cell
+			if yy >= y+h || yy < y || g.shoreTile(xx, yy) != forest {
+				t.Fatal("forest hit target", size, zoom, xx, yy)
+			}
+		}
+	}
+}

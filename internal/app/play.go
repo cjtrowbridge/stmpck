@@ -197,6 +197,9 @@ func (g *Game) Open(row int) {
 	g.restartConfirm = false
 	g.pressed = false
 	g.arcBuild = arcBuilder{}
+	if id == play.RobinsonID && !g.resumeMenu {
+		g.startGame()
+	}
 }
 func (g *Game) SetTab(tab int) { g.State.SetTab(tab); g.galleryOrder = g.State.Order() }
 
@@ -218,11 +221,13 @@ func (g *Game) startGame() {
 	if g.Selected < 0 {
 		return
 	}
-	if g.resumeMenu {
-		if g.option == 1 {
-			g.prepareNewGame()
+	if g.resumeMenu && g.option == 1 {
+		g.prepareNewGame()
+		if g.Selected != play.RobinsonID {
 			return
 		}
+	}
+	if g.resumeMenu {
 		g.resumeMenu = false
 		g.setup = false
 		if g.Selected == play.ArcologyID {
@@ -233,6 +238,7 @@ func (g *Game) startGame() {
 			g.arcChoice = 0
 		}
 		if g.Selected == play.RobinsonID {
+			g.paused = false
 			g.games.Robinson.Destination = 0
 			g.games.Robinson.LootOnArrival = false
 			g.cursor = g.games.Robinson.Player
@@ -324,10 +330,8 @@ func (g *Game) gameRect() (x, y, w, h float64) {
 		return 6, y, float64(g.width - 12), h
 	}
 	if g.Selected == play.RobinsonID {
-		y = menu.Header + 26
-		_, _, cols, rows, cell := g.shoreWindow()
-		w, h = cell*float64(cols), cell*float64(rows)
-		return (float64(g.width) - w) / 2, y, w, h
+		y = menu.Header + 24
+		return 0, y, float64(g.width), max(1, float64(g.height)-y)
 	}
 	h = math.Max(80, float64(g.height)-y-155)
 	available := float64(g.width)
@@ -695,20 +699,13 @@ func (g *Game) playTap(x, y float64) {
 				return
 			}
 		}
-	} else if y >= float64(g.height-62) {
+	} else if g.Selected != play.RobinsonID && y >= float64(g.height-62) {
 		slot := int(x * 4 / float64(g.width))
 
 		if g.setup && slot == 0 && (g.resumeMenu || g.optionCount() == 1) {
 			return
 		}
-		if g.Selected == play.RobinsonID && !g.setup && !g.restartConfirm && slot >= 2 {
-			if slot == 2 {
-				g.zoomShore(1 / 1.25)
-			} else {
-				g.zoomShore(1.25)
-			}
-			return
-		}
+
 		if slot >= 0 && slot < 4 {
 			if g.Selected == play.ArcologyID && !g.setup && !g.restartConfirm {
 				slot = [...]int{4, 0, 2, 1}[slot]

@@ -322,6 +322,9 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 			centered(dst, "Dots count powers of 2", detailX, detailY+54, p.muted)
 		}
 	}
+	if g.Selected == play.RobinsonID {
+		return
+	}
 	y := float64(g.height - 58)
 	names := []string{"Play", "New", "", ""}
 	if !g.setup && !g.paused {

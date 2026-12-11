@@ -6,23 +6,23 @@ func (c *Camp) Beside(i int) bool {
 }
 
 type Blueprint struct {
-	Action, Name, Art, Section, Cost string
-	Tab                              int
+	Action, Name, Art, Section, Cost, Description string
+	Tab                                           int
 }
 
 var Blueprints = []Blueprint{
-	{"Build fence", "Fence", "fence", "Barriers", "1 timber", 0},
-	{"Build gate", "Gate", "gate", "Barriers", "1 timber", 0},
-	{"Set box", "Bait box", "box", "Traps & snares", "1 bait", 0},
-	{"Build store", "Food store", "store", "Storage & processing", "1 timber", 1},
-	{"Compost crab", "Compost pile", "pile", "Storage & processing", "1 meat", 1},
-	{"Sow fruit", "Fruit bed", "crop", "Planting", "1 seed", 1},
-	{"Plant + feed", "Fed sapling", "sprout", "Planting", "Fruit + compost", 1},
-	{"Plant tree", "Timber tree", "tree", "Planting", "1 fruit", 1},
+	{"Build fence", "Fence", "fence", "Barriers", "1 timber", "Blocks a route through camp.", 0},
+	{"Build gate", "Gate", "gate", "Barriers", "1 timber", "Open for passage. Close to block the route.", 0},
+	{"Set box", "Bait box", "box", "Traps & snares", "1 bait", "Traps a crab for meat. Cook it to heal injuries or compost it for a larger fruit harvest.", 0},
+	{"Build store", "Food store", "store", "Storage & processing", "1 timber", "Stores supplies in 64 slots. Crabs can raid stored fruit.", 1},
+	{"Compost crab", "Compost pile", "pile", "Storage & processing", "1 meat", "Turns crab meat into compost. A maturing pile attracts rats.", 1},
+	{"Sow fruit", "Fruit bed", "crop", "Planting", "1 seed", "Grows fruit to eat or plant.", 1},
+	{"Plant + feed", "Fed sapling", "sprout", "Planting", "Fruit + compost", "Grows timber faster and unlocks the nursery.", 1},
+	{"Plant tree", "Timber tree", "tree", "Planting", "1 fruit", "Yields two timber when fully grown.", 1},
 }
 
 func (c *Camp) FreeBuildingSite(i int) bool {
-	if !c.Beside(i) || c.driftwoodAt(i) >= 0 || i == c.Crab || i == c.Rat {
+	if !c.Beside(i) || c.looseWood(i) || i == c.Crab || i == c.Rat || c.Wave.At(i) {
 		return false
 	}
 	terrain := c.Terrain(i)
@@ -52,7 +52,7 @@ func (c *Camp) Collect(i int) bool {
 	}
 	for _, a := range c.Actions(i) {
 		switch a {
-		case "Gather driftwood", "Harvest", "Collect", "Cut timber", "Take compost":
+		case "Collect seeds", "Gather timber", "Gather driftwood", "Harvest", "Collect", "Cut timber", "Take compost":
 			return c.Apply(i, a)
 		}
 	}

@@ -97,6 +97,9 @@ func crab(dst *ebiten.Image, p robinson.ActorPose, x, y, cell float64, style int
 	if !animate {
 		t = .46
 	}
+	drawCrabBody(dst, p, x, y, cell, style, t)
+}
+func drawCrabBody(dst *ebiten.Image, p robinson.ActorPose, x, y, cell float64, style int, t float64) {
 	turn := []float64{math.Pi, -math.Pi / 2, 0, math.Pi / 2}[p.Facing]
 	stride, pinch, lunge := 0., 0., 0.
 	switch p.Action {
@@ -148,11 +151,87 @@ func driftwood(dst *ebiten.Image, c *robinson.Camp, x, y, cell float64, left, fi
 		if wx < -1 || wy < -1 || wx > float64(cols)+1 || wy > float64(rows)+1 {
 			continue
 		}
-		v := int(p.Variant)
-		size := cell * (.66 + float64(v%7)*.08)
-		cx, cy := x+wx*cell, y+wy*cell+size*.12
-		joinY := [10]float64{20, 15, 28, 25, 21, 19, 24, 26, 23, 24}
-		part(dst, twigParts[v/10], style, cx, cy, size, 32, 24, 0, 0, joinY[v%10]-24, 1, angle)
-		part(dst, woodParts[v%10], style, cx, cy, size, 32, 24, 0, 0, 0, 1, angle)
+		drawBranch(dst, x+wx*cell, y+wy*cell, cell, angle, int(p.Variant), style)
+	}
+	if first+rows >= robinson.BeachRows-3 {
+		for i := left; i < min(left+cols, robinson.ForestBranches); i++ {
+			wx, wy, v, ok := c.Debris(i)
+			if !ok {
+				continue
+			}
+			drawBranch(dst, x+(wx-float64(left))*cell, y+(wy-float64(first))*cell, cell*.83, float64(v%13-6)*.17, v, style)
+		}
+	}
+	if c.Wrack.BrokeAt != 0 && first <= 6 && first+rows >= 2 {
+		t := c.WreckTravel()
+		for n := 0; n < robinson.WreckPlanks; n++ {
+			wx, wy, v, ok := c.Debris(robinson.ForestBranches + n)
+			if !ok {
+				continue
+			}
+			if t < 1 {
+				startX := float64(robinson.BeachWidth/2) + .5 + float64(v%9-4)*.21
+				wx = startX + (wx-startX)*t
+				wy = 3.4 + (wy-3.4)*t
+				if animate {
+					wy -= math.Sin(math.Pi*t) * float64(2+v%5) * .12
+				}
+			}
+			wx -= float64(left)
+			wy -= float64(first)
+			if wx < -1 || wx > float64(cols)+1 {
+				continue
+			}
+			angle := float64(v%17-8) * .17
+			part(dst, plankParts[v%len(plankParts)], style, x+wx*cell, y+wy*cell, cell*(.38+.09*float64(v%6)), 32, 32, 0, 0, 0, 1, angle)
+		}
+	}
+}
+
+var plankParts = [...]string{"plank-long", "plank-short", "plank-split"}
+
+func drawBranch(dst *ebiten.Image, x, y, cell, angle float64, v, style int) {
+
+	size := cell * (.66 + float64(v%7)*.08)
+	cx, cy := x, y+size*.12
+	joinY := [10]float64{20, 15, 28, 25, 21, 19, 24, 26, 23, 24}
+	part(dst, twigParts[v/10], style, cx, cy, size, 32, 24, 0, 0, joinY[v%10]-24, 1, angle)
+	part(dst, woodParts[v%10], style, cx, cy, size, 32, 24, 0, 0, 0, 1, angle)
+}
+
+// All crabs borrow the same SVG poses. A frame draws one cached image per visible crab.
+var waveSprites [3][4][6][6]*ebiten.Image
+
+func drawWave(dst *ebiten.Image, c *robinson.Camp, x, y, cell float64, left, first, cols, rows, style int, animate bool) {
+	for i, at := range c.Wave.Tiles {
+		if at == 0 {
+			continue
+		}
+		tile := int(at) - 1
+		col, row := tile%robinson.BeachWidth-left, tile/robinson.BeachWidth-first
+		if col < -1 || row < -1 || col > cols || row > rows {
+			continue
+		}
+		p := c.WavePose(i)
+		px, py := actorPosition(p, x+(float64(col)+.5)*cell, y+(float64(row)+.5)*cell, cell, animate)
+		frame := min(5, int(p.Progress()*6))
+		if !animate {
+			frame = 2
+		}
+		if p.Action == robinson.Resting {
+			frame = 0
+		}
+		sprite := &waveSprites[style][p.Facing][p.Action][frame]
+		if *sprite == nil {
+			*sprite = ebiten.NewImage(80, 80)
+			drawCrabBody(*sprite, p, 40, 40, 64, style, (float64(frame)+.5)/6)
+		}
+		size := cell * (.69 + .055*float64(i%5))
+		var op ebiten.DrawImageOptions
+		op.Filter = ebiten.FilterLinear
+		op.GeoM.Translate(-40, -40)
+		op.GeoM.Scale(size/64, size/64)
+		op.GeoM.Translate(px, py)
+		dst.DrawImage(*sprite, &op)
 	}
 }

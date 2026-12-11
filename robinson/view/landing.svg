@@ -433,4 +433,31 @@
     <polygon fill="#8ec9c4" points="2,21 18,17 31,21 43,21 59,16 60,19 43,25 30,25 18,21 3,25"/>
     <polygon fill="#72adaa" points="13,43 26,40 42,45 56,42 56,45 42,48 26,44 13,46"/>
   </g>
+  <g id="plank-long">
+    <polygon fill="#835333" points="1,32 9,26 48,24 61,22 55,28 63,27 55,34 7,39 12,34"/>
+    <polygon fill="#c38e5d" points="8,30 47,26 56,25 49,29 12,33"/>
+    <polygon fill="#514138" points="39,29 42,28 42,31 39,32"/>
+  </g>
+  <g id="plank-short">
+    <polygon fill="#6d4938" points="9,24 47,25 57,30 51,29 55,39 19,39 6,34 15,32"/>
+    <polygon fill="#b88655" points="13,26 47,27 49,32 18,32"/>
+  </g>
+  <g id="plank-split">
+    <polygon fill="#9e6842" points="3,35 19,30 45,19 41,25 61,20 50,30 22,39 6,41"/>
+    <polygon fill="#d2a06c" points="12,35 41,25 27,32 53,24 41,30 15,38"/>
+  </g>
+  <g id="salvage-crate">
+    <polygon fill="#694932" points="7,28 38,18 57,27 57,46 25,55 7,46"/>
+    <polygon fill="#bc8959" points="7,28 38,18 57,27 26,38"/>
+    <polygon fill="#976b47" points="26,38 57,28 57,45 26,54"/>
+    <polygon fill="#52524c" points="12,26 16,25 34,35 34,51 30,52 30,36"/>
+    <polygon fill="#52524c" points="33,20 37,19 52,28 52,47 48,48 48,30"/>
+  </g>
+  <g id="seed-bed">
+    <polygon fill="#79523b" points="3,39 37,30 62,39 25,53"/>
+    <polygon fill="#ae8260" points="5,38 37,29 61,37 25,49"/>
+    <polygon fill="#e6c16f" points="11,35 17,30 21,31 20,36 14,39"/>
+    <polygon fill="#f0ce85" points="27,39 32,34 37,34 36,39 30,42"/>
+    <polygon fill="#dab15c" points="41,35 47,30 52,31 50,36 44,38"/>
+  </g>
 </svg>

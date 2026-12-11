@@ -33,3 +33,10 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Catalog interaction and presentation refinements](catalog-refinements.md)
 
 - [Cozy Cottage refinements](../../cozy-cottage/plans/current/catalog-cozy-cottage.md)
+- [Quiet shore reach guide](../../robinson/plans/current/reach-guide.md)
+- [Floating pack totals](../../robinson/plans/current/resource-hud.md)
+- [Shore entry and viewport](../../robinson/plans/current/shore-viewport.md)
+- [Renewable forest timber](../../robinson/plans/current/forest-timber.md)
+- [Shore recipe descriptions](../../robinson/plans/current/recipe-descriptions.md)
+- [First high tide and forest driftwood](../../robinson/plans/current/wreck-breakup.md)
+- [Shore-wide crab waves](../../robinson/plans/current/crab-waves.md)
