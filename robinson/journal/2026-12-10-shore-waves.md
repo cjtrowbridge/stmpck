@@ -17,3 +17,5 @@ A Firefox playthrough entered a first camp with one gallery activation, moved wi
 The same input checks confirmed a dotted idle guide, a green perimeter while right-click was held, immediate return to dots on release, and green during fence placement until cancel or completion. The timber counter displayed 2.1k for 2,100 carried timber. Taking seed and bait updated their pack counters. Repeated forest pickups worked through right click and touch inspection. Resume preserved the harvested timber and position. New started an empty pack beside the wreck.
 
 The browser crossed the first crest, collected cargo from the surviving crate and picked up planks along the tide mark. In a 320-pixel portrait viewport and a wide landscape viewport, the settlement tab showed all five recipes with their costs and descriptions. [Wreck after high tide](wreck-splinters.png)
+
+The publisher verified the public Linux, WebAssembly and Android artifacts for 0.8.83-dev (build 109). [Release commit](https://github.com/cjtrowbridge/stmpck/commit/f13177c1db53f79e64723a5a1a6965be079fd3cb)

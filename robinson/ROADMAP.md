@@ -62,16 +62,16 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 
 - [x] Inspect, collect and build within the marked shore area. [robinson/plans/past/shore-building.md](plans/past/shore-building.md)
 
-- [ ] Quiet the shore reach guide. [robinson/plans/current/reach-guide.md](plans/current/reach-guide.md)
+- [x] Quiet the shore reach guide. [robinson/plans/past/reach-guide.md](plans/past/reach-guide.md)
 
-- [ ] Show compact resource totals on the shore. [robinson/plans/current/resource-hud.md](plans/current/resource-hud.md)
+- [x] Show compact resource totals on the shore. [robinson/plans/past/resource-hud.md](plans/past/resource-hud.md)
 
-- [ ] Use the full shore viewport and choose a camp on return. [robinson/plans/current/shore-viewport.md](plans/current/shore-viewport.md)
+- [x] Use the full shore viewport and choose a camp on return. [robinson/plans/past/shore-viewport.md](plans/past/shore-viewport.md)
 
-- [ ] Gather unlimited timber at the forest edge. [robinson/plans/current/forest-timber.md](plans/current/forest-timber.md)
+- [x] Gather unlimited timber at the forest edge. [robinson/plans/past/forest-timber.md](plans/past/forest-timber.md)
 
-- [ ] Explain what each shore recipe does. [robinson/plans/current/recipe-descriptions.md](plans/current/recipe-descriptions.md)
+- [x] Explain what each shore recipe does. [robinson/plans/past/recipe-descriptions.md](plans/past/recipe-descriptions.md)
 
-- [ ] Scatter forest driftwood and break the wreck at the first high tide. [robinson/plans/current/wreck-breakup.md](plans/current/wreck-breakup.md)
+- [x] Scatter forest driftwood and break the wreck at the first high tide. [robinson/plans/past/wreck-breakup.md](plans/past/wreck-breakup.md)
 
-- [ ] Introduce planting with a shore-wide crab raid and recoverable seeds. [robinson/plans/current/crab-waves.md](plans/current/crab-waves.md)
+- [x] Introduce planting with a shore-wide crab raid and recoverable seeds. [robinson/plans/past/crab-waves.md](plans/past/crab-waves.md)
