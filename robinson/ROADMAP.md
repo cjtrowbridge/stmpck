@@ -127,10 +127,10 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 
 - [x] Show all food in shore food stores. [robinson/plans/past/food-counter.md](plans/past/food-counter.md)
 
-- [ ] Shape finite forested headlands around the landing. [robinson/plans/current/fjord.md](plans/current/fjord.md)
+- [x] Shape finite forested headlands around the landing. [robinson/plans/past/fjord.md](plans/past/fjord.md)
 
-- [ ] Collect resources under the castaway. [robinson/plans/current/underfoot.md](plans/current/underfoot.md)
+- [x] Collect resources under the castaway. [robinson/plans/past/underfoot.md](plans/past/underfoot.md)
 
-- [ ] Explore the island on connected routes. [robinson/plans/current/island-chart.md](plans/current/island-chart.md)
+- [x] Explore the island on connected routes. [robinson/plans/past/island-chart.md](plans/past/island-chart.md)
 
-- [ ] Let robber crabs eat wild fruit. [robinson/plans/current/wild-crabs.md](plans/current/wild-crabs.md)
+- [x] Let robber crabs eat wild fruit. [robinson/plans/past/wild-crabs.md](plans/past/wild-crabs.md)
