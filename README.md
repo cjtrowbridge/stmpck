@@ -34,7 +34,7 @@ Pricing, subscriptions, permanent ownership, accounts, cross-device purchases, a
 
 Global popularity needs an honest source compatible with no gameplay surveillance. It is not a reason to introduce telemetry. Platform availability will be documented as builds are verified; app-store deployment is not configured yet.
 
-[chat.md](chat.md) records the exploration that led here, including ideas that were not adopted. This README is the canonical product direction, and [AGENTS.md](AGENTS.md) translates it into development rules. [ROADMAP.md](ROADMAP.md) defines the foundation work, shared completion criteria, and game requirements and pending refinements. [Robinson](robinson/README.md) opens with one playable shore camp. Its [game roadmap](robinson/ROADMAP.md) describes the proposed expansions.
+[chat.md](chat.md) records the exploration that led here, including ideas that were not adopted. This README is the canonical product direction, and [AGENTS.md](AGENTS.md) translates it into development rules. [ROADMAP.md](ROADMAP.md) defines the foundation work, shared completion criteria, and game requirements and pending refinements. [Robinson](robinson/README.md) opens as a real-time settlement game on an empty beach beside a salvageable wreck. Its [game roadmap](robinson/ROADMAP.md) describes the proposed expansions.
 
 [Salvage Corps](salvagecorps/README.md) opens in a procedural spacecraft yard. Choose a wreck, sort galley scrap and recover a membrane cassette to bring its water recycler online. Flight and the additional life paths are in design.
 
@@ -155,7 +155,7 @@ python scripts/deploy_android.py
 
 The no-flag build includes Android when prerequisites are available. Its artifact is `releases/android/arm64/app/latest.apk`. The full matrix currently reports failure for Linux because this host lacks X11 development headers, even when Android and WebAssembly succeed; inspect each target's result.
 
-After changing game rules or rendering, regenerate gallery images with `python scripts/build.py --generate-previews` and follow [the preview review checklist](docs/previews.md). This development command needs local Firefox; ordinary builds use the checked-in images and reject stale assets. The Robinson draft builds for Android, Linux and WebAssembly. Its signed APK is 6,992,752 bytes, and the shore camp passed a Pixel 4a offline playthrough. Local browser checks show warm default-menu median frame time improving from about 83 ms to 17 ms; device memory and battery measurements remain open.
+After changing game rules or rendering, regenerate gallery images with `python scripts/build.py --generate-previews` and follow [the preview review checklist](docs/previews.md). This development command needs local Firefox; ordinary builds use the checked-in images and reject stale assets. The original turn-based Robinson draft passed a Pixel 4a offline playthrough. Local browser checks show warm default-menu median frame time improving from about 83 ms to 17 ms; device memory and battery measurements remain open.
 
 The deployment helper requires one authorized device, or an explicit `--serial` when multiple devices are connected. It preserves app data on reinstall and verifies that the app process/activity launches. Retain `.tools/android-debug.keystore` to sign subsequent updates with the same development key. Store publishing and release signing are not configured.
 

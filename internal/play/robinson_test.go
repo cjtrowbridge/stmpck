@@ -26,7 +26,7 @@ func TestRobinsonResumeAtTurnBoundaries(t *testing.T) {
 			t.Fatalf("resume diverged at demo turn %d", phase)
 		}
 	}
-	games.Robinson.Crab = robinson.Cells
+	games.Robinson.Crab = robinson.BeachWidth * robinson.BeachRows
 	data, _ := games.Encode()
 	if _, err := Decode(data); err == nil {
 		t.Fatal("out-of-board creature accepted")

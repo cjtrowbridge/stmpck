@@ -24,9 +24,11 @@ var Art = map[string][8]string{
 
 func (c *Camp) Terrain(i int) string {
 	switch {
-	case !c.Coastal && i == Width+1:
+	case c.hull(i):
 		return "wreck"
-	case !c.Coastal && i == Wreck:
+	case !c.Beach() && !c.Coastal && i == Width+1:
+		return "wreck"
+	case !c.Beach() && !c.Coastal && i == Wreck:
 		return "box"
 	case i == c.site(Wreck):
 		return "wreck"
@@ -45,7 +47,7 @@ func (c *Camp) Terrain(i int) string {
 			return "open"
 		}
 		return "gate"
-	case c.Fence[i]:
+	case c.fenced(i):
 		return "fence"
 	case i == c.Box:
 		return "box"
@@ -56,9 +58,9 @@ func (c *Camp) Terrain(i int) string {
 			return "tree"
 		}
 		return "sprout"
-	case i < Width:
+	case i < c.firstSand():
 		return "surf"
-	case i >= c.cellCount()-Width:
+	case i >= c.cellCount()-c.Cols():
 		return "forest"
 	case i == c.Track:
 		return "trail"

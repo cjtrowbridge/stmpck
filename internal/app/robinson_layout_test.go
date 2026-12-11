@@ -13,42 +13,37 @@ func TestShoreDirectPlay(t *testing.T) {
 		g.Selected = play.RobinsonID
 		c := &g.games.Robinson
 		*c = robinson.New()
-		if c.Player != 5*9+4 {
-			t.Fatal("camp placement")
+		_, _, cols, rows, _ := g.shoreWindow()
+		if cols*rows <= 9*3 || (cols <= 9 && rows <= 12) {
+			t.Fatal("narrow opening", cols, rows)
 		}
-		x, y, w, h := g.gameRect()
-		first, rows := g.shoreRows()
-		cell := w / 9
-		if h != float64(rows)*cell || cell < 35 {
-			t.Fatalf("small or distorted tiles %v %f", size, cell)
+		tap := func(i int) {
+			x, y, _, _ := g.gameRect()
+			left, top, _, _, cell := g.shoreWindow()
+			g.expansionTap(x+(float64(i%c.Cols()-left)+.5)*cell, y+(float64(i/c.Cols()-top)+.5)*cell)
 		}
-		tap := func(i int) { g.expansionTap(x+(float64(i%9)+.5)*cell, y+(float64(i/9-first)+.5)*cell) }
-		g.expansionDirection(0)
-		if c.Turn != 0 {
-			t.Fatal("walk through crate")
+		g.zoomShore(2)
+		_, _, n, _, _ := g.shoreWindow()
+		if n >= cols {
+			t.Fatal("zoom in", n, cols)
 		}
-		tap(robinson.Wreck)
-		if c.Seed != 1 || c.Turn != 1 {
-			t.Fatal("direct salvage")
+		tap(c.WreckTile())
+		if c.Seed != 1 || c.Turn != 0 {
+			t.Fatal("salvage")
 		}
+		g.zoomShore(.5)
 		tap(c.Player + 1)
-		if !g.shoreMenu || c.Turn != 1 {
-			t.Fatal("missing local choices")
+		if !g.shoreMenu {
+			t.Fatal("needs recipe choice")
 		}
 		mx, my, mw, mh := g.shoreMenuRect()
-		g.expansionTap(mx+mw/2, my+mh*1.5)
-		if c.Box != c.Player+1 || c.Turn != 2 || g.shoreMenu {
-			t.Fatal("touch box recipe")
+		g.expansionTap(mx+mw/2, my+1.5*mh)
+		if c.Plot != c.Player+2 || c.Seed != 0 {
+			t.Fatal("sow")
 		}
-		old := c.Player
-		g.sx, g.sy = 100, 100
-		g.expansionSwipe(103, 50)
-		if c.Player != old-9 || c.Turn != 3 {
-			t.Fatal("north swipe")
-		}
-		g.expansionDirection(3)
-		if c.Player != old || c.Turn != 4 {
-			t.Fatal("south arrow")
+		tap(c.Player + 3)
+		if c.Destination != c.Player+4 {
+			t.Fatal("missing move order")
 		}
 	}
 }

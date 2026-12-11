@@ -4,7 +4,7 @@ import (
 	"ebe-boilerplate/arcology"
 	"ebe-boilerplate/internal/menu"
 	"ebe-boilerplate/internal/play"
-	"ebe-boilerplate/robinson"
+
 	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -319,8 +319,15 @@ func (g *Game) expansionTap(x, y float64) bool {
 		g.arcInspect.tapX = x
 		g.arcInspect.tapY = y
 	case play.RobinsonID:
-		first, rows := g.shoreRows()
-		g.cursor = (first+int(v*float64(rows)))*robinson.Width + int(u*robinson.Width)
+		left, first, cols, rows, _ := g.shoreWindow()
+		c := &g.games.Robinson
+		g.cursor = (first+int(v*float64(rows)))*c.Cols() + left + int(u*float64(cols))
+		if c.Beach() && g.cursor/c.Cols() == 2 && g.cursor%c.Cols() >= c.Cols()/2-1 && g.cursor%c.Cols() <= c.Cols()/2+1 {
+			g.cursor += c.Cols()
+		}
+		if len(c.Actions(g.cursor)) == 0 && !g.paused && !g.restartConfirm {
+			return c.Order(g.cursor)
+		}
 		g.shoreChoice = 0
 		g.shoreUse()
 	case play.DriftID:
@@ -418,6 +425,9 @@ func heldDirection() (left, right, up, down bool) {
 	return
 }
 func (g *Game) updateExpansion() bool {
+	if g.Selected == play.RobinsonID {
+		return g.games.Robinson.Tick()
+	}
 	if g.Selected == play.ArcologyID {
 		if n := g.games.Arcology.ExpandSky(); n > 0 {
 			g.cursor += n * arcology.Cols
@@ -540,7 +550,7 @@ func (g *Game) expansionFooter(names []string) {
 		return
 	}
 	if g.Selected == play.RobinsonID {
-
+		names[2], names[3] = "Zoom -", "Zoom +"
 		return
 	}
 	switch g.Selected {
@@ -581,6 +591,9 @@ func (g *Game) expansionStatus() string {
 		c := &g.games.Robinson
 		if c.Hearts == 0 {
 			return "Camp lost - New to retry"
+		}
+		if c.Complete && c.Beach() {
+			return "Camp established"
 		}
 		if c.Complete {
 			return fmt.Sprintf("Camp established   Turn %d", c.Turn)

@@ -1,4 +1,4 @@
-// Package robinson owns the turn-based shore camp.
+// Package robinson owns the shore settlement and its saved camps.
 package robinson
 
 const (
@@ -15,7 +15,12 @@ const (
 	waveInterval = 12
 )
 
+const BeachWidth, BeachRows = 45, 28
+const BeachWreck = 3*BeachWidth + BeachWidth/2
+
 type Camp struct {
+	Plot, Depot, Door, Destination, Frame               int // Plot and movement target store tile index plus one.
+	BeachFence                                          [(BeachWidth*BeachRows + 63) / 64]uint64
 	LayoutVersion, WaveDue                              int
 	Coastal, Tall                                       bool
 	RatBite                                             int // Last rat-damaged tile plus one. Zero means none.
@@ -31,24 +36,56 @@ type Camp struct {
 }
 
 func New() Camp {
-	c := Camp{LayoutVersion: 4, WaveDue: 4, Player: Wreck + 1, Hearts: 2, Crab: -1, Rat: -1, Track: -1, Box: -1, Pile: -1, Tree: -1, Last: "Tap the supply crate beside you"}
-	c.Fence[Gate-1], c.Fence[Gate+1] = true, true
-	return c
+	return Camp{LayoutVersion: 5, WaveDue: 45, Player: BeachWreck + BeachWidth, Hearts: 2, Crab: -1, Rat: -1, Track: -1, Box: -1, Pile: -1, Tree: -1, Last: "Tap the shipwreck to salvage supplies"}
+}
+
+func (c *Camp) Beach() bool { return c.LayoutVersion == 5 }
+func (c *Camp) Cols() int {
+	if c.Beach() {
+		return BeachWidth
+	}
+	return Width
+}
+func (c *Camp) WreckTile() int  { return c.site(Wreck) }
+func (c *Camp) hull(i int) bool { return c.Beach() && i >= BeachWreck-1 && i <= BeachWreck+1 }
+func (c *Camp) firstSand() int {
+	if c.Beach() {
+		return 3 * c.Cols()
+	}
+	return c.Cols()
+}
+func (c *Camp) besideHull() bool {
+	for i := BeachWreck - 1; i <= BeachWreck+1; i++ {
+		if c.Near(c.Player, i) {
+			return true
+		}
+	}
+	return false
+}
+func (c *Camp) fenced(i int) bool {
+	if c.Beach() {
+		return c.BeachFence[i/64]&(1<<uint(i%64)) != 0
+	}
+	return c.Fence[i]
 }
 
 // An extensively built 16-row trial camp can still resume intact.
 func (c *Camp) Rows() int {
+	if c.Beach() {
+		return BeachRows
+	}
 	if c.Tall {
 		return trialRows
 	}
 	return Height
 }
-func (c *Camp) cellCount() int { return c.Rows() * Width }
-func Near(a, b int) bool {
-	if a < 0 || b < 0 || a >= maxCells || b >= maxCells {
+func (c *Camp) cellCount() int { return c.Rows() * c.Cols() }
+func (c *Camp) Near(a, b int) bool {
+	width := c.Cols()
+	if a < 0 || b < 0 || a >= c.cellCount() || b >= c.cellCount() {
 		return false
 	}
-	return abs(a%Width-b%Width)+abs(a/Width-b/Width) == 1
+	return abs(a%width-b%width)+abs(a/width-b/width) == 1
 }
 func abs(n int) int {
 	if n < 0 {
@@ -57,21 +94,34 @@ func abs(n int) int {
 	return n
 }
 func (c *Camp) Neighbor(at, d int) int {
-	n := at + [4]int{-1, -Width, 1, Width}[d]
-	if n < c.cellCount() && Near(at, n) {
+	n := at + [4]int{-1, -c.Cols(), 1, c.Cols()}[d]
+	if n < c.cellCount() && c.Near(at, n) {
 		return n
 	}
 	return at
 }
 func (c *Camp) site(i int) int {
+	if c.Beach() {
+		switch i {
+		case Wreck:
+			return BeachWreck
+		case Bed:
+			return c.Plot - 1
+		case Store:
+			return c.Depot - 1
+		case Gate:
+			return c.Door - 1
+		}
+		return -2
+	}
 	if c.Coastal {
 		return i - (4*Width + 2)
 	}
 	return i
 }
-func (c *Camp) wall(i int) bool { return c.Fence[i] || i == c.site(Gate) && !c.Open }
+func (c *Camp) wall(i int) bool { return c.fenced(i) || i == c.site(Gate) && !c.Open }
 func (c *Camp) Name(i int) string {
-	if !c.Coastal && i == Width+1 {
+	if c.hull(i) || !c.Beach() && !c.Coastal && i == Width+1 {
 		return "Wreck"
 	}
 	switch i {
@@ -99,13 +149,13 @@ func (c *Camp) Name(i int) string {
 	case c.Pile:
 		return "Compost pile"
 	}
-	if c.Fence[i] {
+	if c.fenced(i) {
 		return "Fence"
 	}
-	if i < Width {
+	if i < c.firstSand() {
 		return "Ocean"
 	}
-	if i >= c.cellCount()-Width {
+	if i >= c.cellCount()-c.Cols() {
 		return "Forest"
 	}
 	return "Ground"
@@ -117,7 +167,10 @@ func (c *Camp) Actions(i int) []string {
 		return nil
 	}
 	if i == c.Player {
-		a := []string{"Wait"}
+		var a []string
+		if !c.Beach() {
+			a = []string{"Wait"}
+		}
 		if c.Hearts < 3 && c.Fruit > 0 {
 			a = append(a, "Eat fruit")
 		}
@@ -129,10 +182,13 @@ func (c *Camp) Actions(i int) []string {
 		}
 		return a
 	}
-	if !Near(c.Player, i) {
+	if c.hull(i) && c.besideHull() {
+		return []string{"Salvage"}
+	}
+	if !c.Near(c.Player, i) {
 		return nil
 	}
-	if !c.Coastal && i == Width+1 {
+	if c.hull(i) || !c.Beach() && !c.Coastal && i == Width+1 {
 		return []string{"Salvage"}
 	}
 	switch i {
@@ -176,10 +232,13 @@ func (c *Camp) Actions(i int) []string {
 		}
 		return nil
 	}
-	if i < Width || i >= c.cellCount()-Width || c.Fence[i] || i == c.Crab || i == c.Rat {
+	if i < c.firstSand() || i >= c.cellCount()-c.Cols() || c.fenced(i) || i == c.Crab || i == c.Rat {
 		return nil
 	}
 	a := []string{"Walk"}
+	if c.Beach() && c.Plot == 0 && c.Seed > 0 {
+		a = append(a, "Sow fruit")
+	}
 	if c.Box < 0 && c.Bait > 0 {
 		a = append(a, "Set box")
 	}
@@ -196,6 +255,12 @@ func (c *Camp) Actions(i int) []string {
 	}
 	if c.Wood > 0 {
 		a = append(a, "Build fence")
+		if c.Beach() && c.Door == 0 {
+			a = append(a, "Build gate")
+		}
+		if c.Beach() && c.Depot == 0 {
+			a = append(a, "Build store")
+		}
 	}
 	return a
 }
@@ -209,7 +274,10 @@ func (c *Camp) Apply(i int, action string) bool {
 	return false
 }
 func (c *Camp) act(i int, a string) {
-	c.Turn++
+	if !c.Beach() {
+		c.Turn++
+	}
+	c.Destination = 0
 	c.Last = a
 	switch a {
 	case "Walk":
@@ -218,7 +286,13 @@ func (c *Camp) act(i int, a string) {
 		c.Seed++
 		c.Bait++
 		c.Last = "Recovered seed and box supplies"
+		if c.Beach() {
+			c.Last = "Choose nearby sand to sow fruit or set a trap"
+		}
 	case "Sow fruit":
+		if c.Beach() {
+			c.Plot = i + 1
+		}
 		c.Seed--
 		c.CropDue = c.Turn + 4
 	case "Harvest":
@@ -237,7 +311,8 @@ func (c *Camp) act(i int, a string) {
 		c.Meals++
 	case "Open gate", "Close gate":
 		c.Open = !c.Open
-		if c.Open && c.Crab >= 0 && abs(c.Crab%Width-c.site(Gate)%Width)+abs(c.Crab/Width-c.site(Gate)/Width) <= 2 {
+		width := c.Cols()
+		if c.Open && c.Crab >= 0 && abs(c.Crab%width-i%width)+abs(c.Crab/width-i/width) <= 2 {
 			c.SawGate = true
 		}
 	case "Set box", "Bait box":
@@ -260,7 +335,7 @@ func (c *Camp) act(i int, a string) {
 		c.Pile = i
 		c.BatchDue = c.Turn + 3
 		if c.Rat < 0 {
-			c.Rat = c.cellCount() - Width + 1
+			c.Rat = c.cellCount() - c.Cols() + 1
 		}
 	case "Take compost":
 		c.Pile = -1
@@ -282,11 +357,27 @@ func (c *Camp) act(i int, a string) {
 		c.Tree = -1
 		c.TreeDue = 0
 		c.Wood += 2
+	case "Build gate":
+		c.Wood--
+		c.Door = i + 1
+	case "Build store":
+		c.Wood--
+		c.Depot = i + 1
 	case "Build fence":
 		c.Wood--
-		c.Fence[i] = true
+		if c.Beach() {
+			c.BeachFence[i/64] |= 1 << uint(i%64)
+		} else {
+			c.Fence[i] = true
+		}
 		c.Complete = true
 	}
+	if !c.Beach() {
+		c.advance()
+	}
+}
+
+func (c *Camp) advance() {
 	c.crabTurn()
 	if c.Hearts == 0 {
 		return
@@ -302,7 +393,12 @@ func (c *Camp) act(i int, a string) {
 	}
 	if c.Crab < 0 && c.Turn >= c.WaveDue {
 		c.WaveDue = c.Turn + waveInterval
-		c.Crab = c.site(Gate) % Width
+		if c.Beach() {
+			c.Crab = 2*BeachWidth + BeachWidth/2 + 4
+			c.WaveDue = c.Turn + 35
+		} else {
+			c.Crab = c.site(Gate) % Width
+		}
 		c.Blocked = false
 		c.Waited = false
 		c.Track = -1
@@ -326,9 +422,9 @@ func (c *Camp) capture(p, kind int) bool {
 // A small breadth-first search returns the first step, preferring south on ties.
 func (c *Camp) step(start int, goal func(int) bool) int {
 	type node struct{ at, first int }
-	queue := [maxCells]node{{start, start}}
+	queue := [BeachWidth * BeachRows]node{{start, start}}
 	end := 1
-	var seen [maxCells]bool
+	var seen [BeachWidth * BeachRows]bool
 	seen[start] = true
 	for k := 0; k < end; k++ {
 		n := queue[k]
@@ -337,7 +433,10 @@ func (c *Camp) step(start int, goal func(int) bool) int {
 		}
 		for _, d := range [...]int{3, 0, 2, 1} {
 			v := c.Neighbor(n.at, d)
-			if seen[v] || c.wall(v) || v == c.site(Wreck) || v == c.site(Store) || v == c.site(Bed) || v < Width {
+			if c.Beach() && start == c.Player && !c.openSand(v) {
+				continue
+			}
+			if seen[v] || c.wall(v) || c.hull(v) || v == c.site(Wreck) || v == c.site(Store) || v == c.site(Bed) || v < c.Cols() {
 				continue
 			}
 			seen[v] = true
@@ -356,7 +455,7 @@ func (c *Camp) crabTurn() {
 	if p < 0 {
 		return
 	}
-	if Near(p, c.Player) {
+	if c.Near(p, c.Player) {
 		c.Hearts--
 		c.Last = "Crab strike"
 		return
@@ -364,7 +463,7 @@ func (c *Camp) crabTurn() {
 	if c.feed(p) {
 		return
 	}
-	next := p + Width
+	next := p + c.Cols()
 	if next >= c.cellCount() {
 		c.Crab = -1
 		c.Escapes++
@@ -377,12 +476,12 @@ func (c *Camp) crabTurn() {
 			return
 		}
 	}
-	if c.Learned >= 2 && c.SawGate && Near(p, c.site(Gate)) && !c.Open && !c.Waited {
+	if c.Learned >= 2 && c.SawGate && c.Near(p, c.site(Gate)) && !c.Open && !c.Waited {
 		c.Waited = true
 		c.Last = "Crab waits at gate"
 		return
 	}
-	next = c.step(p, func(v int) bool { return v >= c.cellCount()-Width })
+	next = c.step(p, func(v int) bool { return v >= c.cellCount()-c.Cols() })
 	c.Track = p
 	if next == p {
 		c.Crab = -1
@@ -392,21 +491,21 @@ func (c *Camp) crabTurn() {
 	c.Crab = next
 	if c.capture(next, 1) {
 		c.Crab = -1
-	} else if next >= c.cellCount()-Width {
+	} else if next >= c.cellCount()-c.Cols() {
 		c.Crab = -1
 		c.Escapes++
 		c.Last = "Crab reached forest"
 	}
 }
 func (c *Camp) feed(p int) bool {
-	if Near(p, c.site(Bed)) && c.Ripe > 0 {
+	if c.Near(p, c.site(Bed)) && c.Ripe > 0 {
 		c.Ripe--
 		c.Last = "Fruit bed raided"
 		return true
 	}
-	if Near(p, c.site(Store)) && c.Fruit > 0 {
+	if c.Near(p, c.site(Store)) && c.Fruit > 0 {
 		c.Fruit--
-		c.Last = "c.site(Store) raided"
+		c.Last = "Food store raided"
 		return true
 	}
 	return false
@@ -424,13 +523,15 @@ func (c *Camp) ratTurn() {
 		c.Rat = -1
 		return
 	}
-	if c.Ripe == 0 && c.Fruit == 0 {
+	if c.Ripe == 0 && (c.Fruit == 0 || c.site(Store) < 0) {
 		if c.Pile < 0 || c.Turn >= c.BatchDue {
 			c.Rat = -1
 		}
 		return
 	}
-	next := c.step(c.Rat, func(p int) bool { return c.Ripe > 0 && Near(p, c.site(Bed)) || c.Fruit > 0 && Near(p, c.site(Store)) })
+	next := c.step(c.Rat, func(p int) bool {
+		return c.Ripe > 0 && c.Near(p, c.site(Bed)) || c.Fruit > 0 && c.Near(p, c.site(Store))
+	})
 	if c.capture(next, 2) {
 		c.Rat = -1
 	} else {
@@ -438,10 +539,13 @@ func (c *Camp) ratTurn() {
 	}
 }
 func (c *Camp) Valid() bool {
-	if c.LayoutVersion != 4 || c.WaveDue < 1 || c.WaveDue > 1<<30+waveInterval {
+	if c.Beach() && (c.Frame < 0 || c.Frame >= 60 || c.Plot < 0 || c.Plot > c.cellCount() || c.Destination < 0 || c.Destination > c.cellCount() || c.Door < 0 || c.Door > c.cellCount() || c.Depot < 0 || c.Depot > c.cellCount()) {
 		return false
 	}
-	if (c.RatBite != 0 && c.RatBite != c.site(Bed)+1 && c.RatBite != c.site(Store)+1) || c.Player < Width || c.Player >= c.cellCount()-Width || c.Hearts < 0 || c.Hearts > 3 || c.Catch < 0 || c.Catch > 2 || c.Learned < 0 || c.Learned > 3 {
+	if (!c.Beach() && c.LayoutVersion != 4) || c.WaveDue < 1 || c.WaveDue > 1<<30+waveInterval {
+		return false
+	}
+	if (c.RatBite != 0 && c.RatBite != c.site(Bed)+1 && c.RatBite != c.site(Store)+1) || c.Player < c.firstSand() || c.Player >= c.cellCount()-c.Cols() || c.Hearts < 0 || c.Hearts > 3 || c.Catch < 0 || c.Catch > 2 || c.Learned < 0 || c.Learned > 3 {
 		return false
 	}
 	for _, p := range []int{c.Crab, c.Rat, c.Track, c.Box, c.Pile, c.Tree} {
@@ -461,32 +565,69 @@ func (c *Camp) Demonstrate(turn int) {
 	switch turn % 20 {
 	case 1:
 		*c = New()
-		c.Apply(Wreck, "Salvage")
-	case 2:
-		c.Apply(Wreck+2, "Walk")
+		c.Apply(BeachWreck, "Salvage")
 	case 3:
-		c.Apply(Bed+2, "Set box")
-	case 4:
-		c.Apply(Wreck+1, "Walk")
+		c.Apply(c.Player+1, "Sow fruit")
 	case 5:
-		c.Apply(Bed+1, "Walk")
-	case 6:
-		c.Apply(Bed, "Sow fruit")
-	case 12:
-		c.Apply(Bed+2, "Collect")
-	case 13:
-		c.Apply(Wreck+1, "Compost crab")
-	case 15:
-		c.Apply(Bed, "Harvest")
-	default:
-		c.Apply(c.Player, "Wait")
+		c.Apply(c.Player-1, "Walk")
+	case 7:
+		c.Apply(c.Player+c.Cols(), "Set box")
+	case 16:
+		c.Apply(c.Player+1, "Walk")
+	case 18:
+		c.Apply(c.Player+1, "Harvest")
 	}
+}
+
+// Order sends the castaway to an open sand tile. Replacing an order cancels its route.
+func (c *Camp) Order(i int) bool {
+	if !c.Beach() || c.Hearts == 0 || (!c.hull(i) && !c.openSand(i)) {
+		return false
+	}
+	c.Destination = i + 1
+	return true
+}
+func (c *Camp) openSand(i int) bool {
+	return i >= c.firstSand() && i < c.cellCount()-c.Cols() && !c.wall(i) && !c.hull(i) && i != c.site(Bed) && i != c.site(Store) && i != c.Box && i != c.Tree && i != c.Pile
+}
+
+// Tick advances one frame of active play. Report changes at movement or world boundaries.
+func (c *Camp) Tick() bool {
+	if !c.Beach() || c.Hearts == 0 {
+		return false
+	}
+	c.Frame = (c.Frame + 1) % 60
+	moved := false
+	if c.Destination > 0 && c.Frame%12 == 0 {
+		target := c.Destination - 1
+		salvage := c.hull(target)
+		next := c.step(c.Player, func(i int) bool {
+			if salvage {
+				return c.Near(i, target)
+			}
+			return i == target
+		})
+		stopped := next == c.Player
+		c.Player = next
+		if salvage && c.besideHull() {
+			c.Apply(target, "Salvage")
+		} else if stopped || next == target {
+			c.Destination = 0
+		}
+		moved = true
+	}
+	if c.Frame != 0 {
+		return moved
+	}
+	c.Turn++
+	c.advance()
+	return true
 }
 
 // UpgradeLayout projects old coordinates into the wider grid. Occupied trial
 // extensions retain their full height, and built coastal camps keep their sites.
 func (c *Camp) UpgradeLayout() bool {
-	if c.LayoutVersion == 4 {
+	if c.Beach() || c.LayoutVersion == 4 {
 		return c.Valid()
 	}
 	oldWidth, oldRows := 8, Height

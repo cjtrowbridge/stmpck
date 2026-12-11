@@ -35,6 +35,7 @@ type Game struct {
 	cottageCanvas                                                   cottageCanvas
 	salvageUI                                                       salvagePanel
 	wideSalvage                                                     bool
+	shoreScale                                                      float64
 	shoreMenu                                                       bool
 	shoreChoice                                                     int
 	updateMu                                                        sync.Mutex

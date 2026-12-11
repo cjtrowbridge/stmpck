@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 64">
+  <g id="wreck">
+    <polygon fill="#926446" points="28,46 40,5 43,4 34,46"/>
+    <polygon fill="#fff0c7" points="40,7 68,26 57,24 55,29 48,23 43,24 40,18 35,23"/>
+    <polygon fill="#584039" points="63,46 77,17 80,19 68,46"/>
+    <polygon fill="#e5cb95" points="76,19 90,34 83,31 81,34 77,29 72,30"/>
+    <polygon fill="#523b31" points="5,33 24,40 49,41 61,38 58,45 65,40 67,44 88,38 110,27 102,44 90,52 70,57 38,57 20,51"/>
+    <polygon fill="#b67846" points="12,37 30,42 53,43 59,40 55,47 31,46 19,43"/>
+    <polygon fill="#cf9460" points="69,45 90,40 105,32 99,41 77,48 65,49"/>
+    <polygon fill="#875635" points="26,48 48,51 75,51 92,47 83,53 65,55 40,54"/>
+    <polygon fill="#312e2c" points="38,44 43,44 42,48 37,47"/>
+    <polygon fill="#312e2c" points="77,44 82,43 80,47 75,48"/>
+    <polygon fill="#966c43" points="98,55 115,48 116,50 100,58"/>
+  </g>
+  <g id="castaway">
+    <polygon fill="#422f2a" points="42,39 60,39 58,60 48,61 49,46 43,59 34,58"/>
+    <polygon fill="#c04e35" points="43,23 55,21 65,29 62,40 54,43 38,39"/>
+    <polygon fill="#f0c18c" points="42,25 45,29 37,43 30,42 33,36"/>
+    <polygon fill="#ecc38d" points="61,27 68,38 65,42 58,32"/>
+    <polygon fill="#f5cd92" points="44,11 57,10 59,16 54,23 46,22"/>
+    <polygon fill="#744b32" points="37,14 42,11 45,4 55,4 59,10 65,12 59,15 48,13"/>
+    <polygon fill="#efd99a" points="39,13 46,10 57,10 64,12 57,13 47,12"/>
+  </g>
+</svg>

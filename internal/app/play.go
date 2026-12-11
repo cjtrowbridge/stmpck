@@ -12,7 +12,7 @@ import (
 	"ebe-boilerplate/internal/menu"
 	"ebe-boilerplate/internal/play"
 	"ebe-boilerplate/internal/storage"
-	"ebe-boilerplate/robinson"
+
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
@@ -253,7 +253,8 @@ func (g *Game) startGame() {
 	g.restartConfirm = false
 	g.cursor = 0
 	if g.Selected == play.RobinsonID {
-		g.cursor = robinson.Wreck
+		g.cursor = g.games.Robinson.WreckTile()
+		g.shoreScale = 1
 		g.shoreMenu, g.shoreChoice = false, 0
 	}
 	if g.Selected == play.ArcologyID {
@@ -271,9 +272,6 @@ func (g *Game) startArcClock() {
 	g.games.Rival.CalendarStart = g.games.Arcology.CalendarStart
 	g.arcFrames = 0
 	g.arcSpeedMenu = false
-}
-func (g *Game) shoreWide() bool {
-	return g.Selected == play.RobinsonID && g.width > g.height && g.width >= 600
 }
 func (g *Game) catalogRail() bool {
 	return !g.setup && !g.bloomPicker && g.Selected >= 0 && g.Selected < play.RobinsonID && g.width >= 480 && g.width > g.height
@@ -310,16 +308,9 @@ func (g *Game) gameRect() (x, y, w, h float64) {
 	}
 	if g.Selected == play.RobinsonID {
 		y = menu.Header + 26
-		_, visible := g.shoreRows()
-		available := float64(g.width - 12)
-		bottom := 115.
-		if g.shoreWide() {
-			available = float64(g.width) * .62
-			bottom = 64
-		}
-		cell := math.Max(1, math.Min(available/robinson.Width, (float64(g.height)-y-bottom)/float64(visible)))
-		w, h = cell*robinson.Width, cell*float64(visible)
-		return (available-w)/2 + 6, y, w, h
+		_, _, cols, rows, cell := g.shoreWindow()
+		w, h = cell*float64(cols), cell*float64(rows)
+		return (float64(g.width) - w) / 2, y, w, h
 	}
 	h = math.Max(80, float64(g.height)-y-155)
 	available := float64(g.width)
@@ -692,6 +683,11 @@ func (g *Game) playTap(x, y float64) {
 			return
 		}
 		if g.Selected == play.RobinsonID && !g.setup && !g.restartConfirm && slot >= 2 {
+			if slot == 2 {
+				g.zoomShore(1 / 1.25)
+			} else {
+				g.zoomShore(1.25)
+			}
 			return
 		}
 		if slot >= 0 && slot < 4 {

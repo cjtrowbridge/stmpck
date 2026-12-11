@@ -440,7 +440,7 @@ A sliding-tile puzzle.
 
 Game roadmap and deliverable plan: [robinson/ROADMAP.md](robinson/ROADMAP.md)
 
-The first draft covers a single opening level. The [game vision](robinson/README.md) describes how shore camp could grow into a settlement.
+New games start at the [real-time beach landing](robinson/ROADMAP.md#real-time-beach-landing). The [game vision](robinson/README.md) describes how shore camp could grow into a settlement.
 
 - [x] **Shore camp:** Plant and harvest a crop, defend people and provisions against adaptive robber crabs crossing from ocean to forest, heal with food, and use fruit and compost to unlock timber cultivation and grow crafting wood while managing rats. Plan: [robinson/plans/past/shore-camp.md](robinson/plans/past/shore-camp.md).
 - [x] **Shore layout and wave HUD:** Expand to 8×12 and show wave timing, health and controls. Plan: [robinson/plans/past/shore-layout.md](robinson/plans/past/shore-layout.md).

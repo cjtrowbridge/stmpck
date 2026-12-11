@@ -9,7 +9,7 @@ import (
 	"ebe-boilerplate/internal/menu"
 	"ebe-boilerplate/internal/play"
 	"ebe-boilerplate/internal/presentation"
-	"ebe-boilerplate/robinson"
+
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
@@ -61,7 +61,7 @@ func (g *Game) renderGame(dst *ebiten.Image, c *play.Collection, id int, x, y, w
 	ratio := 1.0
 	switch id {
 	case play.RobinsonID:
-		ratio = float64(robinson.Width) / float64(c.Robinson.Rows())
+		ratio = 1
 	case play.SnakeID:
 		ratio = float64(play.SnakeW) / play.SnakeH
 	case play.LinearID:

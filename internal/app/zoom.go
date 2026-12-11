@@ -60,14 +60,15 @@ func (c *arcCamera) zoom(u, v, factor float64) {
 
 func (g *Game) mapZoomInput() bool {
 	ui := &g.pinch
+	shore := g.Selected == play.RobinsonID && !g.shoreMenu
 	arc := g.Selected == play.ArcologyID
 	cottage := g.cottageInside()
-	if g.arcBuild.open || g.arcBuild.placing || g.Settings || g.setup || g.restartConfirm || !(cottage || arc && !g.arcMenu || g.Selected == play.SalvageID && !g.salvageUI.open) {
+	if g.arcBuild.open || g.arcBuild.placing || g.Settings || g.setup || g.restartConfirm || !(shore || cottage || arc && !g.arcMenu || g.Selected == play.SalvageID && !g.salvageUI.open) {
 		ui.pinching = false
 		return false
 	}
 	bx, by, w, h := g.salvageRect()
-	if cottage {
+	if cottage || shore {
 		bx, by, w, h = g.gameRect()
 	}
 	if arc {
@@ -79,6 +80,10 @@ func (g *Game) mapZoomInput() bool {
 		bx, by, w, h = 0, 0, float64(g.width), float64(g.height)
 	}
 	zoom := func(x, y, factor float64) {
+		if shore {
+			g.zoomShore(factor)
+			return
+		}
 		if cottage {
 			g.adjustCottage(x, y, 0, 0, factor)
 			return

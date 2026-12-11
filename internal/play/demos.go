@@ -143,6 +143,7 @@ func (c *Collection) Demonstrate(n int) {
 	if n == 360 {
 		c.Arcology.Build(arcology.Founding+6, arcology.Recycler)
 	}
+	c.Robinson.Tick()
 	if n%24 == 0 {
 		c.Robinson.Demonstrate(n / 24)
 	}

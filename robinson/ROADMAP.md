@@ -1,6 +1,6 @@
 # Robinson roadmap
 
-The [Robinson deliverable](../ROADMAP.md#robinson) is a tile-based RPG about a castaway building an island settlement. Tower defense begins at shore camp. Crabs cross from the ocean at the top of the screen to the forest at the bottom, feeding along the way and attacking people. Agriculture supplies the defenses, and later pirate raids expand them. The through-line is that solving one problem creates a resource or a decision somewhere else. The shore camp is implemented and tested on Pixel 4a. The homestead and pirate stages are proposals.
+The [Robinson deliverable](../ROADMAP.md#robinson) is a real-time strategy game about a castaway building an island settlement. Tower defense begins at shore camp. Crabs cross from the ocean at the top of the screen to the forest at the bottom, feeding along the way and attacking people. Agriculture supplies the defenses, and later pirate raids expand them. The through-line is that solving one problem creates a resource or a decision somewhere else. The earlier turn-based shore camp was tested on Pixel 4a. The real-time landing starts a new settlement from bare sand. The homestead and pirate stages are proposals.
 
 ## Progression
 
@@ -47,3 +47,7 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 
 
 - [x] Robinson refinements. [robinson/plans/past/catalog-robinson.md](plans/past/catalog-robinson.md)
+
+## Real-time beach landing
+
+- [ ] Start a new real-time settlement beside the wreck on an empty beach, with a wider default view and adjustable zoom. [robinson/plans/current/beach-landing.md](plans/current/beach-landing.md)

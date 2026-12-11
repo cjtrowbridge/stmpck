@@ -7,7 +7,7 @@ import (
 
 // A complete camp from a fresh start, using only actions offered by the UI.
 func TestShoreCamp(t *testing.T) {
-	c := New()
+	c := legacyCamp()
 	use := func(i int, a string) {
 		t.Helper()
 		if !c.Apply(i, a) {
@@ -62,7 +62,7 @@ func TestShoreCamp(t *testing.T) {
 	use(Bed+1, "Wait")
 }
 func TestThreatsAndGate(t *testing.T) {
-	c := New()
+	c := legacyCamp()
 	c.Crab = Bed + 2
 	c.Player = Bed + 1
 	for c.Hearts > 0 {
@@ -73,7 +73,7 @@ func TestThreatsAndGate(t *testing.T) {
 	if c.Apply(Bed+1, "Wait") {
 		t.Fatal("defeated camp advanced")
 	}
-	c = New()
+	c = legacyCamp()
 	c.Crab = Bed + 2
 	c.Player = Wreck
 	c.crabTurn()
@@ -97,7 +97,7 @@ func TestThreatsAndGate(t *testing.T) {
 	if c.Escapes != 1 {
 		t.Fatal("forest escape")
 	}
-	c = New()
+	c = legacyCamp()
 	c.Ripe = 1
 	c.Crab = Bed + 1
 	c.Player = Wreck + 2
@@ -121,7 +121,7 @@ func TestThreatsAndGate(t *testing.T) {
 }
 
 func TestFertilizerAndRecovery(t *testing.T) {
-	c := New()
+	c := legacyCamp()
 	c.Player = Bed + 1
 	c.Seed = 2
 	c.Compost = 1
@@ -139,13 +139,13 @@ func TestFertilizerAndRecovery(t *testing.T) {
 	if c.Fruit != 3 || c.Ripe != 0 {
 		t.Fatal("store")
 	}
-	c = New()
+	c = legacyCamp()
 	c.Fruit = 2
 	c.Apply(c.Player, "Eat fruit")
 	if c.Hearts != 3 || c.Apply(c.Player, "Eat fruit") {
 		t.Fatal("full-health guard")
 	}
-	c = New()
+	c = legacyCamp()
 	if !c.Apply(Wreck, "Salvage") || c.Seed == 0 || c.Bait == 0 {
 		t.Fatal("wreck supplies")
 	}
@@ -158,7 +158,7 @@ func TestFertilizerAndRecovery(t *testing.T) {
 }
 
 func TestCrabWitnessesGateAndRespectsIt(t *testing.T) {
-	c := New()
+	c := legacyCamp()
 	c.Player, c.Crab = Gate-1, Gate-Width
 	c.Fence[c.Player] = false
 	if !c.Apply(Gate, "Open gate") || !c.SawGate || c.Crab != Gate {
@@ -178,7 +178,7 @@ func TestCrabWitnessesGateAndRespectsIt(t *testing.T) {
 	if c.Crab == Gate || c.Crab == Gate-Width {
 		t.Fatal("crab did not respect closed gate")
 	}
-	c = New()
+	c = legacyCamp()
 	c.Player = Gate + Width
 	c.Crab = Entry
 	if !c.Apply(Gate, "Open gate") || c.SawGate {
@@ -187,7 +187,7 @@ func TestCrabWitnessesGateAndRespectsIt(t *testing.T) {
 }
 
 func TestNormalHarvestAfterEnrichment(t *testing.T) {
-	c := New()
+	c := legacyCamp()
 	c.Player = Bed + 1
 	c.Seed = 2
 	c.Compost = 1
@@ -213,7 +213,7 @@ func TestNormalHarvestAfterEnrichment(t *testing.T) {
 }
 
 func TestWaveCountdownAndBoardEdges(t *testing.T) {
-	c := New()
+	c := legacyCamp()
 	for remaining := 4; remaining > 0; remaining-- {
 		if c.WaveDue-c.Turn != remaining || c.Crab >= 0 {
 			t.Fatal("early wave")
@@ -226,7 +226,7 @@ func TestWaveCountdownAndBoardEdges(t *testing.T) {
 	if c.Crab != Entry || c.WaveDue != 16 {
 		t.Fatal("arrival and countdown reset")
 	}
-	if Near(8, 9) || c.Neighbor(107, 3) != 107 || !Near(98, 107) {
+	if c.Near(8, 9) || c.Neighbor(107, 3) != 107 || !c.Near(98, 107) {
 		t.Fatal("board edges")
 	}
 	c.Crab = Cells - Width - 1
@@ -238,16 +238,138 @@ func TestWaveCountdownAndBoardEdges(t *testing.T) {
 }
 
 func TestTrialResize(t *testing.T) {
-	c := New()
+	c := legacyCamp()
 	c.LayoutVersion = 2
 	c.Rat = 125
 	if !c.UpgradeLayout() || c.Rows() != 12 || c.Rat != 104 || c.WaveDue != 4 {
 		t.Fatal("trial migration", c)
 	}
-	c = New()
+	c = legacyCamp()
 	c.LayoutVersion = 2
 	c.Fence[100] = true
 	if !c.UpgradeLayout() || c.Rows() != 16 || !c.Fence[112] {
 		t.Fatal("lost trial construction")
+	}
+}
+
+func legacyCamp() Camp {
+	c := Camp{LayoutVersion: 4, WaveDue: 4, Player: Wreck + 1, Hearts: 2, Crab: -1, Rat: -1, Track: -1, Box: -1, Pile: -1, Tree: -1, Last: "Tap the supply crate beside you"}
+	c.Fence[Gate-1], c.Fence[Gate+1] = true, true
+	return c
+}
+
+func TestBeachClockAndOrders(t *testing.T) {
+	c := New()
+	for i := 0; i < c.cellCount(); i++ {
+		switch c.Terrain(i) {
+		case "", "surf", "wreck", "forest":
+		default:
+			t.Fatalf("built tile %d", i)
+		}
+	}
+	if !c.Apply(c.WreckTile(), "Salvage") || !c.Apply(c.Player+1, "Sow fruit") || c.Turn != 0 {
+		t.Fatal("starting actions")
+	}
+	dest := c.Player + 3
+	if !c.Order(dest) {
+		t.Fatal("movement order")
+	}
+	for range 4 * 60 {
+		c.Tick()
+	}
+	if c.Player != dest || c.Ripe != 2 || c.Turn != 4 {
+		t.Fatal("real-time movement and growth", c)
+	}
+	for range 41 * 60 {
+		c.Tick()
+	}
+	if c.Crab < 0 {
+		t.Fatal("idle wave")
+	}
+	data, _ := json.Marshal(c)
+	var restored Camp
+	if json.Unmarshal(data, &restored) != nil || !restored.UpgradeLayout() || restored != c {
+		t.Fatal("resume")
+	}
+	old := legacyCamp()
+	before := old
+	for range 120 {
+		old.Tick()
+	}
+	if before != old {
+		t.Fatal("legacy camp clock")
+	}
+}
+
+func TestBuildFromBareBeach(t *testing.T) {
+	c := New()
+	use := func(i int, a string) {
+		t.Helper()
+		if !c.Apply(i, a) {
+			t.Fatalf("%s at %d: %v", a, i, c.Actions(i))
+		}
+	}
+	travel := func(i int) {
+		t.Helper()
+		if !c.Order(i) {
+			t.Fatal("order", i)
+		}
+		for n := 0; c.Destination != 0 && n < 600; n++ {
+			c.Tick()
+		}
+		if c.Player != i {
+			t.Fatal("could not arrive", i, c.Player)
+		}
+	}
+	seconds := func(n int) {
+		for range n * 60 {
+			c.Tick()
+		}
+	}
+	home := c.Player
+	use(c.WreckTile(), "Salvage")
+	use(home-1, "Sow fruit")
+	travel(home + 3)
+	use(c.Player+1, "Set box")
+	travel(home)
+	seconds(5)
+	use(home-1, "Harvest")
+	seconds(45)
+	travel(home + 3)
+	use(c.Player+1, "Collect")
+	use(c.Player+c.Cols(), "Compost crab")
+	seconds(4)
+	use(c.Player+c.Cols(), "Take compost")
+	use(c.Player+c.Cols(), "Plant + feed")
+	seconds(7)
+	use(c.Player+c.Cols(), "Cut timber")
+	use(c.Player+c.Cols(), "Build gate")
+	use(c.Player-1, "Build fence")
+	if !c.Complete || c.Terrain(c.Player+c.Cols()) != "gate" || !c.Valid() {
+		t.Fatal("construction failed")
+	}
+}
+
+func TestOrderReturnsToWreck(t *testing.T) {
+	c := New()
+	if !c.Order(c.Player + 8) {
+		t.Fatal("start walking")
+	}
+	for range 36 {
+		c.Tick()
+	}
+	if !c.Order(BeachWreck + 1) {
+		t.Fatal("replacement salvage order")
+	}
+	for range 120 {
+		c.Tick()
+	}
+	if c.Seed != 1 || c.Bait != 1 || c.Destination != 0 || !c.besideHull() {
+		t.Fatal("salvage did not finish once")
+	}
+	c.Wood = 1
+	i := c.Player + c.Cols()
+	if !c.Apply(i, "Build store") || c.Terrain(i) != "store" || c.Wood != 0 {
+		t.Fatal("build store")
 	}
 }
