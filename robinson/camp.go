@@ -30,13 +30,16 @@ type Camp struct {
 	Open, Armed, Harvested, Nursery, Complete, Enriched bool
 	SawGate, Blocked, Waited                            bool
 	Learned, Catch, Escapes                             int
-	Seed, Bait, Fruit, Meals, Meat, Compost, Wood       int
-	CropDue, BatchDue, TreeDue, Ripe                    int
-	Last                                                string
+	Inventory
+	Cargo, Stored                    Inventory
+	LootOnArrival                    bool
+	ShipOpened                       bool
+	CropDue, BatchDue, TreeDue, Ripe int
+	Last                             string
 }
 
 func New() Camp {
-	return Camp{LayoutVersion: 5, WaveDue: 45, Player: BeachWreck + BeachWidth, Hearts: 2, Crab: -1, Rat: -1, Track: -1, Box: -1, Pile: -1, Tree: -1, Last: "Tap the shipwreck to salvage supplies"}
+	return Camp{LayoutVersion: 5, WaveDue: 45, Player: BeachWreck + BeachWidth, Hearts: 2, Crab: -1, Rat: -1, Track: -1, Box: -1, Pile: -1, Tree: -1, Last: "Open the wreck for seed and bait"}
 }
 
 func (c *Camp) Beach() bool { return c.LayoutVersion == 5 }
@@ -177,7 +180,9 @@ func (c *Camp) Actions(i int) []string {
 		if c.Hearts < 3 && c.Meals > 0 {
 			a = append(a, "Eat meal")
 		}
-		if c.Meat > 0 {
+		after := c.Inventory
+		after.Meat--
+		if c.Meat > 0 && after.room(Meals, PackSlots) > 0 {
 			a = append(a, "Cook crab")
 		}
 		return a
@@ -196,7 +201,7 @@ func (c *Camp) Actions(i int) []string {
 		return []string{"Salvage"}
 	case c.site(Bed):
 		var a []string
-		if c.Ripe > 0 {
+		if c.Ripe > 0 && c.room(Fruit, PackSlots) > 0 {
 			a = append(a, "Harvest")
 		}
 		if c.CropDue == 0 && c.Ripe == 0 && c.Seed > 0 {
@@ -215,19 +220,25 @@ func (c *Camp) Actions(i int) []string {
 		return []string{"Open gate"}
 	case c.Box:
 		if c.Catch != 0 {
+			if c.Catch == 1 && c.room(CrabMeat, PackSlots) == 0 {
+				return nil
+			}
 			return []string{"Collect"}
 		}
 		if !c.Armed && c.Bait > 0 {
 			return []string{"Bait box", "Move box"}
 		}
+		if c.Armed && c.room(Bait, PackSlots) == 0 {
+			return nil
+		}
 		return []string{"Move box"}
 	case c.Tree:
-		if c.TreeDue <= c.Turn {
+		if c.TreeDue <= c.Turn && c.room(Timber, PackSlots) >= 2 {
 			return []string{"Cut timber"}
 		}
 		return nil
 	case c.Pile:
-		if c.BatchDue <= c.Turn {
+		if c.BatchDue <= c.Turn && c.room(Compost, PackSlots) > 0 {
 			return []string{"Take compost"}
 		}
 		return nil
@@ -278,13 +289,14 @@ func (c *Camp) act(i int, a string) {
 		c.Turn++
 	}
 	c.Destination = 0
+	c.LootOnArrival = false
 	c.Last = a
 	switch a {
 	case "Walk":
 		c.Player = i
 	case "Salvage":
-		c.Seed++
-		c.Bait++
+		c.Move(Ship, true, Seeds, 1)
+		c.Move(Ship, true, Bait, 1)
 		c.Last = "Recovered seed and box supplies"
 		if c.Beach() {
 			c.Last = "Choose nearby sand to sow fruit or set a trap"
@@ -296,7 +308,7 @@ func (c *Camp) act(i int, a string) {
 		c.Seed--
 		c.CropDue = c.Turn + 4
 	case "Harvest":
-		n := min(2, c.Ripe)
+		n := min(2, c.Ripe, c.room(Fruit, PackSlots))
 		c.Fruit += n
 		c.Ripe -= n
 		c.Harvested = true
@@ -503,12 +515,18 @@ func (c *Camp) feed(p int) bool {
 		c.Last = "Fruit bed raided"
 		return true
 	}
-	if c.Near(p, c.site(Store)) && c.Fruit > 0 {
-		c.Fruit--
+	if c.Near(p, c.site(Store)) && *c.storeFruit() > 0 {
+		(*c.storeFruit())--
 		c.Last = "Food store raided"
 		return true
 	}
 	return false
+}
+func (c *Camp) storeFruit() *int {
+	if c.Beach() || c.Stored.Fruit > 0 {
+		return &c.Stored.Fruit
+	}
+	return &c.Fruit
 }
 func (c *Camp) ratTurn() {
 	if c.Rat < 0 {
@@ -523,14 +541,14 @@ func (c *Camp) ratTurn() {
 		c.Rat = -1
 		return
 	}
-	if c.Ripe == 0 && (c.Fruit == 0 || c.site(Store) < 0) {
+	if c.Ripe == 0 && (*c.storeFruit() == 0 || c.site(Store) < 0) {
 		if c.Pile < 0 || c.Turn >= c.BatchDue {
 			c.Rat = -1
 		}
 		return
 	}
 	next := c.step(c.Rat, func(p int) bool {
-		return c.Ripe > 0 && c.Near(p, c.site(Bed)) || c.Fruit > 0 && c.Near(p, c.site(Store))
+		return c.Ripe > 0 && c.Near(p, c.site(Bed)) || *c.storeFruit() > 0 && c.Near(p, c.site(Store))
 	})
 	if c.capture(next, 2) {
 		c.Rat = -1
@@ -539,6 +557,9 @@ func (c *Camp) ratTurn() {
 	}
 }
 func (c *Camp) Valid() bool {
+	if !c.Cargo.valid(ShipSlots) || !c.Stored.valid(PackSlots) {
+		return false
+	}
 	if c.Beach() && (c.Frame < 0 || c.Frame >= 60 || c.Plot < 0 || c.Plot > c.cellCount() || c.Destination < 0 || c.Destination > c.cellCount() || c.Door < 0 || c.Door > c.cellCount() || c.Depot < 0 || c.Depot > c.cellCount()) {
 		return false
 	}
@@ -581,9 +602,10 @@ func (c *Camp) Demonstrate(turn int) {
 
 // Order sends the castaway to an open sand tile. Replacing an order cancels its route.
 func (c *Camp) Order(i int) bool {
-	if !c.Beach() || c.Hearts == 0 || (!c.hull(i) && !c.openSand(i)) {
+	if !c.Beach() || c.Hearts == 0 || (c.ContainerAt(i) == NoContainer && !c.openSand(i)) {
 		return false
 	}
+	c.LootOnArrival = false
 	c.Destination = i + 1
 	return true
 }
@@ -600,19 +622,26 @@ func (c *Camp) Tick() bool {
 	moved := false
 	if c.Destination > 0 && c.Frame%12 == 0 {
 		target := c.Destination - 1
-		salvage := c.hull(target)
+		container := c.ContainerAt(target) != NoContainer
 		next := c.step(c.Player, func(i int) bool {
-			if salvage {
+			if container {
 				return c.Near(i, target)
 			}
 			return i == target
 		})
 		stopped := next == c.Player
 		c.Player = next
-		if salvage && c.besideHull() {
-			c.Apply(target, "Salvage")
+		if container && c.Accessible(target) {
+			if c.LootOnArrival {
+				c.TakeAll(c.ContainerAt(target))
+				c.Last = "Collected available supplies"
+			}
+			c.Destination = 0
 		} else if stopped || next == target {
 			c.Destination = 0
+		}
+		if c.Destination == 0 {
+			c.LootOnArrival = false
 		}
 		moved = true
 	}

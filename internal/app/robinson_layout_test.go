@@ -28,6 +28,12 @@ func TestShoreDirectPlay(t *testing.T) {
 			t.Fatal("zoom in", n, cols)
 		}
 		tap(c.WreckTile())
+		if g.shoreBag.open != robinson.Ship {
+			t.Fatal("wreck not opened")
+		}
+		g.transferSlot(1, 0, false)
+		g.transferSlot(1, 1, false)
+		g.Back()
 		if c.Seed != 1 || c.Turn != 0 {
 			t.Fatal("salvage")
 		}
@@ -44,6 +50,48 @@ func TestShoreDirectPlay(t *testing.T) {
 		tap(c.Player + 3)
 		if c.Destination != c.Player+4 {
 			t.Fatal("missing move order")
+		}
+	}
+}
+
+func TestShoreContainerGridHitTargets(t *testing.T) {
+	for _, size := range [][2]int{{393, 777}, {800, 340}} {
+		g := &Game{width: size[0], height: size[1], store: &storage.Store{Root: t.TempDir()}}
+		g.Selected = play.RobinsonID
+		c := &g.games.Robinson
+		*c = robinson.New()
+		g.requestContainer(c.WreckTile(), false)
+		touch := func(side, slot int, ctrl bool) {
+			r := g.inventoryGrid(side)
+			box := r.slotRect(slot)
+			g.inventoryTap((box.Min.X+box.Max.X)/2, (box.Min.Y+box.Max.Y)/2, ctrl)
+		}
+		touch(1, 0, false)
+		if c.Seed != 1 {
+			t.Fatal("single")
+		}
+		touch(1, 0, true)
+		if c.Seed != 24 {
+			t.Fatal("bulk")
+		}
+		touch(0, 0, true)
+		if c.Seed != 0 || c.Cargo.Seed != 24 {
+			t.Fatal("deposit")
+		}
+		touch(1, 7, true)
+		if c.Seed != 24 || c.Bait != 12 {
+			t.Fatal("empty slot")
+		}
+		r := g.inventoryGrid(1)
+		if r.pages() > 1 {
+			g.inventoryTap(r.x+8*r.width-8, r.y-15, false)
+			if g.shoreBag.page[1] != 1 {
+				t.Fatal("page")
+			}
+			touch(1, 0, false)
+			if g.shoreBag.slot != r.rows*8 {
+				t.Fatal("wrong page offset")
+			}
 		}
 	}
 }

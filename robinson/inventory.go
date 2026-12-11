@@ -1,0 +1,179 @@
+package robinson
+
+// Inventory is automatically packed by item type. The embedded personal stock
+// preserves the original JSON keys and is also the stock used by recipes.
+type Inventory struct{ Seed, Bait, Fruit, Meals, Meat, Compost, Wood int }
+type Item int
+
+const (
+	Seeds Item = iota
+	Bait
+	Fruit
+	Meals
+	CrabMeat
+	Compost
+	Timber
+	ItemCount
+)
+
+var Items = [...]struct {
+	Name  string
+	Limit int
+}{
+	{"Seed", 100}, {"Bait", 100}, {"Fruit", 50}, {"Meal", 10},
+	{"Crab meat", 20}, {"Compost", 100}, {"Timber", 100},
+}
+
+const PackSlots = 64
+const ShipSlots = 128
+
+type Container int
+
+const (
+	NoContainer Container = iota
+	Ship
+	FoodStore
+)
+
+func (k Container) Name() string {
+	if k == FoodStore {
+		return "Food store"
+	}
+	return "Shipwreck"
+}
+func (k Container) Slots() int {
+	if k == Ship {
+		return ShipSlots
+	}
+	return PackSlots
+}
+
+func (v *Inventory) count(i Item) *int {
+	switch i {
+	case Seeds:
+		return &v.Seed
+	case Bait:
+		return &v.Bait
+	case Fruit:
+		return &v.Fruit
+	case Meals:
+		return &v.Meals
+	case CrabMeat:
+		return &v.Meat
+	case Compost:
+		return &v.Compost
+	case Timber:
+		return &v.Wood
+	default:
+		panic("unknown Robinson item")
+	}
+}
+func (v *Inventory) Used() int {
+	n := 0
+	for i := Item(0); i < ItemCount; i++ {
+		p := v.count(i)
+		n += (*p + Items[i].Limit - 1) / Items[i].Limit
+	}
+	return n
+}
+func (v *Inventory) room(i Item, slots int) int {
+	used := v.Used()
+	if used > slots {
+		return 0
+	}
+	limit := Items[i].Limit
+	count := *v.count(i)
+	return (slots-used)*limit + (limit-count%limit)%limit
+}
+func (v *Inventory) Slot(slot int) (Item, int) {
+	for i := Item(0); i < ItemCount; i++ {
+		p := v.count(i)
+		lim := Items[i].Limit
+		n := (*p + lim - 1) / lim
+		if slot < n {
+			return Item(i), min(lim, *p-slot*lim)
+		}
+		slot -= n
+	}
+	return ItemCount, 0
+}
+
+// Earlier camps could carry unlimited supplies. Reserve a visible stack for each
+// kind until the player has unloaded the excess, without deleting any old stock.
+func (v *Inventory) PersonalSlot(slot int) (Item, int) {
+	if v.Used() <= PackSlots {
+		return v.Slot(slot)
+	}
+	rest := *v
+	for i := Item(0); i < ItemCount; i++ {
+		p := rest.count(i)
+		if *p == 0 {
+			continue
+		}
+		n := min(*p, Items[i].Limit)
+		if slot == 0 {
+			return Item(i), n
+		}
+		slot--
+		*p -= n
+	}
+	return rest.Slot(slot)
+}
+func (v *Inventory) valid(slots int) bool {
+	for i := Item(0); i < ItemCount; i++ {
+		p := v.count(i)
+		if *p < 0 || *p > slots*100 {
+			return false
+		}
+	}
+	return v.Used() <= slots
+}
+func (c *Camp) ContainerAt(i int) Container {
+	if i < 0 || i >= c.cellCount() {
+		return NoContainer
+	}
+	if c.hull(i) || i == c.site(Wreck) || !c.Beach() && !c.Coastal && i == Width+1 {
+		return Ship
+	}
+	if i == c.site(Store) {
+		return FoodStore
+	}
+	return NoContainer
+}
+func (c *Camp) Accessible(i int) bool { return c.Near(c.Player, i) || c.hull(i) && c.besideHull() }
+func (c *Camp) Stock(k Container) *Inventory {
+	if k == FoodStore {
+		return &c.Stored
+	}
+	if !c.ShipOpened {
+		c.Cargo = Inventory{Seed: 24, Bait: 12}
+		c.ShipOpened = true
+	}
+	return &c.Cargo
+}
+
+// Move transfers up to n units, filling partial stacks before using another slot.
+func (c *Camp) Move(k Container, take bool, i Item, n int) int {
+	if k == NoContainer || i < 0 || i >= ItemCount || n <= 0 {
+		return 0
+	}
+	src, dst, slots := c.Stock(k), &c.Inventory, PackSlots
+	if !take {
+		src, dst, slots = dst, src, k.Slots()
+	}
+	a := src.count(i)
+	b := dst.count(i)
+	available := *a
+	space := dst.room(i, slots)
+	n = min(n, available, space)
+	*a -= n
+	*b += n
+	return n
+}
+func (c *Camp) TakeAll(k Container) int {
+	n := 0
+	for i := Item(0); i < ItemCount; i++ {
+		n += c.Move(k, true, i, 1<<30)
+	}
+	return n
+}

@@ -35,6 +35,10 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		g.drawSettings(screen, palettes[1])
 		return
 	}
+	if g.shoreBag.open != 0 {
+		g.drawInventory(screen, p)
+		return
+	}
 	if g.tech.open {
 		g.drawTech(screen, p)
 		return

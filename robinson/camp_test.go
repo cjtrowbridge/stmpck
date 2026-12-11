@@ -364,7 +364,7 @@ func TestOrderReturnsToWreck(t *testing.T) {
 	for range 120 {
 		c.Tick()
 	}
-	if c.Seed != 1 || c.Bait != 1 || c.Destination != 0 || !c.besideHull() {
+	if c.Seed != 0 || c.Bait != 0 || c.Destination != 0 || !c.besideHull() {
 		t.Fatal("salvage did not finish once")
 	}
 	c.Wood = 1

@@ -325,6 +325,10 @@ func (g *Game) expansionTap(x, y float64) bool {
 		if c.Beach() && g.cursor/c.Cols() == 2 && g.cursor%c.Cols() >= c.Cols()/2-1 && g.cursor%c.Cols() <= c.Cols()/2+1 {
 			g.cursor += c.Cols()
 		}
+		if c.ContainerAt(g.cursor) != 0 {
+			g.requestContainer(g.cursor, ctrlDown())
+			return true
+		}
 		if len(c.Actions(g.cursor)) == 0 && !g.paused && !g.restartConfirm {
 			return c.Order(g.cursor)
 		}
@@ -426,7 +430,13 @@ func heldDirection() (left, right, up, down bool) {
 }
 func (g *Game) updateExpansion() bool {
 	if g.Selected == play.RobinsonID {
-		return g.games.Robinson.Tick()
+		c := &g.games.Robinson
+		tile, bulk := c.Destination-1, c.LootOnArrival
+		changed := c.Tick()
+		if tile >= 0 && c.Destination == 0 && c.Hearts > 0 && !bulk && c.ContainerAt(tile) != 0 && c.Accessible(tile) {
+			g.requestContainer(tile, false)
+		}
+		return changed
 	}
 	if g.Selected == play.ArcologyID {
 		if n := g.games.Arcology.ExpandSky(); n > 0 {

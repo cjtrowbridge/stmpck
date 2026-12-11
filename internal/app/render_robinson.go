@@ -119,7 +119,7 @@ func (g *Game) shoreCycle() {
 	targets := []int{c.Player}
 	for d := 0; d < 4; d++ {
 		i := c.Neighbor(c.Player, d)
-		if i != c.Player && len(c.Actions(i)) > 0 {
+		if i != c.Player && (len(c.Actions(i)) > 0 || c.ContainerAt(i) != 0) {
 			targets = append(targets, i)
 		}
 	}
@@ -136,6 +136,10 @@ func (g *Game) shoreUse() {
 		return
 	}
 	c := &g.games.Robinson
+	if c.ContainerAt(g.cursor) != robinson.NoContainer {
+		g.requestContainer(g.cursor, ctrlDown())
+		return
+	}
 	a := c.Actions(g.cursor)
 	if len(a) > 1 && !g.shoreMenu {
 		g.shoreMenu = true

@@ -81,6 +81,11 @@ func (g *Game) pauseGame() {
 	g.saveGames()
 }
 func (g *Game) Back() {
+	if g.shoreBag.open != 0 {
+		g.shoreBag = shoreInventoryUI{}
+		g.pressed = false
+		return
+	}
 	if g.cottageMix.open {
 		g.cottageMix.open = false
 		return
@@ -160,6 +165,7 @@ func (g *Game) Open(row int) {
 	g.cottageMix.volume = [len(soundFiles)]float64{}
 	g.cottageMix.open = false
 	g.cottageMix.selected = 0
+	g.shoreBag = shoreInventoryUI{}
 	g.cottageView = cottageCamera{}
 	g.radio.bar = radioToolbar{}
 	g.salvageUI = salvagePanel{}
@@ -353,6 +359,7 @@ func (g *Game) gameAction(slot int) {
 			}
 			if s.Scene != scene {
 				if s.Scene == cottage.Visit {
+					g.shoreBag = shoreInventoryUI{}
 					g.cottageView = cottageCamera{}
 				}
 				g.cursor = 0
@@ -581,6 +588,7 @@ func (g *Game) playTap(x, y float64) {
 	if g.cottageInside() {
 		_, by, _, h := g.gameRect()
 		if y >= by+h && y < by+h+35 {
+			g.shoreBag = shoreInventoryUI{}
 			g.cottageView = cottageCamera{}
 			return
 		}
@@ -739,6 +747,14 @@ func (g *Game) playTap(x, y float64) {
 	}
 }
 func (g *Game) updatePlay(up, down, left, right, enter bool) {
+	if g.Selected == play.RobinsonID && !g.setup && !g.restartConfirm && !g.paused && !ctrlDown() {
+		repeat := func(k ebiten.Key) bool { n := inpututil.KeyPressDuration(k); return n == 1 || n > 12 && n%8 == 0 }
+		up = up || repeat(ebiten.KeyW)
+		left = left || repeat(ebiten.KeyA)
+		down = down || repeat(ebiten.KeyS)
+		right = right || repeat(ebiten.KeyD)
+	}
+
 	if g.Selected == play.ArcologyID && !g.setup && !g.arcMenu && inpututil.IsKeyJustPressed(ebiten.KeyB) {
 		g.openBuilder()
 		return

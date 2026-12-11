@@ -16,6 +16,7 @@ import (
 	"ebe-boilerplate/internal/menu"
 	"ebe-boilerplate/internal/play"
 	"ebe-boilerplate/internal/storage"
+	"ebe-boilerplate/robinson"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text"
@@ -35,6 +36,7 @@ type Game struct {
 	cottageCanvas                                                   cottageCanvas
 	salvageUI                                                       salvagePanel
 	wideSalvage                                                     bool
+	shoreBag                                                        shoreInventoryUI
 	shoreScale                                                      float64
 	shoreMenu                                                       bool
 	shoreChoice                                                     int
@@ -170,6 +172,10 @@ func (g *Game) Update() error {
 	}
 	if g.saveError.Load() != nil && inpututil.IsKeyJustPressed(ebiten.KeyF2) {
 		g.saveGames()
+		return nil
+	}
+	if g.shoreBag.open != robinson.NoContainer {
+		g.inventoryInput()
 		return nil
 	}
 	if g.tech.open {
