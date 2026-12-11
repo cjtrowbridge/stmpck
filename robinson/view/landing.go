@@ -20,6 +20,7 @@ func landingSprite(name string, style int) *ebiten.Image {
 		var doc struct {
 			Groups []struct {
 				ID       string `xml:"id,attr"`
+				Scale    int    `xml:"scale,attr"`
 				Polygons []struct {
 					Points string `xml:"points,attr"`
 					Fill   string `xml:"fill,attr"`
@@ -35,7 +36,8 @@ func landingSprite(name string, style int) *ebiten.Image {
 			if g.ID == "wreck" {
 				w = 120
 			}
-			im := ebiten.NewImage(w, 64)
+			scale := max(1, g.Scale)
+			im := ebiten.NewImage(w*scale, 64*scale)
 			for _, poly := range g.Polygons {
 				var path vector.Path
 				for i, p := range strings.Fields(poly.Points) {
@@ -43,6 +45,8 @@ func landingSprite(name string, style int) *ebiten.Image {
 					if _, err := fmt.Sscanf(p, "%f,%f", &x, &y); err != nil {
 						panic(err)
 					}
+					x *= float32(scale)
+					y *= float32(scale)
 					if i == 0 {
 						path.MoveTo(x, y)
 					} else {
@@ -58,7 +62,7 @@ func landingSprite(name string, style int) *ebiten.Image {
 				op.AntiAlias = true
 				if style == 0 {
 					op.ColorScale.ScaleWithColor(color.White)
-					vector.StrokePath(im, &path, &vector.StrokeOptions{Width: 2}, &op)
+					vector.StrokePath(im, &path, &vector.StrokeOptions{Width: 2 * float32(scale)}, &op)
 				} else {
 					if style == 2 {
 						c.R = uint8(min(255, int(c.R)+15))
@@ -79,4 +83,18 @@ func drawLanding(dst *ebiten.Image, name string, x, y, w, h float64, style int) 
 	op.GeoM.Scale(w/120, h/64)
 	op.GeoM.Translate(x, y)
 	dst.DrawImage(landingSprite(name, style), &op)
+}
+
+// Entity draws the same editable tile illustration on the shore and in the catalog.
+func Entity(dst *ebiten.Image, name string, x, y, w, h float64, style int) bool {
+	im := landingSprite(name, style)
+	if im == nil {
+		return false
+	}
+	var op ebiten.DrawImageOptions
+	op.Filter = ebiten.FilterLinear
+	op.GeoM.Scale(w/float64(im.Bounds().Dx()), h/float64(im.Bounds().Dy()))
+	op.GeoM.Translate(x, y)
+	dst.DrawImage(im, &op)
+	return true
 }

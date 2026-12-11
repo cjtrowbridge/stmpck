@@ -64,7 +64,7 @@ func (c *Camp) firstSand() int {
 }
 func (c *Camp) besideHull() bool {
 	for i := BeachWreck - 1; i <= BeachWreck+1; i++ {
-		if c.Near(c.Player, i) {
+		if c.Beside(i) {
 			return true
 		}
 	}
@@ -157,6 +157,9 @@ func (c *Camp) Name(i int) string {
 	case c.Pile:
 		return "Compost pile"
 	}
+	if c.driftwoodAt(i) >= 0 {
+		return "Driftwood"
+	}
 	if c.fenced(i) {
 		return "Fence"
 	}
@@ -172,7 +175,7 @@ func (c *Camp) Name(i int) string {
 // Actions are both the UI choices and the legal moves used by Apply.
 func (c *Camp) Actions(i int) []string {
 	a := c.actions(i)
-	if c.Hearts > 0 && (i == c.Player || c.Near(c.Player, i)) && c.room(Timber, PackSlots) > 0 && c.driftwoodAt(i) >= 0 {
+	if c.Hearts > 0 && c.Beside(i) && c.room(Timber, PackSlots) > 0 && c.driftwoodAt(i) >= 0 {
 		a = append(a, "Gather driftwood")
 	}
 	return a
@@ -202,7 +205,7 @@ func (c *Camp) actions(i int) []string {
 	if c.hull(i) && c.besideHull() {
 		return []string{"Salvage"}
 	}
-	if !c.Near(c.Player, i) {
+	if !c.Beside(i) {
 		return nil
 	}
 	if c.hull(i) || !c.Beach() && !c.Coastal && i == Width+1 {
@@ -227,7 +230,10 @@ func (c *Camp) actions(i int) []string {
 		return nil
 	case c.site(Gate):
 		if c.Open {
-			return []string{"Close gate", "Walk"}
+			if c.Near(c.Player, i) {
+				return []string{"Close gate", "Walk"}
+			}
+			return []string{"Close gate"}
 		}
 		return []string{"Open gate"}
 	case c.Box:
@@ -258,7 +264,10 @@ func (c *Camp) actions(i int) []string {
 	if i < c.firstSand() || i >= c.cellCount()-c.Cols() || c.fenced(i) || i == c.Crab || i == c.Rat {
 		return nil
 	}
-	a := []string{"Walk"}
+	var a []string
+	if c.Near(c.Player, i) {
+		a = append(a, "Walk")
+	}
 	if c.Beach() && c.Plot == 0 && c.Seed > 0 {
 		a = append(a, "Sow fruit")
 	}

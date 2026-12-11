@@ -39,6 +39,10 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		g.drawInventory(screen, p)
 		return
 	}
+	if g.Selected == play.RobinsonID && (g.shoreTool.build || g.shoreMenu) && !g.paused && !g.setup && !g.restartConfirm {
+		g.shorePanelDraw(screen, p)
+		return
+	}
 	if g.tech.open {
 		g.drawTech(screen, p)
 		return

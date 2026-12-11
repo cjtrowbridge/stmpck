@@ -36,6 +36,7 @@ type Game struct {
 	cottageCanvas                                                   cottageCanvas
 	salvageUI                                                       salvagePanel
 	wideSalvage                                                     bool
+	shoreTool                                                       shoreTools
 	shoreInactive                                                   bool
 	shoreBag                                                        shoreInventoryUI
 	shoreScale                                                      float64
@@ -162,6 +163,7 @@ func (g *Game) Update() error {
 		if !g.shoreInactive {
 			g.saveGames()
 		}
+		g.shoreTool.tapped = time.Time{}
 		g.shoreInactive = true
 		g.pressed = false
 		return nil
@@ -187,6 +189,33 @@ func (g *Game) Update() error {
 	if g.shoreBag.open != robinson.NoContainer {
 		g.inventoryInput()
 		return nil
+	}
+	if g.Selected == play.RobinsonID && !g.Settings && !g.setup && !g.paused && !g.restartConfirm {
+		if g.shoreTool.build || g.shoreMenu {
+			g.shorePanelInput()
+			return nil
+		}
+		if inpututil.IsKeyJustPressed(ebiten.KeyB) {
+			g.openShoreBuild(-1)
+			return nil
+		}
+		if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
+			g.shoreTool.tapped = time.Time{}
+			x, y := g.local(ebiten.CursorPosition())
+			if !image.Pt(x, y).In(g.hammerBox()) && g.games.Robinson.Collect(g.shoreTile(float64(x), float64(y))) {
+				g.saveGames()
+			}
+			return nil
+		}
+		if !g.shoreTool.tapped.IsZero() && time.Since(g.shoreTool.tapped) > 350*time.Millisecond && !g.pressed {
+			tile := g.shoreTool.tapTile
+			g.shoreTool.tapped = time.Time{}
+			g.shoreInspect(tile)
+			if g.shoreMenu || g.shoreBag.open != 0 {
+				g.saveGames()
+				return nil
+			}
+		}
 	}
 	if g.tech.open {
 		g.techInput()

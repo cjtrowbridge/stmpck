@@ -1,0 +1,448 @@
+package app
+
+import (
+	"image"
+	"time"
+
+	"ebe-boilerplate/internal/menu"
+	"ebe-boilerplate/robinson"
+	"ebe-boilerplate/robinson/view"
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/hajimehoshi/ebiten/v2/vector"
+)
+
+type shoreTools struct {
+	note                              string
+	build                             bool
+	tab, target, blueprint, selection int // Target and blueprint are stored plus one; zero means none.
+	tapTile                           int
+	tapped                            time.Time
+}
+
+func (g *Game) shoreTile(x, y float64) int {
+	bx, by, w, h := g.gameRect()
+	if x < bx || y < by || x >= bx+w || y >= by+h {
+		return -1
+	}
+	l, t, _, _, cell := g.shoreWindow()
+	return (t+int((y-by)/cell))*g.games.Robinson.Cols() + l + int((x-bx)/cell)
+}
+func (g *Game) hammerBox() image.Rectangle {
+	x, y, w, h := g.gameRect()
+	r, b := int(x+w)-4, int(y+h)-4
+	return image.Rect(r-48, b-48, r, b)
+}
+func (g *Game) openShoreBuild(tile int) {
+	g.shoreMenu = false
+	g.shoreTool = shoreTools{build: true, target: tile + 1}
+	g.pressed = false
+}
+func (g *Game) shoreStyle() int {
+	if g.Theme == menu.Wireframe {
+		return 0
+	}
+	if g.Theme >= menu.Vivid {
+		return 2
+	}
+	return 1
+}
+func (g *Game) shoreOverlay(dst *ebiten.Image, p palette) {
+	c := &g.games.Robinson
+	bx, by, w, h := g.gameRect()
+	l, t, _, _, sz := g.shoreWindow()
+	board := dst.SubImage(image.Rect(int(bx), int(by), int(bx+w), int(by+h))).(*ebiten.Image)
+	col, row := c.Player%c.Cols(), c.Player/c.Cols()
+	x, y := max(0, col-1), max(0, row-1)
+	green := rgb(0x468552)
+	if g.Theme == menu.Wireframe {
+		green = p.ink
+	}
+	vector.StrokeRect(board, float32(bx+float64(x-l)*sz+1), float32(by+float64(y-t)*sz+1), float32(float64(min(c.Cols(), col+2)-x)*sz-2), float32(float64(min(c.Rows(), row+2)-y)*sz-2), 2, green, false)
+	if n := g.shoreTool.blueprint; n > 0 {
+		b := robinson.Blueprints[n-1]
+		mx, my := g.local(ebiten.CursorPosition())
+		i := g.shoreTile(float64(mx), float64(my))
+		if g.touch {
+			i = g.cursor
+		}
+		if i >= 0 {
+			xx, yy := bx+float64(i%c.Cols()-l)*sz, by+float64(i/c.Cols()-t)*sz
+			color := rgb(0xa94439)
+			if c.CanBuild(i, b) {
+				color = green
+			}
+			vector.StrokeRect(board, float32(xx+2), float32(yy+2), float32(sz-4), float32(sz-4), 2, color, false)
+			view.Entity(board, b.Art, xx, yy, sz, sz, g.shoreStyle())
+		}
+	}
+	r := g.hammerBox()
+	rect(dst, float64(r.Min.X), float64(r.Min.Y), 48, 48, p.edge)
+	rect(dst, float64(r.Min.X+2), float64(r.Min.Y+2), 44, 44, p.panel)
+	emoji(dst, "1f528", float64(r.Min.X+24), float64(r.Min.Y+24), 31)
+}
+func (g *Game) shoreInspect(i int) {
+	if i < 0 {
+		return
+	}
+	c := &g.games.Robinson
+	// The wreck drawing extends above its occupied hull.
+	if c.Beach() && i/c.Cols() == 2 && i%c.Cols() >= c.Cols()/2-1 && i%c.Cols() <= c.Cols()/2+1 {
+		i += c.Cols()
+	}
+	g.cursor = i
+	if c.ContainerAt(i) != robinson.NoContainer && c.Accessible(i) {
+		g.requestContainer(i, false)
+		return
+	}
+	switch c.Name(i) {
+	case "Ground", "Ocean", "Forest":
+		return
+	}
+	g.shoreMenu = true
+	g.shoreChoice = 0
+	g.pressed = false
+}
+func (g *Game) shoreTap(i int, now time.Time, ctrl bool) {
+	if i < 0 {
+		return
+	}
+	c := &g.games.Robinson
+	ui := &g.shoreTool
+	if ui.blueprint > 0 {
+		g.placeShore(i, ui.blueprint-1)
+		return
+	}
+	if ctrl && c.ContainerAt(i) != robinson.NoContainer {
+		ui.tapped = time.Time{}
+		g.requestContainer(i, true)
+		return
+	}
+	if c.Beside(i) {
+		if !ui.tapped.IsZero() && now.Sub(ui.tapped) <= 350*time.Millisecond && ui.tapTile == i {
+			g.openShoreBuild(i)
+			return
+		}
+		ui.tapped = now
+		ui.tapTile = i
+		g.cursor = i
+		return
+	}
+	ui.tapped = time.Time{}
+	g.shoreInspect(i)
+}
+func (g *Game) placeShore(i, n int) bool {
+	c := &g.games.Robinson
+	b := robinson.Blueprints[n]
+	if !c.CanBuild(i, b) || !c.Apply(i, b.Action) {
+		c.Last = "Choose free ground within the green outline"
+		return false
+	}
+	g.shoreTool = shoreTools{}
+	g.cursor = i
+	g.saveGames()
+	return true
+}
+func (g *Game) shoreAvailable(n int) bool {
+	c := &g.games.Robinson
+	b := robinson.Blueprints[n]
+	if g.shoreTool.target > 0 {
+		return c.CanBuild(g.shoreTool.target-1, b)
+	}
+	for dy := -1; dy <= 1; dy++ {
+		for dx := -1; dx <= 1; dx++ {
+			if c.CanBuild(c.Player+dy*c.Cols()+dx, b) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+type shoreCard struct {
+	index   int
+	box     image.Rectangle
+	heading bool
+}
+
+func (g *Game) shoreCards() []shoreCard {
+	var cards []shoreCard
+	w := min(540, g.width-16)
+	left := (g.width - w) / 2
+	top := 86
+	ch := min(148, max(42, (g.height-top-68)/2))
+	var last string
+	for i, b := range robinson.Blueprints {
+		if b.Tab != g.shoreTool.tab {
+			continue
+		}
+		first := b.Section != last
+		if first {
+			if len(cards) > 0 {
+				top += ch + 26
+			}
+			last = b.Section
+		}
+		count := 0
+		col := 0
+		for j, a := range robinson.Blueprints {
+			if a.Section == b.Section {
+				count++
+				if j < i {
+					col++
+				}
+			}
+		}
+		cards = append(cards, shoreCard{i, image.Rect(left+col*w/count+2, top, left+(col+1)*w/count-2, top+ch), first})
+	}
+	return cards
+}
+
+var shoreDescriptions = map[string]string{
+	"Fence":        "Lashed timber rails block a crossing.",
+	"Gate":         "Open the gate to let traffic through.",
+	"Fruit bed":    "Ripe fruit can be picked and eaten.",
+	"Timber tree":  "Harvest the mature tree for timber.",
+	"Driftwood":    "The tide left this wood on the sand.",
+	"Bait box":     "Bait attracts a passing crab or rat.",
+	"Compost pile": "Crab meat matures into compost here.",
+	"Food store":   "A store for the camp’s supplies.",
+	"Wreck":        "The hull holds the ship’s supplies.",
+	"Supply crate": "Salvaged supplies are stored here.",
+	"Castaway":     "Eat to heal, or cook a catch.",
+	"Robber crab":  "Raids food and strikes nearby people.",
+	"Rat":          "Follows the scent of food and compost.",
+}
+
+func (g *Game) shoreEntityActions() []string {
+	c := &g.games.Robinson
+	if g.cursor != c.Player && !c.Beside(g.cursor) {
+		return nil
+	}
+	actions := c.Interactions(g.cursor)
+	result := actions[:0]
+	for _, action := range actions {
+		build := false
+		for _, b := range robinson.Blueprints {
+			if b.Action == action {
+				build = true
+				break
+			}
+		}
+		if !build || action == "Sow fruit" && c.Terrain(g.cursor) == "bed" {
+			result = append(result, action)
+		}
+	}
+	return result
+}
+func (g *Game) shorePanelDraw(dst *ebiten.Image, p palette) {
+	dst.Fill(p.background)
+	mid := float64(g.width) / 2
+	if g.shoreTool.build {
+		label(dst, "Build", 12, 24, p.ink)
+		for i, title := range []string{"Fortifications", "Settlement"} {
+			x := float64(i) * mid
+			bg := p.panel
+			if i == g.shoreTool.tab {
+				bg = p.edge
+			}
+			rect(dst, x+4, 34, mid-8, 28, bg)
+			centered(dst, title, x+mid/2, 48, p.ink)
+		}
+		for j, k := range g.shoreCards() {
+			b := robinson.Blueprints[k.index]
+			r := k.box
+			x, y, w, h := float64(r.Min.X), float64(r.Min.Y), float64(r.Dx()), float64(r.Dy())
+			if k.heading {
+				label(dst, b.Section, r.Min.X, r.Min.Y-6, p.ink)
+			}
+			edge := p.edge
+			if j == g.shoreTool.selection {
+				edge = p.a
+			}
+			rect(dst, x, y, w, h, edge)
+			rect(dst, x+1, y+1, w-2, h-2, p.panel)
+			sz := min(w-6, h-30)
+			view.Entity(dst, b.Art, x+(w-sz)/2, y+1, sz, sz, g.shoreStyle())
+			ink := p.ink
+			if !g.shoreAvailable(k.index) {
+				ink = p.muted
+			}
+			centered(dst, b.Name, x+w/2, y+h-21, ink)
+			centered(dst, b.Cost, x+w/2, y+h-8, ink)
+		}
+		hint := g.shoreTool.note
+		if hint == "" {
+			if g.shoreTool.target > 0 {
+				hint = "Choose what to build on this tile"
+			} else {
+				hint = "Choose a plan, then a neighboring tile"
+			}
+		}
+		centered(dst, hint, mid, float64(g.height-13), p.muted)
+	} else {
+		c := &g.games.Robinson
+		bx, by, bw, _ := g.gameRect()
+		g.drawShore(dst, c, bx, by, bw, p, true)
+		panel := g.entityPanel()
+		left, top := panel.Min.X, panel.Min.Y
+		rect(dst, float64(left), float64(top), float64(panel.Dx()), float64(panel.Dy()), p.edge)
+		rect(dst, float64(left+2), float64(top+2), float64(panel.Dx()-4), float64(panel.Dy()-4), p.background)
+		name := c.Name(g.cursor)
+		label(dst, name, left+14, top+24, p.ink)
+		centered(dst, shoreDescriptions[name], mid, float64(top+54), p.ink)
+		actions := g.shoreEntityActions()
+		if len(actions) == 0 {
+			hint := "No action available"
+			if !c.Beside(g.cursor) && g.cursor != c.Player {
+				hint = "Move closer to interact"
+			}
+			centered(dst, hint, mid, float64(top+89), p.muted)
+		}
+		for j, a := range actions {
+			r := g.entityButton(j)
+			ink := p.ink
+			if j == g.shoreChoice {
+				ink = p.a
+			}
+			rect(dst, float64(r.Min.X), float64(r.Min.Y), float64(r.Dx()), float64(r.Dy()), p.panel)
+			centered(dst, a, mid, float64(r.Min.Y+r.Dy()/2), ink)
+		}
+		centered(dst, "Close", float64(panel.Max.X-34), float64(top+18), p.a)
+		return
+	}
+	centered(dst, "Close", float64(g.width-34), 18, p.a)
+}
+func (g *Game) entityPanel() image.Rectangle {
+	w := min(g.width-16, 400)
+	h := min(g.height-12, 80+max(1, len(g.shoreEntityActions()))*44)
+	x, y := (g.width-w)/2, (g.height-h)/2
+	return image.Rect(x, y, x+w, y+h)
+}
+func (g *Game) entityButton(j int) image.Rectangle {
+	panel := g.entityPanel()
+	h := (panel.Dy() - 78) / max(1, len(g.shoreEntityActions()))
+	y := panel.Min.Y + 70 + j*h
+	return image.Rect(panel.Min.X+10, y, panel.Max.X-10, y+h-3)
+}
+func (g *Game) chooseShoreCard(n int) {
+	if !g.shoreAvailable(n) {
+		c := &g.games.Robinson
+		b := robinson.Blueprints[n]
+		hint := "Needs " + b.Cost + " and free ground"
+		switch {
+		case g.shoreTool.target > 0 && !c.FreeBuildingSite(g.shoreTool.target-1):
+			hint = "This tile is occupied"
+		case b.Art == "gate" && c.Door != 0:
+			hint = "The camp already has a gate"
+		case b.Art == "store" && c.Depot != 0:
+			hint = "The camp already has a store"
+		case b.Art == "box" && c.Box >= 0:
+			hint = "Move the existing bait box first"
+		case b.Art == "crop" && c.Plot != 0:
+			hint = "Sow the existing fruit bed"
+		case b.Art == "pile" && c.Pile >= 0:
+			hint = "Collect the existing compost first"
+		case (b.Art == "tree" || b.Art == "sprout") && c.Tree >= 0:
+			hint = "A timber tree is already planted"
+		case (b.Art == "tree" || b.Art == "sprout") && !c.Harvested:
+			hint = "Harvest fruit first"
+		case b.Art == "tree" && !c.Nursery:
+			hint = "Grow a fed sapling to unlock the nursery"
+		}
+		g.shoreTool.note = hint
+		return
+	}
+	if target := g.shoreTool.target; target > 0 {
+		g.placeShore(target-1, n)
+		return
+	}
+	g.shoreTool = shoreTools{blueprint: n + 1}
+	g.cursor = g.games.Robinson.Player
+	g.games.Robinson.Last = "Place " + robinson.Blueprints[n].Name + " inside the green outline"
+}
+func (g *Game) entityAction(j int) {
+	a := g.shoreEntityActions()
+	if j < 0 || j >= len(a) {
+		return
+	}
+	if g.games.Robinson.Apply(g.cursor, a[j]) {
+		g.saveGames()
+		g.shoreMenu = false
+	}
+}
+func (g *Game) shorePanelInput() {
+	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+		g.Back()
+		return
+	}
+	build := g.shoreTool.build
+	if build && (inpututil.IsKeyJustPressed(ebiten.KeyTab) || inpututil.IsKeyJustPressed(ebiten.KeyArrowLeft) || inpututil.IsKeyJustPressed(ebiten.KeyArrowRight)) {
+		g.shoreTool.tab = 1 - g.shoreTool.tab
+		g.shoreTool.selection = 0
+		g.shoreTool.note = ""
+	}
+	n := len(g.shoreEntityActions())
+	sel := &g.shoreChoice
+	if build {
+		n = len(g.shoreCards())
+		sel = &g.shoreTool.selection
+	}
+	if n > 0 {
+		if inpututil.IsKeyJustPressed(ebiten.KeyArrowDown) || inpututil.IsKeyJustPressed(ebiten.KeyN) {
+			*sel = (*sel + 1) % n
+		}
+		if inpututil.IsKeyJustPressed(ebiten.KeyArrowUp) {
+			*sel = (*sel + n - 1) % n
+		}
+		if inpututil.IsKeyJustPressed(ebiten.KeyEnter) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter) {
+			if build {
+				g.chooseShoreCard(g.shoreCards()[*sel].index)
+			} else {
+				g.entityAction(*sel)
+			}
+			return
+		}
+	}
+	mx, my := ebiten.CursorPosition()
+	if ids := inpututil.AppendJustPressedTouchIDs(nil); len(ids) > 0 {
+		mx, my = ebiten.TouchPosition(ids[0])
+	} else if !inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
+		return
+	}
+	x, y := g.local(mx, my)
+	pt := image.Pt(x, y)
+	if !build {
+		panel := g.entityPanel()
+		if !pt.In(panel) || (y < panel.Min.Y+32 && x >= panel.Max.X-68) {
+			g.Back()
+			return
+		}
+	}
+	if build && y < 32 && x >= g.width-68 {
+		g.Back()
+		return
+	}
+	if build {
+		if y >= 34 && y <= 62 {
+			g.shoreTool.tab = min(1, max(0, x*2/g.width))
+			g.shoreTool.selection = 0
+			g.shoreTool.note = ""
+			return
+		}
+		for j, k := range g.shoreCards() {
+			if pt.In(k.box) {
+				g.shoreTool.selection = j
+				g.chooseShoreCard(k.index)
+				return
+			}
+		}
+	} else {
+		for j := range g.shoreEntityActions() {
+			if pt.In(g.entityButton(j)) {
+				g.entityAction(j)
+				return
+			}
+		}
+	}
+}

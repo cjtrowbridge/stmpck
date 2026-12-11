@@ -54,18 +54,8 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 		msg = g.statusText()
 	}
 	centered(dst, msg, mid, top+29, p.muted)
-	if g.shoreMenu && !g.paused && !g.restartConfirm {
-		mx, my, mw, mh := g.shoreMenuRect()
-		for j, action := range c.Interactions(g.cursor) {
-			ry := my + float64(j)*mh
-			rect(dst, mx, ry, mw, mh, p.edge)
-			rect(dst, mx+1, ry+1, mw-2, mh-2, p.panel)
-			ink := p.ink
-			if j == g.shoreChoice {
-				ink = p.a
-			}
-			centered(dst, action, mx+mw/2, ry+mh/2, ink)
-		}
+	if !g.paused && !g.restartConfirm {
+		g.shoreOverlay(dst, p)
 	}
 }
 
@@ -92,39 +82,19 @@ func (g *Game) zoomShore(factor float64) {
 	}
 	g.shoreScale = max(.5, min(3., g.shoreScale*factor))
 }
-func (g *Game) shoreMenuRect() (x, y, w, h float64) {
-	bx, by, bw, bh := g.gameRect()
-	left, first, _, _, cell := g.shoreWindow()
-	cols := g.games.Robinson.Cols()
-	tx := bx + float64(g.cursor%cols-left)*cell
-	ty := by + float64(g.cursor/cols-first)*cell
-	count := len(g.games.Robinson.Interactions(g.cursor))
-	w = min(116, bw)
-	h = min(38, bh/float64(max(1, count)))
-	x = tx + cell
-	if x+w > bx+bw {
-		x = max(bx, tx-w)
-	}
-	y = max(by, min(by+bh-h*float64(count), ty))
-	return
-}
 func (g *Game) shoreCycle() {
 	c := &g.games.Robinson
-	if g.shoreMenu {
-		if n := len(c.Interactions(g.cursor)); n > 0 {
-			g.shoreChoice = (g.shoreChoice + 1) % n
-		}
-		return
-	}
 	targets := []int{c.Player}
-	for d := 0; d < 4; d++ {
-		i := c.Neighbor(c.Player, d)
-		if i != c.Player && (len(c.Interactions(i)) > 0 || c.ContainerAt(i) != 0) {
-			targets = append(targets, i)
+	for dy := -1; dy <= 1; dy++ {
+		for dx := -1; dx <= 1; dx++ {
+			i := c.Player + dy*c.Cols() + dx
+			if c.Beside(i) {
+				targets = append(targets, i)
+			}
 		}
 	}
 	for j, i := range targets {
-		if g.cursor == i {
+		if i == g.cursor {
 			g.cursor = targets[(j+1)%len(targets)]
 			return
 		}
@@ -135,20 +105,9 @@ func (g *Game) shoreUse() {
 	if g.paused || g.restartConfirm {
 		return
 	}
-	c := &g.games.Robinson
-	if c.ContainerAt(g.cursor) != robinson.NoContainer {
-		g.requestContainer(g.cursor, ctrlDown())
+	if g.shoreTool.blueprint > 0 {
+		g.placeShore(g.cursor, g.shoreTool.blueprint-1)
 		return
 	}
-	a := c.Interactions(g.cursor)
-	if len(a) > 1 && !g.shoreMenu {
-		g.shoreMenu = true
-		g.shoreChoice = 0
-		return
-	}
-	if len(a) > 0 {
-		c.Apply(g.cursor, a[g.shoreChoice%len(a)])
-	}
-	g.shoreMenu = false
-	g.shoreChoice = 0
+	g.shoreInspect(g.cursor)
 }

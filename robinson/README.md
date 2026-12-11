@@ -4,13 +4,26 @@ Robinson is a real-time settlement strategy game for STMPCK with tower defense f
 
 ## Landing on the beach
 
-A new game puts the castaway on a 45 × 28 shore beside a broken sailing ship. The wreck, surf and distant forest are landmarks. The beach starts empty. Tap the wreck to open its inventory. Take seed and bait, then tap a neighboring patch of sand and choose **Sow fruit**. This establishes the first growing bed where you chose to put it. Ripe fruit can heal the castaway. Watch the crossing and choose where to place a bait box.
+A new game puts the castaway on a 45 × 28 shore beside a broken sailing ship. The wreck, surf and distant forest are landmarks. The beach starts empty. Tap the wreck to open its inventory. Take seed and bait, then double-tap free sand inside the green outline. Choose **Settlement → Fruit bed**. This establishes the first growing bed where you chose to put it. Ripe fruit can heal the castaway. Watch the crossing and choose where to place a bait box.
 
-Click your tile or an orthogonally adjacent tile to interact. Distant clicks leave the castaway in place. Use WASD, arrows or swipes to move. Hold a WASD key to keep walking. N cycles nearby targets or menu choices and Enter confirms. Use the zoom buttons, pinch, mouse wheel or +/− keys to survey the shore or inspect a tile. The camera follows the castaway.
+Left-click an entity to inspect it and see its available actions. A reachable container opens its inventory. Right-click one of the eight neighboring tiles to collect its stranded wood, ripe fruit, mature timber, finished compost, catch or container contents. The castaway stays in place. Use WASD, arrows or swipes to move. Hold a WASD key to keep walking. N cycles nearby targets and Enter inspects or places. Use the zoom buttons, pinch, mouse wheel or +/− keys to survey the shore or inspect a tile. The camera follows the castaway.
 
 Travel, ripening crops and crab waves run on the simulation clock. The first wave arrives after 45 seconds of active play. Pause freezes the shore, and returning after time away resumes the saved simulation. Camps saved in the earlier turn-based game keep their layout, inventory and timing. Choose **New** to play the real-time landing.
 
 The tide rises for five minutes and falls for five minutes of active play. Dark wet sand and a broken line of wood mark its highest reach. Loose wood bobs in with the surf. At high water each piece has a one-in-four chance of washing out. Gather a stranded piece within reach for one timber. Its shape and location persist when you leave.
+
+### Building
+
+The green square outlines the eight neighbors where you can collect or build. The castaway occupies its center. Open the floating 🔨 button or press B to browse the build menu. Select an illustration and move the preview over a free neighboring tile. A green placement outline marks a valid site. Click to build, or press Escape to cancel. Double-click or double-tap a neighboring tile to select the site first. Choosing an available recipe then builds there immediately. Inspection and construction menus pause the shore while you choose.
+
+| Tab | Section | Recipes |
+| --- | --- | --- |
+| Fortifications | Barriers | Fence and gate, one timber each |
+| Fortifications | Traps & snares | Bait box, one bait |
+| Settlement | Storage & processing | Food store, one timber. Compost pile, one crab meat |
+| Settlement | Planting | Fruit bed, one seed. Fed sapling, one fruit and one compost. Nursery timber tree, one fruit |
+
+Dim recipes stay visible. Select one to see what it needs. In the menu, Tab or left/right switches tabs, up/down selects a plan, and Enter confirms. Touch players can collect via the inspect panel or the inventory’s **Take all** button.
 
 ### Containers
 

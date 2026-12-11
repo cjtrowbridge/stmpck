@@ -160,6 +160,7 @@ func (g *Game) expansionDirection(d int) {
 	}
 	if g.Selected == play.RobinsonID {
 		c := &g.games.Robinson
+		g.shoreTool.tapped = time.Time{}
 		g.cursor = c.Neighbor(c.Player, d)
 		c.Apply(g.cursor, "Walk")
 		g.shoreMenu = false
@@ -271,16 +272,6 @@ func (g *Game) expansionTap(x, y float64) bool {
 			}
 		}
 	}
-	if g.Selected == play.RobinsonID && g.shoreMenu {
-		mx, my, mw, mh := g.shoreMenuRect()
-		a := g.games.Robinson.Interactions(g.cursor)
-		if x >= mx && x < mx+mw && y >= my && y < my+mh*float64(len(a)) {
-			g.shoreChoice = int((y - my) / mh)
-			g.shoreUse()
-			return true
-		}
-		g.shoreMenu = false
-	}
 	if u < 0 || u >= 1 || v < 0 || v >= 1 {
 		return false
 	}
@@ -319,18 +310,11 @@ func (g *Game) expansionTap(x, y float64) bool {
 		g.arcInspect.tapX = x
 		g.arcInspect.tapY = y
 	case play.RobinsonID:
-		left, first, cols, rows, _ := g.shoreWindow()
-		c := &g.games.Robinson
-		g.cursor = (first+int(v*float64(rows)))*c.Cols() + left + int(u*float64(cols))
-		if c.Beach() && g.cursor/c.Cols() == 2 && g.cursor%c.Cols() >= c.Cols()/2-1 && g.cursor%c.Cols() <= c.Cols()/2+1 {
-			g.cursor += c.Cols()
+		if image.Pt(int(x), int(y)).In(g.hammerBox()) {
+			g.openShoreBuild(-1)
+			return false
 		}
-		if c.ContainerAt(g.cursor) != 0 {
-			g.requestContainer(g.cursor, ctrlDown())
-			return true
-		}
-		g.shoreChoice = 0
-		g.shoreUse()
+		g.shoreTap(g.shoreTile(x, y), time.Now(), ctrlDown())
 	case play.DriftID:
 		g.games.Drift.Angle = math.Atan2(v-g.games.Drift.Y, u-g.games.Drift.X)
 	case play.StackID:

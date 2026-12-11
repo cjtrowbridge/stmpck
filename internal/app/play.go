@@ -81,6 +81,13 @@ func (g *Game) pauseGame() {
 	g.saveGames()
 }
 func (g *Game) Back() {
+	if !g.Settings && (g.shoreTool.build || g.shoreMenu || g.shoreTool.blueprint > 0) {
+		g.shoreTool = shoreTools{}
+		g.shoreMenu = false
+		g.pressed = false
+		return
+	}
+	g.shoreTool.tapped = time.Time{}
 	if g.shoreBag.open != 0 {
 		g.shoreBag = shoreInventoryUI{}
 		g.pressed = false
@@ -161,6 +168,8 @@ func (g *Game) Open(row int) {
 		return
 	}
 	id := g.Selected
+	g.shoreTool = shoreTools{}
+	g.shoreMenu = false
 	g.cottageMix.enabled = [len(soundFiles)]bool{}
 	g.cottageMix.volume = [len(soundFiles)]float64{}
 	g.cottageMix.open = false
@@ -826,7 +835,7 @@ func (g *Game) updatePlay(up, down, left, right, enter bool) {
 		g.symbols = !g.symbols
 	}
 
-	if g.shoreBag.open != 0 || g.setup || g.paused || g.restartConfirm || (g.arcMenu && g.arcSpeedMenu) {
+	if g.shoreBag.open != 0 || g.shoreMenu || g.shoreTool.build || g.setup || g.paused || g.restartConfirm || (g.arcMenu && g.arcSpeedMenu) {
 		return
 	}
 	if g.Selected == play.DeductionID {

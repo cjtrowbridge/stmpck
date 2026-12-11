@@ -28,6 +28,11 @@ func TestShoreDirectPlay(t *testing.T) {
 			t.Fatal("zoom in", n, cols)
 		}
 		tap(c.WreckTile())
+		if g.shoreTool.tapped.IsZero() || g.shoreTool.tapTile != c.WreckTile() {
+			t.Fatal("wreck tap did not select hull")
+		}
+		g.shoreInspect(g.shoreTool.tapTile)
+		g.shoreTool = shoreTools{}
 		if g.shoreBag.open != robinson.Ship {
 			t.Fatal("wreck not opened")
 		}
@@ -39,11 +44,11 @@ func TestShoreDirectPlay(t *testing.T) {
 		}
 		g.zoomShore(.5)
 		tap(c.Player + 1)
-		if !g.shoreMenu {
-			t.Fatal("needs recipe choice")
+		tap(c.Player + 1)
+		if !g.shoreTool.build || g.shoreTool.target != c.Player+2 {
+			t.Fatal("double tap target")
 		}
-		mx, my, mw, mh := g.shoreMenuRect()
-		g.expansionTap(mx+mw/2, my+.5*mh)
+		g.chooseShoreCard(5)
 		if c.Plot != c.Player+2 || c.Seed != 0 {
 			t.Fatal("sow")
 		}

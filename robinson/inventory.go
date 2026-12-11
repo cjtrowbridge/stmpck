@@ -140,7 +140,7 @@ func (c *Camp) ContainerAt(i int) Container {
 	}
 	return NoContainer
 }
-func (c *Camp) Accessible(i int) bool { return c.Near(c.Player, i) || c.hull(i) && c.besideHull() }
+func (c *Camp) Accessible(i int) bool { return c.Beside(i) || c.hull(i) && c.besideHull() }
 func (c *Camp) Stock(k Container) *Inventory {
 	if k == FoodStore {
 		return &c.Stored

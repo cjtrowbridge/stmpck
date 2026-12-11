@@ -10,44 +10,11 @@ import (
 	"math"
 )
 
-var shoreSprites [3]map[string]*ebiten.Image
-
-func shoreStyle(style int) map[string]*ebiten.Image {
-	if shoreSprites[style] != nil {
-		return shoreSprites[style]
-	}
-	colors := map[rune]color.RGBA{'w': rgb(0x855332), 'a': rgb(0x1b8eaa), 'b': rgb(0x35648c), 'i': rgb(0xf7e8c8), 'r': rgb(0xc74d39), 'g': rgb(0x397144)}
-	if style == 2 {
-		colors['g'] = rgb(0x32ab6c)
-		colors['r'] = rgb(0xf84f68)
-		colors['a'] = rgb(0x37cad9)
-	}
-	m := map[string]*ebiten.Image{}
-	for name, rows := range robinson.Art {
-		im := image.NewRGBA(image.Rect(0, 0, 8, 8))
-		for y, row := range rows {
-			for x, ch := range row {
-				if ch == '.' {
-					continue
-				}
-				ink := colors[ch]
-				if style == 0 {
-					ink = rgb(0xffffff)
-				}
-				im.SetRGBA(x, y, ink)
-			}
-		}
-		m[name] = ebiten.NewImageFromImage(im)
-	}
-	shoreSprites[style] = m
-	return m
-}
 func rgb(v uint32) color.RGBA { return color.RGBA{uint8(v >> 16), uint8(v >> 8), uint8(v), 255} }
 func Draw(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, style, cursor int, panel, edge, warning, ink color.RGBA) {
 	DrawWindow(dst, c, x, y, w, 0, 0, c.Cols(), c.Rows(), style, cursor, false, panel, edge, warning, ink)
 }
 func DrawWindow(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, left, first, cols, rows, style, cursor int, animate bool, panel, edge, warning, ink color.RGBA) {
-	atlas := shoreStyle(style)
 	cell := w / float64(cols)
 	cells := c.Rows() * c.Cols()
 	if c.Beach() {
@@ -78,11 +45,8 @@ func DrawWindow(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, left, firs
 				}
 			}
 			draw := func(name string) {
-				if im := atlas[name]; im != nil {
-					op := &ebiten.DrawImageOptions{}
-					op.GeoM.Scale(cell/9, cell/9)
-					op.GeoM.Translate(cx+cell/18, cy+cell/18)
-					dst.DrawImage(im, op)
+				if name != "" {
+					Entity(dst, name, cx, cy, cell, cell, style)
 				}
 			}
 			terrain := c.Terrain(i)
@@ -115,12 +79,7 @@ func DrawWindow(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, left, firs
 			if (i == c.Player || i == c.Crab || i == c.Rat) && (terrain == "fruit" || terrain == "crop" || i == c.Box && c.Catch != 0) {
 				size := float32(cell * .31)
 				vector.DrawFilledRect(dst, float32(cx+1), float32(cy+1), size, size, panel, false)
-				if im := atlas[terrain]; im != nil {
-					op := &ebiten.DrawImageOptions{}
-					op.GeoM.Scale(float64(size)/8, float64(size)/8)
-					op.GeoM.Translate(cx+1, cy+1)
-					dst.DrawImage(im, op)
-				}
+				Entity(dst, terrain, cx+1, cy+1, float64(size), float64(size), style)
 			}
 			if c.Near(i, c.Crab) {
 				vector.StrokeLine(dst, float32(cx+2), float32(cy+cell-4), float32(cx+cell*.24), float32(cy+cell-4), 2, warning, true)

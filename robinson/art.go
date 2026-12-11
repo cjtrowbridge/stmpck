@@ -1,27 +1,5 @@
 package robinson
 
-// Eight-pixel shore tiles. Dots are transparent. Each tile has a distinct silhouette.
-var Art = map[string][8]string{
-	"surf":   {"........", "........", "..aa....", ".a..aaaa", "........", "....aa..", "aaaa..aa", "........"},
-	"forest": {"...g....", "..ggg...", "...g..g.", ".gggg.g.", "..gg.ggg", ".gggg.g.", "...w.ggg", "...w..w."},
-	"wreck":  {"...w....", "...wii..", "...wi...", "wwwwwww.", ".wwwww..", "..ww...w", "....ww..", "........"},
-	"person": {"..iiii..", "...ii...", "..abbb..", ".aabba..", "...bb...", "..w..w..", "..w..ww.", "........"},
-	"crab":   {"r......r", "rr....rr", ".r.ii.r.", "..rrrr..", ".rrrrrr.", "r.rrrr.r", ".r....r.", "r......r"},
-	"rat":    {"........", "...ii...", "..wwwi..", "..wwwwi.", "w.wwwww.", "ww.ww...", "..i..i..", "........"},
-	"box":    {"........", ".wwwwww.", ".w.i..w.", ".w..i.w.", ".w.i..w.", ".w..i.w.", ".wwwwww.", "........"},
-	"fence":  {"........", ".w..w.w.", ".w..w.w.", "wwwwwwww", ".w..w.w.", "wwwwwwww", ".w..w.w.", "........"},
-	"gate":   {"........", ".wwwwww.", ".ww..ww.", ".w.ww.w.", ".w.ww.w.", ".ww..ww.", ".wwwwww.", "........"},
-	"open":   {"........", ".w....w.", ".w....w.", ".w....w.", ".w....w.", "........", "........", "........"},
-	"bed":    {"........", "........", ".wwwwww.", "..wwww..", ".wwwwww.", "..wwww..", "........", "........"},
-	"crop":   {"........", "..g..g..", ".gg.gg..", "..g..g..", ".wwwwww.", "..wwww..", "........", "........"},
-	"fruit":  {"........", ".rr..rr.", ".rrggrr.", "..g..g..", ".wwwwww.", "..wwww..", "........", "........"},
-	"store":  {"...ww...", "..wwww..", ".wwwwww.", "wwwwwwww", ".w.ii.w.", ".w.ii.w.", ".wwwwww.", "........"},
-	"pile":   {"........", "..i..i..", "...ii...", "...ww...", "..wwww..", ".wwggww.", "wwwwwwww", "........"},
-	"tree":   {"...gg...", "..gggg..", ".gggggg.", "gggggggg", "..gggg..", "...ww...", "...ww...", "..wwww.."},
-	"sprout": {"........", "........", ".gg..gg.", "..gggg..", "...gg...", "...w....", "..www...", "........"},
-	"trail":  {"........", "..w.....", "...w....", ".....w..", "....w...", "..w.....", "........", "........"},
-}
-
 func (c *Camp) Terrain(i int) string {
 	switch {
 	case c.hull(i):

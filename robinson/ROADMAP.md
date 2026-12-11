@@ -59,3 +59,5 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 - [x] Tides and driftwood. [robinson/plans/past/tidal-wrack.md](plans/past/tidal-wrack.md)
 
 - [x] Directional shore actors. [robinson/plans/past/shore-actors.md](plans/past/shore-actors.md)
+
+- [ ] Inspect, collect and build within the marked shore area. [robinson/plans/current/shore-building.md](plans/current/shore-building.md)

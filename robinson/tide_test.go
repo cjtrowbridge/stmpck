@@ -21,7 +21,7 @@ func TestTidalCycleAndCollection(t *testing.T) {
 			land++
 			x, y, _ := c.PiecePosition(i, true)
 			tile := int(x) + BeachWidth*int(y)
-			c.Player = tile
+			c.Player = tile + BeachWidth
 			c.Wood = 6400
 			if c.Apply(tile, "Gather driftwood") {
 				t.Fatal("full pack gathered wood")
