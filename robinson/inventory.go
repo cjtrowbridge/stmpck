@@ -70,16 +70,19 @@ func (k Container) Name() string {
 	if k == WreckChest {
 		return "Wooden chest"
 	}
-	if k >= FoodStore {
+	if k == FoodStore {
 		return "Food store"
+	}
+	if k > FoodStore {
+		return "Wooden chest"
 	}
 	return "Shipwreck"
 }
 func (c *Camp) IsFoodStore(k Container) bool {
-	return c.Beach() && (k == FoodStore || k > FoodStore && c.Sites[int(k-FoodStore-1)].Kind == "store")
+	return k == FoodStore || k > FoodStore && c.Sites[int(k-FoodStore-1)].Kind == "store"
 }
 func (c *Camp) ContainerSlots(k Container) int {
-	if c.IsFoodStore(k) {
+	if c.Beach() && c.IsFoodStore(k) {
 		return FoodStoreSlots
 	}
 	if k == Ship {
@@ -198,6 +201,21 @@ func (c *Camp) ContainerAt(i int) Container {
 	}
 	return NoContainer
 }
+func (i Item) Edible() bool { return i == Fruit || i == CrabMeat }
+
+// Eat a serving from the displayed inventory without transferring it first.
+func (c *Camp) Eat(stock *Inventory, item Item) bool {
+	if !item.Edible() || c.Hearts <= 0 || c.HealthUnits() >= 2*c.MaxHearts() || stock.Quantity(item) <= 0 {
+		return false
+	}
+	*stock.count(item)--
+	hearts := 1
+	if item == CrabMeat {
+		hearts = 2
+	}
+	c.heal(hearts)
+	return true
+}
 func (c *Camp) Accessible(i int) bool { return c.Beside(i) || c.hull(i) && c.besideHull() }
 func (c *Camp) Stock(k Container) *Inventory {
 	if k > FoodStore {
@@ -220,7 +238,7 @@ func (c *Camp) Move(k Container, take bool, i Item, n int) int {
 	}
 	src, dst, slots := c.Stock(k), &c.Inventory, PackSlots
 	if !take {
-		if c.IsFoodStore(k) && i != Fruit && i != CrabMeat {
+		if c.IsFoodStore(k) && !i.Edible() {
 			return 0
 		}
 		src, dst, slots = dst, src, c.ContainerSlots(k)

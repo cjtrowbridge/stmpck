@@ -361,7 +361,7 @@ func TestBuildFromBareBeach(t *testing.T) {
 		use(c.Player+c.Cols(), "Gather driftwood")
 	}
 	travel(home)
-	use(bin, "Compost crab")
+	use(bin, "Compost wood")
 	seconds(4)
 	use(bin, "Take compost")
 	travel(home + 3)

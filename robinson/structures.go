@@ -122,7 +122,7 @@ func (c *Camp) structureBlocks(i int) bool {
 }
 func (c *Camp) validSites() bool {
 	for i, s := range c.Sites {
-		if !c.Beach() || i < c.firstSand() || i >= c.cellCount()-c.Cols() || c.hull(i) || i == c.site(Wreck) || c.fenced(i) || s.Due < 0 || s.Seeds > 3 || s.Yield < 0 || s.Yield > shoreHarvest || s.Kind != "bed" && s.Yield > 2 {
+		if !c.Beach() || i < c.firstSand() || i >= c.cellCount()-c.Cols() || c.hull(i) || i == c.site(Wreck) || c.fenced(i) || s.Due < 0 || s.Seeds > 3 || s.Yield < 0 || s.Yield > shoreHarvest || s.Kind != "bed" && s.Kind != "box" && s.Yield > 2 {
 			return false
 		}
 		for _, k := range [...]string{"gate", "store", "bed", "box", "tree", "pile"} {
@@ -136,7 +136,7 @@ func (c *Camp) validSites() bool {
 				return false
 			}
 		case "box":
-			if s.Yield > 2 || s.Active && s.Yield != 0 {
+			if s.Yield > spentSnare || s.Active && s.Yield != 0 {
 				return false
 			}
 		case "wild":
@@ -202,4 +202,25 @@ func (c *Camp) nearClosedGate(at int) bool {
 		}
 	}
 	return false
+}
+
+// Yield values 1 and 2 are the original saved crab and rat catches.
+const spentSnare = 3
+
+func (c *Camp) eatSnared(at int) int {
+	if !c.Beach() {
+		return -1
+	}
+	for dir := 0; dir < 4; dir++ {
+		tile := c.Neighbor(at, dir)
+		if c.TrapCatch(tile) != 1 {
+			continue
+		}
+		s := c.structure(tile)
+		s.Yield = spentSnare
+		c.putSite(tile, s)
+		c.Last = "A robber crab ate the snared crab"
+		return tile
+	}
+	return -1
 }

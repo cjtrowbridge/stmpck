@@ -103,3 +103,6 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 - [x] Harvest ten food and one seed. [robinson/plans/past/garden-harvest.md](plans/past/garden-harvest.md)
 - [x] Forage wild food between crab waves. [robinson/plans/past/wild-food.md](plans/past/wild-food.md)
 - [x] Build and defend a dedicated food store. [robinson/plans/past/dedicated-store.md](plans/past/dedicated-store.md)
+- [ ] Queue and time shore crafting. [robinson/plans/current/craft-queue.md](plans/current/craft-queue.md)
+- [ ] Eat snared crabs during crossings. [robinson/plans/current/snare-feeding.md](plans/current/snare-feeding.md)
+- [ ] Restrict food stores and eat from inventory. [robinson/plans/current/food-inventory.md](plans/current/food-inventory.md)

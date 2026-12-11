@@ -33,45 +33,30 @@ func RecipeFor(item Item) (int, bool) {
 }
 
 // Price the output against the space left after consuming its ingredients.
-func (c *Camp) craftResult(item Item) (Inventory, string) {
-	pack := c.Inventory
+func (c *Camp) CraftIssue(item Item) string {
 	n, ok := RecipeFor(item)
 	if !c.Beach() || !ok || c.Hearts == 0 {
-		return pack, "Crafting unavailable"
+		return "Crafting unavailable"
 	}
 	b := Blueprints[n]
 	if b.Ingredient == ItemCount {
-		return pack, "Apply compost directly to ground"
+		return "Apply compost directly to ground"
 	}
 	if (item == FedSapling || item == TimberSapling) && !c.Harvested {
-		return pack, "Harvest fruit first"
+		return "Harvest fruit first"
 	}
 	if item == TimberSapling && !c.Nursery {
-		return pack, "Grow a fed sapling first"
+		return "Grow a fed sapling first"
 	}
 	for _, input := range [...]Item{b.Ingredient, b.Extra} {
 		if input == ItemCount {
 			continue
 		}
-		if pack.Quantity(input) < 1 {
-			return c.Inventory, "Needs " + b.Cost
+		if c.Quantity(input) < 1 {
+			return "Needs " + b.Cost
 		}
-		*pack.count(input)--
 	}
-	if pack.room(item, PackSlots) == 0 {
-		return c.Inventory, "Pack full"
-	}
-	*pack.count(item)++
-	return pack, ""
-}
-func (c *Camp) CraftIssue(item Item) string { _, issue := c.craftResult(item); return issue }
-func (c *Camp) Craft(item Item) bool {
-	pack, issue := c.craftResult(item)
-	if issue != "" {
-		return false
-	}
-	c.Inventory = pack
-	return true
+	return ""
 }
 
 func (c *Camp) FreeBuildingSite(i int) bool {

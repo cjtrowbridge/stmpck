@@ -83,6 +83,7 @@ func (g *Game) pauseGame() {
 }
 func (g *Game) Back() {
 	if g.shoreBag.open != 0 {
+		g.finishFoodTap()
 		if g.shoreBag.open == robinson.PersonalPack {
 			g.shoreTool = shoreTools{}
 

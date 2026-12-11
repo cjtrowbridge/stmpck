@@ -336,6 +336,7 @@ var shoreDescriptions = map[string]string{
 	"Timber tree":     "Harvest the mature tree for timber.",
 	"Driftwood":       "The tide left this wood on the sand.",
 	"Snare":           "Catches one passing robber crab.",
+	"Broken snare":    "Another robber crab ate the catch. Collect the timber.",
 	"Sprung snare":    "Collect the catch and one timber together.",
 	"Compost bin":     "Load scraps, then collect mature compost.",
 	"Forest path":     "Walk here to finish the shore level.",
@@ -430,7 +431,7 @@ func (g *Game) shorePanelDraw(dst *ebiten.Image, p palette) {
 		}
 		hint := g.shoreTool.note
 		if hint == "" && g.games.Robinson.Beach() {
-			hint = "Craft here. Select a finished item in Pack."
+			hint = "Shift: 5   Ctrl: all   Close pack to build."
 		}
 		if hint == "" {
 			if g.shoreTool.target > 0 {
@@ -526,8 +527,14 @@ func (g *Game) chooseShoreCard(n int) {
 	c := &g.games.Robinson
 	b := robinson.Blueprints[n]
 	if c.Beach() {
-		if c.Craft(b.Product) {
-			g.shoreTool.note = fmt.Sprintf("Crafted %s · %d in pack", b.Name, c.Quantity(b.Product))
+		limit := 1
+		if ctrlDown() {
+			limit = 1 << 30
+		} else if ebiten.IsKeyPressed(ebiten.KeyShift) {
+			limit = 5
+		}
+		if count := c.QueueBuild(b.Product, limit); count > 0 {
+			g.shoreTool.note = fmt.Sprintf("Queued %d × %s. Close pack to build.", count, b.Name)
 			g.saveGames()
 		} else {
 			g.shoreTool.note = c.CraftIssue(b.Product)

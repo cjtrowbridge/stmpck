@@ -7,15 +7,19 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"image"
+	"time"
 )
 
 type shoreInventoryUI struct {
-	tile            int
-	open            robinson.Container
-	bulk, packFocus bool
-	side, slot      int
-	page            [2]int
-	message, title  string
+	foodTap            time.Time
+	foodSide, foodSlot int
+	foodItem           robinson.Item
+	tile               int
+	open               robinson.Container
+	bulk, packFocus    bool
+	side, slot         int
+	page               [2]int
+	message, title     string
 }
 
 func (g *Game) openPack() {
@@ -50,7 +54,9 @@ func (g *Game) requestContainer(tile int, bulk bool) {
 	}
 	c.Stock(k)
 	g.shoreBag = shoreInventoryUI{open: k, side: 1, tile: tile}
-	if c.Name(tile) == "Wooden chest" {
+	if c.IsFoodStore(k) {
+		g.shoreBag.title = "Food store"
+	} else if k == robinson.WreckChest || k > robinson.FoodStore {
 		g.shoreBag.title = "Wooden chest"
 	}
 }
@@ -115,9 +121,11 @@ func (g *Game) drawInventory(dst *ebiten.Image, p palette) {
 	if combined {
 		g.shorePanelDraw(dst, p)
 		g.drawItemGrid(dst, p, g.inlinePack(), 0)
+		g.inventoryHearts(dst, p)
 		return
 	}
 	label(dst, "Inventory", 12, 27, p.ink)
+	g.inventoryHearts(dst, p)
 	centered(dst, "Close", float64(g.width-37), 24, p.ink)
 	for side := 0; side < 2; side++ {
 		if side == 1 && ui.open == robinson.PersonalPack {
@@ -151,6 +159,12 @@ func (g *Game) drawInventory(dst *ebiten.Image, p palette) {
 		x := float64(side) * w
 		rect(dst, x+4, float64(g.height-38), w-8, 34, p.panel)
 		centered(dst, title, x+w/2, float64(g.height-21), p.ink)
+	}
+}
+func (g *Game) inventoryHearts(dst *ebiten.Image, p palette) {
+	c := &g.games.Robinson
+	if c.Beach() && c.HealthUnits() < 2*c.MaxHearts() && g.width >= 320 {
+		view.Hearts(dst, float32(g.width-77), 6, c.HealthUnits(), c.MaxHearts(), 0, p.b)
 	}
 }
 func (g *Game) drawItemGrid(dst *ebiten.Image, p palette, r shoreGrid, side int) {
@@ -240,7 +254,7 @@ func (g *Game) transferSlot(side, slot int, bulk bool) {
 	moved := g.games.Robinson.Move(ui.open, side == 1, i, n)
 	ui.message = fmt.Sprintf("%s   %d moved", robinson.Items[i].Name, moved)
 	if moved == 0 {
-		if side == 0 && g.games.Robinson.IsFoodStore(ui.open) && i != robinson.Fruit && i != robinson.CrabMeat {
+		if side == 0 && g.games.Robinson.IsFoodStore(ui.open) && !i.Edible() {
 			ui.message = "Food stores accept fruit and crab meat"
 		} else {
 			ui.message = "Destination full"
@@ -266,6 +280,45 @@ func (g *Game) takeContainer() {
 		g.saveGames()
 	}
 }
+
+const foodDoubleTap = 350 * time.Millisecond
+
+func (g *Game) finishFoodTap() {
+	ui := &g.shoreBag
+	if ui.foodTap.IsZero() {
+		return
+	}
+	ui.foodTap = time.Time{}
+	item, _ := g.inventorySlot(ui.foodSide, ui.foodSlot)
+	if item == ui.foodItem && ui.open != robinson.PersonalPack {
+		g.transferSlot(ui.foodSide, ui.foodSlot, ui.bulk)
+	}
+}
+func (g *Game) clickInventorySlot(side, slot int, ctrl, bulk bool) {
+	ui := &g.shoreBag
+	item, count := g.inventorySlot(side, slot)
+	if !ctrl && count > 0 && item.Edible() && g.games.Robinson.Beach() {
+		if !ui.foodTap.IsZero() && time.Since(ui.foodTap) <= foodDoubleTap && ui.foodItem == item && ui.foodSide == side && ui.foodSlot == slot {
+			ui.foodTap = time.Time{}
+			if g.games.Robinson.Eat(g.gridStock(side), item) {
+				ui.message = "Ate " + robinson.Items[item].Name
+				g.saveGames()
+			} else {
+				ui.message = "Health full"
+			}
+			g.shoreTool.note = ui.message
+			return
+		}
+		g.finishFoodTap()
+		ui.foodTap = time.Now()
+		ui.foodItem = item
+		ui.foodSide = side
+		ui.foodSlot = slot
+		return
+	}
+	g.finishFoodTap()
+	g.transferSlot(side, slot, ctrl || bulk)
+}
 func (g *Game) inventoryTap(x, y int, ctrl bool) {
 	ui := &g.shoreBag
 	if y < 44 && x >= g.width-80 {
@@ -273,6 +326,7 @@ func (g *Game) inventoryTap(x, y int, ctrl bool) {
 		return
 	}
 	if ui.open != robinson.PersonalPack && y >= g.height-40 {
+		g.finishFoodTap()
 		if x < g.width/2 {
 			ui.bulk = !ui.bulk
 		} else {
@@ -303,7 +357,7 @@ func (g *Game) inventoryTap(x, y int, ctrl bool) {
 		if y >= r.y && y < r.y+r.cell*r.rows {
 			i := page*r.rows*8 + (y-r.y)/r.cell*8 + (x-r.x)/r.width
 			if i < r.total*8 {
-				g.transferSlot(side, i, ctrl || ui.bulk)
+				g.clickInventorySlot(side, i, ctrl, ui.bulk)
 			}
 			return
 		}
@@ -311,6 +365,9 @@ func (g *Game) inventoryTap(x, y int, ctrl bool) {
 }
 func (g *Game) inventoryInput() {
 	ui := &g.shoreBag
+	if !ui.foodTap.IsZero() && time.Since(ui.foodTap) > foodDoubleTap {
+		g.finishFoodTap()
+	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) || inpututil.IsKeyJustPressed(ebiten.KeyE) {
 		g.Back()
 		return
@@ -386,6 +443,7 @@ func (g *Game) inventoryInput() {
 	}
 	ui.page[ui.side] = ui.slot / (8 * r.rows)
 	if inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
+		g.finishFoodTap()
 		g.transferSlot(ui.side, ui.slot, ctrlDown() || ui.bulk)
 	}
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {

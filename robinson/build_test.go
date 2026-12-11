@@ -130,3 +130,19 @@ func TestPickCarriedBuilding(t *testing.T) {
 		t.Fatal("salvage chest")
 	}
 }
+
+// Existing placement fixtures start with a finished item in the pack.
+func (c *Camp) Craft(item Item) bool {
+	trial := *c
+	trial.Orders = nil
+	trial.BuildFrames = 0
+	if trial.QueueBuild(item, 1) != 1 {
+		return false
+	}
+	trial.BuildFrames = BuildDuration - 1
+	if !trial.tickBuild() {
+		return false
+	}
+	c.Inventory = trial.Inventory
+	return true
+}

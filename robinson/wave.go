@@ -165,7 +165,9 @@ func (c *Camp) tickWave() {
 			c.Escapes++
 			continue
 		}
-		if c.Hearts > 0 && w.Opening == AwaitRaid {
+		if target = c.eatSnared(at); target >= 0 {
+			w.Action[n] = Eating
+		} else if c.Hearts > 0 && w.Opening == AwaitRaid {
 			for j, bed := range w.RaidBeds {
 				if c.Near(at, bed) {
 					s := c.structure(bed)
