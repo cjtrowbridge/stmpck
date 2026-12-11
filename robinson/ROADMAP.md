@@ -74,12 +74,12 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 
 - [x] Scatter forest driftwood and break the wreck at the first high tide. [robinson/plans/past/wreck-breakup.md](plans/past/wreck-breakup.md)
 
-- [ ] Open the personal pack. [robinson/plans/current/pack.md](plans/current/pack.md)
-- [ ] Drag the shore camera. [robinson/plans/current/pan.md](plans/current/pan.md)
-- [ ] Move shore characters between tile centers. [robinson/plans/current/free-motion.md](plans/current/free-motion.md)
-- [ ] Toggle nearby gates with a double tap. [robinson/plans/current/gate-toggle.md](plans/current/gate-toggle.md)
-- [ ] Respawn and recover dropped inventory. [robinson/plans/current/respawn.md](plans/current/respawn.md)
-- [ ] Build and reclaim wooden storage chests. [robinson/plans/current/chests.md](plans/current/chests.md)
+- [x] Open the personal pack. [robinson/plans/past/pack.md](plans/past/pack.md)
+- [x] Drag the shore camera. [robinson/plans/past/pan.md](plans/past/pan.md)
+- [x] Move shore characters between tile centers. [robinson/plans/past/free-motion.md](plans/past/free-motion.md)
+- [x] Toggle nearby gates with a double tap. [robinson/plans/past/gate-toggle.md](plans/past/gate-toggle.md)
+- [x] Respawn and recover dropped inventory. [robinson/plans/past/respawn.md](plans/past/respawn.md)
+- [x] Build and reclaim wooden storage chests. [robinson/plans/past/chests.md](plans/past/chests.md)
 - [x] Explain each carried resource. [robinson/plans/past/resource-guide.md](plans/past/resource-guide.md)
 - [x] Allow repeated construction of every blueprint. [robinson/plans/past/camp-buildings.md](plans/past/camp-buildings.md)
 - [x] Gather matching objects across a held right-click. [robinson/plans/past/gather-sweep.md](plans/past/gather-sweep.md)

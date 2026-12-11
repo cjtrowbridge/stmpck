@@ -33,9 +33,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Catalog interaction and presentation refinements](catalog-refinements.md)
 
 - [Cozy Cottage refinements](../../cozy-cottage/plans/current/catalog-cozy-cottage.md)
-- [Open the personal pack](../../robinson/plans/current/pack.md)
-- [Drag the shore camera](../../robinson/plans/current/pan.md)
-- [Move shore characters between tile centers](../../robinson/plans/current/free-motion.md)
-- [Toggle nearby gates with a double tap](../../robinson/plans/current/gate-toggle.md)
-- [Respawn and recover dropped inventory](../../robinson/plans/current/respawn.md)
-- [Build and reclaim wooden storage chests](../../robinson/plans/current/chests.md)
