@@ -74,8 +74,8 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 
 - [x] Scatter forest driftwood and break the wreck at the first high tide. [robinson/plans/past/wreck-breakup.md](plans/past/wreck-breakup.md)
 
-- [ ] Craft placeable items in the personal pack. [robinson/plans/current/craft-pack.md](plans/current/craft-pack.md)
-- [ ] Paint carried structures across reachable sites. [robinson/plans/current/paint-buildings.md](plans/current/paint-buildings.md)
+- [x] Craft placeable items in the personal pack. [robinson/plans/past/craft-pack.md](plans/past/craft-pack.md)
+- [x] Paint carried structures across reachable sites. [robinson/plans/past/paint-buildings.md](plans/past/paint-buildings.md)
 - [x] Open the personal pack. [robinson/plans/past/pack.md](plans/past/pack.md)
 - [x] Drag the shore camera. [robinson/plans/past/pan.md](plans/past/pan.md)
 - [x] Move shore characters between tile centers. [robinson/plans/past/free-motion.md](plans/past/free-motion.md)

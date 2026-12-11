@@ -33,5 +33,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Catalog interaction and presentation refinements](catalog-refinements.md)
 
 - [Cozy Cottage refinements](../../cozy-cottage/plans/current/catalog-cozy-cottage.md)
-- [Craft placeable items in the personal pack](../../robinson/plans/current/craft-pack.md)
-- [Paint carried structures across reachable sites](../../robinson/plans/current/paint-buildings.md)
