@@ -48,6 +48,8 @@ type Game struct {
 	shoreWalking                                                    bool
 	shoreMenu                                                       bool
 	shoreChoice                                                     int
+	seedCopy                                                        func(string) bool
+	seedPaste                                                       func() string
 	updateMu                                                        sync.Mutex
 	updateCheck                                                     func()
 	updateStatus                                                    atomic.Pointer[string]

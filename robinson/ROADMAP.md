@@ -138,3 +138,9 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 - [x] Simulate the caldera and its island routes. [robinson/plans/past/caldera.md](plans/past/caldera.md)
 
 - [x] Introduce the island through its formation. [robinson/plans/past/formation-film.md](plans/past/formation-film.md)
+
+- [ ] Choose and share an island seed. [robinson/plans/current/island-seed.md](plans/current/island-seed.md)
+
+- [ ] Mark island paths and pirate territory. [robinson/plans/current/island-stops.md](plans/current/island-stops.md)
+
+- [ ] Balance inventory and crafting and illustrate all ores. [robinson/plans/current/inventory-icons.md](plans/current/inventory-icons.md)

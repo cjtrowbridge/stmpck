@@ -25,3 +25,10 @@ func (g *Game) updateMessage() string {
 	}
 	return "Updates are available in the Android app."
 }
+
+func (g *Game) SetSeedClipboard(copy func(string) bool, paste func() string) {
+	g.updateMu.Lock()
+	defer g.updateMu.Unlock()
+	g.seedCopy = copy
+	g.seedPaste = paste
+}

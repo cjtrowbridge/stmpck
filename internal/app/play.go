@@ -83,6 +83,16 @@ func (g *Game) pauseGame() {
 }
 func (g *Game) Back() {
 	if g.islandOpen() {
+		if g.island.seedInfo {
+			g.island.seedInfo = false
+			return
+		}
+		if g.games.Robinson.ChoosingSeed {
+			g.games.Robinson.FormationPage = uint8(len(robinson.FormationTitles))
+			g.island.filmTick = chapterTicks - 1
+			g.saveGames()
+			return
+		}
 		if g.games.Robinson.FormationPage > 0 {
 			g.finishFormation()
 			return

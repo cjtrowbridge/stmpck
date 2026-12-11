@@ -114,7 +114,7 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 	if !c.Journeyed && c.Hearts > 0 && c.Wave.Opening == robinson.AwaitPlant && g.shoreTool.blueprint == 0 {
 		msg = "Build a compost bin and load wood to make compost"
 		if c.Compost > 0 {
-			msg = "Select compost in your pack and apply it to bare sand"
+			msg = "Select compost in your inventory and apply it to bare sand"
 		}
 		if c.Plot > 0 {
 			msg = "Double-tap an empty compost bed to sow fruit"
@@ -284,13 +284,11 @@ func (g *Game) drawShoreResources(dst *ebiten.Image, stock robinson.Inventory, x
 }
 
 func (g *Game) shoreResourceIcon(dst *ebiten.Image, item robinson.Item, x, y, size float64, p palette) {
-	if item >= robinson.IronOre && item <= robinson.Coal {
-		symbol := [...]string{"Fe", "Cu", "Sn", "Au", "Ag", "C"}[item-robinson.IronOre]
-		centered(dst, symbol, x, y, p.ink)
-		return
-	}
-	if item == robinson.StoneOre {
-		view.Entity(dst, "boulder-split", x-size/2, y-size/2, size, size, g.shoreStyle())
+	g.shoreItemIcon(dst, item, x, y, size, 0)
+}
+func (g *Game) shoreItemIcon(dst *ebiten.Image, item robinson.Item, x, y, size float64, variant int) {
+	if item >= robinson.StoneOre && item <= robinson.Coal {
+		view.Ore(dst, item, variant, x, y, size, g.shoreStyle() == 0)
 		return
 	}
 	if icon := shoreResourceIcons[item]; icon != "" {
@@ -312,7 +310,7 @@ var shoreItemGuide = [robinson.ItemCount][3]string{
 	robinson.Seeds:    {"Fruit crop seeds.", "Take seeds from the wreck or salvage crate. Gather seeds left after the first raid or forage wild plants between waves.", "Double-tap an empty compost bed to sow fruit."},
 	robinson.Fruit:    {"Fresh fruit from a crop bed.", "A full harvest gives ten fruit and one seed, with a 10% chance of a second seed.", "Eat fruit to heal one heart, grow timber, or store it toward the 100-food goal."},
 	robinson.CrabMeat: {"Meat from a trapped crab.", "Collect a sprung snare to recover the crab and one timber.", "Eat crab to heal up to two hearts, compost it, or store it toward the 100-food goal."},
-	robinson.Compost:  {"Fertilizer for crops and saplings.", "Load a wooden compost bin with timber, crab meat or pirate remains. Collect the mature compost.", "Select compost from your pack and apply it to bare ground to create a compost bed."},
+	robinson.Compost:  {"Fertilizer for crops and saplings.", "Load a wooden compost bin with timber, crab meat or pirate remains. Collect the mature compost.", "Select compost from your inventory and apply it to bare ground to create a compost bed."},
 }
 
 func (g *Game) shoreResourceAt(x, y int) robinson.Item {

@@ -60,6 +60,10 @@ func (s *Island) PaintFormation(im *image.RGBA, frame, style int) {
 				col = pigment{74, 151, 158}
 			case c.pond && erode > .5:
 				col = pigment{78, 150, 147}
+			case c.crag && t >= 3:
+				quartz := noise(s.Seed+15, float64(x)/3, float64(y)/4)
+				col = mix(pigment{87, 84, 91}, pigment{167, 157, 141}, .5+quartz)
+
 			case c.lava && t >= 2:
 				col = mix(pigment{91, 73, 65}, pigment{148, 103, 73}, float64(hash%8)/14)
 				if t < 3.3 && math.Hypot(float64(x-center), float64(y-center)) < 30+75*(t-2) {

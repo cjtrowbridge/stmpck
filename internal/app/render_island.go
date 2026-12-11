@@ -12,6 +12,8 @@ import (
 )
 
 type islandNavigation struct {
+	seedInfo     bool
+	seedNote     string
 	filmTick     int
 	focus, frame int
 	route        []int
@@ -58,28 +60,18 @@ func (g *Game) drawIsland(dst *ebiten.Image, p palette) {
 	dst.Fill(rgb(0x1b4d65))
 	if c.FormationPage > 0 {
 		g.drawFormation(dst, p)
+		if g.island.seedInfo {
+			g.drawSeedPanel(dst, p)
+		}
 		return
 	}
 	x, y, size := g.islandChart()
 	g.drawRelief(dst, x, y, size, robinson.FinalIslandFrame)
-	for _, trail := range g.atlas.terrain.Trails {
-		ink := rgb(0xe7ce94)
-		if trail.Game {
-			ink = rgb(0xbfa778)
-		}
-		if g.shoreStyle() == 0 {
-			ink = p.ink
-		}
-		for i := 2; i < len(trail.Points)+2; i += 2 {
-			a, b := trail.Points[i-2], trail.Points[min(i, len(trail.Points)-1)]
-			zoom := size / robinson.IslandSize
-			line(dst, x+float64(a.X)*zoom, y+float64(a.Y)*zoom, x+float64(b.X)*zoom, y+float64(b.Y)*zoom, max(1., zoom*.68), ink)
-		}
-	}
+	g.drawChartTracks(dst, x, y, size)
 	for i := range g.atlas.terrain.Places {
 		px, py := g.islandPoint(i)
-		vector.DrawFilledCircle(dst, float32(px), float32(py), 6, p.panel, true)
-		vector.StrokeCircle(dst, float32(px), float32(py), 6, 2, p.ink, true)
+		vector.DrawFilledCircle(dst, float32(px), float32(py), 6, rgb(0xffe5fe), true)
+		vector.StrokeCircle(dst, float32(px), float32(py), 6, 2, rgb(0x513458), true)
 		if i == g.island.focus {
 			vector.StrokeCircle(dst, float32(px), float32(py), 10, 2, p.a, true)
 		}
@@ -89,9 +81,17 @@ func (g *Game) drawIsland(dst *ebiten.Image, p palette) {
 		wx, wy := g.atlas.terrain.TrailPosition(c.IslandAt, g.island.route[0], float64(g.island.frame)/18)
 		px, py = x+wx*size/robinson.IslandSize, y+wy*size/robinson.IslandSize
 	}
-	view.MapCastaway(dst, px, py-6, 22, g.shoreStyle())
-	islandControl(dst, image.Rect(4, 3, 66, 35), "Back", p)
+	hx, hy := g.islandPoint(robinson.PirateBase)
+	view.ChartMark(dst, true, hx-14, hy-26, 28)
+	view.MapCastaway(dst, px, py-5, 32, g.shoreStyle())
+	if c.IslandAt == 0 && !c.LeftLanding && len(g.island.route) == 0 {
+		view.ChartMark(dst, false, max(1, min(float64(g.width)-123, px-10)), py-48, 122)
+	}
+	islandControl(dst, image.Rect(44, 3, 98, 35), "Back", p)
 	if c.Journeyed {
+		vector.DrawFilledCircle(dst, 22, 19, 15, p.panel, true)
+		vector.StrokeCircle(dst, 22, 19, 14, 2, p.ink, true)
+		centered(dst, "i", 22, 19, p.ink)
 		islandControl(dst, image.Rect(g.width-88, 3, g.width-4, 35), "Formation", p)
 	}
 	centered(dst, "Island map", float64(g.width)/2, 20, p.ink)
@@ -108,9 +108,16 @@ func (g *Game) drawIsland(dst *ebiten.Image, p palette) {
 	label(dst, name, 12, g.height-33, p.ink)
 	label(dst, "Choose a stop on the map", 12, g.height-12, p.ink)
 	islandControl(dst, image.Rect(g.width-106, g.height-51, g.width-5, g.height-7), status, p)
+	if g.island.seedInfo {
+		g.drawSeedPanel(dst, p)
+	}
 }
 func (g *Game) islandChoose(to int) {
 	c := &g.games.Robinson
+	if to != c.IslandAt {
+		c.LeftLanding = true
+		g.saveGames()
+	}
 	g.island.focus = to
 	g.island.frame = 0
 	g.island.route = g.atlas.terrain.Route(c.IslandAt, to)
@@ -118,8 +125,16 @@ func (g *Game) islandChoose(to int) {
 func (g *Game) islandInput() {
 	g.prepareAtlas()
 	ui, c := &g.island, &g.games.Robinson
+	if ui.seedInfo {
+		g.seedInput()
+		return
+	}
 	if c.FormationPage > 0 {
 		g.formationInput()
+		return
+	}
+	if c.Journeyed && inpututil.IsKeyJustPressed(ebiten.KeyI) {
+		ui.seedInfo = true
 		return
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) || inpututil.IsKeyJustPressed(ebiten.KeyM) {
@@ -157,7 +172,7 @@ func (g *Game) islandInput() {
 		step = 1
 	}
 	if step != 0 {
-		ui.focus = (ui.focus + robinson.IslandStops + step) % robinson.IslandStops
+		ui.focus = (ui.focus + len(g.atlas.terrain.Places) + step) % len(g.atlas.terrain.Places)
 	}
 	activate := padActivate || inpututil.IsKeyJustPressed(ebiten.KeyEnter) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter) || inpututil.IsKeyJustPressed(ebiten.KeySpace)
 	x, y := ebiten.CursorPosition()
@@ -169,17 +184,25 @@ func (g *Game) islandInput() {
 	if hit {
 		x, y = g.local(x, y)
 		switch {
+		case c.Journeyed && image.Pt(x, y).In(image.Rect(4, 3, 40, 35)):
+			ui.seedInfo = true
+			return
 		case c.Journeyed && image.Pt(x, y).In(image.Rect(g.width-88, 3, g.width-4, 35)):
 			c.FormationPage = 1
 			g.island = islandNavigation{focus: c.IslandAt}
 			g.saveGames()
 			return
-		case image.Pt(x, y).In(image.Rect(4, 3, 66, 35)):
+		case image.Pt(x, y).In(image.Rect(44, 3, 98, 35)):
 			g.closeIsland()
 			return
 		case image.Pt(x, y).In(image.Rect(g.width-106, g.height-51, g.width-5, g.height-7)):
 			activate = true
 		default:
+			hx, hy := g.islandPoint(robinson.PirateBase)
+			if float64(y) < hy-6 && image.Pt(x, y).In(image.Rect(int(hx)-14, int(hy)-26, int(hx)+14, int(hy)-6)) {
+				g.islandChoose(robinson.PirateBase)
+				return
+			}
 			best := 22.
 			target := -1
 			for i := range g.atlas.terrain.Places {
@@ -202,4 +225,50 @@ func (g *Game) islandInput() {
 			g.closeIsland()
 		}
 	}
+}
+
+// The routes stay fixed until the seed or viewport changes. Rasterize their
+// curves once at chart resolution, then reuse them during travel.
+func (g *Game) drawChartTracks(dst *ebiten.Image, x, y, size float64) {
+	a := &g.atlas
+	side := min(1024, int(size))
+	if a.tracks == nil || a.tracks.Bounds().Dx() != side {
+		if a.tracks != nil {
+			a.tracks.Deallocate()
+		}
+		a.tracks = ebiten.NewImage(side, side)
+		layer := a.tracks
+		size := float64(side)
+		zoom := size / robinson.IslandSize
+		var tracks vector.Path
+		for _, trail := range g.atlas.terrain.Trails {
+			pts := trail.Points
+			at := func(i int) (float32, float32) {
+				return float32(float64(pts[i].X) * zoom), float32(float64(pts[i].Y) * zoom)
+			}
+			ax, ay := at(0)
+			tracks.MoveTo(ax, ay)
+			for j := 3; j < len(pts)-1; j += 3 {
+				ax, ay = at(j)
+				bx, by := at(min(j+3, len(pts)-1))
+				tracks.QuadTo(ax, ay, (ax+bx)/2, (ay+by)/2)
+			}
+			ax, ay = at(len(pts) - 1)
+			tracks.LineTo(ax, ay)
+		}
+		width := float32(max(2.3, min(4.8, zoom*1.7)))
+		var op vector.DrawPathOptions
+		op.AntiAlias = true
+		op.ColorScale.ScaleWithColor(rgb(0x4c354b))
+		vector.StrokePath(layer, &tracks, &vector.StrokeOptions{Width: width + 2, LineJoin: vector.LineJoinRound}, &op)
+		op.ColorScale.Reset()
+		op.ColorScale.ScaleWithColor(rgb(0xffe5fe))
+		vector.StrokePath(layer, &tracks, &vector.StrokeOptions{Width: width, LineJoin: vector.LineJoinRound}, &op)
+
+	}
+	var op ebiten.DrawImageOptions
+	op.GeoM.Scale(size/float64(side), size/float64(side))
+	op.GeoM.Translate(x, y)
+	op.Filter = ebiten.FilterLinear
+	dst.DrawImage(a.tracks, &op)
 }

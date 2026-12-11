@@ -147,6 +147,7 @@ func (s *Island) makeTrails(beds [][]image.Point, rng *rand.Rand) {
 			}
 			s.Trails = append(s.Trails, IslandTrail{a, dest, line, true})
 			s.GameLinks++
+			s.crossings = append(s.crossings, beds[b][ai], beds[z][bi])
 			lastA, lastB = ai, bi
 		}
 	}

@@ -21,6 +21,9 @@ const BeachWidth, BeachRows = 45, 28
 const BeachWreck = 3*BeachWidth + BeachWidth/2
 
 type Camp struct {
+	IslandSeedOverride             *uint32            `json:",omitempty"`
+	ChoosingSeed                   bool               `json:",omitempty"`
+	LeftLanding                    bool               `json:",omitempty"`
 	FormationPage                  uint8              `json:",omitempty"`
 	IslandAt                       int                `json:",omitempty"`
 	IslandMap                      bool               `json:",omitempty"`
@@ -821,7 +824,7 @@ func (c *Camp) ratTurn() {
 	}
 }
 func (c *Camp) Valid() bool {
-	if c.IslandAt < 0 || c.IslandAt >= IslandStops || int(c.FormationPage) > len(FormationTitles) || c.StoryPage < 0 || c.StoryPage > len(OpeningStory) || !c.validOrders() || !c.validOre() || !c.validMotion() || !c.Wave.valid() || !c.validSites() {
+	if c.IslandAt < 0 || c.IslandAt >= MaxIslandStops || int(c.FormationPage) > len(FormationTitles) || c.StoryPage < 0 || c.StoryPage > len(OpeningStory) || !c.validOrders() || !c.validOre() || !c.validMotion() || !c.Wave.valid() || !c.validSites() {
 		return false
 	}
 	if c.Wrack.BrokeAt < 0 || c.Wrack.BrokeAt > c.Turn {

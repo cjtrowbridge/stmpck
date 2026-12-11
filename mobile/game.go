@@ -28,15 +28,19 @@ func Resume()  { game.Resume() }
 // Updater is implemented by the Android Activity; it returns without blocking.
 type Updater interface {
 	CheckForUpdate()
+	CopyIslandSeed(value string) bool
+	PasteIslandSeed() string
 	OpenAlbum(address string)
 }
 
 func RegisterUpdater(updater Updater) {
 	if updater == nil {
+		game.SetSeedClipboard(nil, nil)
 		game.SetAlbumOpener(nil)
 		game.SetUpdateCheck(nil)
 		return
 	}
+	game.SetSeedClipboard(updater.CopyIslandSeed, updater.PasteIslandSeed)
 	game.SetAlbumOpener(updater.OpenAlbum)
 	game.SetUpdateCheck(func() { updater.CheckForUpdate() })
 }

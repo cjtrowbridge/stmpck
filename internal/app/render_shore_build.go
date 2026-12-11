@@ -355,7 +355,7 @@ var shoreDescriptions = map[string]string{
 	"Wreck":           "The hull holds the ship’s supplies.",
 	"Supply crate":    "Salvaged supplies are stored here.",
 	"Castaway":        "Eat fruit or a crab to heal.",
-	"Robber crab":     "Steals fruit or crab meat from crops, containers or your pack and carries it into the forest.",
+	"Robber crab":     "Steals fruit or crab meat from crops, containers or your inventory and carries it into the forest.",
 	"Rat":             "Follows the scent of food and compost.",
 }
 
@@ -428,12 +428,23 @@ func (g *Game) shorePanelDraw(dst *ebiten.Image, p palette) {
 			lines := shoreRecipeLines(b.Description, int(w)-12)
 			textHeight := float64(32 + 13*len(lines))
 			sz := max(0., min(w-6, h-textHeight))
-			view.Entity(dst, b.Art, x+(w-sz)/2, y+2, sz, sz, g.shoreStyle())
+			ty := y + h - textHeight + 8
+			if g.games.Robinson.Beach() {
+				sz = g.inlinePack().iconSize()
+				if textHeight+sz+8 > h {
+					lines = nil
+					textHeight = 32
+				}
+				top := y + max(2., (h-sz-textHeight-4)/2)
+				g.shoreItemIcon(dst, b.Product, x+w/2, top+sz/2, sz, 0)
+				ty = top + sz + 10
+			} else {
+				view.Entity(dst, b.Art, x+(w-sz)/2, y+2, sz, sz, g.shoreStyle())
+			}
 			ink := p.ink
 			if !g.shoreAvailable(k.index) {
 				ink = p.muted
 			}
-			ty := y + h - textHeight + 8
 			centered(dst, b.Name, x+w/2, ty, ink)
 			centered(dst, b.Cost, x+w/2, ty+14, p.a)
 			for n, s := range lines {
@@ -442,7 +453,7 @@ func (g *Game) shorePanelDraw(dst *ebiten.Image, p palette) {
 		}
 		hint := g.shoreTool.note
 		if hint == "" && g.games.Robinson.Beach() {
-			hint = "Shift: 5   Ctrl: all   Close pack to build."
+			hint = "Shift: 5   Ctrl: all   Close inventory to build."
 		}
 		if hint == "" {
 			if g.shoreTool.target > 0 {
@@ -550,7 +561,7 @@ func (g *Game) chooseShoreCard(n int) {
 			limit = 5
 		}
 		if count := c.QueueBuild(b.Product, limit); count > 0 {
-			g.shoreTool.note = fmt.Sprintf("Queued %d × %s. Close pack to build.", count, b.Name)
+			g.shoreTool.note = fmt.Sprintf("Queued %d × %s. Close inventory to build.", count, b.Name)
 			g.saveGames()
 		} else {
 			g.shoreTool.note = c.CraftIssue(b.Product)

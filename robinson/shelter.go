@@ -94,7 +94,7 @@ func (c *Camp) waveContacts() bool {
 					if !w.Foraging && w.Loot[n] == 0 {
 						if loot := takeFood(&c.Inventory); loot != 0 {
 							w.Loot[n] = loot
-							c.Last = "Robber crab stole " + Items[loot].Name + " from your pack"
+							c.Last = "Robber crab stole " + Items[loot].Name + " from your inventory"
 						}
 					}
 					hit = true

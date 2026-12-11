@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="92" viewBox="0 0 320 92">
+ <path fill="#583d29" d="M8 27 Q6 10 25 12 L291 8 Q314 9 309 25 L302 67 Q299 79 282 78 L50 78 21 92 27 77 Q10 78 15 61Z"/>
+ <path fill="#efcf92" d="M20 23 Q17 15 31 17 L290 13 Q303 13 300 23 L293 66 Q291 74 280 72 L47 72 26 83 33 71 24 71 Q15 70 21 60Z"/>
+ <path fill="#cf9e61" d="M9 24 Q8 10 24 13 L33 15 Q18 20 25 29 L21 61 Q15 72 23 75 L14 73 Q7 67 11 52Z M289 16 Q309 6 308 22 L299 64 292 68Z"/>
+ <text x="42" y="54" font-family="Liberation Serif" font-style="italic" font-weight="bold" font-size="34" fill="#422d20">You Are Here!</text>
+ <path fill="#765845" d="M251 60 Q254 27 283 20 Q284 39 268 49 L265 46 264 52Z"/><path fill="none" stroke="#f9e7b9" stroke-width="2" d="M250 62 Q264 39 279 25"/>
+</svg>

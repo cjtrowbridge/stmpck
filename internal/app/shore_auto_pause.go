@@ -54,7 +54,7 @@ func (g *Game) drawBuildQueue(dst *ebiten.Image, p palette, left, bottom int) {
 		centered(dst, compactNumber(float64(job.Count)), float64(x+23), float64(y+35), p.ink)
 	}
 	if c.BuildFrames == robinson.BuildDuration {
-		label(dst, "Make room in pack", left, bottom-48, p.ink)
+		label(dst, "Make room in inventory", left, bottom-48, p.ink)
 	}
 }
 func (g *Game) toggleShoreAutoPause() {

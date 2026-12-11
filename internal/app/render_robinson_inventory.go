@@ -172,7 +172,7 @@ func (g *Game) drawItemGrid(dst *ebiten.Image, p palette, r shoreGrid, side int)
 	ui := &g.shoreBag
 	v := g.gridStock(side)
 	page := min(ui.page[side], r.pages()-1)
-	name := "Pack"
+	name := "Inventory"
 	if side == 1 {
 		name = ui.open.Name()
 		if ui.title != "" {
@@ -201,27 +201,14 @@ func (g *Game) drawItemGrid(dst *ebiten.Image, p palette, r shoreGrid, side int)
 			continue
 		}
 		name := robinson.Items[item].Name
-		if item == robinson.Seeds || item == robinson.Compost {
-			size := float64(min(22, r.width/2, r.cell-4))
-			if r.cell >= 36 {
-				emoji(dst, shoreResourceIcons[item], x+w*.27, y+h*.32, size)
-				cardLine(dst, name, box.Min.X+3, box.Max.Y-5, r.width-6, p.ink)
-			} else {
-				emoji(dst, shoreResourceIcons[item], x+w*.23, y+h/2, size)
-			}
-			centered(dst, fmt.Sprint(count), x+w*.69, y+min(h*.50, 16), p.a)
-			continue
+		size := r.iconSize()
+		cy := y + h/2
+		if r.cell >= 36 {
+			cy = y + (h-13)/2
+			cardLine(dst, name, box.Min.X+3, box.Max.Y-4, r.width-6, p.ink)
 		}
-		if n, ok := robinson.RecipeFor(item); ok && r.cell >= 36 {
-			size := float64(min(r.cell-17, r.width/2))
-			view.Entity(dst, robinson.Blueprints[n].Art, x+2, y, size, size, g.shoreStyle())
-			centered(dst, fmt.Sprint(count), x+w*.76, y+size*.55, p.a)
-			cardLine(dst, name, int(x)+3, int(y+h)-5, int(w)-6, p.ink)
-			continue
-		}
-		ww := min(labelWidth(name), r.width-3)
-		cardLine(dst, name, box.Min.X+(r.width-ww)/2, box.Min.Y+r.cell/2-1, ww, p.a)
-		centered(dst, fmt.Sprint(count), x+w/2, y+h*.75, p.ink)
+		g.shoreItemIcon(dst, item, x+w*.31, cy, size, i%10)
+		centered(dst, fmt.Sprint(count), x+w*.73, cy, p.a)
 	}
 }
 func (g *Game) transferSlot(side, slot int, bulk bool) {
@@ -271,7 +258,7 @@ func (g *Game) takeContainer() {
 			g.Back()
 			g.saveGames()
 		} else {
-			ui.message = "Pack full"
+			ui.message = "Inventory full"
 		}
 		return
 	}
@@ -483,7 +470,7 @@ func (g *Game) drawPackTabs(dst *ebiten.Image, p palette) {
 }
 func (g *Game) craftSidebar() int {
 	if g.games.Robinson.Beach() && g.width > g.height {
-		return g.width * 2 / 5
+		return g.width / 2
 	}
 	return 0
 }
@@ -491,7 +478,7 @@ func (g *Game) craftSidebar() int {
 // Reserve separate space for each pane, even when the pack needs page controls.
 func (g *Game) recipeBottom() int {
 	if g.games.Robinson.Beach() && g.craftSidebar() == 0 {
-		return min(420, max(140, g.height/2))
+		return g.height / 2
 	}
 	return g.height - 36
 }
@@ -518,3 +505,5 @@ func (g *Game) equipShoreItem(n int) {
 		g.placeShore(target-1, n)
 	}
 }
+
+func (r shoreGrid) iconSize() float64 { return float64(max(1, min(r.width/2, r.cell-5, 32))) }

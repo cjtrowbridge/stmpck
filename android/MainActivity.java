@@ -46,6 +46,18 @@ public class MainActivity extends Activity {
         updater = new AppUpdater(this);
         Stmpckmobile.reportUpdateStatus("Check for a newer Android build.");
         Stmpckmobile.registerUpdater(new dev.cjtrowbridge.stmpck.stmpckmobile.Updater() {
+            @Override public boolean copyIslandSeed(String value) {
+                android.content.ClipboardManager clipboard = getSystemService(android.content.ClipboardManager.class);
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Island seed", value));
+                return true;
+            }
+            @Override public String pasteIslandSeed() {
+                android.content.ClipboardManager clipboard = getSystemService(android.content.ClipboardManager.class);
+                android.content.ClipData clip = clipboard.getPrimaryClip();
+                if (clip == null || clip.getItemCount() == 0) return "";
+                CharSequence text = clip.getItemAt(0).getText();
+                return text == null ? "" : text.toString();
+            }
             @Override public void openAlbum(String address) {
                 runOnUiThread(new Runnable() {
                     @Override public void run() {

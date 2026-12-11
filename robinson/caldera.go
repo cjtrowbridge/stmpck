@@ -16,7 +16,7 @@ type islandCell struct {
 	trailAge                     uint8
 	cone, bed, cut               float32
 	lava, river, old, pond, lake bool
-	basin, mainland              bool
+	basin, mainland, crag        bool
 	climate                      float32
 	growth                       uint16
 }
@@ -52,7 +52,7 @@ func appendPoint(line []image.Point, p image.Point) []image.Point {
 	return append(line, p)
 }
 func GenerateIsland(seed uint32) *Island {
-	s := &Island{Seed: seed, cells: make([]islandCell, IslandSize*IslandSize)}
+	s := &Island{Seed: seed, Places: make([]IslandPlace, PirateBase+1), cells: make([]islandCell, IslandSize*IslandSize)}
 	rng := rand.New(rand.NewPCG(uint64(seed), 73463))
 	phase := rng.Float64() * 2 * math.Pi
 	ridgePhase := float64(shoreHash(seed^512)) / 4294967295 * 2 * math.Pi
@@ -146,6 +146,7 @@ func GenerateIsland(seed uint32) *Island {
 	s.colonize()
 	s.markMainland()
 	s.makeTrails(beds, rng)
+	s.addLandmarks(rng)
 	return s
 }
 
@@ -188,6 +189,7 @@ func (s *Island) drainage(a float64, rng *rand.Rand) (old, wet []image.Point) {
 var fourNeighbors = [...]image.Point{{X: 1}, {X: -1}, {Y: 1}, {Y: -1}}
 
 func (s *Island) fillPond(p image.Point, rng *rand.Rand) {
+	s.ponds = append(s.ponds, p)
 	radius := 2.5 + 2*rng.Float64()
 	spill := math.Inf(1)
 	for i := 0; i < 32; i++ {

@@ -33,3 +33,9 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Catalog interaction and presentation refinements](catalog-refinements.md)
 
 - [Cozy Cottage refinements](../../cozy-cottage/plans/current/catalog-cozy-cottage.md)
+
+- [Choose and share an island seed](../../robinson/plans/current/island-seed.md)
+
+- [Mark island paths and pirate territory](../../robinson/plans/current/island-stops.md)
+
+- [Balance inventory and crafting and illustrate all ores](../../robinson/plans/current/inventory-icons.md)

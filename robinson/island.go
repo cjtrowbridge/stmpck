@@ -5,7 +5,16 @@ import (
 	"math"
 )
 
-const IslandStops = 12
+const IslandStops = 12 // Original stop IDs are stable for existing saves.
+const PirateBase = IslandStops
+const MaxIslandStops = 40
+
+func (c *Camp) IslandSeed() uint32 {
+	if c.IslandSeedOverride != nil {
+		return *c.IslandSeedOverride
+	}
+	return c.Wrack.Seed
+}
 
 type IslandPlace struct {
 	Name string
@@ -18,7 +27,8 @@ type IslandTrail struct {
 }
 type Island struct {
 	Seed               uint32
-	Places             [IslandStops]IslandPlace
+	Places             []IslandPlace
+	ponds, crossings   []image.Point
 	Trails             []IslandTrail
 	Outlets, GameLinks int
 	cells              []islandCell
@@ -36,10 +46,10 @@ func (s *Island) Trail(from, to int) (IslandTrail, bool) {
 	return IslandTrail{}, false
 }
 func (s *Island) Route(from, to int) []int {
-	if from == to || from < 0 || to < 0 || from >= IslandStops || to >= IslandStops {
+	if from == to || from < 0 || to < 0 || from >= len(s.Places) || to >= len(s.Places) {
 		return nil
 	}
-	var prev [IslandStops]int
+	prev := make([]int, len(s.Places))
 	for i := range prev {
 		prev[i] = -1
 	}
