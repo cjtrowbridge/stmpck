@@ -8,18 +8,67 @@ func (c *Camp) Beside(i int) bool {
 type Blueprint struct {
 	Action, Name, Art, Section, Cost, Description string
 	Tab                                           int
+	Product, Ingredient, Extra                    Item
 }
 
 var Blueprints = []Blueprint{
-	{"Build fence", "Fence", "fence", "Barriers", "1 timber", "Blocks a route through camp.", 0},
-	{"Build gate", "Gate", "gate", "Barriers", "1 timber", "Open for passage. Close to block the route.", 0},
-	{"Set box", "Bait box", "box", "Traps & snares", "1 bait", "Traps a crab for meat. Cook it to heal injuries or compost it for a larger fruit harvest.", 0},
-	{"Place chest", "Wooden chest", "salvage-crate", "Storage & processing", "1 chest or timber", "Holds 64 slots. Empty it to pick it up and place it elsewhere.", 1},
-	{"Build store", "Food store", "store", "Storage & processing", "1 timber", "Stores supplies in 64 slots. Crabs can raid stored fruit.", 1},
-	{"Compost crab", "Compost pile", "pile", "Storage & processing", "1 meat", "Turns crab meat into compost. A maturing pile attracts rats.", 1},
-	{"Sow fruit", "Fruit bed", "crop", "Planting", "1 seed", "Grows fruit to eat or plant.", 1},
-	{"Plant + feed", "Fed sapling", "sprout", "Planting", "Fruit + compost", "Grows timber faster and unlocks the nursery.", 1},
-	{"Plant tree", "Timber tree", "tree", "Planting", "1 fruit", "Yields two timber when fully grown.", 1},
+	{"Build fence", "Fence", "fence", "Barriers", "1 timber", "Blocks a route through camp.", 0, FenceItem, Timber, ItemCount},
+	{"Build gate", "Gate", "gate", "Barriers", "1 timber", "Open for passage. Close to block the route.", 0, GateItem, Timber, ItemCount},
+	{"Set box", "Bait box", "box", "Traps & snares", "1 bait", "Traps a crab for meat. Cook it to heal injuries or compost it for a larger fruit harvest.", 0, BaitBoxItem, Bait, ItemCount},
+	{"Place chest", "Wooden chest", "salvage-crate", "Storage & processing", "1 timber", "Holds 64 slots. Empty it to pick it up and place it elsewhere.", 1, WoodenChest, Timber, ItemCount},
+	{"Build store", "Food store", "store", "Storage & processing", "1 timber", "Stores supplies in 64 slots. Crabs can raid stored fruit.", 1, FoodStoreItem, Timber, ItemCount},
+	{"Compost crab", "Compost pile", "pile", "Storage & processing", "1 meat", "Turns crab meat into compost. A maturing pile attracts rats.", 1, PileItem, CrabMeat, ItemCount},
+	{"Sow fruit", "Fruit bed", "crop", "Planting", "1 seed", "Grows fruit to eat or plant.", 1, BedItem, Seeds, ItemCount},
+	{"Plant + feed", "Fed sapling", "sprout", "Planting", "Fruit + compost", "Grows timber faster and unlocks the nursery.", 1, FedSapling, Fruit, Compost},
+	{"Plant tree", "Timber tree", "tree", "Planting", "1 fruit", "Yields two timber when fully grown.", 1, TimberSapling, Fruit, ItemCount},
+}
+
+func RecipeFor(item Item) (int, bool) {
+	for n, b := range Blueprints {
+		if b.Product == item {
+			return n, true
+		}
+	}
+	return 0, false
+}
+
+// Price the output against the space left after consuming its ingredients.
+func (c *Camp) craftResult(item Item) (Inventory, string) {
+	pack := c.Inventory
+	n, ok := RecipeFor(item)
+	if !c.Beach() || !ok || c.Hearts == 0 {
+		return pack, "Crafting unavailable"
+	}
+	b := Blueprints[n]
+	if (item == FedSapling || item == TimberSapling) && !c.Harvested {
+		return pack, "Harvest fruit first"
+	}
+	if item == TimberSapling && !c.Nursery {
+		return pack, "Grow a fed sapling first"
+	}
+	for _, input := range [...]Item{b.Ingredient, b.Extra} {
+		if input == ItemCount {
+			continue
+		}
+		if pack.Quantity(input) < 1 {
+			return c.Inventory, "Needs " + b.Cost
+		}
+		*pack.count(input)--
+	}
+	if pack.room(item, PackSlots) == 0 {
+		return c.Inventory, "Pack full"
+	}
+	*pack.count(item)++
+	return pack, ""
+}
+func (c *Camp) CraftIssue(item Item) string { _, issue := c.craftResult(item); return issue }
+func (c *Camp) Craft(item Item) bool {
+	pack, issue := c.craftResult(item)
+	if issue != "" {
+		return false
+	}
+	c.Inventory = pack
+	return true
 }
 
 func (c *Camp) FreeBuildingSite(i int) bool {
@@ -32,6 +81,9 @@ func (c *Camp) FreeBuildingSite(i int) bool {
 func (c *Camp) CanBuild(i int, b Blueprint) bool {
 	if !c.FreeBuildingSite(i) {
 		return false
+	}
+	if c.Beach() {
+		return c.Hearts > 0 && c.Quantity(b.Product) > 0
 	}
 	for _, a := range c.Actions(i) {
 		if a == b.Action {

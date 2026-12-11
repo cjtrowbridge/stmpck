@@ -2,7 +2,10 @@ package robinson
 
 // Inventory is automatically packed by item type. The embedded personal stock
 // preserves the original JSON keys and is also the stock used by recipes.
-type Inventory struct{ Seed, Bait, Fruit, Meals, Meat, Compost, Wood, Chests int }
+type Inventory struct {
+	Seed, Bait, Fruit, Meals, Meat, Compost, Wood, Chests int
+	Crafted                                               [ItemCount - FenceItem]int `json:",omitzero"`
+}
 type Item int
 
 const (
@@ -14,6 +17,14 @@ const (
 	Compost
 	Timber
 	WoodenChest
+	FenceItem
+	GateItem
+	BaitBoxItem
+	FoodStoreItem
+	PileItem
+	BedItem
+	FedSapling
+	TimberSapling
 	ItemCount
 )
 
@@ -23,6 +34,7 @@ var Items = [...]struct {
 }{
 	{"Seed", 100}, {"Bait", 100}, {"Fruit", 50}, {"Meal", 10},
 	{"Crab meat", 20}, {"Compost", 100}, {"Timber", 100}, {"Wooden chest", 10},
+	{"Fence", 100}, {"Gate", 50}, {"Bait box", 20}, {"Food store", 10}, {"Compost pile", 20}, {"Fruit bed", 50}, {"Fed sapling", 50}, {"Timber sapling", 50},
 }
 
 const PackSlots = 64
@@ -58,6 +70,9 @@ func (k Container) Slots() int {
 }
 
 func (v *Inventory) count(i Item) *int {
+	if i >= FenceItem && i < ItemCount {
+		return &v.Crafted[i-FenceItem]
+	}
 	switch i {
 	case Seeds:
 		return &v.Seed

@@ -268,7 +268,7 @@ func TestBeachClockAndOrders(t *testing.T) {
 			t.Fatalf("built tile %d", i)
 		}
 	}
-	if !c.Apply(c.WreckTile(), "Salvage") || !c.Apply(c.Player+1, "Sow fruit") || c.Turn != 0 {
+	if !c.Apply(c.WreckTile(), "Salvage") || !c.Craft(BedItem) || !c.Apply(c.Player+1, "Sow fruit") || c.Turn != 0 {
 		t.Fatal("starting actions")
 	}
 	dest := c.Player + 3
@@ -306,6 +306,11 @@ func TestBuildFromBareBeach(t *testing.T) {
 	c := New()
 	use := func(i int, a string) {
 		t.Helper()
+		for _, b := range Blueprints {
+			if a == b.Action && !c.Craft(b.Product) {
+				t.Fatalf("craft %s", b.Name)
+			}
+		}
 		if !c.Apply(i, a) {
 			t.Fatalf("%s at %d: %v", a, i, c.Actions(i))
 		}
@@ -338,6 +343,9 @@ func TestBuildFromBareBeach(t *testing.T) {
 	seconds(45)
 	travel(home + 3)
 	use(c.Player+1, "Collect")
+	for c.looseWood(c.Player + c.Cols()) {
+		use(c.Player+c.Cols(), "Gather driftwood")
+	}
 	use(c.Player+c.Cols(), "Compost crab")
 	seconds(4)
 	use(c.Player+c.Cols(), "Take compost")
@@ -370,7 +378,7 @@ func TestOrderReturnsToWreck(t *testing.T) {
 	}
 	c.Wood = 1
 	i := c.Player + c.Cols()
-	if !c.Apply(i, "Build store") || c.Terrain(i) != "store" || c.Wood != 0 {
+	if !c.Craft(FoodStoreItem) || !c.Apply(i, "Build store") || c.Terrain(i) != "store" || c.Wood != 0 {
 		t.Fatal("build store")
 	}
 }

@@ -306,16 +306,23 @@ func (c *Camp) actions(i int) []string {
 	if c.Near(c.Player, i) {
 		a = append(a, "Walk")
 	}
-	if c.Beach() && c.Seed > 0 {
-		a = append(a, "Sow fruit")
+	if c.Beach() {
+		if c.FreeBuildingSite(i) {
+			for _, b := range Blueprints {
+				if c.Quantity(b.Product) > 0 {
+					a = append(a, b.Action)
+				}
+			}
+		}
+		return a
 	}
-	if (c.Beach() || c.Box < 0) && c.Bait > 0 {
+	if c.Box < 0 && c.Bait > 0 {
 		a = append(a, "Set box")
 	}
-	if c.Meat > 0 && (c.Beach() || c.Pile < 0) {
+	if c.Meat > 0 && c.Pile < 0 {
 		a = append(a, "Compost crab")
 	}
-	if (c.Beach() || c.Tree < 0) && c.Harvested && c.Fruit > 0 {
+	if c.Tree < 0 && c.Harvested && c.Fruit > 0 {
 		if c.Nursery {
 			a = append(a, "Plant tree")
 		}
@@ -323,18 +330,10 @@ func (c *Camp) actions(i int) []string {
 			a = append(a, "Plant + feed")
 		}
 	}
-	if c.Beach() && (c.Chests > 0 || c.Wood > 0) {
-		a = append(a, "Place chest")
-	}
 	if c.Wood > 0 {
 		a = append(a, "Build fence")
-		if c.Beach() {
-			a = append(a, "Build gate")
-		}
-		if c.Beach() {
-			a = append(a, "Build store")
-		}
 	}
+
 	return a
 }
 func (c *Camp) Interactions(i int) []string {
@@ -373,6 +372,20 @@ func (c *Camp) act(i int, a string) {
 	}
 	c.CastawayPose.start(c.Player, i, c.Cols(), pose)
 	site := c.structure(i)
+	for _, b := range Blueprints {
+		if b.Action != a {
+			continue
+		}
+		if c.Beach() && site.Kind == "" {
+			*c.Inventory.count(b.Product)--
+		} else {
+			*c.Inventory.count(b.Ingredient)--
+			if b.Extra != ItemCount {
+				*c.Inventory.count(b.Extra)--
+			}
+		}
+		break
+	}
 	switch a {
 	case "Lift chest":
 		if i == c.site(Wreck) {
@@ -382,11 +395,6 @@ func (c *Camp) act(i int, a string) {
 		}
 		c.Chests++
 	case "Place chest":
-		if c.Chests > 0 {
-			c.Chests--
-		} else {
-			c.Wood--
-		}
 		c.putSite(i, Structure{Kind: "chest", Stock: new(Inventory)})
 	case "Reclaim fence":
 		c.BeachFence[i/64] &^= 1 << uint(i%64)
@@ -438,7 +446,6 @@ func (c *Camp) act(i int, a string) {
 			c.WaveDue = c.Turn + 4
 		}
 		site.Kind = "bed"
-		c.Seed--
 		site.Due = c.Turn + 4
 		c.putSite(i, site)
 	case "Harvest":
@@ -474,7 +481,9 @@ func (c *Camp) act(i int, a string) {
 		}
 	case "Set box", "Bait box":
 		c.putSite(i, Structure{Kind: "box", Active: true})
-		c.Bait--
+		if a == "Bait box" {
+			c.Bait--
+		}
 	case "Move box":
 		if site.Active {
 			c.Bait++
@@ -487,7 +496,6 @@ func (c *Camp) act(i int, a string) {
 		site.Yield = 0
 		c.putSite(i, site)
 	case "Compost crab":
-		c.Meat--
 		c.putSite(i, Structure{Kind: "pile", Due: c.Turn + 3})
 		if c.Rat < 0 {
 			c.RatFrom = 0
@@ -501,10 +509,8 @@ func (c *Camp) act(i int, a string) {
 		c.putSite(i, site)
 		c.Compost--
 	case "Plant tree", "Plant + feed":
-		c.Fruit--
 		sapling := Structure{Kind: "tree", Due: c.Turn + 8}
 		if a == "Plant + feed" {
-			c.Compost--
 			c.Nursery = true
 			sapling.Due -= 2
 		}
@@ -514,13 +520,10 @@ func (c *Camp) act(i int, a string) {
 		c.removeSite(i, site)
 		c.Wood += 2
 	case "Build gate":
-		c.Wood--
 		c.putSite(i, Structure{Kind: "gate"})
 	case "Build store":
-		c.Wood--
 		c.putSite(i, Structure{Kind: "store"})
 	case "Build fence":
-		c.Wood--
 		if c.Beach() {
 			c.BeachFence[i/64] |= 1 << uint(i%64)
 		} else {
@@ -751,6 +754,11 @@ func (c *Camp) Valid() bool {
 			return false
 		}
 	}
+	for _, n := range c.Crafted {
+		if n < 0 || n > PackSlots*100 {
+			return false
+		}
+	}
 	return c.Ripe <= 3 && len(c.Last) <= 80 && !(c.Armed && c.Catch != 0) && (c.Box >= 0 || (!c.Armed && c.Catch == 0))
 }
 
@@ -761,10 +769,12 @@ func (c *Camp) Demonstrate(turn int) {
 		// The first planting starts the approaching wave.
 		c.Apply(BeachWreck, "Salvage")
 	case 3:
+		c.Craft(BedItem)
 		c.Apply(c.Player+1, "Sow fruit")
 	case 5:
 		c.Apply(c.Player-1, "Walk")
 	case 7:
+		c.Craft(BaitBoxItem)
 		c.Apply(c.Player+c.Cols(), "Set box")
 	case 16:
 		c.Apply(c.Player+1, "Walk")

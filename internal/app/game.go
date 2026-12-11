@@ -483,6 +483,15 @@ func (g *Game) Update() error {
 		if g.gesture == "cottage-place" && g.cottageInside() {
 			g.placeCottage(fx, fy)
 		}
+		if g.gesture == "shore-paint" {
+			g.paintShore(x, y)
+			if !held {
+				g.pressed = false
+				g.shoreTool.paintTile = 0
+			}
+			g.lx, g.ly = fx, fy
+			return nil
+		}
 		if g.gesture == "shore-map" && g.travel >= 8 {
 			g.gesture = "shore-pan"
 			g.shoreTool.tapped = time.Time{}
@@ -666,6 +675,10 @@ func (g *Game) begin(x, y float64) {
 		if u >= 0 && u < 1 && v >= 0 && v < 1 {
 			if g.Selected == play.RobinsonID && !g.paused && !g.restartConfirm && !g.shoreButtonAt(int(x), int(y)) && g.shoreResourceAt(int(x), int(y)) == robinson.ItemCount {
 				g.gesture = "shore-map"
+				if g.shoreTool.blueprint > 0 && g.games.Robinson.Beach() {
+					g.gesture = "shore-paint"
+					g.shoreTool.paintTile = 0
+				}
 				if g.touch && image.Pt(int(x), int(y)).In(g.shoreStick()) {
 					g.gesture = "shore-stick"
 				}

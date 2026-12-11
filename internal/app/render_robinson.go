@@ -67,8 +67,11 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 		msg = g.statusText()
 	}
 	if c.Hearts > 0 && c.Wave.Opening == robinson.AwaitPlant && g.shoreTool.blueprint == 0 {
-		msg = "Plant fruit seeds for food"
-		if c.Seed == 0 {
+		msg = "Craft a fruit bed and plant it for food"
+		if c.Quantity(robinson.BedItem) > 0 {
+			msg = "Place your fruit bed to grow food"
+		}
+		if c.Seed == 0 && c.Quantity(robinson.BedItem) == 0 {
 			msg = "Take seeds from the wreck to grow food"
 			if c.Wrack.BrokeAt != 0 {
 				msg = "Take seeds from the crate to grow food"
@@ -187,7 +190,7 @@ func (g *Game) drawShoreResources(dst *ebiten.Image, stock robinson.Inventory, x
 	if hud.text[0] == "" || hud.stock != stock {
 		hud.stock = stock
 		hud.width = 0
-		for i := robinson.Item(0); i < robinson.ItemCount; i++ {
+		for _, i := range shoreItemOrder {
 			hud.text[i] = compactNumber(float64(stock.Quantity(i)))
 			hud.width = max(hud.width, labelWidth(hud.text[i]))
 		}

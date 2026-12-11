@@ -54,6 +54,11 @@ func TestShoreDirectPlay(t *testing.T) {
 				break
 			}
 		}
+		if c.Plot != 0 || c.Quantity(robinson.BedItem) != 1 || c.Seed != 0 {
+			t.Fatal("craft before placement")
+		}
+		g.setPackTab(0)
+		g.transferSlot(0, 1, false)
 		if c.Plot != c.Player+2 || c.Seed != 0 {
 			t.Fatal("sow")
 		}

@@ -141,6 +141,11 @@ func (g *Game) mapZoomInput() bool {
 			g.cottageView = cottageCamera{}
 		}
 	}
+	if shore {
+		if _, _, painting := g.shorePaintTouches(); painting {
+			return false
+		}
+	}
 	ids := ebiten.AppendTouchIDs(nil)
 	if ui.pinching && len(ids) < 2 {
 		if len(ids) == 0 {

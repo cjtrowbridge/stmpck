@@ -19,7 +19,7 @@ func TestFirstWaveAndReplant(t *testing.T) {
 	}
 	bed := c.Player + 1
 	c.Seed = 1
-	if !c.Apply(bed, "Sow fruit") {
+	if !c.Craft(BedItem) || !c.Apply(bed, "Sow fruit") {
 		t.Fatal("first crop")
 	}
 	tick(3)

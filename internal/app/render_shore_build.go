@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"math"
@@ -27,6 +28,7 @@ type shoreTools struct {
 	note                              string
 	build                             bool
 	tab, target, blueprint, selection int // Target and blueprint are stored plus one; zero means none.
+	paintTile                         int // Previous tile plus one during a held stroke.
 	tapTile                           int
 	tapped                            time.Time
 }
@@ -54,6 +56,9 @@ func (g *Game) shoreStick() image.Rectangle { return image.Rect(6, g.height-70, 
 func (g *Game) openShoreBuild(tile int) {
 	g.shoreMenu = false
 	g.shoreTool = shoreTools{build: true, target: tile + 1}
+	if g.games.Robinson.Beach() {
+		g.shoreBag = shoreInventoryUI{open: robinson.PersonalPack}
+	}
 	g.pressed = false
 }
 func (g *Game) shoreStyle() int {
@@ -117,7 +122,9 @@ func (g *Game) shoreOverlay(dst *ebiten.Image, p palette) {
 	if n := g.shoreTool.blueprint; n > 0 {
 		b := robinson.Blueprints[n-1]
 		i := g.shoreTile(float64(mx), float64(my))
-		if g.touch || g.shoreTool.keyboardTarget {
+		if g.touch && g.shoreTool.paintTile > 0 {
+			i = g.shoreTool.paintTile - 1
+		} else if g.touch || g.shoreTool.keyboardTarget {
 			i = g.cursor
 		}
 		if i >= 0 {
@@ -216,7 +223,13 @@ func (g *Game) placeShore(i, n int) bool {
 		c.Last = "Choose free ground within the green outline"
 		return false
 	}
-	g.shoreTool = shoreTools{}
+	remaining := c.Quantity(b.Product)
+	if c.Beach() && remaining > 0 {
+		c.Last = fmt.Sprintf("%s ×%d", b.Name, remaining)
+	} else {
+		g.shoreTool = shoreTools{}
+		c.Last = b.Name + " placed"
+	}
 	g.cursor = i
 	g.saveGames()
 	return true
@@ -224,6 +237,9 @@ func (g *Game) placeShore(i, n int) bool {
 func (g *Game) shoreAvailable(n int) bool {
 	c := &g.games.Robinson
 	b := robinson.Blueprints[n]
+	if c.Beach() {
+		return c.CraftIssue(b.Product) == ""
+	}
 	if g.shoreTool.target > 0 {
 		return c.CanBuild(g.shoreTool.target-1, b)
 	}
@@ -243,13 +259,17 @@ type shoreCard struct {
 	heading bool
 }
 
+func (g *Game) shortShoreRecipes() bool {
+	return g.height < 310 || g.craftSidebar() > 0 && g.height < 434
+}
 func (g *Game) shoreCards() []shoreCard {
 	var cards []shoreCard
-	w := min(760, g.width-16)
-	left := (g.width - w) / 2
+	area := g.width - g.craftSidebar()
+	w := min(760, area-16)
+	left := (area - w) / 2
 	top := 86
 	ch := min(148, max(42, (g.height-top-68)/2))
-	short := g.height < 310
+	short := g.shortShoreRecipes()
 	if short {
 		ch = max(48, g.height-top-38)
 	}
@@ -341,15 +361,19 @@ func (g *Game) shorePanelDraw(dst *ebiten.Image, p palette) {
 	dst.Fill(p.background)
 	mid := float64(g.width) / 2
 	if g.shoreTool.build {
-		label(dst, "Build", 12, 24, p.ink)
-		for i, title := range []string{"Fortifications", "Settlement"} {
-			x := float64(i) * mid
-			bg := p.panel
-			if i == g.shoreTool.tab {
-				bg = p.edge
+		if g.games.Robinson.Beach() {
+			g.drawPackTabs(dst, p, g.shoreTool.tab+1)
+		} else {
+			label(dst, "Build", 12, 24, p.ink)
+			for i, title := range []string{"Fortifications", "Settlement"} {
+				x := float64(i) * mid
+				bg := p.panel
+				if i == g.shoreTool.tab {
+					bg = p.edge
+				}
+				rect(dst, x+4, 34, mid-8, 28, bg)
+				centered(dst, title, x+mid/2, 48, p.ink)
 			}
-			rect(dst, x+4, 34, mid-8, 28, bg)
-			centered(dst, title, x+mid/2, 48, p.ink)
 		}
 		for j, k := range g.shoreCards() {
 			b := robinson.Blueprints[k.index]
@@ -380,6 +404,9 @@ func (g *Game) shorePanelDraw(dst *ebiten.Image, p palette) {
 			}
 		}
 		hint := g.shoreTool.note
+		if hint == "" && g.games.Robinson.Beach() {
+			hint = "Craft here. Select a finished item in Pack."
+		}
 		if hint == "" {
 			if g.shoreTool.target > 0 {
 				hint = "Choose what to build on this tile"
@@ -387,7 +414,7 @@ func (g *Game) shorePanelDraw(dst *ebiten.Image, p palette) {
 				hint = "Choose a plan, then a neighboring tile"
 			}
 		}
-		if g.height < 310 {
+		if g.shortShoreRecipes() {
 			next := []string{"Traps & snares", "Barriers"}
 			if g.shoreTool.tab == 1 {
 				next = []string{"Planting", "Storage & processing"}
@@ -471,9 +498,19 @@ func (g *Game) entityButton(j int) image.Rectangle {
 	return image.Rect(panel.Min.X+10, y, panel.Max.X-10, y+h-3)
 }
 func (g *Game) chooseShoreCard(n int) {
+	c := &g.games.Robinson
+	b := robinson.Blueprints[n]
+	if c.Beach() {
+		if c.Craft(b.Product) {
+			g.shoreTool.note = fmt.Sprintf("Crafted %s · %d in pack", b.Name, c.Quantity(b.Product))
+			g.saveGames()
+		} else {
+			g.shoreTool.note = c.CraftIssue(b.Product)
+		}
+		return
+	}
+
 	if !g.shoreAvailable(n) {
-		c := &g.games.Robinson
-		b := robinson.Blueprints[n]
 		hint := "Needs " + b.Cost + " and free ground"
 		switch {
 		case g.shoreTool.target > 0 && !c.FreeBuildingSite(g.shoreTool.target-1):
@@ -527,13 +564,13 @@ func (g *Game) shorePanelInput() {
 		}
 	}
 	build := g.shoreTool.build
-	if build && (inpututil.IsKeyJustPressed(ebiten.KeyTab) || inpututil.IsKeyJustPressed(ebiten.KeyArrowLeft) || inpututil.IsKeyJustPressed(ebiten.KeyArrowRight)) {
+	if build && !g.games.Robinson.Beach() && (inpututil.IsKeyJustPressed(ebiten.KeyTab) || inpututil.IsKeyJustPressed(ebiten.KeyArrowLeft) || inpututil.IsKeyJustPressed(ebiten.KeyArrowRight)) {
 		g.shoreTool.shortSection = 0
 		g.shoreTool.tab = 1 - g.shoreTool.tab
 		g.shoreTool.selection = 0
 		g.shoreTool.note = ""
 	}
-	if build && g.height < 310 && (inpututil.IsKeyJustPressed(ebiten.KeyPageDown) || inpututil.IsKeyJustPressed(ebiten.KeyPageUp)) {
+	if build && g.shortShoreRecipes() && (inpututil.IsKeyJustPressed(ebiten.KeyPageDown) || inpututil.IsKeyJustPressed(ebiten.KeyPageUp)) {
 		g.shoreTool.shortSection = 1 - g.shoreTool.shortSection
 		g.shoreTool.selection = 0
 		g.shoreTool.note = ""
@@ -580,13 +617,13 @@ func (g *Game) shorePanelInput() {
 		return
 	}
 	if build {
-		if g.height < 310 && y >= g.height-36 && x >= g.width-176 {
+		if g.shortShoreRecipes() && y >= g.height-36 && x >= g.width-176 {
 			g.shoreTool.shortSection = 1 - g.shoreTool.shortSection
 			g.shoreTool.selection = 0
 			g.shoreTool.note = ""
 			return
 		}
-		if y >= 34 && y <= 62 {
+		if !g.games.Robinson.Beach() && y >= 34 && y <= 62 {
 			g.shoreTool.shortSection = 0
 			g.shoreTool.tab = min(1, max(0, x*2/g.width))
 			g.shoreTool.selection = 0
@@ -608,4 +645,52 @@ func (g *Game) shorePanelInput() {
 			}
 		}
 	}
+}
+
+// A stroke follows map tiles even while the camera tracks the walking castaway.
+// Sample skipped tiles on a fast drag, and debit only successful placements.
+func (g *Game) paintShore(x, y int) {
+	ui := &g.shoreTool
+	if ui.blueprint == 0 {
+		return
+	}
+	tile := g.shoreTile(float64(x), float64(y))
+	if tile < 0 || g.shoreButtonAt(x, y) || g.shoreResourceAt(x, y) != robinson.ItemCount || g.touch && image.Pt(x, y).In(g.shoreStick()) {
+		ui.paintTile = 0
+		return
+	}
+	from := tile
+	if ui.paintTile > 0 {
+		from = ui.paintTile - 1
+	}
+	ui.paintTile = tile + 1
+	width := g.games.Robinson.Cols()
+	dx, dy := tile%width-from%width, tile/width-from/width
+	steps := max(1, int(math.Abs(float64(dx))), int(math.Abs(float64(dy))))
+	for j := 1; j <= steps && ui.blueprint > 0; j++ {
+		at := from + int(math.Round(float64(dx*j)/float64(steps))) + width*int(math.Round(float64(dy*j)/float64(steps)))
+		if g.games.Robinson.CanBuild(at, robinson.Blueprints[ui.blueprint-1]) {
+			g.placeShore(at, ui.blueprint-1)
+		}
+	}
+}
+
+// A second finger can steer with the walking pad while the first paints, or vice versa.
+func (g *Game) shorePaintTouches() (stick, mapPoint image.Point, ok bool) {
+	if g.shoreTool.blueprint == 0 || !g.touch || !g.pressed || (g.gesture != "shore-stick" && g.gesture != "shore-paint") {
+		return
+	}
+	ids := ebiten.AppendTouchIDs(nil)
+	if len(ids) != 2 {
+		return
+	}
+	a := image.Pt(g.local(ebiten.TouchPosition(ids[0])))
+	b := image.Pt(g.local(ebiten.TouchPosition(ids[1])))
+	if a.In(g.shoreStick()) == b.In(g.shoreStick()) {
+		return
+	}
+	if a.In(g.shoreStick()) {
+		return a, b, true
+	}
+	return b, a, true
 }

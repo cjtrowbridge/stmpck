@@ -2,6 +2,7 @@ package app
 
 import (
 	cottage "ebe-boilerplate/cozy-cottage"
+	"ebe-boilerplate/robinson"
 	"fmt"
 	"image"
 	"math"
@@ -82,6 +83,9 @@ func (g *Game) pauseGame() {
 }
 func (g *Game) Back() {
 	if g.shoreBag.open != 0 {
+		if g.shoreBag.open == robinson.PersonalPack {
+			g.shoreTool = shoreTools{}
+		}
 		g.shoreBag = shoreInventoryUI{}
 		g.pressed = false
 		return

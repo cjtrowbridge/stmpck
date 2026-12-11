@@ -453,7 +453,18 @@ func (g *Game) updateExpansion() bool {
 					dx, dy = 0, 0
 				}
 			}
+			stick, paint, paired := g.shorePaintTouches()
+			if paired {
+				pad := g.shoreStick()
+				dx, dy = float64(stick.X-pad.Min.X-pad.Dx()/2), float64(stick.Y-pad.Min.Y-pad.Dy()/2)
+				if math.Hypot(dx, dy) < 5 {
+					dx, dy = 0, 0
+				}
+			}
 			moving = c.Walk(dx, dy)
+			if paired {
+				g.paintShore(paint.X, paint.Y)
+			}
 			if moving {
 				g.shoreTool.tapped = time.Time{}
 				g.shoreTool.keyboardTarget = false

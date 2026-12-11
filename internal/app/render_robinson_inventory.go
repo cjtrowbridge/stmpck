@@ -2,6 +2,7 @@ package app
 
 import (
 	"ebe-boilerplate/robinson"
+	"ebe-boilerplate/robinson/view"
 	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -59,6 +60,10 @@ func (g *Game) inventoryGrid(side int) shoreGrid {
 	top, bottom := 48, g.height-62
 	x, y, w, h := 8, top, g.width-16, bottom-top
 	if g.shoreBag.open == robinson.PersonalPack {
+		if g.games.Robinson.Beach() {
+			y += 32
+			h -= 32
+		}
 		w = min(w, 8*60)
 		x = (g.width - w) / 2
 	} else if g.width >= 600 && g.width > g.height {
@@ -102,51 +107,33 @@ func (g *Game) inventorySlot(side, slot int) (robinson.Item, int) {
 func (g *Game) drawInventory(dst *ebiten.Image, p palette) {
 	dst.Fill(p.background)
 	ui := &g.shoreBag
-	label(dst, "Inventory", 12, 27, p.ink)
+	combined := ui.open == robinson.PersonalPack && g.games.Robinson.Beach()
+	if combined && g.shoreTool.build {
+		g.shorePanelDraw(dst, p)
+		if r, ok := g.inlinePack(); ok {
+			g.drawItemGrid(dst, p, r, 0)
+		}
+		return
+	}
+	if combined {
+		g.drawPackTabs(dst, p, 0)
+	} else {
+		label(dst, "Inventory", 12, 27, p.ink)
+	}
 	centered(dst, "Close", float64(g.width-37), 24, p.ink)
 	for side := 0; side < 2; side++ {
 		if side == 1 && ui.open == robinson.PersonalPack {
 			break
 		}
 		r := g.inventoryGrid(side)
-		v := g.gridStock(side)
-		page := min(ui.page[side], r.pages()-1)
-		name := "Pack"
-		if side == 1 {
-			name = ui.open.Name()
-			if ui.title != "" {
-				name = ui.title
-			}
-		}
-		label(dst, fmt.Sprintf("%s  %d/%d", name, v.Used(), r.total*8), r.x, r.y-12, p.ink)
-		if r.pages() > 1 {
-			label(dst, fmt.Sprintf("<  %d/%d  >", page+1, r.pages()), r.x+r.width*8-76, r.y-12, p.a)
-		}
-		for n := 0; n < r.rows*8; n++ {
-			i := page*r.rows*8 + n
-			if i >= r.total*8 {
-				break
-			}
-			box := r.slotRect(n)
-			x, y, w, h := float64(box.Min.X), float64(box.Min.Y), float64(box.Dx()), float64(box.Dy())
-			bg := p.edge
-			if ui.side == side && ui.slot == i {
-				bg = p.a
-			}
-			rect(dst, x, y, w-1, h-1, bg)
-			rect(dst, x+1, y+1, w-3, h-3, p.panel)
-			item, count := g.inventorySlot(side, i)
-			if count == 0 {
-				continue
-			}
-			name := robinson.Items[item].Name
-			ww := min(labelWidth(name), r.width-3)
-			cardLine(dst, name, box.Min.X+(r.width-ww)/2, box.Min.Y+r.cell/2-1, ww, p.a)
-			centered(dst, fmt.Sprint(count), x+w/2, y+h*.75, p.ink)
-		}
+		g.drawItemGrid(dst, p, r, side)
 	}
 	if ui.open == robinson.PersonalPack {
-		centered(dst, "Paused", float64(g.width)/2, float64(g.height-28), p.muted)
+		hint := "Paused"
+		if combined {
+			hint = "Select a crafted item to place it"
+		}
+		centered(dst, hint, float64(g.width)/2, float64(g.height-28), p.muted)
 		return
 	}
 	hint := ui.message
@@ -170,10 +157,67 @@ func (g *Game) drawInventory(dst *ebiten.Image, p palette) {
 		centered(dst, title, x+w/2, float64(g.height-21), p.ink)
 	}
 }
+func (g *Game) drawItemGrid(dst *ebiten.Image, p palette, r shoreGrid, side int) {
+	ui := &g.shoreBag
+	v := g.gridStock(side)
+	page := min(ui.page[side], r.pages()-1)
+	name := "Pack"
+	if side == 1 {
+		name = ui.open.Name()
+		if ui.title != "" {
+			name = ui.title
+		}
+	}
+	label(dst, fmt.Sprintf("%s  %d/%d", name, v.Used(), r.total*8), r.x, r.y-12, p.ink)
+	if r.pages() > 1 {
+		label(dst, fmt.Sprintf("<  %d/%d  >", page+1, r.pages()), r.x+r.width*8-76, r.y-12, p.a)
+	}
+	for n := 0; n < r.rows*8; n++ {
+		i := page*r.rows*8 + n
+		if i >= r.total*8 {
+			break
+		}
+		box := r.slotRect(n)
+		x, y, w, h := float64(box.Min.X), float64(box.Min.Y), float64(box.Dx()), float64(box.Dy())
+		bg := p.edge
+		if ui.side == side && ui.slot == i {
+			bg = p.a
+		}
+		rect(dst, x, y, w-1, h-1, bg)
+		rect(dst, x+1, y+1, w-3, h-3, p.panel)
+		item, count := g.inventorySlot(side, i)
+		if count == 0 {
+			continue
+		}
+		name := robinson.Items[item].Name
+		if n, ok := robinson.RecipeFor(item); ok && r.cell >= 36 {
+			size := float64(min(r.cell-17, r.width/2))
+			view.Entity(dst, robinson.Blueprints[n].Art, x+2, y, size, size, g.shoreStyle())
+			centered(dst, fmt.Sprint(count), x+w*.76, y+size*.55, p.a)
+			cardLine(dst, name, int(x)+3, int(y+h)-5, int(w)-6, p.ink)
+			continue
+		}
+		ww := min(labelWidth(name), r.width-3)
+		cardLine(dst, name, box.Min.X+(r.width-ww)/2, box.Min.Y+r.cell/2-1, ww, p.a)
+		centered(dst, fmt.Sprint(count), x+w/2, y+h*.75, p.ink)
+	}
+}
 func (g *Game) transferSlot(side, slot int, bulk bool) {
 	ui := &g.shoreBag
 	ui.side, ui.slot = side, slot
 	if ui.open == robinson.PersonalPack {
+		item, count := g.inventorySlot(0, slot)
+		n, ok := robinson.RecipeFor(item)
+		if g.games.Robinson.Beach() && ok && count > 0 {
+			target := g.shoreTool.target
+			g.shoreBag = shoreInventoryUI{}
+			g.shoreTool = shoreTools{blueprint: n + 1}
+			g.cursor = g.games.Robinson.Player
+			g.games.Robinson.Last = fmt.Sprintf("%s ×%d · click or drag to place", robinson.Items[item].Name, g.games.Robinson.Quantity(item))
+			if target > 0 {
+				g.placeShore(target-1, n)
+			}
+		}
 		return
 	}
 	i, count := g.inventorySlot(side, slot)
@@ -267,6 +311,43 @@ func (g *Game) inventoryInput() {
 		g.Back()
 		return
 	}
+	if ui.open == robinson.PersonalPack && g.games.Robinson.Beach() {
+		page := 0
+		if g.shoreTool.build {
+			page = 1 + g.shoreTool.tab
+		}
+		if inpututil.IsKeyJustPressed(ebiten.KeyTab) {
+			g.setPackTab((page + 1) % 3)
+			return
+		}
+		if inpututil.IsKeyJustPressed(ebiten.KeyB) {
+			g.setPackTab(1)
+			return
+		}
+		x, y := ebiten.CursorPosition()
+		hit := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
+		if ids := inpututil.AppendJustPressedTouchIDs(nil); len(ids) > 0 {
+			x, y = ebiten.TouchPosition(ids[0])
+			hit = true
+		}
+		if hit {
+			x, y = g.local(x, y)
+			if g.shoreTool.build {
+				if r, ok := g.inlinePack(); ok && image.Pt(x, y).In(image.Rect(r.x, r.y, r.x+8*r.width, r.y+8*r.cell)) {
+					g.transferSlot(0, (y-r.y)/r.cell*8+(x-r.x)/r.width, false)
+					return
+				}
+			}
+			if y >= 34 && y < 63 {
+				g.setPackTab(min(2, max(0, x*3/g.width)))
+				return
+			}
+		}
+		if g.shoreTool.build {
+			g.shorePanelInput()
+			return
+		}
+	}
 	if ui.open != robinson.PersonalPack && inpututil.IsKeyJustPressed(ebiten.KeyTab) {
 		ui.side = 1 - ui.side
 		ui.slot = 0
@@ -290,4 +371,53 @@ func (g *Game) inventoryInput() {
 		x, y := g.local(ebiten.TouchPosition(ids[0]))
 		g.inventoryTap(x, y, false)
 	}
+}
+
+func (g *Game) setPackTab(tab int) {
+	g.shoreTool.build = tab != 0
+	g.shoreTool.tab = max(0, tab-1)
+	g.shoreTool.selection = 0
+	g.shoreTool.shortSection = 0
+	g.shoreTool.note = ""
+}
+func (g *Game) drawPackTabs(dst *ebiten.Image, p palette, tab int) {
+	label(dst, "Inventory & crafting", 12, 24, p.ink)
+	w := float64(g.width) / 3
+	for j, name := range [...]string{"Pack", "Fortifications", "Settlement"} {
+		x := float64(j) * w
+		bg := p.panel
+		if j == tab {
+			bg = p.edge
+		}
+		rect(dst, x+3, 34, w-6, 28, bg)
+		centered(dst, name, x+w/2, 48, p.ink)
+	}
+}
+
+func (g *Game) craftSidebar() int {
+	if g.games.Robinson.Beach() && g.width >= 736 && g.height >= 320 {
+		return g.width / 3
+	}
+	return 0
+}
+
+// Short screens retain the full-size Pack tab. Taller screens fit the pack
+// below the cards, and wide windows fit it beside them.
+func (g *Game) inlinePack() (shoreGrid, bool) {
+	x, w, y := 8, g.width-16, 96
+	if side := g.craftSidebar(); side > 0 {
+		x, w = g.width-side+4, side-12
+	} else {
+		if g.height < 640 {
+			return shoreGrid{}, false
+		}
+		cards := g.shoreCards()
+		y = cards[len(cards)-1].box.Max.Y + 38
+	}
+	width := min(60, w/8)
+	cell := min(48, width, (g.height-y-32)/8)
+	if cell < 24 {
+		return shoreGrid{}, false
+	}
+	return shoreGrid{x + (w-8*width)/2, y, width, cell, 8, 8}, true
 }

@@ -16,7 +16,7 @@ func TestRepeatedCampStructures(t *testing.T) {
 			c.Nursery = true
 			a, z := c.Player-1, c.Player+1
 			for _, i := range []int{a, z} {
-				if !c.CanBuild(i, b) || !c.Apply(i, b.Action) {
+				if !c.Craft(b.Product) || !c.CanBuild(i, b) || !c.Apply(i, b.Action) {
 					t.Fatalf("could not place at %d", i)
 				}
 			}
@@ -83,6 +83,8 @@ func TestSweepLocksAndForestCrossing(t *testing.T) {
 		t.Fatal("no test branch")
 	}
 	c.Wood = 3
+	c.Craft(FenceItem)
+	c.Craft(FenceItem)
 	var fences []int
 	for d := -46; d <= 46 && len(fences) < 2; d++ {
 		i := c.Player + d

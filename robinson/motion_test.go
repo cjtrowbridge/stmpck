@@ -17,6 +17,7 @@ func TestFreeWalkAndRecovery(t *testing.T) {
 		t.Fatal("diagonal step", nx, ny)
 	}
 	c.Wood = 3
+	c.Craft(FenceItem)
 	c.Apply(start+1, "Build fence")
 	for range 30 {
 		c.Walk(1, 0)
@@ -99,7 +100,7 @@ func TestWreckChests(t *testing.T) {
 		t.Fatal("isolated storage")
 	}
 	c.Wood = 1
-	if !c.Apply(c.Player+1, "Place chest") || c.Wood != 0 {
+	if !c.Craft(WoodenChest) || !c.Apply(c.Player+1, "Place chest") || c.Wood != 0 {
 		t.Fatal("craft chest")
 	}
 }

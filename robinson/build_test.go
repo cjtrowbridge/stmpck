@@ -1,6 +1,9 @@
 package robinson
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 func TestBuildAndCollectionReach(t *testing.T) {
 	c := New()
@@ -23,7 +26,7 @@ func TestBuildAndCollectionReach(t *testing.T) {
 	c.Player = p
 	tile := p + BeachWidth + 1
 	c.Wrack.Pieces = [15]ShorePiece{}
-	if !c.CanBuild(tile, Blueprints[0]) || !c.Apply(tile, Blueprints[0].Action) || c.CanBuild(tile, Blueprints[1]) || c.Wood != 1 {
+	if !c.Craft(FenceItem) || !c.CanBuild(tile, Blueprints[0]) || !c.Apply(tile, Blueprints[0].Action) || c.CanBuild(tile, Blueprints[1]) || c.Wood != 1 {
 		t.Fatal("overlapping barriers")
 	}
 	if c.Apply(p+BeachWidth-1, "Walk") {
@@ -54,5 +57,43 @@ func TestRenewableForestTimber(t *testing.T) {
 	c.Wood = PackSlots*100 - 1
 	if !c.Apply(tile, "Gather timber") || c.Collect(tile) || c.Wood != PackSlots*100 {
 		t.Fatal("pack capacity")
+	}
+}
+
+func TestCraftPackCapacityAndPlacement(t *testing.T) {
+	c := New()
+	c.Player = BeachWidth*10 + 15
+	c.Wood = 2
+	c.Bait = 6300
+	original := c.Inventory
+	if c.Apply(c.Player+1, "Build fence") || c.Craft(FenceItem) || c.Inventory != original {
+		t.Fatal("raw placement or lost ingredients in full pack")
+	}
+	c.Wood = 1
+	if !c.Craft(FenceItem) || c.Wood != 0 || c.Quantity(FenceItem) != 1 || c.Used() != 64 {
+		t.Fatal("ingredient slot was not reused")
+	}
+	if c.Apply(c.Player+2, "Build fence") || !c.Apply(c.Player+1, "Build fence") || c.Quantity(FenceItem) != 0 || c.Apply(c.Player-1, "Build fence") {
+		t.Fatal("placement exceeded reach or stock")
+	}
+	c.Bait = 0
+	c.Wood = 120
+	for range 112 {
+		if !c.Craft(FenceItem) {
+			t.Fatal("craft stack")
+		}
+	}
+	if c.Used() != 3 || c.Move(Ship, false, FenceItem, 102) != 102 || c.Quantity(FenceItem) != 10 || c.TakeAll(Ship) == 0 || c.Quantity(FenceItem) != 112 {
+		t.Fatal("crafted inventory stacks and transfers")
+	}
+	data, err := json.Marshal(c)
+	var resumed Camp
+	if err != nil || json.Unmarshal(data, &resumed) != nil || !resumed.UpgradeLayout() || resumed.Inventory != c.Inventory {
+		t.Fatal("crafted stacks lost on resume")
+	}
+	c.Hearts = 0
+	c.Tick()
+	if drop := c.Graves[c.Player]; drop.Quantity(FenceItem) != 112 {
+		t.Fatal("dropped crafted fences")
 	}
 }

@@ -4,9 +4,9 @@ Robinson is a real-time settlement strategy game for STMPCK with tower defense f
 
 ## Landing on the beach
 
-Your first visit starts immediately. On later visits, choose **Resume** to continue your saved camp or **New game** to start over. A new game puts the castaway on a 45 × 28 shore beside a broken sailing ship. The wreck, surf and distant forest are landmarks. The beach starts empty. Tap the wreck to open its inventory. Take seed and bait, then double-tap free sand inside the dotted grid. Choose **Settlement → Fruit bed**. This establishes the first growing bed where you chose to put it. Ripe fruit can heal the castaway. Watch the crossing and choose where to place a bait box.
+Your first visit starts immediately. On later visits, choose **Resume** to continue your saved camp or **New game** to start over. A new game puts the castaway on a 45 × 28 shore beside a broken sailing ship. The wreck, surf and distant forest are landmarks. The beach starts empty. Tap the wreck to open its inventory. Take seed and bait, then double-tap free sand inside the dotted grid. Choose **Settlement → Fruit bed** to craft one from a seed. Switch to **Pack** and select the fruit bed to plant it on the chosen tile. Ripe fruit can heal the castaway. Watch the crossing and choose where to place a bait box.
 
-Left-click an entity to inspect it and see its available actions. A reachable container opens its inventory. Right-click one of the eight neighboring tiles to collect its stranded wood, ripe fruit, mature timber, finished compost, catch or container contents. The castaway stays in place. Use WASD, the arrow keys, a gamepad direction or the lower-left touch pad to walk. Release to stop anywhere between tile centers. Drag the beach with a mouse or finger to pan. N cycles nearby targets and Enter inspects or places. Use pinch, the mouse wheel or +/− keys to survey the shore or inspect a tile. The camera follows the castaway.
+Left-click an entity to inspect it and see its available actions. A reachable container opens its inventory. Right-click one of the eight neighboring tiles to collect its stranded wood, ripe fruit, mature timber, finished compost, catch or container contents. The castaway stays in place. Use WASD, the arrow keys, a gamepad direction or the lower-left touch pad to walk. Release to stop anywhere between tile centers. Drag the beach with a mouse or finger to pan when no item is equipped. N cycles nearby targets and Enter inspects or places. Use pinch, the mouse wheel or +/− keys to survey the shore or inspect a tile. The camera follows the castaway.
 
 Travel, ripening crops and crab waves run on the simulation clock. Plant your first fruit bed to start the first raid. Four seconds later, 135 crabs arrive in three ranks across the entire coast. This first wave forages for crops. After it strips the bed, collect the three seeds left there, then select **Sow fruit** to replant. Later waves also raid stores and can strike the castaway. A lethal strike leaves a 💀 and your pack on the beach. After ten seconds of active play you return to the original landing with two hearts. Click or collect the skull within reach to recover what fits. The skull disappears when empty. Space pauses or resumes the shore, and returning after time away resumes the saved simulation. Camps saved in the earlier turn-based game keep their layout, inventory and timing. Choose **New** to play the real-time landing.
 
@@ -14,16 +14,16 @@ The tide rises for two and a half minutes and falls for two and a half minutes o
 
 ### Building
 
-Faint gray dots mark the eight neighboring tiles where you can collect or build. The outer boundary lights up while you choose a build location or hold the right mouse button over the map. The castaway occupies its center. Open the floating 🔨 button or press B to browse the build menu. Select an illustration and move the preview over a free neighboring tile. A green placement outline marks a valid site. Click to build, or press Escape to cancel. Double-click or double-tap a nearby gate to open or close it. Double-click or double-tap a free neighboring tile to select the site first. Choosing an available recipe then builds there immediately. Inspection and construction menus pause the shore while you choose.
+Faint gray dots mark the eight neighboring tiles where you can collect or build. The outer boundary lights up while you choose a build location or hold the right mouse button over the map. The castaway occupies its center. Open **Inventory & crafting** with 🎒 or E for the pack, or 🔨 or B for recipes. Each recipe click spends the ingredients and adds one finished item to your pack. Select that item in **Pack** to return to the beach. Click to place one, or hold and drag to paint a line. Walking while holding the button extends the line as new ground comes within reach. On touchscreens, paint with one finger and steer with the lower-left pad with the other. Each successful placement uses one item. Occupied tiles, distant tiles and repeated passes cost nothing. Escape cancels placement. Double-click or double-tap a nearby gate to toggle it, or a free neighboring tile to choose a site before opening the pack and recipes.
 
 | Tab | Section | Recipes |
 | --- | --- | --- |
 | Fortifications | Barriers | Fence and gate, one timber each |
 | Fortifications | Traps & snares | Bait box, one bait |
-| Settlement | Storage & processing | Wooden chest, one carried chest or one timber. Food store, one timber. Compost pile, one crab meat |
+| Settlement | Storage & processing | Wooden chest, one timber. Food store, one timber. Compost pile, one crab meat |
 | Settlement | Planting | Fruit bed, one seed. Fed sapling, one fruit and one compost. Nursery timber tree, one fruit |
 
-Dim recipes stay visible. Select one to see what it needs. In the menu, Tab or left/right switches tabs, up/down selects a plan, and Enter confirms. On very short screens, the section button or Page Up/Down switches between the tab’s two sections. Touch players can collect via the inspect panel or the inventory’s **Take all** button.
+Dim recipes stay visible. Select one to see what it needs. Tab cycles Pack, Fortifications and Settlement. Use the arrows to select a stack or recipe, and Enter to equip or craft it. On very short screens, the section button or Page Up/Down switches between the tab’s two sections. Touch players can collect via the inspect panel or the inventory’s **Take all** button.
 
 ### Containers
 
@@ -47,3 +47,5 @@ Read the [game roadmap](ROADMAP.md) for progression and open decisions, or the [
 Tap a resource counter to see where the item comes from and what you can make with it. On a keyboard, G opens the guide, the arrow keys browse resources, and Escape closes it. Reading the guide pauses the camp.
 
 Hold the right mouse button and sweep across nearby objects to gather the same kind as your first pickup. A driftwood sweep leaves fences and gates standing. A new press on a fence dismantles it for timber. Empty a food store before reclaiming its timber. Gates, stores, beds, boxes, piles and trees can each occupy as many free sites as your supplies and the beach allow. Each store keeps its own inventory.
+
+On taller screens the crafting tabs show the pack directly below the recipes. Wide screens show it alongside them. Click a finished stack there to equip it immediately. The Pack tab always exposes the full grid.
