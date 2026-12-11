@@ -33,6 +33,3 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Catalog interaction and presentation refinements](catalog-refinements.md)
 
 - [Cozy Cottage refinements](../../cozy-cottage/plans/current/catalog-cozy-cottage.md)
-- [Queue and time shore crafting](../../robinson/plans/current/craft-queue.md)
-- [Eat snared crabs during crossings](../../robinson/plans/current/snare-feeding.md)
-- [Restrict food stores and eat from inventory](../../robinson/plans/current/food-inventory.md)
