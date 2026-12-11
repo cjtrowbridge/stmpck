@@ -54,8 +54,8 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 
 - [x] Add WASD movement and capacity-limited inventory transfers between the castaway and containers. [robinson/plans/past/inventories.md](plans/past/inventories.md)
 
-- [ ] Local actions and pause. [robinson/plans/current/shore-controls.md](plans/current/shore-controls.md)
+- [x] Local actions and pause. [robinson/plans/past/shore-controls.md](plans/past/shore-controls.md)
 
-- [ ] Tides and driftwood. [robinson/plans/current/tidal-wrack.md](plans/current/tidal-wrack.md)
+- [x] Tides and driftwood. [robinson/plans/past/tidal-wrack.md](plans/past/tidal-wrack.md)
 
-- [ ] Directional shore actors. [robinson/plans/current/shore-actors.md](plans/current/shore-actors.md)
+- [x] Directional shore actors. [robinson/plans/past/shore-actors.md](plans/past/shore-actors.md)
