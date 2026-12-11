@@ -21,6 +21,7 @@ const BeachWidth, BeachRows = 45, 28
 const BeachWreck = 3*BeachWidth + BeachWidth/2
 
 type Camp struct {
+	FormationPage                  uint8              `json:",omitempty"`
 	IslandAt                       int                `json:",omitempty"`
 	IslandMap                      bool               `json:",omitempty"`
 	StoryPage                      int                `json:",omitempty"` // Zero for finished introductions and older saves.
@@ -820,7 +821,7 @@ func (c *Camp) ratTurn() {
 	}
 }
 func (c *Camp) Valid() bool {
-	if c.IslandAt < 0 || c.IslandAt >= len(IslandPlaces) || c.StoryPage < 0 || c.StoryPage > len(OpeningStory) || !c.validOrders() || !c.validOre() || !c.validMotion() || !c.Wave.valid() || !c.validSites() {
+	if c.IslandAt < 0 || c.IslandAt >= IslandStops || int(c.FormationPage) > len(FormationTitles) || c.StoryPage < 0 || c.StoryPage > len(OpeningStory) || !c.validOrders() || !c.validOre() || !c.validMotion() || !c.Wave.valid() || !c.validSites() {
 		return false
 	}
 	if c.Wrack.BrokeAt < 0 || c.Wrack.BrokeAt > c.Turn {

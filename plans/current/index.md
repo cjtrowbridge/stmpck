@@ -33,3 +33,5 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Catalog interaction and presentation refinements](catalog-refinements.md)
 
 - [Cozy Cottage refinements](../../cozy-cottage/plans/current/catalog-cozy-cottage.md)
+- [Simulate the caldera and its island routes](../../robinson/plans/current/caldera.md)
+- [Introduce the island through its formation](../../robinson/plans/current/formation-film.md)

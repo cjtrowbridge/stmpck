@@ -54,6 +54,10 @@ After each crab wave, a wild food plant sprouts on a random exposed patch of dry
 
 ## Island map
 
-Tap **Map** above the backpack or press **M** to explore the island from the start. Shipwreck Beach has three departures: Cedar Woods, River Ford and East Bluff. Fourteen trails connect twelve landmarks, including Twin Falls, Lake Isle, Basalt Caves and South Cape. Tap a stop to travel along the connected trails. With a keyboard, select a destination with the arrows or Tab and press Enter. At Shipwreck Beach, **Enter shore** returns to your camp. Other landmarks can be visited on the map while their levels await development. Back closes the map. The camp clock pauses during exploration and each reached stop is saved. Completing the journey into the forest also opens the map.
+Tap **Map** or press **M** to explore the island. Each camp's seed shapes a volcanic cone, its collapsed summit, the rocky Lava Barrens around the landing and the rain-fed lake. Runoff breaches two to four saddles in the rim. Incision lowers the lake, bends migrate, and depressions along some creeks retain ponds. Abandoned creek beds lead inland. Game trails cross between neighboring beds. Twelve stops share this network, with three departures from the landing. Choose a destination by touch or mouse, or select one with the arrows or Tab and press Enter. Travel follows the terrain. The Lava Barrens shore is the playable level; the other stops can be visited on the map. The camp clock pauses during exploration.
+
+The first journey through the forest path starts **Long ago, an island formed...**, an eight-chapter formation sequence. Next advances a chapter, Skip opens the final map, and still presentations wait for input. The current chapter is saved. After completing the shore, **Formation** on the map replays the sequence, including for camps that completed the journey in an earlier version.
+
+[Four generated islands](examples/caldera-islands.webp) show the relief, live drainage and trails for seeds 1–4.
 
 Forested headlands curl out from both ends of the landing and finish in open water. Gather from underfoot or a neighboring tile. Robber crabs can detour to a ripe wild plant and eat its fruit. A seed left behind can still be collected for planting.

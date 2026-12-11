@@ -16,10 +16,6 @@ import (
 //go:embed landing.svg
 var landingSVG []byte
 
-//go:embed island.svg
-var islandSVG []byte
-var islandSprites [3]map[string]*ebiten.Image
-
 //go:embed skull.png
 var skullPNG []byte
 var skullSprite = sync.OnceValue(func() *ebiten.Image {
@@ -36,11 +32,7 @@ func landingSprite(name string, style int) *ebiten.Image {
 	if name == "skull" {
 		return skullSprite()
 	}
-	sprites, source := &landingSprites[style], landingSVG
-	if name == "island-relief" {
-		sprites, source = &islandSprites[style], islandSVG
-	}
-	if *sprites == nil {
+	if landingSprites[style] == nil {
 		var doc struct {
 			Groups []struct {
 				ID       string `xml:"id,attr"`
@@ -51,10 +43,10 @@ func landingSprite(name string, style int) *ebiten.Image {
 				} `xml:"polygon"`
 			} `xml:"g"`
 		}
-		if err := xml.Unmarshal(source, &doc); err != nil {
+		if err := xml.Unmarshal(landingSVG, &doc); err != nil {
 			panic(err)
 		}
-		*sprites = map[string]*ebiten.Image{}
+		landingSprites[style] = map[string]*ebiten.Image{}
 		for _, g := range doc.Groups {
 			w := 64
 			if g.ID == "wreck" {
@@ -86,7 +78,7 @@ func landingSprite(name string, style int) *ebiten.Image {
 				op.AntiAlias = true
 				if style == 0 {
 					op.ColorScale.ScaleWithColor(color.White)
-					vector.StrokePath(im, &path, &vector.StrokeOptions{Width: wireWidth(g.ID) * float32(scale)}, &op)
+					vector.StrokePath(im, &path, &vector.StrokeOptions{Width: 2 * float32(scale)}, &op)
 				} else {
 					if style == 2 {
 						c.R = uint8(min(255, int(c.R)+15))
@@ -95,10 +87,10 @@ func landingSprite(name string, style int) *ebiten.Image {
 					vector.FillPath(im, &path, nil, &op)
 				}
 			}
-			(*sprites)[g.ID] = im
+			landingSprites[style][g.ID] = im
 		}
 	}
-	return (*sprites)[name]
+	return landingSprites[style][name]
 }
 
 func drawLanding(dst *ebiten.Image, name string, x, y, w, h float64, style int) {
@@ -121,11 +113,4 @@ func Entity(dst *ebiten.Image, name string, x, y, w, h float64, style int) bool 
 	op.GeoM.Translate(x, y)
 	dst.DrawImage(im, &op)
 	return true
-}
-
-func wireWidth(name string) float32 {
-	if name == "island-relief" {
-		return .18
-	}
-	return 2
 }

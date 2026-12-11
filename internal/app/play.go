@@ -83,6 +83,10 @@ func (g *Game) pauseGame() {
 }
 func (g *Game) Back() {
 	if g.islandOpen() {
+		if g.games.Robinson.FormationPage > 0 {
+			g.finishFormation()
+			return
+		}
 		g.closeIsland()
 		return
 	}
@@ -179,6 +183,7 @@ func (g *Game) Open(row int) {
 		return
 	}
 	id := g.Selected
+	g.atlas = islandAtlas{}
 	g.island = islandNavigation{focus: g.games.Robinson.IslandAt}
 	g.shoreTool = shoreTools{}
 	g.shoreClock = shoreAwayClock{}

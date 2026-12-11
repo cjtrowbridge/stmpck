@@ -12,6 +12,7 @@ import (
 )
 
 type islandNavigation struct {
+	filmTick     int
 	focus, frame int
 	route        []int
 }
@@ -48,29 +49,34 @@ func (g *Game) islandChart() (x, y, size float64) {
 }
 func (g *Game) islandPoint(i int) (float64, float64) {
 	x, y, size := g.islandChart()
-	n := robinson.IslandPlaces[i]
-	return x + float64(n.X)*size/64, y + float64(n.Y)*size/64
+	n := g.atlas.terrain.Places[i]
+	return x + float64(n.X)*size/robinson.IslandSize, y + float64(n.Y)*size/robinson.IslandSize
 }
 func (g *Game) drawIsland(dst *ebiten.Image, p palette) {
 	c := &g.games.Robinson
-	ocean := rgb(0x254f60)
-	if g.shoreStyle() == 0 {
-		ocean = p.background
+	g.prepareAtlas()
+	dst.Fill(rgb(0x1b4d65))
+	if c.FormationPage > 0 {
+		g.drawFormation(dst, p)
+		return
 	}
-	dst.Fill(ocean)
 	x, y, size := g.islandChart()
-	view.Entity(dst, "island-relief", x, y, size, size, g.shoreStyle())
-	for _, edge := range robinson.IslandTrails {
-		ax, ay := g.islandPoint(edge[0])
-		bx, by := g.islandPoint(edge[1])
-		line(dst, ax, ay, bx, by, 3, p.panel)
-		steps := max(1, int(math.Hypot(bx-ax, by-ay)/7))
-		for j := 0; j < steps; j++ {
-			t := float64(j) / float64(steps)
-			vector.DrawFilledCircle(dst, float32(ax+(bx-ax)*t), float32(ay+(by-ay)*t), 1.25, p.ink, true)
+	g.drawRelief(dst, x, y, size, robinson.FinalIslandFrame)
+	for _, trail := range g.atlas.terrain.Trails {
+		ink := rgb(0xe7ce94)
+		if trail.Game {
+			ink = rgb(0xbfa778)
+		}
+		if g.shoreStyle() == 0 {
+			ink = p.ink
+		}
+		for i := 2; i < len(trail.Points)+2; i += 2 {
+			a, b := trail.Points[i-2], trail.Points[min(i, len(trail.Points)-1)]
+			zoom := size / robinson.IslandSize
+			line(dst, x+float64(a.X)*zoom, y+float64(a.Y)*zoom, x+float64(b.X)*zoom, y+float64(b.Y)*zoom, max(1., zoom*.68), ink)
 		}
 	}
-	for i := range robinson.IslandPlaces {
+	for i := range g.atlas.terrain.Places {
 		px, py := g.islandPoint(i)
 		vector.DrawFilledCircle(dst, float32(px), float32(py), 6, p.panel, true)
 		vector.StrokeCircle(dst, float32(px), float32(py), 6, 2, p.ink, true)
@@ -80,15 +86,16 @@ func (g *Game) drawIsland(dst *ebiten.Image, p palette) {
 	}
 	px, py := g.islandPoint(c.IslandAt)
 	if len(g.island.route) > 0 {
-		bx, by := g.islandPoint(g.island.route[0])
-		t := float64(g.island.frame) / 18
-		px += (bx - px) * t
-		py += (by - py) * t
+		wx, wy := g.atlas.terrain.TrailPosition(c.IslandAt, g.island.route[0], float64(g.island.frame)/18)
+		px, py = x+wx*size/robinson.IslandSize, y+wy*size/robinson.IslandSize
 	}
 	view.MapCastaway(dst, px, py-6, 22, g.shoreStyle())
 	islandControl(dst, image.Rect(4, 3, 66, 35), "Back", p)
+	if c.Journeyed {
+		islandControl(dst, image.Rect(g.width-88, 3, g.width-4, 35), "Formation", p)
+	}
 	centered(dst, "Island map", float64(g.width)/2, 20, p.ink)
-	name := robinson.IslandPlaces[g.island.focus].Name
+	name := g.atlas.terrain.Places[g.island.focus].Name
 	status := "Visit"
 	if len(g.island.route) > 0 {
 		status = "Traveling"
@@ -106,10 +113,15 @@ func (g *Game) islandChoose(to int) {
 	c := &g.games.Robinson
 	g.island.focus = to
 	g.island.frame = 0
-	g.island.route = robinson.IslandRoute(c.IslandAt, to)
+	g.island.route = g.atlas.terrain.Route(c.IslandAt, to)
 }
 func (g *Game) islandInput() {
+	g.prepareAtlas()
 	ui, c := &g.island, &g.games.Robinson
+	if c.FormationPage > 0 {
+		g.formationInput()
+		return
+	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) || inpututil.IsKeyJustPressed(ebiten.KeyM) {
 		g.closeIsland()
 		return
@@ -117,7 +129,7 @@ func (g *Game) islandInput() {
 	if len(ui.route) > 0 {
 		ui.frame++
 		for len(ui.route) > 0 && (ui.frame >= 18 || !g.Autoplay()) {
-			c.TravelIsland(ui.route[0])
+			c.IslandAt = ui.route[0]
 			ui.route = ui.route[1:]
 			ui.frame = 0
 			g.saveGames()
@@ -145,7 +157,7 @@ func (g *Game) islandInput() {
 		step = 1
 	}
 	if step != 0 {
-		ui.focus = (ui.focus + len(robinson.IslandPlaces) + step) % len(robinson.IslandPlaces)
+		ui.focus = (ui.focus + robinson.IslandStops + step) % robinson.IslandStops
 	}
 	activate := padActivate || inpututil.IsKeyJustPressed(ebiten.KeyEnter) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter) || inpututil.IsKeyJustPressed(ebiten.KeySpace)
 	x, y := ebiten.CursorPosition()
@@ -157,6 +169,11 @@ func (g *Game) islandInput() {
 	if hit {
 		x, y = g.local(x, y)
 		switch {
+		case c.Journeyed && image.Pt(x, y).In(image.Rect(g.width-88, 3, g.width-4, 35)):
+			c.FormationPage = 1
+			g.island = islandNavigation{focus: c.IslandAt}
+			g.saveGames()
+			return
 		case image.Pt(x, y).In(image.Rect(4, 3, 66, 35)):
 			g.closeIsland()
 			return
@@ -165,7 +182,7 @@ func (g *Game) islandInput() {
 		default:
 			best := 22.
 			target := -1
-			for i := range robinson.IslandPlaces {
+			for i := range g.atlas.terrain.Places {
 				px, py := g.islandPoint(i)
 				d := math.Hypot(px-float64(x), py-float64(y))
 				if d < best {

@@ -1,68 +1,90 @@
 package robinson
 
-// Coordinates are shared with the island relief in view/island.svg. Index zero is
-// the landing in existing saves. Only connected landmarks can be visited.
+import (
+	"image"
+	"math"
+)
+
+const IslandStops = 12
+
 type IslandPlace struct {
 	Name string
-	X, Y int
+	image.Point
+}
+type IslandTrail struct {
+	From, To int
+	Points   []image.Point
+	Game     bool
+}
+type Island struct {
+	Seed               uint32
+	Places             [IslandStops]IslandPlace
+	Trails             []IslandTrail
+	Outlets, GameLinks int
+	cells              []islandCell
+	courses            [][2][]image.Point
+	lakeLevel          [FinalIslandFrame + 1]float64
+	fullLake, lowLake  float64
 }
 
-var IslandPlaces = [...]IslandPlace{
-	{"Shipwreck Beach", 31, 9}, {"Cedar Woods", 17, 17}, {"River Ford", 31, 21}, {"East Bluff", 46, 16},
-	{"Tide Pools", 8, 26}, {"Fern Hollow", 19, 32}, {"Twin Falls", 36, 31}, {"Cloud Peak", 47, 27},
-	{"Heron Marsh", 14, 43}, {"Lake Isle", 30, 42}, {"Basalt Caves", 49, 41}, {"South Cape", 35, 54},
-}
-var IslandTrails = [...][2]int{{0, 1}, {0, 2}, {0, 3}, {1, 4}, {1, 5}, {2, 5}, {2, 6}, {3, 7}, {5, 8}, {5, 9}, {6, 9}, {6, 7}, {6, 10}, {9, 11}}
-
-func (c *Camp) TravelIsland(to int) bool {
-	if !c.IslandMap {
-		return false
-	}
-	for _, trail := range IslandTrails {
-		if trail == [2]int{c.IslandAt, to} || trail == [2]int{to, c.IslandAt} {
-			c.IslandAt = to
-			return true
+func (s *Island) Trail(from, to int) (IslandTrail, bool) {
+	for _, e := range s.Trails {
+		if e.From == from && e.To == to || e.From == to && e.To == from {
+			return e, true
 		}
 	}
-	return false
+	return IslandTrail{}, false
 }
-
-// IslandRoute returns successive stops after from, including to.
-func IslandRoute(from, to int) []int {
-	if from == to || from < 0 || to < 0 || from >= len(IslandPlaces) || to >= len(IslandPlaces) {
+func (s *Island) Route(from, to int) []int {
+	if from == to || from < 0 || to < 0 || from >= IslandStops || to >= IslandStops {
 		return nil
 	}
-	var previous [len(IslandPlaces)]int
-	for i := range previous {
-		previous[i] = -1
+	var prev [IslandStops]int
+	for i := range prev {
+		prev[i] = -1
 	}
-	previous[from] = from
+	prev[from] = from
 	queue := []int{from}
 	for head := 0; head < len(queue); head++ {
-		for _, edge := range IslandTrails {
-			next := -1
+		for _, e := range s.Trails {
+			n := -1
 			switch queue[head] {
-			case edge[0]:
-				next = edge[1]
-			case edge[1]:
-				next = edge[0]
+			case e.From:
+				n = e.To
+			case e.To:
+				n = e.From
 			}
-			if next < 0 || previous[next] >= 0 {
+			if n < 0 || prev[n] >= 0 {
 				continue
 			}
-			previous[next] = queue[head]
-			if next == to {
-				var route []int
-				for n := to; n != from; n = previous[n] {
-					route = append(route, n)
+			prev[n] = queue[head]
+			if n == to {
+				var path []int
+				for n != from {
+					path = append(path, n)
+					n = prev[n]
 				}
-				for i, j := 0, len(route)-1; i < j; i, j = i+1, j-1 {
-					route[i], route[j] = route[j], route[i]
+				for i, j := 0, len(path)-1; i < j; i, j = i+1, j-1 {
+					path[i], path[j] = path[j], path[i]
 				}
-				return route
+				return path
 			}
-			queue = append(queue, next)
+			queue = append(queue, n)
 		}
 	}
 	return nil
+}
+func (s *Island) TrailPosition(from, to int, fraction float64) (float64, float64) {
+	e, ok := s.Trail(from, to)
+	if !ok {
+		p := s.Places[from]
+		return float64(p.X), float64(p.Y)
+	}
+	if from != e.From {
+		fraction = 1 - fraction
+	}
+	t := min(1., max(0., fraction)) * float64(len(e.Points)-1)
+	i := int(t)
+	a, b := e.Points[i], e.Points[min(i+1, len(e.Points)-1)]
+	return float64(a.X) + float64(b.X-a.X)*(t-math.Floor(t)), float64(a.Y) + float64(b.Y-a.Y)*(t-math.Floor(t))
 }

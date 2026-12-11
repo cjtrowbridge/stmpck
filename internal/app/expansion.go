@@ -492,7 +492,7 @@ func (g *Game) updateExpansion() bool {
 			g.shorePanX, g.shorePanY = 0, 0
 			g.cursor = c.Player
 		}
-		if stopped || dead != (c.Hearts == 0) {
+		if stopped || dead != (c.Hearts == 0) || c.FormationPage > 0 {
 			g.saveGames()
 		}
 		return changed

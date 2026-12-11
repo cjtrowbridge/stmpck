@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="dev.cjtrowbridge.stmpck.debug" android:versionCode="121" android:versionName="0.8.95-dev">
+    package="dev.cjtrowbridge.stmpck.debug" android:versionCode="122" android:versionName="0.8.96-dev">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35" />

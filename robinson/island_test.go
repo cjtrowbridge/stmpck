@@ -8,19 +8,18 @@ import (
 func TestIslandRoutesAndPause(t *testing.T) {
 	c := New()
 	c.IslandMap = true
-	for i := 1; i < len(IslandPlaces); i++ {
+	s := GenerateIsland(1)
+	for i := 1; i < IslandStops; i++ {
 		c.IslandAt = 0
-		for _, next := range IslandRoute(0, i) {
-			if !c.TravelIsland(next) {
-				t.Fatal(i, next)
+		for _, next := range s.Route(0, i) {
+			if _, ok := s.Trail(c.IslandAt, next); !ok {
+				t.Fatal("missing trail")
 			}
+			c.IslandAt = next
 		}
 		if c.IslandAt != i {
 			t.Fatal("unreachable", i)
 		}
-	}
-	if c.TravelIsland(0) {
-		t.Fatal("direct jump from cape")
 	}
 	data, _ := json.Marshal(c)
 	var loaded Camp
@@ -28,8 +27,8 @@ func TestIslandRoutesAndPause(t *testing.T) {
 		t.Fatal("map resume")
 	}
 	n := 0
-	for _, edge := range IslandTrails {
-		if edge[0] == 0 || edge[1] == 0 {
+	for _, edge := range s.Trails {
+		if edge.From == 0 || edge.To == 0 {
 			n++
 		}
 	}
@@ -57,5 +56,46 @@ func TestWildFruitAttractsCrabsAndLeavesSeedUnderfoot(t *testing.T) {
 	c.Player = tile
 	if !c.Collect(tile) || c.Seed != 1 || c.Fruit != 0 || c.Collect(tile) || c.FreeBuildingSite(tile) {
 		t.Fatal("underfoot pickup")
+	}
+}
+
+func TestCalderaDrainageAndTrailGeometry(t *testing.T) {
+	// Seed 136 has a coastal shoal separated from the mainland.
+	for _, seed := range []uint32{1, 2, 3, 4, 136, 0xffffffff} {
+		s := GenerateIsland(seed)
+		if s.Outlets < 2 || s.Outlets > 4 || s.lowLake >= s.fullLake {
+			t.Fatal(seed, "outlets or lake level")
+		}
+		if !s.cells[ix(s.Places[0].Point)].lava {
+			t.Fatal(seed, "landing outside barrens")
+		}
+		for _, e := range s.Trails {
+			if len(e.Points) < 2 || e.Points[0] != s.Places[e.From].Point || e.Points[len(e.Points)-1] != s.Places[e.To].Point {
+				t.Fatal(seed, "trail endpoints", e.From, e.To)
+			}
+			for j, p := range e.Points {
+				if !s.dry(p) || j > 0 && distance(e.Points[j-1], p) > 1.42 {
+					t.Fatal(seed, "broken path", p)
+				}
+			}
+		}
+		for _, course := range s.courses {
+			for _, line := range course {
+				if s.bed(line[len(line)-1]) > 0 {
+					t.Fatal(seed, "inland outlet")
+				}
+			}
+		}
+	}
+	c := New()
+	c.ForestOpen = true
+	c.arriveForest()
+	if !c.IslandMap || c.FormationPage != 1 || c.Tick() {
+		t.Fatal("first forest entry")
+	}
+	c.FormationPage = 0
+	c.arriveForest()
+	if c.FormationPage != 0 {
+		t.Fatal("automatic replay")
 	}
 }

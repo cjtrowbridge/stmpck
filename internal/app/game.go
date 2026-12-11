@@ -42,6 +42,7 @@ type Game struct {
 	shoreInactive                                                   bool
 	shoreBag                                                        shoreInventoryUI
 	shoreScale, shorePanX, shorePanY                                float64
+	atlas                                                           islandAtlas
 	island                                                          islandNavigation
 	shoreFX                                                         shoreFeedback
 	shoreWalking                                                    bool

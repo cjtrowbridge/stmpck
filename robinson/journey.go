@@ -35,6 +35,7 @@ func (c *Camp) arriveForest() {
 		c.Journeyed = true
 		c.IslandMap = true
 		c.IslandAt = 0
+		c.FormationPage = 1
 		c.Last = "Forest reached · shore level complete"
 	}
 }
