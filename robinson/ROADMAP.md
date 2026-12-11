@@ -50,4 +50,4 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 
 ## Real-time beach landing
 
-- [ ] Start a new real-time settlement beside the wreck on an empty beach, with a wider default view and adjustable zoom. [robinson/plans/current/beach-landing.md](plans/current/beach-landing.md)
+- [x] Start a new real-time settlement beside the wreck on an empty beach, with a wider default view and adjustable zoom. [robinson/plans/past/beach-landing.md](plans/past/beach-landing.md)
