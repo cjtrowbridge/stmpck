@@ -11,3 +11,5 @@ In Firefox, holding the mouse button beside the castaway and walking east from t
 Regenerated the 22-game preview manifest and reviewed the Robinson wireframe, default and vivid previews. The bundled Robinson capture stays focused on the wreck and crab crossing, and its 536,727 compressed bytes match the prior release. Preview integrity checks and canonical Linux amd64, WebAssembly and Android arm64 verification passed. ADB reported no attached phone.
 
 The final gallery check exercised still and wireframe playback, intensity changes, scrolling, settings, entering and leaving play, and local save isolation.
+
+The publisher verified the public Linux, WebAssembly and Android files for build 120. [Release commit](https://github.com/cjtrowbridge/stmpck/commit/0bdd9a2334a2456de405e0c6508cb9a0abba6062)

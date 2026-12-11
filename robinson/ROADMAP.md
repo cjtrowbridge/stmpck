@@ -121,8 +121,8 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 
 - [x] Report out-of-reach shore interactions with a brief toast during play. [robinson/plans/past/reach-toast.md](plans/past/reach-toast.md)
 
-- [ ] Keep the castaway centered while painting construction. [robinson/plans/current/centered-camera.md](plans/current/centered-camera.md)
+- [x] Keep the castaway centered while painting construction. [robinson/plans/past/centered-camera.md](plans/past/centered-camera.md)
 
-- [ ] Surround the shore with forested cliffs. [robinson/plans/current/shore-cliffs.md](plans/current/shore-cliffs.md)
+- [x] Surround the shore with forested cliffs. [robinson/plans/past/shore-cliffs.md](plans/past/shore-cliffs.md)
 
-- [ ] Show all food in shore food stores. [robinson/plans/current/food-counter.md](plans/current/food-counter.md)
+- [x] Show all food in shore food stores. [robinson/plans/past/food-counter.md](plans/past/food-counter.md)
