@@ -36,7 +36,7 @@ func (g *Game) drawShore(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, p
 			dx = 3 * strength * math.Sin(float64(f.frames)*.86)
 			dy = 2 * strength * math.Sin(float64(f.frames)*.63)
 		}
-		view.DrawWindow(dst, c, g.shoreMapLeft(x)+dx, g.shoreMapTop(y)+dy, cell*float64(cols), left, first, cols, rows, style, cursor, g.Autoplay(), p.panel, p.edge, p.b, p.ink)
+		view.DrawViewport(dst, c, g.shoreMapLeft(x)+dx, g.shoreMapTop(y)+dy, cell*float64(cols), left, first, cols, rows, style, cursor, g.Autoplay(), p.panel, p.edge, p.b, p.ink)
 		if f.injury && f.frames > 0 && g.Autoplay() {
 			rect(dst, x, y, float64(g.width)-x, float64(g.height)-y, color.NRGBA{205, 28, 33, uint8(f.frames * 3)})
 		}
@@ -94,10 +94,7 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 	g.drawShoreResources(dst, c.Inventory, x, y, w, p)
 	if c.Beach() {
 		bottom := g.resourceCell(len(g.shoreResources.visible)-1, x, y, w).Max.Y
-		food := min(robinson.FoodGoal, c.StoredFood())
-		if c.ForestOpen {
-			food = robinson.FoodGoal
-		}
+		food := c.StoredFood()
 		lines := [...]string{"Plant seeds", "Build a food store", fmt.Sprintf("Grow and store 100 food  %d/%d", food, robinson.FoodGoal), "Journey into the forest"}
 		done := [...]bool{c.Planted, c.BuiltFoodStore, c.ForestOpen, c.Journeyed}
 		for i, line := range lines {
@@ -172,6 +169,9 @@ func (g *Game) shoreFrame() (originX, originY, cell float64) {
 	cols := max(1, min(c.Cols(), int(w/size)))
 	cell = max(w/float64(cols), h/float64(c.Rows()))
 	px, py := c.Position()
+	if c.Beach() {
+		return px - w/(2*cell), py - h/(2*cell), cell
+	}
 	originX = max(0., min(float64(c.Cols())-w/cell, px-float64(cols/2)-.5+g.shorePanX))
 	originY = max(0., min(float64(c.Rows())-h/cell, py-math.Ceil(h/cell)/2+g.shorePanY))
 	return
@@ -179,7 +179,10 @@ func (g *Game) shoreFrame() (originX, originY, cell float64) {
 func (g *Game) shoreWindow() (left, first, cols, rows int, cell float64) {
 	x, y, cell := g.shoreFrame()
 	_, _, w, h := g.gameRect()
-	left, first = int(x), int(y)
+	left, first = int(math.Floor(x)), int(math.Floor(y))
+	if g.games.Robinson.Beach() {
+		return left, first, int(math.Ceil(x+w/cell)) - left, int(math.Ceil(y+h/cell)) - first, cell
+	}
 	return left, first, min(g.games.Robinson.Cols()-left, int(math.Ceil(x+w/cell))-left), min(g.games.Robinson.Rows()-first, int(math.Ceil(y+h/cell))-first), cell
 }
 func (g *Game) shoreMapLeft(left float64) float64 {

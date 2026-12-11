@@ -5,6 +5,7 @@ import (
 	"ebe-boilerplate/internal/storage"
 	"ebe-boilerplate/robinson"
 	"image"
+	"math"
 	"testing"
 	"time"
 )
@@ -22,7 +23,7 @@ func TestShoreDirectPlay(t *testing.T) {
 		tap := func(i int) {
 			x, y, _, _ := g.gameRect()
 			left, top, _, _, cell := g.shoreWindow()
-			g.expansionTap(x+(float64(i%c.Cols()-left)+.5)*cell, y+(float64(i/c.Cols()-top)+.5)*cell)
+			g.expansionTap(g.shoreMapLeft(x)+(float64(i%c.Cols()-left)+.5)*cell, g.shoreMapTop(y)+(float64(i/c.Cols()-top)+.5)*cell)
 		}
 		g.zoomShore(2)
 		_, _, n, _, _ := g.shoreWindow()
@@ -136,7 +137,7 @@ func TestShoreFillsViewportAndForestIsReachable(t *testing.T) {
 				t.Fatal("map coverage", size, zoom)
 			}
 			forest := c.Player + c.Cols()
-			xx := x + (float64(forest%c.Cols()-l)+.5)*cell
+			xx := g.shoreMapLeft(x) + (float64(forest%c.Cols()-l)+.5)*cell
 			yy := g.shoreMapTop(y) + (float64(forest/c.Cols()-first)+.5)*cell
 			if yy >= y+h || yy < y || g.shoreTile(xx, yy) != forest {
 				t.Fatal("forest hit target", size, zoom, xx, yy)
@@ -255,5 +256,29 @@ func TestShoreOpeningHoldsClockThroughResume(t *testing.T) {
 	}
 	if c.Turn != 1 {
 		t.Fatal("clock did not resume")
+	}
+}
+
+func TestShoreCameraCentersOnContinuousPositionAtEdges(t *testing.T) {
+	for _, size := range [][2]int{{393, 812}, {800, 340}} {
+		g := &Game{width: size[0], height: size[1]}
+		g.Selected = play.RobinsonID
+		c := &g.games.Robinson
+		*c = robinson.New()
+		for _, tile := range []int{c.Player, 12 * c.Cols(), 14*c.Cols() - 1, robinson.ForestPath} {
+			c.Player, c.OffsetX, c.OffsetY = tile, .23, -.19
+			for _, zoom := range []float64{.5, 1, 3} {
+				g.shoreScale = zoom
+				x, y, w, h := g.gameRect()
+				left, top, cell := g.shoreFrame()
+				px, py := c.Position()
+				if math.Abs((px-left)*cell-w/2) > .00001 || math.Abs((py-top)*cell-h/2) > .00001 || g.shoreTile(x+w/2, y+h/2) != tile {
+					t.Fatal("off center", size, tile, zoom)
+				}
+				if tile%c.Cols() == 0 && g.shoreTile(x+w/2-2*cell, y+h/2) != -1 {
+					t.Fatal("cliff mapped into previous row")
+				}
+			}
+		}
 	}
 }

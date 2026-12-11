@@ -120,3 +120,9 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 - [x] Sprout wild food on exposed beach outside fenced camps. [robinson/plans/past/exposed-wild-food.md](plans/past/exposed-wild-food.md)
 
 - [x] Report out-of-reach shore interactions with a brief toast during play. [robinson/plans/past/reach-toast.md](plans/past/reach-toast.md)
+
+- [ ] Keep the castaway centered while painting construction. [robinson/plans/current/centered-camera.md](plans/current/centered-camera.md)
+
+- [ ] Surround the shore with forested cliffs. [robinson/plans/current/shore-cliffs.md](plans/current/shore-cliffs.md)
+
+- [ ] Show all food in shore food stores. [robinson/plans/current/food-counter.md](plans/current/food-counter.md)

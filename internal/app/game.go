@@ -525,7 +525,7 @@ func (g *Game) Update() error {
 			g.shoreTool.tapped = time.Time{}
 			g.lx, g.ly = g.sx, g.sy
 		}
-		if g.gesture == "shore-pan" {
+		if g.gesture == "shore-pan" && !g.games.Robinson.Beach() {
 			g.panShore(fx-g.lx, fy-g.ly)
 		}
 		if g.gesture == "cottage-map" && g.cottageInside() && g.travel >= 4 {

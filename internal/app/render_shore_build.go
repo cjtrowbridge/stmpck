@@ -40,7 +40,12 @@ func (g *Game) shoreTile(x, y float64) int {
 	}
 	l, t, _, _, cell := g.shoreWindow()
 	bx = g.shoreMapLeft(bx)
-	return (t+int((y-g.shoreMapTop(by))/cell))*g.games.Robinson.Cols() + l + int((x-bx)/cell)
+	col, row := l+int((x-bx)/cell), t+int((y-g.shoreMapTop(by))/cell)
+	c := &g.games.Robinson
+	if col < 0 || row < 0 || col >= c.Cols() || row >= c.Rows() {
+		return -1
+	}
+	return row*c.Cols() + col
 }
 func (g *Game) hammerBox() image.Rectangle {
 	x, y, w, h := g.gameRect()
