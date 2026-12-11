@@ -33,3 +33,6 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Catalog interaction and presentation refinements](catalog-refinements.md)
 
 - [Cozy Cottage refinements](../../cozy-cottage/plans/current/catalog-cozy-cottage.md)
+- [Show five hearts and half-heart crab contact damage](../../robinson/plans/current/shore-injury.md)
+- [Warn when a hostile route intersects the castaway](../../robinson/plans/current/shore-warning.md)
+- [Scatter impassable rock shelters on the beach](../../robinson/plans/current/shore-rocks.md)

@@ -474,7 +474,12 @@ func (g *Game) updateExpansion() bool {
 		stopped := g.shoreWalking && !moving
 		g.shoreWalking = moving
 		dead := c.Hearts == 0
+		if !g.shoreFX.initialized {
+			g.shoreFX.previous = c.HealthUnits()
+			g.shoreFX.initialized = true
+		}
 		changed := c.Tick()
+		g.shoreFX.update(c)
 		if dead && c.Hearts > 0 {
 			g.shorePanX, g.shorePanY = 0, 0
 			g.cursor = c.Player

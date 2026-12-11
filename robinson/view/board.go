@@ -58,7 +58,17 @@ func DrawWindow(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, left, firs
 				vector.StrokeLine(dst, float32(cx+cell*.22), float32(cy+cell*.71), float32(cx+cell*.36), float32(cy+cell*.68), 1, grain, true)
 			}
 			if !c.Beach() || terrain != "wreck" && terrain != "surf" {
-				draw(terrain)
+				if terrain == "boulder" {
+					// Keep the collision tile legible while varying silhouette, size and footing.
+					v := uint32(i)*2654435761 ^ c.Wrack.Seed
+					v ^= v >> 16
+					name := [...]string{"boulder", "boulder-low", "boulder-split"}[v%3]
+					w := cell * (.83 + .17*float64(v>>8&15)/15)
+					h := cell * (.78 + .22*float64(v>>12&15)/15)
+					Entity(dst, name, cx+(cell-w)*float64(v>>16&15)/15, cy+(cell-h)*.72, w, h, style)
+				} else {
+					draw(terrain)
+				}
 			}
 			if c.TrapCatch(i) != 0 {
 				if c.TrapCatch(i) == 1 {

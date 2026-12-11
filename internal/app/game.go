@@ -41,6 +41,7 @@ type Game struct {
 	shoreInactive                                                   bool
 	shoreBag                                                        shoreInventoryUI
 	shoreScale, shorePanX, shorePanY                                float64
+	shoreFX                                                         shoreFeedback
 	shoreWalking                                                    bool
 	shoreMenu                                                       bool
 	shoreChoice                                                     int

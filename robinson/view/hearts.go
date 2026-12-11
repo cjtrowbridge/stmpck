@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"encoding/xml"
 	"fmt"
+	"image"
 	"image/color"
 	"strings"
 
@@ -35,24 +36,34 @@ var outline = func() [][2]float32 {
 	return points
 }()
 
-func Hearts(dst *ebiten.Image, right, top float32, health int, ink color.Color) {
+func Hearts(dst *ebiten.Image, right, top float32, units, capacity int, lift float32, ink color.Color) {
 	var paint vector.DrawPathOptions
 	paint.AntiAlias = true
 	paint.ColorScale.ScaleWithColor(ink)
-	for i := 0; i < 3; i++ {
+	for i := 0; i < capacity; i++ {
 		var path vector.Path
-		left := right - 20 - float32(2-i)*24
+		left := right - 20 - float32(capacity-1-i)*24
+		y := top
+		if i%2 == 0 {
+			y += lift
+		} else {
+			y -= lift
+		}
 		for j, p := range outline {
 			if j == 0 {
-				path.MoveTo(left+p[0], top+p[1])
+				path.MoveTo(left+p[0], y+p[1])
 			} else {
-				path.LineTo(left+p[0], top+p[1])
+				path.LineTo(left+p[0], y+p[1])
 			}
 		}
 		path.Close()
-		if i < health {
+		if 2*i+2 <= units {
 			vector.FillPath(dst, &path, nil, &paint)
 		} else {
+			if 2*i+1 == units {
+				clipped := dst.SubImage(image.Rect(int(left), int(y)-1, int(left+10), int(y+21))).(*ebiten.Image)
+				vector.FillPath(clipped, &path, nil, &paint)
+			}
 			vector.StrokePath(dst, &path, &vector.StrokeOptions{Width: 1.6}, &paint)
 		}
 	}

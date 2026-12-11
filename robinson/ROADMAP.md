@@ -87,3 +87,6 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 - [x] Gather matching objects across a held right-click. [robinson/plans/past/gather-sweep.md](plans/past/gather-sweep.md)
 - [x] Show crabs emerging from surf and entering the forest. [robinson/plans/past/crab-crossing.md](plans/past/crab-crossing.md)
 - [x] Introduce planting with a shore-wide crab raid and recoverable seeds. [robinson/plans/past/crab-waves.md](plans/past/crab-waves.md)
+- [ ] Show five hearts and half-heart crab contact damage. [robinson/plans/current/shore-injury.md](plans/current/shore-injury.md)
+- [ ] Warn when a hostile route intersects the castaway. [robinson/plans/current/shore-warning.md](plans/current/shore-warning.md)
+- [ ] Scatter impassable rock shelters on the beach. [robinson/plans/current/shore-rocks.md](plans/current/shore-rocks.md)

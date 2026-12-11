@@ -85,6 +85,7 @@ func (g *Game) Back() {
 	if g.shoreBag.open != 0 {
 		if g.shoreBag.open == robinson.PersonalPack {
 			g.shoreTool = shoreTools{}
+
 		}
 		g.shoreBag = shoreInventoryUI{}
 		g.pressed = false
@@ -92,6 +93,7 @@ func (g *Game) Back() {
 	}
 	if !g.Settings && (g.shoreTool.build || g.shoreMenu || g.shoreTool.blueprint > 0) {
 		g.shoreTool = shoreTools{}
+
 		g.shoreMenu = false
 		g.pressed = false
 		return
@@ -173,6 +175,7 @@ func (g *Game) Open(row int) {
 	}
 	id := g.Selected
 	g.shoreTool = shoreTools{}
+	g.shoreFX = shoreFeedback{}
 	g.shoreMenu = false
 	g.cottageMix.enabled = [len(soundFiles)]bool{}
 	g.cottageMix.volume = [len(soundFiles)]float64{}
@@ -281,6 +284,7 @@ func (g *Game) startGame() {
 	g.cursor = 0
 	if g.Selected == play.RobinsonID {
 		g.cursor = g.games.Robinson.WreckTile()
+		g.shoreFX = shoreFeedback{}
 		g.shoreScale = 1
 		g.shorePanX, g.shorePanY = 0, 0
 		g.shoreMenu, g.shoreChoice = false, 0

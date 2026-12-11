@@ -14,8 +14,8 @@ type CrabWave struct {
 	Opening        uint8
 	SeedDrop       uint8
 	Foraging       bool
-	LastStrike     int
-	RaidBeds       []int `json:",omitempty"`
+	Contact        [3]uint64 `json:",omitzero"`
+	RaidBeds       []int     `json:",omitempty"`
 }
 
 func (w *CrabWave) Count() int {
@@ -64,6 +64,7 @@ func (w *CrabWave) valid() bool {
 }
 func (c *Camp) startWave() {
 	w := &c.Wave
+	w.Contact = [3]uint64{}
 	w.Foraging = w.Opening == AwaitRaid
 	if w.Foraging {
 		w.RaidBeds = nil
@@ -139,6 +140,7 @@ func (c *Camp) tickWave() {
 			continue
 		}
 		at := int(encoded) - 1
+		wasStriking := w.Action[n] == Striking
 		w.Action[n] = Resting
 		target := -1
 		if at/BeachWidth == BeachRows-1 {
@@ -163,14 +165,9 @@ func (c *Camp) tickWave() {
 				}
 			}
 		} else if c.Hearts > 0 && !w.Foraging {
-			x, y := c.animalPosition(at, -1, n)
-			px, py := c.Position()
-			if (x-px)*(x-px)+(y-py)*(y-py) <= 1.45 && c.Turn-w.LastStrike >= 6 {
-				w.LastStrike = c.Turn
-				c.Hearts--
+			if !wasStriking && w.Contact[n/64]&(1<<uint(n%64)) != 0 {
 				target = c.Player
 				w.Action[n] = Striking
-				c.Last = "Crab strike"
 			} else {
 				target = c.feast(at)
 			}
@@ -206,13 +203,7 @@ func (c *Camp) tickWave() {
 		if c.Hearts > 0 && w.Opening == AwaitRaid && towardBed[at] > 0 && towardBed[at] <= 10 {
 			path = &towardBed
 		}
-		next := at
-		for _, dir := range [...]int{3, 0, 2, 1} {
-			v := c.Neighbor(at, dir)
-			if path[v] != 0 && (path[next] == 0 || path[v] < path[next]) {
-				next = v
-			}
-		}
+		next := c.waveStep(at, path)
 		if next == at {
 			continue
 		}

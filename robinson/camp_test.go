@@ -263,7 +263,7 @@ func TestBeachClockAndOrders(t *testing.T) {
 	c := New()
 	for i := 0; i < c.cellCount(); i++ {
 		switch c.Terrain(i) {
-		case "", "surf", "wreck", "forest":
+		case "", "surf", "wreck", "forest", "boulder":
 		default:
 			t.Fatalf("built tile %d", i)
 		}

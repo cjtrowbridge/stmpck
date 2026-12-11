@@ -19,11 +19,14 @@ const BeachWidth, BeachRows = 45, 28
 const BeachWreck = 3*BeachWidth + BeachWidth/2
 
 type Camp struct {
-	OffsetX, OffsetY float64           `json:",omitempty"`
-	RatFrom          int               `json:",omitempty"` // Previous waypoint plus one.
-	RespawnFrames    int               `json:",omitempty"`
-	Graves           map[int]Inventory `json:",omitempty"`
-	WreckCollected   bool              `json:",omitempty"`
+	HalfHeart        bool               `json:",omitempty"` // The last occupied heart is half full.
+	Rocks            *[rockWords]uint64 `json:",omitempty"`
+	SoloContact      bool               `json:",omitempty"`
+	OffsetX, OffsetY float64            `json:",omitempty"`
+	RatFrom          int                `json:",omitempty"` // Previous waypoint plus one.
+	RespawnFrames    int                `json:",omitempty"`
+	Graves           map[int]Inventory  `json:",omitempty"`
+	WreckCollected   bool               `json:",omitempty"`
 
 	Sites                  map[int]Structure `json:",omitempty"`
 	Wave                   CrabWave
@@ -50,7 +53,7 @@ type Camp struct {
 }
 
 func New() Camp {
-	c := Camp{LayoutVersion: 5, WaveDue: 45, Player: BeachWreck + BeachWidth, Hearts: 2, Crab: -1, Rat: -1, Track: -1, Box: -1, Pile: -1, Tree: -1, Wave: CrabWave{Opening: AwaitPlant}, Last: "Plant fruit seeds for food"}
+	c := Camp{LayoutVersion: 5, WaveDue: 45, Player: BeachWreck + BeachWidth, Hearts: 5, Crab: -1, Rat: -1, Track: -1, Box: -1, Pile: -1, Tree: -1, Wave: CrabWave{Opening: AwaitPlant}, Last: "Plant fruit seeds for food"}
 	c.InitTide(1)
 	return c
 }
@@ -142,11 +145,14 @@ func (c *Camp) site(i int) int {
 }
 func (c *Camp) wall(i int) bool {
 	s := c.structure(i)
-	return c.fenced(i) || s.Kind == "gate" && !s.Active
+	return c.Rock(i) || c.fenced(i) || s.Kind == "gate" && !s.Active
 }
 func (c *Camp) Name(i int) string {
 	if c.hull(i) || !c.Beach() && !c.Coastal && i == Width+1 {
 		return "Wreck"
+	}
+	if c.Rock(i) {
+		return "Beach boulder"
 	}
 	switch i {
 	case c.Crab:
@@ -219,10 +225,10 @@ func (c *Camp) actions(i int) []string {
 		if !c.Beach() {
 			a = []string{"Wait"}
 		}
-		if c.Hearts < 3 && c.Fruit > 0 {
+		if c.HealthUnits() < 2*c.MaxHearts() && c.Fruit > 0 {
 			a = append(a, "Eat fruit")
 		}
-		if c.Hearts < 3 && c.Meals > 0 {
+		if c.HealthUnits() < 2*c.MaxHearts() && c.Meals > 0 {
 			a = append(a, "Eat meal")
 		}
 		after := c.Inventory
@@ -299,7 +305,7 @@ func (c *Camp) actions(i int) []string {
 	if i >= c.cellCount()-c.Cols() && c.Terrain(i) == "forest" && c.room(Timber, PackSlots) > 0 {
 		return []string{"Gather timber"}
 	}
-	if i < c.firstSand() || i >= c.cellCount()-c.Cols() || c.fenced(i) || i == c.Crab || i == c.Rat || c.waveAt(i) {
+	if i < c.firstSand() || i >= c.cellCount()-c.Cols() || c.wall(i) || i == c.Crab || i == c.Rat || c.waveAt(i) {
 		return nil
 	}
 	var a []string
@@ -455,10 +461,10 @@ func (c *Camp) act(i int, a string) {
 		c.putSite(i, site)
 		c.Harvested = true
 	case "Eat fruit":
-		c.Hearts++
+		c.heal(1)
 		c.Fruit--
 	case "Eat meal":
-		c.Hearts = min(3, c.Hearts+2)
+		c.heal(2)
 		c.Meals--
 	case "Cook crab":
 		c.Meat--
@@ -627,7 +633,12 @@ func (c *Camp) crabTurn() {
 		return
 	}
 	if c.biteRange(p) {
-		c.Hearts--
+		if !c.Beach() {
+			c.Hearts--
+		} else if !c.SoloContact {
+			c.hit()
+			c.SoloContact = true
+		}
 		c.CrabPose.start(p, c.Player, c.Cols(), Striking)
 		if c.Hearts == 0 {
 			c.CrabPose.Remaining /= 2
@@ -635,6 +646,7 @@ func (c *Camp) crabTurn() {
 		c.Last = "Crab strike"
 		return
 	}
+	c.SoloContact = false
 	if target := c.feast(p); target >= 0 {
 		c.CrabPose.start(p, target, c.Cols(), Eating)
 		return
@@ -702,14 +714,7 @@ func (c *Camp) ratTurn() {
 		}
 		return
 	}
-	next := c.step(c.Rat, func(p int) bool {
-		for d := 0; d < 4; d++ {
-			if c.foodAt(c.Neighbor(p, d)) {
-				return true
-			}
-		}
-		return false
-	})
+	next := c.ratStep(c.Rat)
 	if c.capture(next, 2) {
 		c.Rat = -1
 	} else {
@@ -741,7 +746,7 @@ func (c *Camp) Valid() bool {
 	if (!c.Beach() && c.LayoutVersion != 4) || c.WaveDue < 1 || c.WaveDue > 1<<30+waveInterval {
 		return false
 	}
-	if (c.RatBite != 0 && !c.structureBlocks(c.RatBite-1)) || c.Player < c.firstSand() || c.Player >= c.cellCount()-c.Cols() || c.Hearts < 0 || c.Hearts > 3 || c.Catch < 0 || c.Catch > 2 || c.Learned < 0 || c.Learned > 3 {
+	if (c.RatBite != 0 && !c.structureBlocks(c.RatBite-1)) || c.Player < c.firstSand() || c.Player >= c.cellCount()-c.Cols() || c.Hearts < 0 || c.Hearts > c.MaxHearts() || c.HalfHeart && (c.Hearts == 0 || !c.Beach()) || c.Catch < 0 || c.Catch > 2 || c.Learned < 0 || c.Learned > 3 {
 		return false
 	}
 	for _, p := range []int{c.Crab, c.Rat, c.Track, c.Box, c.Pile, c.Tree} {
@@ -817,7 +822,7 @@ func (c *Camp) Tick() bool {
 		if c.RespawnFrames == 0 {
 			c.Player = BeachWreck + BeachWidth
 			c.OffsetX, c.OffsetY = 0, 0
-			c.Hearts = 2
+			c.Hearts, c.HalfHeart = 5, false
 			c.Last = "Back on the beach"
 			return true
 		}
@@ -855,16 +860,21 @@ func (c *Camp) Tick() bool {
 		}
 		moved = true
 	}
-	if c.Frame != 0 {
-		return moved
+	boundary := c.Frame == 0
+	if boundary {
+		c.Turn++
+		c.changeTide()
+		c.advance()
 	}
-	c.Turn++
-	c.changeTide()
-	c.advance()
+	injured := false
+	if c.Hearts > 0 {
+		injured = c.waveContacts()
+	}
 	if c.Hearts == 0 {
 		c.dropPack()
+		return true
 	}
-	return true
+	return moved || injured || boundary
 }
 
 // UpgradeLayout projects old coordinates into the wider grid. Occupied trial
@@ -873,6 +883,9 @@ func (c *Camp) UpgradeLayout() bool {
 	if c.Beach() && c.Wrack.Seed == 0 {
 		c.GrewTimber = c.Nursery && c.Tree < 0 && c.Wood > 0
 		c.InitTide(1)
+	}
+	if c.Beach() && c.Rocks == nil && c.Valid() {
+		c.seedRocks()
 	}
 	if c.Beach() && c.Wrack.BrokeAt > 0 && !c.WreckCollected && c.Cargo.Used() > PackSlots {
 		c.splitCargo()
@@ -938,4 +951,15 @@ func (c *Camp) UpgradeLayout() bool {
 	}
 	c.LayoutVersion = 4
 	return c.Valid()
+}
+
+func (c *Camp) ratStep(at int) int {
+	return c.step(at, func(p int) bool {
+		for d := 0; d < 4; d++ {
+			if c.foodAt(c.Neighbor(p, d)) {
+				return true
+			}
+		}
+		return false
+	})
 }

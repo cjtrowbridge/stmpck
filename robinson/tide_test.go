@@ -82,7 +82,7 @@ func TestWrackVariantsAndActorDirection(t *testing.T) {
 	}
 	c.Crab = c.Player + 1
 	c.crabTurn()
-	if c.Hearts != 1 || c.CrabPose.Facing != 1 || c.CrabPose.Action != Striking {
+	if c.HealthUnits() != 9 || c.CrabPose.Facing != 1 || c.CrabPose.Action != Striking {
 		t.Fatal("strike")
 	}
 	c.Player += BeachWidth * 4

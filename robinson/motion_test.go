@@ -45,7 +45,7 @@ func TestFreeWalkAndRecovery(t *testing.T) {
 		t.Fatal("early respawn")
 	}
 	resumed.Tick()
-	if resumed.Player != BeachWreck+BeachWidth || resumed.Hearts != 2 || resumed.OffsetX != 0 || resumed.RecoverPack(start) {
+	if resumed.Player != BeachWreck+BeachWidth || resumed.Hearts != 5 || resumed.OffsetX != 0 || resumed.RecoverPack(start) {
 		t.Fatal("respawn or reach")
 	}
 	resumed.Player = start

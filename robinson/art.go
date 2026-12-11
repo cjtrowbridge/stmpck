@@ -3,6 +3,8 @@ package robinson
 func (c *Camp) Terrain(i int) string {
 	s := c.structure(i)
 	switch {
+	case c.Rock(i):
+		return "boulder"
 	case c.hull(i):
 		return "wreck"
 	case !c.Beach() && !c.Coastal && i == Width+1:

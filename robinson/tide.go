@@ -34,6 +34,7 @@ func (c *Camp) InitTide(seed uint64) {
 	if c.Wrack.Seed == 0 {
 		c.Wrack.Seed = 1
 	}
+	c.seedRocks()
 	for i := range c.Wrack.Pieces {
 		h := c.pieceHash(i)
 		state := uint8(Floating)

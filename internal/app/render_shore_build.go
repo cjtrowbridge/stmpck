@@ -306,20 +306,21 @@ func (g *Game) shoreCards() []shoreCard {
 }
 
 var shoreDescriptions = map[string]string{
-	"Forest":       "Gather one timber here as often as you like.",
-	"Fence":        "Lashed timber rails block a crossing.",
-	"Gate":         "Open the gate to let traffic through.",
-	"Fruit bed":    "Ripe fruit can be picked and eaten.",
-	"Timber tree":  "Harvest the mature tree for timber.",
-	"Driftwood":    "The tide left this wood on the sand.",
-	"Bait box":     "Bait attracts a passing crab or rat.",
-	"Compost pile": "Crab meat matures into compost here.",
-	"Food store":   "A store for the camp’s supplies.",
-	"Wreck":        "The hull holds the ship’s supplies.",
-	"Supply crate": "Salvaged supplies are stored here.",
-	"Castaway":     "Eat to heal, or cook a catch.",
-	"Robber crab":  "Raids food and strikes nearby people.",
-	"Rat":          "Follows the scent of food and compost.",
+	"Forest":        "Gather one timber here as often as you like.",
+	"Beach boulder": "Shelter on the inland side as crabs pass.",
+	"Fence":         "Lashed timber rails block a crossing.",
+	"Gate":          "Open the gate to let traffic through.",
+	"Fruit bed":     "Ripe fruit can be picked and eaten.",
+	"Timber tree":   "Harvest the mature tree for timber.",
+	"Driftwood":     "The tide left this wood on the sand.",
+	"Bait box":      "Bait attracts a passing crab or rat.",
+	"Compost pile":  "Crab meat matures into compost here.",
+	"Food store":    "A store for the camp’s supplies.",
+	"Wreck":         "The hull holds the ship’s supplies.",
+	"Supply crate":  "Salvaged supplies are stored here.",
+	"Castaway":      "Eat to heal, or cook a catch.",
+	"Robber crab":   "Raids food and strikes nearby people.",
+	"Rat":           "Follows the scent of food and compost.",
 }
 
 func (g *Game) shoreEntityActions() []string {

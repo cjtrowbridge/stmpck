@@ -50,7 +50,7 @@ func TestFirstWaveAndReplant(t *testing.T) {
 			restored.Tick()
 		}
 	}
-	if !reflect.DeepEqual(c, restored) || c.Wave.SeedDrop != 3 || c.Ripe != 0 || c.CropDue != 0 || c.Hearts != 2 {
+	if !reflect.DeepEqual(c, restored) || c.Wave.SeedDrop != 3 || c.Ripe != 0 || c.CropDue != 0 || c.Hearts != 5 {
 		t.Fatal("first raid")
 	}
 	c.Bait = 6300

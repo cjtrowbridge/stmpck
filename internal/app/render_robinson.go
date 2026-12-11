@@ -5,8 +5,11 @@ import (
 	"ebe-boilerplate/robinson"
 	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text"
 	"image"
+	"image/color"
 	"math"
+	"math/rand/v2"
 
 	"ebe-boilerplate/robinson/view"
 )
@@ -25,7 +28,17 @@ func (g *Game) drawShore(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, p
 		}
 		left, first, cols, rows, cell := g.shoreWindow()
 		dst = dst.SubImage(image.Rect(int(x), int(y), g.width, g.height)).(*ebiten.Image)
-		view.DrawWindow(dst, c, g.shoreMapLeft(x), g.shoreMapTop(y), cell*float64(cols), left, first, cols, rows, style, cursor, g.Autoplay(), p.panel, p.edge, p.b, p.ink)
+		dx, dy := 0., 0.
+		f := g.shoreFX
+		if f.injury && f.frames > 0 && g.Autoplay() {
+			strength := float64(f.frames) / 24
+			dx = 3 * strength * math.Sin(float64(f.frames)*.86)
+			dy = 2 * strength * math.Sin(float64(f.frames)*.63)
+		}
+		view.DrawWindow(dst, c, g.shoreMapLeft(x)+dx, g.shoreMapTop(y)+dy, cell*float64(cols), left, first, cols, rows, style, cursor, g.Autoplay(), p.panel, p.edge, p.b, p.ink)
+		if f.injury && f.frames > 0 && g.Autoplay() {
+			rect(dst, x, y, float64(g.width)-x, float64(g.height)-y, color.NRGBA{205, 28, 33, uint8(f.frames * 3)})
+		}
 		return
 	}
 	if c.Beach() {
@@ -51,6 +64,9 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 		countdown = "Shore camp"
 	} else if n := c.Wave.Count(); n > 0 {
 		countdown = fmt.Sprintf("%d crabs crossing", n)
+		if n == 1 {
+			countdown = "1 crab crossing"
+		}
 	}
 	if c.Hearts == 0 {
 		if c.Beach() {
@@ -60,7 +76,15 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 		}
 	}
 	label(dst, countdown, 16, int(y)-13, p.ink)
-	view.Hearts(dst, float32(g.width-16), float32(y-22), c.Hearts, p.b)
+	lift := float32(0)
+	ink := p.b
+	if g.shoreFX.frames > 0 {
+		ink = p.ink
+		if g.Autoplay() {
+			lift = float32(3 * math.Sin(float64(g.shoreFX.frames)*.55) * float64(g.shoreFX.frames) / 24)
+		}
+	}
+	view.Hearts(dst, float32(g.width-16), float32(y-22), c.HealthUnits(), c.MaxHearts(), lift, ink)
 	g.drawShoreResources(dst, c.Inventory, x, y, w, p)
 	msg := c.Last
 	if c.Hearts == 0 || c.Complete {
@@ -93,6 +117,9 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 	}
 	if !g.paused && !g.restartConfirm {
 		g.shoreOverlay(dst, p)
+		if g.shoreFX.danger && !g.shoreMenu && !g.shoreTool.build && g.shoreBag.open == 0 {
+			g.drawRun(dst)
+		}
 	}
 }
 
@@ -233,4 +260,52 @@ func (g *Game) resourceCell(j int, x, y, w float64) image.Rectangle {
 	cols := max(1, min(int(robinson.ItemCount), int(w-12)/cell))
 	left, top := int(x)+5+j%cols*cell, int(y)+5+j/cols*26
 	return image.Rect(left, top, left+cell, top+26)
+}
+
+type shoreFeedback struct {
+	initialized, injury, danger bool
+	previous, frames, corner    int
+}
+
+func (f *shoreFeedback) update(c *robinson.Camp) {
+	if f.frames > 0 {
+		f.frames--
+	}
+	units := c.HealthUnits()
+	if units != f.previous {
+		f.injury = units < f.previous
+		f.frames = 24
+		f.previous = units
+	}
+	if c.Hearts == 0 {
+		f.danger = false
+		return
+	}
+	if c.Frame%6 == 0 {
+		danger := c.InEnemyPath()
+		if danger && !f.danger {
+			f.corner = rand.IntN(4)
+		}
+		f.danger = danger
+	}
+}
+func (g *Game) drawRun(dst *ebiten.Image) {
+	x, y, w, h := g.gameRect()
+	scale := max(2., min(5., min(w, h)/85))
+	width := float64(labelWidth("RUN!")) * scale
+	left, top := x+12, y+42
+	if g.shoreFX.corner&1 != 0 {
+		left = x + w - width - 12
+	}
+	if g.shoreFX.corner&2 != 0 {
+		top = y + h - 90 - 13*scale
+	}
+	for i, ink := range []color.Color{color.RGBA{45, 19, 20, 255}, color.RGBA{255, 53, 56, 255}} {
+		var op ebiten.DrawImageOptions
+		op.GeoM.Scale(scale, scale)
+		offset := float64(1-i) * 2
+		op.GeoM.Translate(left+offset, top+13*scale+offset)
+		op.ColorScale.ScaleWithColor(ink)
+		text.DrawWithOptions(dst, "RUN!", labelFace("RUN!"), &op)
+	}
 }
