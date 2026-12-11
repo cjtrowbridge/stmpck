@@ -14,6 +14,7 @@ var Blueprints = []Blueprint{
 	{"Build fence", "Fence", "fence", "Barriers", "1 timber", "Blocks a route through camp.", 0},
 	{"Build gate", "Gate", "gate", "Barriers", "1 timber", "Open for passage. Close to block the route.", 0},
 	{"Set box", "Bait box", "box", "Traps & snares", "1 bait", "Traps a crab for meat. Cook it to heal injuries or compost it for a larger fruit harvest.", 0},
+	{"Place chest", "Wooden chest", "salvage-crate", "Storage & processing", "1 chest or timber", "Holds 64 slots. Empty it to pick it up and place it elsewhere.", 1},
 	{"Build store", "Food store", "store", "Storage & processing", "1 timber", "Stores supplies in 64 slots. Crabs can raid stored fruit.", 1},
 	{"Compost crab", "Compost pile", "pile", "Storage & processing", "1 meat", "Turns crab meat into compost. A maturing pile attracts rats.", 1},
 	{"Sow fruit", "Fruit bed", "crop", "Planting", "1 seed", "Grows fruit to eat or plant.", 1},
@@ -22,7 +23,7 @@ var Blueprints = []Blueprint{
 }
 
 func (c *Camp) FreeBuildingSite(i int) bool {
-	if !c.Beside(i) || c.looseWood(i) || i == c.Crab || i == c.Rat || c.Wave.At(i) {
+	if !c.Beside(i) || c.looseWood(i) || i == c.Crab || i == c.Rat || c.waveAt(i) {
 		return false
 	}
 	terrain := c.Terrain(i)
@@ -46,6 +47,12 @@ func (c *Camp) Collect(i int) bool {
 // Gather selects the first successful operation on a press. Reusing that operation
 // prevents a sweep over loose wood from dismantling a neighboring structure.
 func (c *Camp) Gather(i int, only string) string {
+	if c.Hearts > 0 && c.canLootGrave(i) && (only == "" || only == "Recover pack") {
+		if c.RecoverPack(i) {
+			return "Recover pack"
+		}
+		return ""
+	}
 	if !c.Beside(i) || c.Hearts == 0 {
 		return ""
 	}
@@ -53,6 +60,9 @@ func (c *Camp) Gather(i int, only string) string {
 	k := c.ContainerAt(i)
 	if k != NoContainer {
 		kind := "Store supplies"
+		if k == WreckChest || c.Sites[i].Kind == "chest" {
+			kind = "Chest supplies"
+		}
 		if k == Ship {
 			kind = "Ship supplies"
 		}
@@ -66,7 +76,7 @@ func (c *Camp) Gather(i int, only string) string {
 	}
 	for _, a := range c.Actions(i) {
 		switch a {
-		case "Collect seeds", "Gather timber", "Gather driftwood", "Harvest", "Collect", "Cut timber", "Take compost", "Move box", "Reclaim fence", "Reclaim gate", "Reclaim store", "Lift bed", "Lift sapling", "Lift compost pile":
+		case "Lift chest", "Collect seeds", "Gather timber", "Gather driftwood", "Harvest", "Collect", "Cut timber", "Take compost", "Move box", "Reclaim fence", "Reclaim gate", "Reclaim store", "Lift bed", "Lift sapling", "Lift compost pile":
 			if allows(a) && c.Apply(i, a) {
 				return a
 			}
@@ -79,6 +89,9 @@ func (c *Camp) reclaimAction(i int) string {
 		return ""
 	}
 	s := c.structure(i)
+	if (i == c.site(Wreck) && c.Wrack.BrokeAt > 0 || s.Kind == "chest") && c.Stock(c.ContainerAt(i)).Used() == 0 && c.room(WoodenChest, PackSlots) > 0 {
+		return "Lift chest"
+	}
 	switch s.Kind {
 	case "gate", "store":
 		if c.room(Timber, PackSlots) == 0 || s.Kind == "store" && s.Stock.Used() > 0 {

@@ -81,6 +81,11 @@ func (g *Game) pauseGame() {
 	g.saveGames()
 }
 func (g *Game) Back() {
+	if g.shoreBag.open != 0 {
+		g.shoreBag = shoreInventoryUI{}
+		g.pressed = false
+		return
+	}
 	if !g.Settings && (g.shoreTool.build || g.shoreMenu || g.shoreTool.blueprint > 0) {
 		g.shoreTool = shoreTools{}
 		g.shoreMenu = false
@@ -88,11 +93,6 @@ func (g *Game) Back() {
 		return
 	}
 	g.shoreTool.tapped = time.Time{}
-	if g.shoreBag.open != 0 {
-		g.shoreBag = shoreInventoryUI{}
-		g.pressed = false
-		return
-	}
 	if g.cottageMix.open {
 		g.cottageMix.open = false
 		return
@@ -278,6 +278,7 @@ func (g *Game) startGame() {
 	if g.Selected == play.RobinsonID {
 		g.cursor = g.games.Robinson.WreckTile()
 		g.shoreScale = 1
+		g.shorePanX, g.shorePanY = 0, 0
 		g.shoreMenu, g.shoreChoice = false, 0
 	}
 	if g.Selected == play.ArcologyID {
@@ -755,12 +756,16 @@ func (g *Game) playTap(x, y float64) {
 	}
 }
 func (g *Game) updatePlay(up, down, left, right, enter bool) {
-	if g.Selected == play.RobinsonID && !g.setup && !g.restartConfirm && !g.paused && !ctrlDown() {
-		repeat := func(k ebiten.Key) bool { n := inpututil.KeyPressDuration(k); return n == 1 || n > 12 && n%8 == 0 }
-		up = up || repeat(ebiten.KeyW)
-		left = left || repeat(ebiten.KeyA)
-		down = down || repeat(ebiten.KeyS)
-		right = right || repeat(ebiten.KeyD)
+	if g.Selected == play.RobinsonID && !g.setup && !g.restartConfirm && !g.paused {
+		if g.games.Robinson.Beach() {
+			up, down, left, right = false, false, false, false
+		} else {
+			repeat := func(k ebiten.Key) bool { n := inpututil.KeyPressDuration(k); return n == 1 || n > 12 && n%8 == 0 }
+			up = up || repeat(ebiten.KeyW)
+			down = down || repeat(ebiten.KeyS)
+			left = left || repeat(ebiten.KeyA)
+			right = right || repeat(ebiten.KeyD)
+		}
 	}
 
 	if g.Selected == play.ArcologyID && !g.setup && !g.arcMenu && inpututil.IsKeyJustPressed(ebiten.KeyB) {

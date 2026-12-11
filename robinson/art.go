@@ -25,6 +25,8 @@ func (c *Camp) Terrain(i int) string {
 			return "crop"
 		}
 		return "bed"
+	case s.Kind == "chest":
+		return "salvage-crate"
 	case s.Kind == "store":
 		return "store"
 	case s.Kind == "gate":

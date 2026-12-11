@@ -318,6 +318,10 @@ func (g *Game) expansionTap(x, y float64) bool {
 		g.arcInspect.tapX = x
 		g.arcInspect.tapY = y
 	case play.RobinsonID:
+		if image.Pt(int(x), int(y)).In(g.packBox()) {
+			g.openPack()
+			return false
+		}
 		if item := g.shoreResourceAt(int(x), int(y)); item != robinson.ItemCount {
 			g.shoreTool = shoreTools{resource: int(item) + 1}
 			g.shoreMenu = true
@@ -392,7 +396,7 @@ func (g *Game) expansionSwipe(x, y float64) {
 		g.games.Drift.Thrust = false
 	case play.ClusterID:
 		g.games.Cluster.Fire()
-	case play.StackID, play.CrossingID, play.ShiftID, play.RobinsonID:
+	case play.StackID, play.CrossingID, play.ShiftID:
 		dx, dy := x-g.sx, y-g.sy
 		d := 3
 		if math.Abs(dx) > math.Abs(dy) {
@@ -426,7 +430,48 @@ func heldDirection() (left, right, up, down bool) {
 func (g *Game) updateExpansion() bool {
 	if g.Selected == play.RobinsonID {
 		c := &g.games.Robinson
-		return c.Tick()
+		moving := false
+		if c.Beach() && !ctrlDown() {
+			l, r, u, d := heldDirection()
+			dx, dy := 0., 0.
+			if l || ebiten.IsKeyPressed(ebiten.KeyA) {
+				dx--
+			}
+			if r || ebiten.IsKeyPressed(ebiten.KeyD) {
+				dx++
+			}
+			if u || ebiten.IsKeyPressed(ebiten.KeyW) {
+				dy--
+			}
+			if d || ebiten.IsKeyPressed(ebiten.KeyS) {
+				dy++
+			}
+			if g.pressed && g.gesture == "shore-stick" {
+				b := g.shoreStick()
+				dx, dy = g.lx-float64(b.Min.X+b.Dx()/2), g.ly-float64(b.Min.Y+b.Dy()/2)
+				if math.Hypot(dx, dy) < 5 {
+					dx, dy = 0, 0
+				}
+			}
+			moving = c.Walk(dx, dy)
+			if moving {
+				g.shoreTool.tapped = time.Time{}
+				g.shoreTool.keyboardTarget = false
+				g.cursor = c.Player
+			}
+		}
+		stopped := g.shoreWalking && !moving
+		g.shoreWalking = moving
+		dead := c.Hearts == 0
+		changed := c.Tick()
+		if dead && c.Hearts > 0 {
+			g.shorePanX, g.shorePanY = 0, 0
+			g.cursor = c.Player
+		}
+		if stopped || dead != (c.Hearts == 0) {
+			g.saveGames()
+		}
+		return changed
 	}
 	if g.Selected == play.ArcologyID {
 		if n := g.games.Arcology.ExpandSky(); n > 0 {
@@ -586,6 +631,9 @@ func (g *Game) expansionStatus() string {
 	if g.Selected == play.RobinsonID {
 		c := &g.games.Robinson
 		if c.Hearts == 0 {
+			if c.Beach() {
+				return "Recover your pack from the skull"
+			}
 			return "Camp lost - New to retry"
 		}
 		if c.Complete && c.Beach() {

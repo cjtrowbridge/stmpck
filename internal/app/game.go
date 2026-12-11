@@ -40,7 +40,8 @@ type Game struct {
 	shoreTool                                                       shoreTools
 	shoreInactive                                                   bool
 	shoreBag                                                        shoreInventoryUI
-	shoreScale                                                      float64
+	shoreScale, shorePanX, shorePanY                                float64
+	shoreWalking                                                    bool
 	shoreMenu                                                       bool
 	shoreChoice                                                     int
 	updateMu                                                        sync.Mutex
@@ -200,6 +201,10 @@ func (g *Game) Update() error {
 			g.shorePanelInput()
 			return nil
 		}
+		if inpututil.IsKeyJustPressed(ebiten.KeyE) {
+			g.openPack()
+			return nil
+		}
 		if inpututil.IsKeyJustPressed(ebiten.KeyG) {
 			g.shoreTool = shoreTools{resource: int(shoreItemOrder[0]) + 1}
 			g.shoreMenu = true
@@ -222,7 +227,7 @@ func (g *Game) Update() error {
 		if ui.gathering {
 			x, y := g.local(ebiten.CursorPosition())
 			tile := g.shoreTile(float64(x), float64(y))
-			if image.Pt(x, y).In(g.hammerBox()) || g.shoreResourceAt(x, y) != robinson.ItemCount || !g.games.Robinson.Beside(tile) {
+			if g.shoreButtonAt(x, y) || g.shoreResourceAt(x, y) != robinson.ItemCount || (!g.games.Robinson.Beside(tile) && tile != g.games.Robinson.Player) {
 				tile = -1
 			}
 			if tile != ui.gatherTile {
@@ -478,6 +483,14 @@ func (g *Game) Update() error {
 		if g.gesture == "cottage-place" && g.cottageInside() {
 			g.placeCottage(fx, fy)
 		}
+		if g.gesture == "shore-map" && g.travel >= 8 {
+			g.gesture = "shore-pan"
+			g.shoreTool.tapped = time.Time{}
+			g.lx, g.ly = g.sx, g.sy
+		}
+		if g.gesture == "shore-pan" {
+			g.panShore(fx-g.lx, fy-g.ly)
+		}
 		if g.gesture == "cottage-map" && g.cottageInside() && g.travel >= 4 {
 			g.adjustCottage(fx, fy, fx-g.lx, fy-g.ly, 1)
 		}
@@ -558,6 +571,9 @@ func (g *Game) Update() error {
 					g.cursor = 0
 					g.saveGames()
 				}
+			}
+			if g.gesture == "shore-pan" || g.gesture == "shore-stick" {
+				return nil
 			}
 			if g.gesture == "cottage-place" {
 				g.saveGames()
@@ -648,6 +664,12 @@ func (g *Game) begin(x, y float64) {
 		bx, by, bw, bh := g.gameRect()
 		u, v := (x-bx)/bw, (y-by)/bh
 		if u >= 0 && u < 1 && v >= 0 && v < 1 {
+			if g.Selected == play.RobinsonID && !g.paused && !g.restartConfirm && !g.shoreButtonAt(int(x), int(y)) && g.shoreResourceAt(int(x), int(y)) == robinson.ItemCount {
+				g.gesture = "shore-map"
+				if g.touch && image.Pt(int(x), int(y)).In(g.shoreStick()) {
+					g.gesture = "shore-stick"
+				}
+			}
 			if g.Selected == play.ArcologyID && !g.arcMenu && !g.arcBuild.open && !g.arcBuild.placing && !g.restartConfirm {
 				g.gesture = "arc-map"
 			}

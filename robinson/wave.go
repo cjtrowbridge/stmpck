@@ -27,12 +27,20 @@ func (w *CrabWave) Count() int {
 	}
 	return n
 }
-func (w *CrabWave) At(tile int) bool {
+func (c *Camp) waveAt(tile int) bool {
 	if tile < 0 {
 		return false
 	}
-	for _, t := range w.Tiles {
-		if int(t) == tile+1 {
+	for n, t := range c.Wave.Tiles {
+		if t == 0 {
+			continue
+		}
+		at := int(t) - 1
+		if at != tile && !c.Near(at, tile) {
+			continue
+		}
+		x, y := c.WavePosition(n)
+		if int(x)+int(y)*BeachWidth == tile {
 			return true
 		}
 	}
@@ -155,7 +163,9 @@ func (c *Camp) tickWave() {
 				}
 			}
 		} else if c.Hearts > 0 && !w.Foraging {
-			if c.Near(at, c.Player) && c.Turn-w.LastStrike >= 6 {
+			x, y := c.animalPosition(at, -1, n)
+			px, py := c.Position()
+			if (x-px)*(x-px)+(y-py)*(y-py) <= 1.45 && c.Turn-w.LastStrike >= 6 {
 				w.LastStrike = c.Turn
 				c.Hearts--
 				target = c.Player

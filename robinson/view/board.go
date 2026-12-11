@@ -72,7 +72,7 @@ func DrawWindow(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, left, firs
 			if i == c.Player && !c.Beach() {
 				castaway(dst, c.CastawayPose, cx+cell/2, cy+cell/2, cell, style, false)
 			}
-			if i == c.Rat {
+			if i == c.Rat && !c.Beach() {
 				draw("rat")
 			}
 			if i == c.Crab && !c.Beach() {
@@ -102,13 +102,24 @@ func DrawWindow(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, left, firs
 			drawLanding(dst, "wreck", x+float64(robinson.BeachWidth/2-1-left)*cell, y+(2.05-float64(first))*cell, 3*cell, 1.94*cell, style)
 		}
 		drawWave(dst, c, x, y, cell, left, first, cols, rows, style, animate)
-		cx := x + float64(c.Player%c.Cols()-left)*cell
-		cy := y + float64(c.Player/c.Cols()-first)*cell
-		castaway(dst, c.CastawayPose, cx+cell/2, cy+cell/2, cell, style, animate)
+		for tile := range c.Graves {
+			col, row := tile%c.Cols()-left, tile/c.Cols()-first
+			if col >= 0 && col < cols && row >= 0 && row < rows {
+				Entity(dst, "skull", x+(float64(col)+.1)*cell, y+(float64(row)+.1)*cell, .8*cell, .8*cell, style)
+			}
+		}
+		if c.Rat >= 0 {
+			wx, wy := c.RatPosition()
+			Entity(dst, "rat", x+(wx-float64(left)-.5)*cell, y+(wy-float64(first)-.5)*cell, cell, cell, style)
+		}
+		if c.Hearts > 0 {
+			wx, wy := c.Position()
+			castaway(dst, c.CastawayPose, x+(wx-float64(left))*cell, y+(wy-float64(first))*cell, cell, style, animate)
+		}
 		if c.Crab >= 0 {
-			wx, wy := actorPosition(c.CrabPose, float64(c.Crab%c.Cols())+.5, float64(c.Crab/c.Cols())+.5, 1, animate)
+			wx, wy := c.CrabPosition()
 			if wy > c.Waterline(wx, animate) {
-				crab(dst, c.CrabPose, x+(float64(c.Crab%c.Cols()-left)+.5)*cell, y+(float64(c.Crab/c.Cols()-first)+.5)*cell, cell, style, animate)
+				crab(dst, c.CrabPose, x+(wx-float64(left))*cell, y+(wy-float64(first))*cell, cell, style, animate)
 			}
 		}
 	}

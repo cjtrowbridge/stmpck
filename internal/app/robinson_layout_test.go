@@ -48,7 +48,12 @@ func TestShoreDirectPlay(t *testing.T) {
 		if !g.shoreTool.build || g.shoreTool.target != c.Player+2 {
 			t.Fatal("double tap target")
 		}
-		g.chooseShoreCard(5)
+		for j, b := range robinson.Blueprints {
+			if b.Action == "Sow fruit" {
+				g.chooseShoreCard(j)
+				break
+			}
+		}
 		if c.Plot != c.Player+2 || c.Seed != 0 {
 			t.Fatal("sow")
 		}

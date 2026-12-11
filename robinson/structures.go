@@ -53,7 +53,7 @@ func (c *Camp) structure(i int) Structure {
 
 func (c *Camp) putSite(i int, s Structure) {
 	at := c.originalSite(s.Kind)
-	if _, exists := c.Sites[i]; exists || at >= 0 && at != i {
+	if _, exists := c.Sites[i]; s.Kind == "chest" || exists || at >= 0 && at != i {
 		if c.Sites == nil {
 			c.Sites = make(map[int]Structure)
 		}
@@ -115,11 +115,11 @@ func (c *Camp) TrapCatch(i int) int {
 }
 func (c *Camp) structureBlocks(i int) bool {
 	s := c.structure(i)
-	return s.Kind == "bed" || s.Kind == "store"
+	return s.Kind == "bed" || s.Kind == "store" || s.Kind == "chest"
 }
 func (c *Camp) validSites() bool {
 	for i, s := range c.Sites {
-		if !c.Beach() || i < c.firstSand() || i >= c.cellCount()-c.Cols() || c.hull(i) || i == BeachWreck || c.fenced(i) || s.Due < 0 || s.Seeds > 3 || s.Yield < 0 || s.Yield > 3 {
+		if !c.Beach() || i < c.firstSand() || i >= c.cellCount()-c.Cols() || c.hull(i) || i == c.site(Wreck) || c.fenced(i) || s.Due < 0 || s.Seeds > 3 || s.Yield < 0 || s.Yield > 3 {
 			return false
 		}
 		for _, k := range [...]string{"gate", "store", "bed", "box", "tree", "pile"} {
@@ -128,7 +128,7 @@ func (c *Camp) validSites() bool {
 			}
 		}
 		switch s.Kind {
-		case "store":
+		case "store", "chest":
 			if s.Stock == nil || !s.Stock.valid(PackSlots) {
 				return false
 			}

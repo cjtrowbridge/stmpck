@@ -37,6 +37,7 @@ func (g *Game) shoreTile(x, y float64) int {
 		return -1
 	}
 	l, t, _, _, cell := g.shoreWindow()
+	bx = g.shoreMapLeft(bx)
 	return (t+int((y-g.shoreMapTop(by))/cell))*g.games.Robinson.Cols() + l + int((x-bx)/cell)
 }
 func (g *Game) hammerBox() image.Rectangle {
@@ -44,6 +45,12 @@ func (g *Game) hammerBox() image.Rectangle {
 	r, b := int(x+w)-4, int(y+h)-4
 	return image.Rect(r-48, b-48, r, b)
 }
+func (g *Game) packBox() image.Rectangle { return g.hammerBox().Sub(image.Pt(52, 0)) }
+func (g *Game) shoreButtonAt(x, y int) bool {
+	p := image.Pt(x, y)
+	return p.In(g.packBox()) || p.In(g.hammerBox())
+}
+func (g *Game) shoreStick() image.Rectangle { return image.Rect(6, g.height-70, 70, g.height-6) }
 func (g *Game) openShoreBuild(tile int) {
 	g.shoreMenu = false
 	g.shoreTool = shoreTools{build: true, target: tile + 1}
@@ -92,6 +99,7 @@ func (g *Game) shoreOverlay(dst *ebiten.Image, p palette) {
 		green = p.ink
 	}
 	mapTop := g.shoreMapTop(by)
+	bx = g.shoreMapLeft(bx)
 	left, top := bx+float64(x-l)*sz, mapTop+float64(y-t)*sz
 	cols, rows := min(c.Cols(), col+2)-x, min(c.Rows(), row+2)-y
 	width, height := float64(cols)*sz, float64(rows)*sz
@@ -102,7 +110,7 @@ func (g *Game) shoreOverlay(dst *ebiten.Image, p palette) {
 		shoreDottedLine(board, left+float64(j)*sz, top, height, true)
 	}
 	mx, my := g.local(ebiten.CursorPosition())
-	holdingCollect := ebiten.IsMouseButtonPressed(ebiten.MouseButtonRight) && g.shoreTile(float64(mx), float64(my)) >= 0 && !image.Pt(mx, my).In(g.hammerBox())
+	holdingCollect := ebiten.IsMouseButtonPressed(ebiten.MouseButtonRight) && g.shoreTile(float64(mx), float64(my)) >= 0 && !g.shoreButtonAt(mx, my)
 	if g.shoreTool.blueprint > 0 || holdingCollect {
 		vector.StrokeRect(board, float32(left+1), float32(top+1), float32(width-2), float32(height-2), 2, green, false)
 	}
@@ -122,10 +130,18 @@ func (g *Game) shoreOverlay(dst *ebiten.Image, p palette) {
 			view.Entity(board, b.Art, xx, yy, sz, sz, g.shoreStyle())
 		}
 	}
-	r := g.hammerBox()
-	rect(dst, float64(r.Min.X), float64(r.Min.Y), 48, 48, p.edge)
-	rect(dst, float64(r.Min.X+2), float64(r.Min.Y+2), 44, 44, p.panel)
-	emoji(dst, "1f528", float64(r.Min.X+24), float64(r.Min.Y+24), 31)
+	if g.touch && c.Beach() {
+		r := g.shoreStick()
+		rect(dst, float64(r.Min.X), float64(r.Min.Y), 64, 64, p.panel)
+		centered(dst, "↑", 38, float64(r.Min.Y+12), p.ink)
+		centered(dst, "←   →", 38, float64(r.Min.Y+32), p.ink)
+		centered(dst, "↓", 38, float64(r.Min.Y+52), p.ink)
+	}
+	for j, r := range [...]image.Rectangle{g.packBox(), g.hammerBox()} {
+		rect(dst, float64(r.Min.X), float64(r.Min.Y), 48, 48, p.edge)
+		rect(dst, float64(r.Min.X+2), float64(r.Min.Y+2), 44, 44, p.panel)
+		emoji(dst, [...]string{"1f392", "1f528"}[j], float64(r.Min.X+24), float64(r.Min.Y+24), 31)
+	}
 }
 func (g *Game) shoreInspect(i int) {
 	if i < 0 {
@@ -137,6 +153,10 @@ func (g *Game) shoreInspect(i int) {
 		i += c.Cols()
 	}
 	g.cursor = i
+	if c.RecoverPack(i) {
+		g.saveGames()
+		return
+	}
 	if c.ContainerAt(i) != robinson.NoContainer && c.Accessible(i) {
 		g.requestContainer(i, false)
 		return
@@ -167,6 +187,17 @@ func (g *Game) shoreTap(i int, now time.Time, ctrl bool) {
 	}
 	if c.Beside(i) {
 		if !ui.tapped.IsZero() && now.Sub(ui.tapped) <= 350*time.Millisecond && ui.tapTile == i {
+			ui.tapped = time.Time{}
+			if c.Terrain(i) == "open" || c.Terrain(i) == "gate" {
+				action := "Open gate"
+				if c.Terrain(i) == "open" {
+					action = "Close gate"
+				}
+				if c.Apply(i, action) {
+					g.saveGames()
+				}
+				return
+			}
 			g.openShoreBuild(i)
 			return
 		}

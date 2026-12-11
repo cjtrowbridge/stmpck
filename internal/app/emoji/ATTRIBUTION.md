@@ -13,3 +13,5 @@ The settings gear (`2699.png`) is from the same Twemoji v16.0.1 asset set and li
 Arcology also uses 🔨 U+1F528, 💰 U+1F4B0, 🌾 U+1F33E, 💧 U+1F4A7, ⚡ U+26A1 and 🧪 U+1F9EA from the same release.
 
 Robinson’s pack display uses 🪵 U+1FAB5, 🌾 U+1F33E, 🪱 U+1FAB1, 🍎 U+1F34E, 🦀 U+1F980, 🍲 U+1F372 and 🍂 U+1F342 from the same release.
+
+Robinson uses 🎒 U+1F392 for the pack and 💀 U+1F480 for lost packs (robinson/view/skull.png), both from the same Twemoji release.

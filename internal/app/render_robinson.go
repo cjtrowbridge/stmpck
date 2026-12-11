@@ -25,7 +25,7 @@ func (g *Game) drawShore(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, p
 		}
 		left, first, cols, rows, cell := g.shoreWindow()
 		dst = dst.SubImage(image.Rect(int(x), int(y), g.width, g.height)).(*ebiten.Image)
-		view.DrawWindow(dst, c, x, g.shoreMapTop(y), cell*float64(cols), left, first, cols, rows, style, cursor, g.Autoplay(), p.panel, p.edge, p.b, p.ink)
+		view.DrawWindow(dst, c, g.shoreMapLeft(x), g.shoreMapTop(y), cell*float64(cols), left, first, cols, rows, style, cursor, g.Autoplay(), p.panel, p.edge, p.b, p.ink)
 		return
 	}
 	if c.Beach() {
@@ -53,7 +53,11 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 		countdown = fmt.Sprintf("%d crabs crossing", n)
 	}
 	if c.Hearts == 0 {
-		countdown = "Waves stopped"
+		if c.Beach() {
+			countdown = fmt.Sprintf("Respawn in %ds", (c.RespawnFrames+59)/60)
+		} else {
+			countdown = "Waves stopped"
+		}
 	}
 	label(dst, countdown, 16, int(y)-13, p.ink)
 	view.Hearts(dst, float32(g.width-16), float32(y-22), c.Hearts, p.b)
@@ -62,7 +66,7 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 	if c.Hearts == 0 || c.Complete {
 		msg = g.statusText()
 	}
-	if c.Wave.Opening == robinson.AwaitPlant && g.shoreTool.blueprint == 0 {
+	if c.Hearts > 0 && c.Wave.Opening == robinson.AwaitPlant && g.shoreTool.blueprint == 0 {
 		msg = "Plant fruit seeds for food"
 		if c.Seed == 0 {
 			msg = "Take seeds from the wreck to grow food"
@@ -77,7 +81,10 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 		msg = "Paused"
 	}
 	if msg != "" {
-		width := min(labelWidth(msg), max(0, int(w)-70))
+		width := min(labelWidth(msg), max(0, int(w)-120))
+		if g.touch {
+			h -= 72
+		}
 		rect(dst, x+5, y+h-25, float64(width+10), 20, p.panel)
 		cardLine(dst, msg, int(x)+10, int(y+h)-11, width, p.ink)
 	}
@@ -87,30 +94,43 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 }
 
 // Fit whole square tiles to the available space, following the castaway at each scale.
-func (g *Game) shoreWindow() (left, first, cols, rows int, cell float64) {
+func (g *Game) shoreFrame() (originX, originY, cell float64) {
 	c := &g.games.Robinson
 	_, _, w, h := g.gameRect()
 	scale := g.shoreScale
 	if scale == 0 {
 		scale = 1
 	}
-	base := max(17., min(w, h)/15)
-	size := max(1., base*scale, h/float64(c.Rows()))
-	cols = max(1, min(c.Cols(), int(w/size)))
+	size := max(1., max(17., min(w, h)/15)*scale, h/float64(c.Rows()))
+	cols := max(1, min(c.Cols(), int(w/size)))
 	cell = max(w/float64(cols), h/float64(c.Rows()))
-	rows = max(1, min(c.Rows(), int(math.Ceil(h/cell))))
-	left = max(0, min(c.Cols()-cols, c.Player%c.Cols()-cols/2))
-	first = max(0, min(c.Rows()-rows, c.Player/c.Cols()-rows/2))
+	px, py := c.Position()
+	originX = max(0., min(float64(c.Cols())-w/cell, px-float64(cols/2)-.5+g.shorePanX))
+	originY = max(0., min(float64(c.Rows())-h/cell, py-math.Ceil(h/cell)/2+g.shorePanY))
 	return
 }
-
-// At the inland edge, clip the top row so the whole forest line stays on screen.
+func (g *Game) shoreWindow() (left, first, cols, rows int, cell float64) {
+	x, y, cell := g.shoreFrame()
+	_, _, w, h := g.gameRect()
+	left, first = int(x), int(y)
+	return left, first, min(g.games.Robinson.Cols()-left, int(math.Ceil(x+w/cell))-left), min(g.games.Robinson.Rows()-first, int(math.Ceil(y+h/cell))-first), cell
+}
+func (g *Game) shoreMapLeft(left float64) float64 {
+	x, _, c := g.shoreFrame()
+	return left - (x-math.Floor(x))*c
+}
 func (g *Game) shoreMapTop(top float64) float64 {
-	_, first, _, rows, cell := g.shoreWindow()
-	if first+rows == g.games.Robinson.Rows() {
-		return float64(g.height) - float64(rows)*cell
-	}
-	return top
+	_, y, c := g.shoreFrame()
+	return top - (y-math.Floor(y))*c
+}
+func (g *Game) panShore(dx, dy float64) {
+	x, y, cell := g.shoreFrame()
+	_, _, w, h := g.gameRect()
+	c := &g.games.Robinson
+	px, py := c.Position()
+	cols := int(math.Round(w / cell))
+	g.shorePanX = max(0., min(float64(c.Cols())-w/cell, x-dx/cell)) - (px - float64(cols/2) - .5)
+	g.shorePanY = max(0., min(float64(c.Rows())-h/cell, y-dy/cell)) - (py - math.Ceil(h/cell)/2)
 }
 func (g *Game) zoomShore(factor float64) {
 	if g.shoreScale == 0 {

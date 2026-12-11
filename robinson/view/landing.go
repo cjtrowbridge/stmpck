@@ -1,21 +1,37 @@
 package view
 
 import (
+	"bytes"
 	_ "embed"
 	"encoding/xml"
 	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"image/color"
+	"image/png"
 	"strings"
+	"sync"
 )
 
 //go:embed landing.svg
 var landingSVG []byte
 
+//go:embed skull.png
+var skullPNG []byte
+var skullSprite = sync.OnceValue(func() *ebiten.Image {
+	im, err := png.Decode(bytes.NewReader(skullPNG))
+	if err != nil {
+		panic(err)
+	}
+	return ebiten.NewImageFromImage(im)
+})
+
 var landingSprites [3]map[string]*ebiten.Image
 
 func landingSprite(name string, style int) *ebiten.Image {
+	if name == "skull" {
+		return skullSprite()
+	}
 	if landingSprites[style] == nil {
 		var doc struct {
 			Groups []struct {

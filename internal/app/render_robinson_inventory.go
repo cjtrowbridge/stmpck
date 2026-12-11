@@ -9,13 +9,20 @@ import (
 )
 
 type shoreInventoryUI struct {
-	open       robinson.Container
-	bulk       bool
-	side, slot int
-	page       [2]int
-	message    string
+	tile           int
+	open           robinson.Container
+	bulk           bool
+	side, slot     int
+	page           [2]int
+	message, title string
 }
 
+func (g *Game) openPack() {
+	g.shoreTool = shoreTools{}
+	g.shoreMenu = false
+	g.pressed = false
+	g.shoreBag = shoreInventoryUI{open: robinson.PersonalPack}
+}
 func ctrlDown() bool { return ebiten.IsKeyPressed(ebiten.KeyControl) }
 func (g *Game) requestContainer(tile int, bulk bool) {
 	c := &g.games.Robinson
@@ -36,7 +43,10 @@ func (g *Game) requestContainer(tile int, bulk bool) {
 		return
 	}
 	c.Stock(k)
-	g.shoreBag = shoreInventoryUI{open: k, side: 1}
+	g.shoreBag = shoreInventoryUI{open: k, side: 1, tile: tile}
+	if c.Name(tile) == "Wooden chest" {
+		g.shoreBag.title = "Wooden chest"
+	}
 }
 
 type shoreGrid struct{ x, y, width, cell, rows, total int }
@@ -48,7 +58,10 @@ func (g *Game) inventoryGrid(side int) shoreGrid {
 	}
 	top, bottom := 48, g.height-62
 	x, y, w, h := 8, top, g.width-16, bottom-top
-	if g.width >= 600 && g.width > g.height {
+	if g.shoreBag.open == robinson.PersonalPack {
+		w = min(w, 8*60)
+		x = (g.width - w) / 2
+	} else if g.width >= 600 && g.width > g.height {
 		w = (g.width - 24) / 2
 		x += side * (w + 8)
 	} else {
@@ -92,14 +105,17 @@ func (g *Game) drawInventory(dst *ebiten.Image, p palette) {
 	label(dst, "Inventory", 12, 27, p.ink)
 	centered(dst, "Close", float64(g.width-37), 24, p.ink)
 	for side := 0; side < 2; side++ {
+		if side == 1 && ui.open == robinson.PersonalPack {
+			break
+		}
 		r := g.inventoryGrid(side)
 		v := g.gridStock(side)
 		page := min(ui.page[side], r.pages()-1)
 		name := "Pack"
 		if side == 1 {
 			name = ui.open.Name()
-			if ui.open == robinson.Ship && g.games.Robinson.Wrack.BrokeAt != 0 {
-				name = "Salvage crate"
+			if ui.title != "" {
+				name = ui.title
 			}
 		}
 		label(dst, fmt.Sprintf("%s  %d/%d", name, v.Used(), r.total*8), r.x, r.y-12, p.ink)
@@ -129,6 +145,10 @@ func (g *Game) drawInventory(dst *ebiten.Image, p palette) {
 			centered(dst, fmt.Sprint(count), x+w/2, y+h*.75, p.ink)
 		}
 	}
+	if ui.open == robinson.PersonalPack {
+		centered(dst, "Paused", float64(g.width)/2, float64(g.height-28), p.muted)
+		return
+	}
 	hint := ui.message
 	if hint == "" {
 		hint = "Tap to move one. Ctrl-click for all."
@@ -139,7 +159,11 @@ func (g *Game) drawInventory(dst *ebiten.Image, p palette) {
 	if ui.bulk {
 		mode = "Move all of item"
 	}
-	for side, title := range []string{mode, "Take all"} {
+	right := "Take all"
+	if ui.title == "Wooden chest" && g.gridStock(1).Used() == 0 {
+		right = "Pick up chest"
+	}
+	for side, title := range []string{mode, right} {
 		w := float64(g.width) / 2
 		x := float64(side) * w
 		rect(dst, x+4, float64(g.height-38), w-8, 34, p.panel)
@@ -149,6 +173,9 @@ func (g *Game) drawInventory(dst *ebiten.Image, p palette) {
 func (g *Game) transferSlot(side, slot int, bulk bool) {
 	ui := &g.shoreBag
 	ui.side, ui.slot = side, slot
+	if ui.open == robinson.PersonalPack {
+		return
+	}
 	i, count := g.inventorySlot(side, slot)
 	if count == 0 {
 		if side == 0 {
@@ -176,6 +203,15 @@ func (g *Game) transferSlot(side, slot int, bulk bool) {
 }
 func (g *Game) takeContainer() {
 	ui := &g.shoreBag
+	if ui.title == "Wooden chest" && g.gridStock(1).Used() == 0 {
+		if g.games.Robinson.Apply(ui.tile, "Lift chest") {
+			g.Back()
+			g.saveGames()
+		} else {
+			ui.message = "Pack full"
+		}
+		return
+	}
 	n := g.games.Robinson.TakeAll(ui.open)
 	ui.message = fmt.Sprintf("Took %d items", n)
 	if n > 0 {
@@ -188,7 +224,7 @@ func (g *Game) inventoryTap(x, y int, ctrl bool) {
 		g.Back()
 		return
 	}
-	if y >= g.height-40 {
+	if ui.open != robinson.PersonalPack && y >= g.height-40 {
 		if x < g.width/2 {
 			ui.bulk = !ui.bulk
 		} else {
@@ -197,6 +233,9 @@ func (g *Game) inventoryTap(x, y int, ctrl bool) {
 		return
 	}
 	for side := 0; side < 2; side++ {
+		if side == 1 && ui.open == robinson.PersonalPack {
+			break
+		}
 		r := g.inventoryGrid(side)
 		page := min(ui.page[side], r.pages()-1)
 		if x < r.x || x >= r.x+8*r.width {
@@ -224,11 +263,11 @@ func (g *Game) inventoryTap(x, y int, ctrl bool) {
 }
 func (g *Game) inventoryInput() {
 	ui := &g.shoreBag
-	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) || inpututil.IsKeyJustPressed(ebiten.KeyE) {
 		g.Back()
 		return
 	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyTab) {
+	if ui.open != robinson.PersonalPack && inpututil.IsKeyJustPressed(ebiten.KeyTab) {
 		ui.side = 1 - ui.side
 		ui.slot = 0
 	}

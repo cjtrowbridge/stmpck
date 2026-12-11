@@ -21,24 +21,7 @@ func part(dst *ebiten.Image, id string, style int, x, y, size, px, py, angle, dx
 	op.GeoM.Translate(x, y)
 	dst.DrawImage(landingSprite(id, style), &op)
 }
-func actorPosition(p robinson.ActorPose, x, y, cell float64, animate bool) (float64, float64) {
-	if animate && (p.Action == robinson.Walking || p.Action == robinson.Scuttling) {
-		d := (1 - p.Progress()) * cell
-		switch p.Facing {
-		case 0:
-			y -= d
-		case 1:
-			x += d
-		case 2:
-			y += d
-		case 3:
-			x -= d
-		}
-	}
-	return x, y
-}
 func castaway(dst *ebiten.Image, p robinson.ActorPose, x, y, cell float64, style int, animate bool) {
-	x, y = actorPosition(p, x, y, cell, animate)
 	t := p.Progress()
 	if !animate {
 		t = .46
@@ -92,7 +75,6 @@ func castaway(dst *ebiten.Image, p robinson.ActorPose, x, y, cell float64, style
 	}
 }
 func crab(dst *ebiten.Image, p robinson.ActorPose, x, y, cell float64, style int, animate bool) {
-	x, y = actorPosition(p, x, y, cell, animate)
 	t := p.Progress()
 	if !animate {
 		t = .46
@@ -213,9 +195,9 @@ func drawWave(dst *ebiten.Image, c *robinson.Camp, x, y, cell float64, left, fir
 			continue
 		}
 		p := c.WavePose(i)
-		px, py := actorPosition(p, x+(float64(col)+.5)*cell, y+(float64(row)+.5)*cell, cell, animate)
-		worldY := float64(first) + (py-y)/cell
-		if worldY < 7 && worldY <= c.Waterline(float64(left)+(px-x)/cell, animate) {
+		wx, wy := c.WavePosition(i)
+		px, py := x+(wx-float64(left))*cell, y+(wy-float64(first))*cell
+		if wy < 7 && wy <= c.Waterline(wx, animate) {
 			continue
 		}
 		frame := min(5, int(p.Progress()*6))

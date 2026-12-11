@@ -53,6 +53,7 @@ func (c *Camp) changeTide() {
 	case TideSeconds / 2:
 		if c.Wrack.BrokeAt == 0 {
 			c.Wrack.BrokeAt = c.Turn
+			c.splitCargo()
 			c.Last = "High tide broke up the wreck"
 		}
 		for i, p := range c.Wrack.Pieces {

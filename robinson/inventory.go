@@ -2,7 +2,7 @@ package robinson
 
 // Inventory is automatically packed by item type. The embedded personal stock
 // preserves the original JSON keys and is also the stock used by recipes.
-type Inventory struct{ Seed, Bait, Fruit, Meals, Meat, Compost, Wood int }
+type Inventory struct{ Seed, Bait, Fruit, Meals, Meat, Compost, Wood, Chests int }
 type Item int
 
 const (
@@ -13,6 +13,7 @@ const (
 	CrabMeat
 	Compost
 	Timber
+	WoodenChest
 	ItemCount
 )
 
@@ -21,7 +22,7 @@ var Items = [...]struct {
 	Limit int
 }{
 	{"Seed", 100}, {"Bait", 100}, {"Fruit", 50}, {"Meal", 10},
-	{"Crab meat", 20}, {"Compost", 100}, {"Timber", 100},
+	{"Crab meat", 20}, {"Compost", 100}, {"Timber", 100}, {"Wooden chest", 10},
 }
 
 const PackSlots = 64
@@ -30,12 +31,20 @@ const ShipSlots = 128
 type Container int
 
 const (
+	PersonalPack Container = -1
+	WreckChest   Container = -2
+)
+
+const (
 	NoContainer Container = iota
 	Ship
 	FoodStore
 )
 
 func (k Container) Name() string {
+	if k == WreckChest {
+		return "Wooden chest"
+	}
 	if k >= FoodStore {
 		return "Food store"
 	}
@@ -62,6 +71,8 @@ func (v *Inventory) count(i Item) *int {
 		return &v.Meat
 	case Compost:
 		return &v.Compost
+	case WoodenChest:
+		return &v.Chests
 	case Timber:
 		return &v.Wood
 	default:
@@ -136,10 +147,13 @@ func (c *Camp) ContainerAt(i int) Container {
 	if i < 0 || i >= c.cellCount() {
 		return NoContainer
 	}
+	if c.Beach() && c.Wrack.BrokeAt > 0 && i == c.site(Wreck) {
+		return WreckChest
+	}
 	if c.hull(i) || i == c.site(Wreck) || !c.Beach() && !c.Coastal && i == Width+1 {
 		return Ship
 	}
-	if c.Sites[i].Kind == "store" {
+	if c.Sites[i].Kind == "store" || c.Sites[i].Kind == "chest" {
 		return Container(int(FoodStore) + 1 + i)
 	}
 	if i == c.site(Store) {
@@ -164,7 +178,7 @@ func (c *Camp) Stock(k Container) *Inventory {
 
 // Move transfers up to n units, filling partial stacks before using another slot.
 func (c *Camp) Move(k Container, take bool, i Item, n int) int {
-	if k == NoContainer || i < 0 || i >= ItemCount || n <= 0 {
+	if k == NoContainer || k == PersonalPack || i < 0 || i >= ItemCount || n <= 0 {
 		return 0
 	}
 	src, dst, slots := c.Stock(k), &c.Inventory, PackSlots
