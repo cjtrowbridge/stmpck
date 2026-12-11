@@ -135,6 +135,6 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 
 - [x] Let robber crabs eat wild fruit. [robinson/plans/past/wild-crabs.md](plans/past/wild-crabs.md)
 
-- [ ] Simulate the caldera and its island routes. [robinson/plans/current/caldera.md](plans/current/caldera.md)
+- [x] Simulate the caldera and its island routes. [robinson/plans/past/caldera.md](plans/past/caldera.md)
 
-- [ ] Introduce the island through its formation. [robinson/plans/current/formation-film.md](plans/current/formation-film.md)
+- [x] Introduce the island through its formation. [robinson/plans/past/formation-film.md](plans/past/formation-film.md)
