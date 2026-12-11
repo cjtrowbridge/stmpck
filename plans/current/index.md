@@ -33,3 +33,6 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Catalog interaction and presentation refinements](catalog-refinements.md)
 
 - [Cozy Cottage refinements](../../cozy-cottage/plans/current/catalog-cozy-cottage.md)
+- [Local actions and pause](../../robinson/plans/current/shore-controls.md)
+- [Tides and driftwood](../../robinson/plans/current/tidal-wrack.md)
+- [Directional shore actors](../../robinson/plans/current/shore-actors.md)

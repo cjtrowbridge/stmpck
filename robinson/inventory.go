@@ -171,9 +171,12 @@ func (c *Camp) Move(k Container, take bool, i Item, n int) int {
 	return n
 }
 func (c *Camp) TakeAll(k Container) int {
+	return c.MoveAll(k, true)
+}
+func (c *Camp) MoveAll(k Container, take bool) int {
 	n := 0
 	for i := Item(0); i < ItemCount; i++ {
-		n += c.Move(k, true, i, 1<<30)
+		n += c.Move(k, take, i, 1<<30)
 	}
 	return n
 }

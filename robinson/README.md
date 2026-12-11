@@ -6,17 +6,19 @@ Robinson is a real-time settlement strategy game for STMPCK with tower defense f
 
 A new game puts the castaway on a 45 × 28 shore beside a broken sailing ship. The wreck, surf and distant forest are landmarks. The beach starts empty. Tap the wreck to open its inventory. Take seed and bait, then tap a neighboring patch of sand and choose **Sow fruit**. This establishes the first growing bed where you chose to put it. Ripe fruit can heal the castaway. Watch the crossing and choose where to place a bait box.
 
-Tap a distant patch of sand to send the castaway there. Another destination replaces the order. Use WASD, arrows or swipes to move. Hold a WASD key to keep walking. N cycles nearby targets or menu choices and Enter confirms. Use the zoom buttons, pinch, mouse wheel or +/− keys to survey the shore or inspect a tile. The camera follows the castaway.
+Click your tile or an orthogonally adjacent tile to interact. Distant clicks leave the castaway in place. Use WASD, arrows or swipes to move. Hold a WASD key to keep walking. N cycles nearby targets or menu choices and Enter confirms. Use the zoom buttons, pinch, mouse wheel or +/− keys to survey the shore or inspect a tile. The camera follows the castaway.
 
 Travel, ripening crops and crab waves run on the simulation clock. The first wave arrives after 45 seconds of active play. Pause freezes the shore, and returning after time away resumes the saved simulation. Camps saved in the earlier turn-based game keep their layout, inventory and timing. Choose **New** to play the real-time landing.
 
+The tide rises for five minutes and falls for five minutes of active play. Dark wet sand and a broken line of wood mark its highest reach. Loose wood bobs in with the surf. At high water each piece has a one-in-four chance of washing out. Gather a stranded piece within reach for one timber. Its shape and location persist when you leave.
+
 ### Containers
 
-The pack has 8 × 8 slots, the shipwreck has 8 × 16, and a player-built food store has 8 × 8. Tap a container to compare its inventory with the pack. The wreck initially carries 24 seed and 12 bait. Supplies stay where you leave them. A distant beach order walks the castaway into reach first.
+The pack has 8 × 8 slots, the shipwreck has 8 × 16, and a player-built food store has 8 × 8. Tap a container to compare its inventory with the pack. The wreck initially carries 24 seed and 12 bait. Supplies stay where you leave them. Walk up to the hull or store first.
 
 - Click an occupied slot on either side to move one unit. Ctrl-click it to move every unit of that item type that fits, across all its stacks.
 - Ctrl-click a container on the map, or an empty slot on its side of the comparison, to take everything that fits. Any remainder stays put. Touch players can select **Take all** or toggle **Move one** to **Move all of item**.
-- Tab changes panes, arrows select slots, Enter transfers one and Ctrl+Enter performs the bulk action. Close or Escape returns to the map. The shore keeps running until paused.
+- Tab changes panes, arrows select slots, Enter transfers one and Ctrl+Enter performs the bulk action. Close or Escape returns to the map. Click an empty pack slot to deposit everything that fits. The inventory and an inactive game window each pause simulation. Play resumes when the inventory is closed and the game is active, unless you paused manually.
 - Seed, bait, compost and timber stack to 100. Fruit stacks to 50, crab meat to 20 and meals to 10. The panels page when the screen is too short to show every row.
 
 Catching a crab gives you a choice. Cook it and keep a healing meal on hand. Compost it and a rat may arrive while the batch matures. Using that batch on a food bed improves its next harvest. Planting it with a fruit instead produces the first timber sapling and unlocks the nursery recipe. The milestone is a fence section made from wood you grew. Put it where the crab got through, or extend the garden. Afterward you can keep tending the same camp, pause, and return to it offline.

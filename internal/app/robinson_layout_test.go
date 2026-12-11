@@ -43,13 +43,13 @@ func TestShoreDirectPlay(t *testing.T) {
 			t.Fatal("needs recipe choice")
 		}
 		mx, my, mw, mh := g.shoreMenuRect()
-		g.expansionTap(mx+mw/2, my+1.5*mh)
+		g.expansionTap(mx+mw/2, my+.5*mh)
 		if c.Plot != c.Player+2 || c.Seed != 0 {
 			t.Fatal("sow")
 		}
 		tap(c.Player + 3)
-		if c.Destination != c.Player+4 {
-			t.Fatal("missing move order")
+		if c.Destination != 0 || c.Player != robinson.BeachWreck+robinson.BeachWidth {
+			t.Fatal("click moved the castaway")
 		}
 	}
 }
@@ -82,6 +82,20 @@ func TestShoreContainerGridHitTargets(t *testing.T) {
 		if c.Seed != 24 || c.Bait != 12 {
 			t.Fatal("empty slot")
 		}
+		touch(0, 7, false)
+		if c.Seed != 0 || c.Bait != 0 || c.Cargo.Seed != 24 || c.Cargo.Bait != 12 {
+			t.Fatal("empty pack slot did not deposit both items")
+		}
+		g.Back()
+		before := c.Player
+		c.Player += 4
+		g.requestContainer(c.WreckTile(), false)
+		g.requestContainer(c.WreckTile(), true)
+		if g.shoreBag.open != robinson.NoContainer || c.Destination != 0 || c.Cargo.Seed != 24 {
+			t.Fatal("remote container interaction")
+		}
+		c.Player = before
+		g.requestContainer(c.WreckTile(), false)
 		r := g.inventoryGrid(1)
 		if r.pages() > 1 {
 			g.inventoryTap(r.x+8*r.width-8, r.y-15, false)

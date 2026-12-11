@@ -31,7 +31,11 @@ func landingSprite(name string, style int) *ebiten.Image {
 		}
 		landingSprites[style] = map[string]*ebiten.Image{}
 		for _, g := range doc.Groups {
-			im := ebiten.NewImage(120, 64)
+			w := 64
+			if g.ID == "wreck" {
+				w = 120
+			}
+			im := ebiten.NewImage(w, 64)
 			for _, poly := range g.Polygons {
 				var path vector.Path
 				for i, p := range strings.Fields(poly.Points) {

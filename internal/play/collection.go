@@ -99,6 +99,7 @@ func (c *Collection) New(id, option int, seed uint64) {
 		c.Salvage = salvagecorps.New(seed)
 	case RobinsonID:
 		c.Robinson = robinson.New()
+		c.Robinson.InitTide(seed)
 	case ShiftID:
 		c.Shift = NewShift(seed)
 	default:

@@ -53,3 +53,9 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 - [x] Start a new real-time settlement beside the wreck on an empty beach, with a wider default view and adjustable zoom. [robinson/plans/past/beach-landing.md](plans/past/beach-landing.md)
 
 - [x] Add WASD movement and capacity-limited inventory transfers between the castaway and containers. [robinson/plans/past/inventories.md](plans/past/inventories.md)
+
+- [ ] Local actions and pause. [robinson/plans/current/shore-controls.md](plans/current/shore-controls.md)
+
+- [ ] Tides and driftwood. [robinson/plans/current/tidal-wrack.md](plans/current/tidal-wrack.md)
+
+- [ ] Directional shore actors. [robinson/plans/current/shore-actors.md](plans/current/shore-actors.md)

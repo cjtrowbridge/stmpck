@@ -25,9 +25,6 @@ func (g *Game) requestContainer(tile int, bulk bool) {
 	}
 	g.shoreMenu = false
 	if !c.Accessible(tile) {
-		if c.Order(tile) {
-			c.LootOnArrival = bulk
-		}
 		return
 	}
 	c.Destination = 0
@@ -133,9 +130,7 @@ func (g *Game) drawInventory(dst *ebiten.Image, p palette) {
 	if hint == "" {
 		hint = "Tap to move one. Ctrl-click for all."
 	}
-	if g.paused {
-		hint = "Paused   " + hint
-	}
+	hint = "Paused   " + hint
 	centered(dst, hint, float64(g.width)/2, float64(g.height-52), p.ink)
 	mode := "Move one"
 	if ui.bulk {
@@ -153,7 +148,13 @@ func (g *Game) transferSlot(side, slot int, bulk bool) {
 	ui.side, ui.slot = side, slot
 	i, count := g.inventorySlot(side, slot)
 	if count == 0 {
-		if bulk && side == 1 {
+		if side == 0 {
+			n := g.games.Robinson.MoveAll(ui.open, false)
+			ui.message = fmt.Sprintf("Stored %d items", n)
+			if n > 0 {
+				g.saveGames()
+			}
+		} else if bulk {
 			g.takeContainer()
 		}
 		return
@@ -223,17 +224,6 @@ func (g *Game) inventoryInput() {
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
 		g.Back()
 		return
-	}
-	if inpututil.IsKeyJustPressed(ebiten.KeySpace) {
-		g.paused = !g.paused
-		g.saveGames()
-	}
-	if !g.paused {
-		g.persistTick(g.games.Robinson.Tick())
-		if g.games.Robinson.Hearts == 0 {
-			g.Back()
-			return
-		}
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyTab) {
 		ui.side = 1 - ui.side

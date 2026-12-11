@@ -273,7 +273,7 @@ func (g *Game) expansionTap(x, y float64) bool {
 	}
 	if g.Selected == play.RobinsonID && g.shoreMenu {
 		mx, my, mw, mh := g.shoreMenuRect()
-		a := g.games.Robinson.Actions(g.cursor)
+		a := g.games.Robinson.Interactions(g.cursor)
 		if x >= mx && x < mx+mw && y >= my && y < my+mh*float64(len(a)) {
 			g.shoreChoice = int((y - my) / mh)
 			g.shoreUse()
@@ -328,9 +328,6 @@ func (g *Game) expansionTap(x, y float64) bool {
 		if c.ContainerAt(g.cursor) != 0 {
 			g.requestContainer(g.cursor, ctrlDown())
 			return true
-		}
-		if len(c.Actions(g.cursor)) == 0 && !g.paused && !g.restartConfirm {
-			return c.Order(g.cursor)
 		}
 		g.shoreChoice = 0
 		g.shoreUse()
@@ -431,12 +428,7 @@ func heldDirection() (left, right, up, down bool) {
 func (g *Game) updateExpansion() bool {
 	if g.Selected == play.RobinsonID {
 		c := &g.games.Robinson
-		tile, bulk := c.Destination-1, c.LootOnArrival
-		changed := c.Tick()
-		if tile >= 0 && c.Destination == 0 && c.Hearts > 0 && !bulk && c.ContainerAt(tile) != 0 && c.Accessible(tile) {
-			g.requestContainer(tile, false)
-		}
-		return changed
+		return c.Tick()
 	}
 	if g.Selected == play.ArcologyID {
 		if n := g.games.Arcology.ExpandSky(); n > 0 {

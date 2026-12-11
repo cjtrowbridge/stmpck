@@ -44,15 +44,16 @@ func shoreStyle(style int) map[string]*ebiten.Image {
 }
 func rgb(v uint32) color.RGBA { return color.RGBA{uint8(v >> 16), uint8(v >> 8), uint8(v), 255} }
 func Draw(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, style, cursor int, panel, edge, warning, ink color.RGBA) {
-	DrawWindow(dst, c, x, y, w, 0, 0, c.Cols(), c.Rows(), style, cursor, panel, edge, warning, ink)
+	DrawWindow(dst, c, x, y, w, 0, 0, c.Cols(), c.Rows(), style, cursor, false, panel, edge, warning, ink)
 }
-func DrawWindow(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, left, first, cols, rows, style, cursor int, panel, edge, warning, ink color.RGBA) {
+func DrawWindow(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, left, first, cols, rows, style, cursor int, animate bool, panel, edge, warning, ink color.RGBA) {
 	atlas := shoreStyle(style)
 	cell := w / float64(cols)
 	cells := c.Rows() * c.Cols()
 	if c.Beach() {
 		dst = dst.SubImage(image.Rect(int(x), int(y), int(math.Ceil(x+w)), int(math.Ceil(y+float64(rows)*cell)))).(*ebiten.Image)
-		beachGround(dst, x, y, cell, left, first, cols, rows, style, panel, edge)
+		beachGround(dst, c, x, y, cell, left, first, cols, rows, style, animate, panel, edge)
+		driftwood(dst, c, x, y, cell, left, first, cols, rows, style, animate)
 	}
 	for row := first; row < first+rows; row++ {
 		for col := left; col < left+cols; col++ {
@@ -97,19 +98,19 @@ func DrawWindow(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, left, firs
 			}
 			if c.Box == i && c.Catch != 0 {
 				if c.Catch == 1 {
-					draw("crab")
+					crab(dst, robinson.ActorPose{}, cx+cell/2, cy+cell/2, cell, style, false)
 				} else {
 					draw("rat")
 				}
 			}
 			if i == c.Player && !c.Beach() {
-				draw("person")
+				castaway(dst, c.CastawayPose, cx+cell/2, cy+cell/2, cell, style, false)
 			}
 			if i == c.Rat {
 				draw("rat")
 			}
-			if i == c.Crab {
-				draw("crab")
+			if i == c.Crab && !c.Beach() {
+				crab(dst, c.CrabPose, cx+cell/2, cy+cell/2, cell, style, false)
 			}
 			if (i == c.Player || i == c.Crab || i == c.Rat) && (terrain == "fruit" || terrain == "crop" || i == c.Box && c.Catch != 0) {
 				size := float32(cell * .31)
@@ -139,12 +140,15 @@ func DrawWindow(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, left, firs
 		drawLanding(dst, "wreck", x+float64(robinson.BeachWidth/2-1-left)*cell, y+(2.05-float64(first))*cell, 3*cell, 1.94*cell, style)
 		cx := x + float64(c.Player%c.Cols()-left)*cell
 		cy := y + float64(c.Player/c.Cols()-first)*cell
-		drawLanding(dst, "castaway", cx-cell*.52, cy-cell*.15, cell*2.3, cell*1.22, style)
+		castaway(dst, c.CastawayPose, cx+cell/2, cy+cell/2, cell, style, animate)
+		if c.Crab >= 0 {
+			crab(dst, c.CrabPose, x+(float64(c.Crab%c.Cols()-left)+.5)*cell, y+(float64(c.Crab/c.Cols()-first)+.5)*cell, cell, style, animate)
+		}
 	}
 }
 
 // Paint the tide line continuously across tile boundaries using fixed world coordinates.
-func beachGround(dst *ebiten.Image, x, y, cell float64, left, first, cols, rows, style int, panel, edge color.RGBA) {
+func beachGround(dst *ebiten.Image, c *robinson.Camp, x, y, cell float64, left, first, cols, rows, style int, animate bool, panel, edge color.RGBA) {
 	sand := rgb(0xecd09a)
 	if style == 0 {
 		sand = panel
@@ -154,13 +158,14 @@ func beachGround(dst *ebiten.Image, x, y, cell float64, left, first, cols, rows,
 		depth float64
 		ink   color.RGBA
 	}{
-		{3.93, rgb(0xd9c199)}, {3.72, rgb(0xc4bf98)}, {3.47, rgb(0xf0e2c2)}, {3.41, rgb(0x75b7b2)}, {3.17, rgb(0x529e9f)}, {2.83, rgb(0x39898f)}, {2.27, rgb(0x2b7988)}, {1.64, rgb(0x266d80)},
+		{0, rgb(0xd7bc8b)}, {3.93, rgb(0xcbb589)}, {3.72, rgb(0xc4bf98)}, {3.47, rgb(0xf0e2c2)}, {3.41, rgb(0x75b7b2)}, {3.17, rgb(0x529e9f)}, {2.83, rgb(0x39898f)}, {2.27, rgb(0x2b7988)}, {1.64, rgb(0x266d80)},
 	}
-	if first >= 5 {
+	if first >= 7 {
 		return
 	}
+	level := c.TideLevel()
 	for index, b := range bands {
-		if style == 0 && index != 2 && index != 5 {
+		if style == 0 && index != 0 && index != 3 && index != 6 {
 			continue
 		}
 		var path vector.Path
@@ -170,7 +175,15 @@ func beachGround(dst *ebiten.Image, x, y, cell float64, left, first, cols, rows,
 		}
 		for k := cols * 2; k >= 0; k-- {
 			col := float64(left) + float64(k)/2
-			shore := b.depth + .23*math.Sin(col*.43) + .12*math.Sin(col*1.27+b.depth) + .045*math.Cos(col*3.1)
+			high := robinson.HighWater(col)
+			shore := high + .15
+			if index > 0 {
+				lap := 0.
+				if animate {
+					lap = c.Surf(col)
+				}
+				shore = high - 3.5*(1-level) + (b.depth - 3.93) + lap
+			}
 			px, py := float32(x+float64(k)*cell/2), float32(y+(shore-float64(first))*cell)
 			if style == 0 && k == cols*2 {
 				path.MoveTo(px, py)

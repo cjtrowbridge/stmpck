@@ -20,11 +20,11 @@ func (g *Game) drawShore(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, p
 	if active {
 		cursor = g.cursor
 		left, first, cols, rows, _ := g.shoreWindow()
-		view.DrawWindow(dst, c, x, y, w, left, first, cols, rows, style, cursor, p.panel, p.edge, p.b, p.ink)
+		view.DrawWindow(dst, c, x, y, w, left, first, cols, rows, style, cursor, g.Autoplay(), p.panel, p.edge, p.b, p.ink)
 		return
 	}
 	if c.Beach() {
-		view.DrawWindow(dst, c, x, y, w, robinson.BeachWidth/2-3, 2, 7, 7, style, cursor, p.panel, p.edge, p.b, p.ink)
+		view.DrawWindow(dst, c, x, y, w, robinson.BeachWidth/2-4, 1, 9, 9, style, cursor, g.Autoplay(), p.panel, p.edge, p.b, p.ink)
 	} else {
 		view.Draw(dst, c, x, y, w, style, cursor, p.panel, p.edge, p.b, p.ink)
 	}
@@ -56,7 +56,7 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 	centered(dst, msg, mid, top+29, p.muted)
 	if g.shoreMenu && !g.paused && !g.restartConfirm {
 		mx, my, mw, mh := g.shoreMenuRect()
-		for j, action := range c.Actions(g.cursor) {
+		for j, action := range c.Interactions(g.cursor) {
 			ry := my + float64(j)*mh
 			rect(dst, mx, ry, mw, mh, p.edge)
 			rect(dst, mx+1, ry+1, mw-2, mh-2, p.panel)
@@ -98,7 +98,7 @@ func (g *Game) shoreMenuRect() (x, y, w, h float64) {
 	cols := g.games.Robinson.Cols()
 	tx := bx + float64(g.cursor%cols-left)*cell
 	ty := by + float64(g.cursor/cols-first)*cell
-	count := len(g.games.Robinson.Actions(g.cursor))
+	count := len(g.games.Robinson.Interactions(g.cursor))
 	w = min(116, bw)
 	h = min(38, bh/float64(max(1, count)))
 	x = tx + cell
@@ -111,7 +111,7 @@ func (g *Game) shoreMenuRect() (x, y, w, h float64) {
 func (g *Game) shoreCycle() {
 	c := &g.games.Robinson
 	if g.shoreMenu {
-		if n := len(c.Actions(g.cursor)); n > 0 {
+		if n := len(c.Interactions(g.cursor)); n > 0 {
 			g.shoreChoice = (g.shoreChoice + 1) % n
 		}
 		return
@@ -119,7 +119,7 @@ func (g *Game) shoreCycle() {
 	targets := []int{c.Player}
 	for d := 0; d < 4; d++ {
 		i := c.Neighbor(c.Player, d)
-		if i != c.Player && (len(c.Actions(i)) > 0 || c.ContainerAt(i) != 0) {
+		if i != c.Player && (len(c.Interactions(i)) > 0 || c.ContainerAt(i) != 0) {
 			targets = append(targets, i)
 		}
 	}
@@ -140,7 +140,7 @@ func (g *Game) shoreUse() {
 		g.requestContainer(g.cursor, ctrlDown())
 		return
 	}
-	a := c.Actions(g.cursor)
+	a := c.Interactions(g.cursor)
 	if len(a) > 1 && !g.shoreMenu {
 		g.shoreMenu = true
 		g.shoreChoice = 0

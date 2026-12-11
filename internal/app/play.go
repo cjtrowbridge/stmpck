@@ -224,6 +224,8 @@ func (g *Game) startGame() {
 			g.arcChoice = 0
 		}
 		if g.Selected == play.RobinsonID {
+			g.games.Robinson.Destination = 0
+			g.games.Robinson.LootOnArrival = false
 			g.cursor = g.games.Robinson.Player
 			g.shoreMenu, g.shoreChoice = false, 0
 		}
@@ -824,7 +826,7 @@ func (g *Game) updatePlay(up, down, left, right, enter bool) {
 		g.symbols = !g.symbols
 	}
 
-	if g.setup || g.paused || g.restartConfirm || (g.arcMenu && g.arcSpeedMenu) {
+	if g.shoreBag.open != 0 || g.setup || g.paused || g.restartConfirm || (g.arcMenu && g.arcSpeedMenu) {
 		return
 	}
 	if g.Selected == play.DeductionID {

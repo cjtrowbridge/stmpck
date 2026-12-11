@@ -19,6 +19,9 @@ const BeachWidth, BeachRows = 45, 28
 const BeachWreck = 3*BeachWidth + BeachWidth/2
 
 type Camp struct {
+	Wrack                  Wrack
+	CastawayPose, CrabPose ActorPose
+
 	Plot, Depot, Door, Destination, Frame               int // Plot and movement target store tile index plus one.
 	BeachFence                                          [(BeachWidth*BeachRows + 63) / 64]uint64
 	LayoutVersion, WaveDue                              int
@@ -33,13 +36,15 @@ type Camp struct {
 	Inventory
 	Cargo, Stored                    Inventory
 	LootOnArrival                    bool
-	ShipOpened                       bool
+	ShipOpened, GrewTimber           bool
 	CropDue, BatchDue, TreeDue, Ripe int
 	Last                             string
 }
 
 func New() Camp {
-	return Camp{LayoutVersion: 5, WaveDue: 45, Player: BeachWreck + BeachWidth, Hearts: 2, Crab: -1, Rat: -1, Track: -1, Box: -1, Pile: -1, Tree: -1, Last: "Open the wreck for seed and bait"}
+	c := Camp{LayoutVersion: 5, WaveDue: 45, Player: BeachWreck + BeachWidth, Hearts: 2, Crab: -1, Rat: -1, Track: -1, Box: -1, Pile: -1, Tree: -1, Last: "Open the wreck for seed and bait"}
+	c.InitTide(1)
+	return c
 }
 
 func (c *Camp) Beach() bool { return c.LayoutVersion == 5 }
@@ -166,6 +171,13 @@ func (c *Camp) Name(i int) string {
 
 // Actions are both the UI choices and the legal moves used by Apply.
 func (c *Camp) Actions(i int) []string {
+	a := c.actions(i)
+	if c.Hearts > 0 && (i == c.Player || c.Near(c.Player, i)) && c.room(Timber, PackSlots) > 0 && c.driftwoodAt(i) >= 0 {
+		a = append(a, "Gather driftwood")
+	}
+	return a
+}
+func (c *Camp) actions(i int) []string {
 	if c.Hearts == 0 || i < 0 || i >= c.cellCount() {
 		return nil
 	}
@@ -275,6 +287,15 @@ func (c *Camp) Actions(i int) []string {
 	}
 	return a
 }
+func (c *Camp) Interactions(i int) []string {
+	a := c.Actions(i)
+	for j, v := range a {
+		if v == "Walk" {
+			return append(a[:j], a[j+1:]...)
+		}
+	}
+	return a
+}
 func (c *Camp) Apply(i int, action string) bool {
 	for _, a := range c.Actions(i) {
 		if a == action {
@@ -291,7 +312,20 @@ func (c *Camp) act(i int, a string) {
 	c.Destination = 0
 	c.LootOnArrival = false
 	c.Last = a
+	pose := Working
 	switch a {
+	case "Walk":
+		pose = Walking
+	case "Eat fruit", "Eat meal":
+		pose = Eating
+	case "Wait":
+		pose = Resting
+	}
+	c.CastawayPose.start(c.Player, i, c.Cols(), pose)
+	switch a {
+	case "Gather driftwood":
+		c.Wrack.Pieces[c.driftwoodAt(i)].State = Empty
+		c.Wood++
 	case "Walk":
 		c.Player = i
 	case "Salvage":
@@ -366,6 +400,7 @@ func (c *Camp) act(i int, a string) {
 			c.TreeDue -= 2
 		}
 	case "Cut timber":
+		c.GrewTimber = true
 		c.Tree = -1
 		c.TreeDue = 0
 		c.Wood += 2
@@ -382,7 +417,7 @@ func (c *Camp) act(i int, a string) {
 		} else {
 			c.Fence[i] = true
 		}
-		c.Complete = true
+		c.Complete = c.Complete || !c.Beach() || c.GrewTimber
 	}
 	if !c.Beach() {
 		c.advance()
@@ -469,10 +504,19 @@ func (c *Camp) crabTurn() {
 	}
 	if c.Near(p, c.Player) {
 		c.Hearts--
+		c.CrabPose.start(p, c.Player, c.Cols(), Striking)
+		if c.Hearts == 0 {
+			c.CrabPose.Remaining /= 2
+		}
 		c.Last = "Crab strike"
 		return
 	}
 	if c.feed(p) {
+		target := c.site(Bed)
+		if c.Last == "Food store raided" {
+			target = c.site(Store)
+		}
+		c.CrabPose.start(p, target, c.Cols(), Eating)
 		return
 	}
 	next := p + c.Cols()
@@ -500,6 +544,7 @@ func (c *Camp) crabTurn() {
 		c.Last = "Crab retreated"
 		return
 	}
+	c.CrabPose.start(p, next, c.Cols(), Scuttling)
 	c.Crab = next
 	if c.capture(next, 1) {
 		c.Crab = -1
@@ -557,6 +602,14 @@ func (c *Camp) ratTurn() {
 	}
 }
 func (c *Camp) Valid() bool {
+	for _, p := range c.Wrack.Pieces {
+		if p.State > Outgoing || p.Variant >= WoodVariants {
+			return false
+		}
+	}
+	if !c.CrabPose.valid() || !c.CastawayPose.valid() {
+		return false
+	}
 	if !c.Cargo.valid(ShipSlots) || !c.Stored.valid(PackSlots) {
 		return false
 	}
@@ -586,6 +639,7 @@ func (c *Camp) Demonstrate(turn int) {
 	switch turn % 20 {
 	case 1:
 		*c = New()
+		c.Turn = 42 // Show the first crab wave during the gallery clip.
 		c.Apply(BeachWreck, "Salvage")
 	case 3:
 		c.Apply(c.Player+1, "Sow fruit")
@@ -618,6 +672,8 @@ func (c *Camp) Tick() bool {
 	if !c.Beach() || c.Hearts == 0 {
 		return false
 	}
+	c.CastawayPose.tick()
+	c.CrabPose.tick()
 	c.Frame = (c.Frame + 1) % 60
 	moved := false
 	if c.Destination > 0 && c.Frame%12 == 0 {
@@ -630,6 +686,9 @@ func (c *Camp) Tick() bool {
 			return i == target
 		})
 		stopped := next == c.Player
+		if next != c.Player {
+			c.CastawayPose.start(c.Player, next, c.Cols(), Walking)
+		}
 		c.Player = next
 		if container && c.Accessible(target) {
 			if c.LootOnArrival {
@@ -649,6 +708,7 @@ func (c *Camp) Tick() bool {
 		return moved
 	}
 	c.Turn++
+	c.changeTide()
 	c.advance()
 	return true
 }
@@ -656,6 +716,10 @@ func (c *Camp) Tick() bool {
 // UpgradeLayout projects old coordinates into the wider grid. Occupied trial
 // extensions retain their full height, and built coastal camps keep their sites.
 func (c *Camp) UpgradeLayout() bool {
+	if c.Beach() && c.Wrack.Seed == 0 {
+		c.GrewTimber = c.Nursery && c.Tree < 0 && c.Wood > 0
+		c.InitTide(1)
+	}
 	if c.Beach() || c.LayoutVersion == 4 {
 		return c.Valid()
 	}

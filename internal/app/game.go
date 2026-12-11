@@ -36,6 +36,7 @@ type Game struct {
 	cottageCanvas                                                   cottageCanvas
 	salvageUI                                                       salvagePanel
 	wideSalvage                                                     bool
+	shoreInactive                                                   bool
 	shoreBag                                                        shoreInventoryUI
 	shoreScale                                                      float64
 	shoreMenu                                                       bool
@@ -157,6 +158,15 @@ func (g *Game) Update() error {
 		g.tickCottage()
 		return nil
 	}
+	if g.Selected == play.RobinsonID && (suspended || inactive || g.away.Load()) {
+		if !g.shoreInactive {
+			g.saveGames()
+		}
+		g.shoreInactive = true
+		g.pressed = false
+		return nil
+	}
+	g.shoreInactive = false
 	if suspended || inactive {
 		if g.arcBuild.placing {
 			g.arcBuild = arcBuilder{}
