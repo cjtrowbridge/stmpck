@@ -18,7 +18,7 @@ var Blueprints = []Blueprint{
 	{"Place chest", "Wooden chest", "salvage-crate", "Storage & processing", "1 timber", "Holds 64 slots. Empty it to pick it up and place it elsewhere.", 1, WoodenChest, Timber, ItemCount},
 	{"Build store", "Food store", "store", "Storage & processing", "1 timber", "Holds 512 stacks of fruit or crab meat. Fence it against robber crabs. Store 100 food to open the forest path.", 1, FoodStoreItem, Timber, ItemCount},
 	{"Build compost bin", "Compost bin", "pile", "Storage & processing", "1 timber", "Load wood, a dead crab or pirate remains. Collect compost and reuse the bin.", 1, PileItem, Timber, ItemCount},
-	{"Apply compost", "Garden bed", "bed", "", "", "Apply compost to bare ground.", -1, Compost, ItemCount, ItemCount},
+	{"Apply compost", "Compost bed", "bed", "", "", "Apply compost to bare ground.", -1, Compost, ItemCount, ItemCount},
 	{"Plant + feed", "Fed sapling", "sprout", "Planting", "Fruit + compost", "Grows timber faster and unlocks the nursery.", 1, FedSapling, Fruit, Compost},
 	{"Plant tree", "Timber tree", "tree", "Planting", "1 fruit", "Yields two timber when fully grown.", 1, TimberSapling, Fruit, ItemCount},
 }

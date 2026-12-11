@@ -42,6 +42,7 @@ func (g *Game) requestContainer(tile int, bulk bool) {
 	}
 	g.shoreMenu = false
 	if !c.Accessible(tile) {
+		g.shoreFX.reachFrames = 105
 		return
 	}
 	c.Destination = 0
@@ -200,13 +201,13 @@ func (g *Game) drawItemGrid(dst *ebiten.Image, p palette, r shoreGrid, side int)
 			continue
 		}
 		name := robinson.Items[item].Name
-		if item == robinson.Seeds {
+		if item == robinson.Seeds || item == robinson.Compost {
 			size := float64(min(22, r.width/2, r.cell-4))
 			if r.cell >= 36 {
-				emoji(dst, "1fad8", x+w*.27, y+h*.32, size)
+				emoji(dst, shoreResourceIcons[item], x+w*.27, y+h*.32, size)
 				cardLine(dst, name, box.Min.X+3, box.Max.Y-5, r.width-6, p.ink)
 			} else {
-				emoji(dst, "1fad8", x+w*.23, y+h/2, size)
+				emoji(dst, shoreResourceIcons[item], x+w*.23, y+h/2, size)
 			}
 			centered(dst, fmt.Sprint(count), x+w*.69, y+min(h*.50, 16), p.a)
 			continue

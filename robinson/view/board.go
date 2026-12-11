@@ -58,7 +58,20 @@ func DrawWindow(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, left, firs
 				vector.StrokeLine(dst, float32(cx+cell*.22), float32(cy+cell*.71), float32(cx+cell*.36), float32(cy+cell*.68), 1, grain, true)
 			}
 			if !c.Beach() || terrain != "wreck" && terrain != "surf" {
-				if terrain == "boulder" {
+				if terrain == "compost-working" || terrain == "compost-ready" {
+					draw("pile")
+					draw(terrain)
+					mark := "compost-steam"
+					if terrain == "compost-ready" {
+						mark = "compost-check"
+					}
+					offset := 0.
+					if animate {
+						phase := float64(c.Frame+60*(c.Turn%2)) / 120
+						offset = cell * .055 * math.Sin(2*math.Pi*phase)
+					}
+					Entity(dst, mark, cx, cy-offset, cell, cell, style)
+				} else if terrain == "boulder" {
 					// Keep the collision tile legible while varying silhouette, size and footing.
 					v := uint32(i)*2654435761 ^ c.Wrack.Seed
 					v ^= v >> 16

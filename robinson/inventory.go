@@ -45,7 +45,7 @@ var Items = [...]struct {
 }{
 	{"Seed", 100}, {"Fruit", 50},
 	{"Crab meat", 20}, {"Compost", 100}, {"Timber", 100}, {"Wooden chest", 10},
-	{"Fence", 100}, {"Gate", 50}, {"Snare", 20}, {"Food store", 10}, {"Compost bin", 20}, {"Garden bed", 50}, {"Fed sapling", 50}, {"Timber sapling", 50}, {"Stone ore", 100},
+	{"Fence", 100}, {"Gate", 50}, {"Snare", 20}, {"Food store", 10}, {"Compost bin", 20}, {"Compost bed", 50}, {"Fed sapling", 50}, {"Timber sapling", 50}, {"Stone ore", 100},
 	{"Iron ore", 100}, {"Copper ore", 100}, {"Tin ore", 100}, {"Gold ore", 100}, {"Silver ore", 100}, {"Coal", 100}, {"Pirate remains", 20},
 }
 

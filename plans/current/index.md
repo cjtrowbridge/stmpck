@@ -33,4 +33,8 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Catalog interaction and presentation refinements](catalog-refinements.md)
 
 - [Cozy Cottage refinements](../../cozy-cottage/plans/current/catalog-cozy-cottage.md)
-- [Introduce the shipwreck and surviving animals](../../robinson/plans/current/opening-story.md)
+- [Show the compost batch state on the bin](../../robinson/plans/current/compost-animation.md)
+- [Robinson compost beds](../../robinson/plans/current/compost-beds.md)
+- [Robinson pickup feedback](../../robinson/plans/current/pickup-feedback.md)
+- [Robinson exposed wild food](../../robinson/plans/current/exposed-wild-food.md)
+- [Robinson reach toast](../../robinson/plans/current/reach-toast.md)

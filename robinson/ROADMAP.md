@@ -110,4 +110,13 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 - [x] Queue and time shore crafting. [robinson/plans/past/craft-queue.md](plans/past/craft-queue.md)
 - [x] Eat snared crabs during crossings. [robinson/plans/past/snare-feeding.md](plans/past/snare-feeding.md)
 - [x] Restrict food stores and eat from inventory. [robinson/plans/past/food-inventory.md](plans/past/food-inventory.md)
-- [ ] Introduce the shipwreck and surviving animals. [robinson/plans/current/opening-story.md](plans/current/opening-story.md)
+- [x] Introduce the shipwreck and surviving animals. [robinson/plans/past/opening-story.md](plans/past/opening-story.md)
+- [ ] Show the compost batch state on the bin. [robinson/plans/current/compost-animation.md](plans/current/compost-animation.md)
+
+- [ ] Sow reusable compost beds and yield a second seed on 10% of completed harvests. [robinson/plans/current/compost-beds.md](plans/current/compost-beds.md)
+
+- [ ] Show each shore pickup with its icon, quantity gained and pack total. [robinson/plans/current/pickup-feedback.md](plans/current/pickup-feedback.md)
+
+- [ ] Sprout wild food on exposed beach outside fenced camps. [robinson/plans/current/exposed-wild-food.md](plans/current/exposed-wild-food.md)
+
+- [ ] Report out-of-reach shore interactions with a brief toast during play. [robinson/plans/current/reach-toast.md](plans/current/reach-toast.md)

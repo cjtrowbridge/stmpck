@@ -190,7 +190,7 @@ func (c *Camp) Name(i int) string {
 	case "chest":
 		return "Wooden chest"
 	case "bed":
-		return "Garden bed"
+		return "Compost bed"
 	case "store":
 		return "Food store"
 	case "gate":
@@ -287,13 +287,13 @@ func (c *Camp) actions(i int) []string {
 		if site.Seeds > 0 && c.room(Seeds, PackSlots) > 0 {
 			a = append(a, "Collect seeds")
 		}
-		if site.Yield > 0 && c.harvestAmount(site) > 0 {
+		if site.Yield > 0 && c.harvestAmount(i, site) > 0 {
 			a = append(a, "Harvest")
 		}
 		if site.Due == 0 && site.Yield == 0 && c.Seed > 0 {
-			a = append(a, "Sow fruit")
+			a = append(a, "Sow seeds")
 		}
-		if !site.Active && c.Compost > 0 && site.Yield == 0 {
+		if !c.Beach() && !site.Active && c.Compost > 0 && site.Yield == 0 {
 			a = append(a, "Fertilize")
 		}
 		return a
@@ -511,7 +511,7 @@ func (c *Camp) act(i int, a string) {
 		c.arriveForest()
 	case "Apply compost":
 		c.putSite(i, Structure{Kind: "bed"})
-	case "Sow fruit":
+	case "Sow seeds":
 		c.Planted = true
 		c.checkStores()
 		c.Seed--
@@ -521,20 +521,19 @@ func (c *Camp) act(i int, a string) {
 		}
 		site.Kind = "bed"
 		site.Due = c.Turn + 4
-		if c.Beach() && site.Active {
+		if c.Beach() {
 			site.Due--
 		}
 		c.putSite(i, site)
 	case "Harvest":
-		n := c.harvestAmount(site)
+		n := c.harvestAmount(i, site)
 		c.Fruit += n
 		site.Yield -= n
 		if c.Beach() && site.Yield == 0 {
-			if c.room(Seeds, PackSlots) > 0 {
-				c.Seed++
-			} else {
-				site.Seeds++
-			}
+			seeds := c.harvestSeeds(i)
+			packed := min(seeds, c.room(Seeds, PackSlots))
+			c.Seed += packed
+			site.Seeds += uint8(seeds - packed)
 		}
 		c.putSite(i, site)
 		c.Harvested = true
@@ -884,7 +883,7 @@ func (c *Camp) Demonstrate(turn int) {
 		}
 		c.Apply(c.Player-1, "Take compost")
 		c.Apply(c.Player+1, "Apply compost")
-		c.Apply(c.Player+1, "Sow fruit")
+		c.Apply(c.Player+1, "Sow seeds")
 	case 5:
 		c.Apply(c.Player-1, "Walk")
 	case 7:

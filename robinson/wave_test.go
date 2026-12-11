@@ -20,7 +20,7 @@ func TestFirstWaveAndReplant(t *testing.T) {
 	bed := c.Player + 1
 	c.Seed = 1
 	c.Compost = 1
-	if !c.Apply(bed, "Apply compost") || !c.Apply(bed, "Sow fruit") {
+	if !c.Apply(bed, "Apply compost") || !c.Apply(bed, "Sow seeds") {
 		t.Fatal("first crop")
 	}
 	tick(3)
@@ -61,7 +61,7 @@ func TestFirstWaveAndReplant(t *testing.T) {
 	}
 	c.Stone = 0
 	c.Seed = 0
-	if !c.Collect(bed) || c.Seed != 2 || !c.Apply(bed, "Sow fruit") {
+	if !c.Collect(bed) || c.Seed != 2 || !c.Apply(bed, "Sow seeds") {
 		t.Fatal("replant")
 	}
 	tick(5)
@@ -113,5 +113,43 @@ func TestWildFoodBetweenWaves(t *testing.T) {
 	c.Stone = 0
 	if !c.Collect(plant) || c.Seed != 1 || c.Fruit != 1 || c.Sites[plant].Kind != "" {
 		t.Fatal("remaining fruit")
+	}
+}
+
+func TestWildFoodOutsideCamp(t *testing.T) {
+	for _, open := range []bool{false, true} {
+		c := New()
+		c.Rocks = new([rockWords]uint64)
+		c.Player = 12*BeachWidth + 20
+		gate := 9*BeachWidth + 20
+		for y := 9; y <= 15; y++ {
+			for x := 16; x <= 24; x++ {
+				tile := y*BeachWidth + x
+				if tile != gate && (y == 9 || y == 15 || x == 16 || x == 24) {
+					c.BeachFence[tile/64] |= 1 << uint(tile%64)
+				}
+			}
+		}
+		c.putSite(gate, Structure{Kind: "gate", Active: open})
+		for c.Turn = 1; c.Turn <= 128; c.Turn++ {
+			c.sproutWildFood()
+			if len(c.Sites) != 1 {
+				t.Fatal("no exposed sprout", open, c.Turn)
+			}
+			for tile := range c.Sites {
+				x, y := tile%BeachWidth, tile/BeachWidth
+				if (x >= 16 && x <= 24 && y >= 9 && y <= 15) || (abs(x-gate%BeachWidth) <= 1 && abs(y-gate/BeachWidth) <= 1) {
+					t.Fatal("sprout inside or within reach of gate", tile, open)
+				}
+				delete(c.Sites, tile)
+			}
+		}
+		for tile := c.firstSand(); tile < c.firstSand()+BeachWidth; tile++ {
+			c.BeachFence[tile/64] |= 1 << uint(tile%64)
+		}
+		c.sproutWildFood()
+		if len(c.Sites) != 0 {
+			t.Fatal("sprouted behind sealed shoreline")
+		}
 	}
 }

@@ -120,7 +120,7 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 			msg = "Select compost in your pack and apply it to bare sand"
 		}
 		if c.Plot > 0 {
-			msg = "Double-tap an empty garden bed to sow fruit"
+			msg = "Double-tap an empty compost bed to sow fruit"
 		}
 		if c.Seed == 0 {
 			msg = "Take seeds and timber from the wreck"
@@ -147,6 +147,13 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 	}
 	if !g.paused && !g.restartConfirm {
 		g.shoreOverlay(dst, p)
+		if g.shoreFX.reachFrames > 0 {
+			const msg = "Move closer to interact"
+			width := labelWidth(msg) + 16
+			left, top := (g.width-width)/2, g.height-104
+			rect(dst, float64(left), float64(top), float64(width), 24, p.panel)
+			label(dst, msg, left+8, top+17, p.ink)
+		}
 		if g.shoreFX.danger && !g.shoreMenu && !g.shoreTool.build && g.shoreBag.open == 0 {
 			g.drawRun(dst)
 		}
@@ -240,7 +247,7 @@ type shoreResourceHUD struct {
 
 var shoreResourceIcons = [robinson.ItemCount]string{
 	robinson.Timber: "1fab5", robinson.Seeds: "1fad8", robinson.Fruit: "1f34e",
-	robinson.CrabMeat: "1f980", robinson.Compost: "1f342",
+	robinson.CrabMeat: "1f980", robinson.Compost: "1f4a9",
 }
 
 func (g *Game) shoreHUD(stock robinson.Inventory) *shoreResourceHUD {
@@ -283,16 +290,26 @@ func (g *Game) shoreResourceIcon(dst *ebiten.Image, item robinson.Item, x, y, si
 		view.Entity(dst, "boulder-split", x-size/2, y-size/2, size, size, g.shoreStyle())
 		return
 	}
-	emoji(dst, shoreResourceIcons[item], x, y, size)
+	if icon := shoreResourceIcons[item]; icon != "" {
+		emoji(dst, icon, x, y, size)
+		return
+	}
+	art := "bed"
+	if n, ok := robinson.RecipeFor(item); ok {
+		art = robinson.Blueprints[n].Art
+	} else if item == robinson.PirateRemains {
+		art = "skull"
+	}
+	view.Entity(dst, art, x-size/2, y-size/2, size, size, g.shoreStyle())
 }
 
 var shoreItemGuide = [robinson.ItemCount][3]string{
 	robinson.StoneOre: {"Stone gathered from beach boulders.", "Mine nearby boulders for 40–50 units each. About 90% of the material on this beach is stone.", "Carry or store up to 100 per stack. Clearing the boulder opens that tile to people and crabs."},
 	robinson.Timber:   {"Building wood.", "Gather driftwood or forest timber, cut mature trees, or reclaim wooden structures.", "Build fences, gates and food stores."},
-	robinson.Seeds:    {"Fruit crop seeds.", "Take seeds from the wreck or salvage crate. Gather seeds left after the first raid or forage wild plants between waves.", "Double-tap an empty garden bed to sow fruit."},
-	robinson.Fruit:    {"Fresh fruit from a crop bed.", "A full harvest gives ten fruit and one seed. Extra compost speeds ripening.", "Eat fruit to heal one heart, grow timber, or store it toward the 100-food goal."},
+	robinson.Seeds:    {"Fruit crop seeds.", "Take seeds from the wreck or salvage crate. Gather seeds left after the first raid or forage wild plants between waves.", "Double-tap an empty compost bed to sow fruit."},
+	robinson.Fruit:    {"Fresh fruit from a crop bed.", "A full harvest gives ten fruit and one seed, with a 10% chance of a second seed.", "Eat fruit to heal one heart, grow timber, or store it toward the 100-food goal."},
 	robinson.CrabMeat: {"Meat from a trapped crab.", "Collect a sprung snare to recover the crab and one timber.", "Eat crab to heal up to two hearts, compost it, or store it toward the 100-food goal."},
-	robinson.Compost:  {"Fertilizer for crops and saplings.", "Load a wooden compost bin with timber, crab meat or pirate remains. Collect the mature compost.", "Select compost from your pack and apply it to bare ground to create a garden bed."},
+	robinson.Compost:  {"Fertilizer for crops and saplings.", "Load a wooden compost bin with timber, crab meat or pirate remains. Collect the mature compost.", "Select compost from your pack and apply it to bare ground to create a compost bed."},
 }
 
 func (g *Game) shoreResourceAt(x, y int) robinson.Item {
@@ -314,7 +331,16 @@ func (g *Game) resourceCell(j int, x, y, w float64) image.Rectangle {
 	return image.Rect(left, top, left+cell, top+26)
 }
 
+type shorePickup struct {
+	text   string
+	frames int
+}
+
 type shoreFeedback struct {
+	reachFrames                 int
+	pack                        robinson.Inventory
+	havePack                    bool
+	pickups                     [robinson.ItemCount]shorePickup
 	initialized, injury, danger bool
 	previous, frames, corner    int
 }
@@ -367,4 +393,48 @@ func shoreResourceGuide(item robinson.Item) [3]string {
 		return [3]string{robinson.Items[item].Name + " from a beach boulder.", "Mine within reach. Each unit has a 1 in 60 chance of being this material.", "Carry or store up to 100 per stack."}
 	}
 	return shoreItemGuide[item]
+}
+
+// Use the actual pack change so bulk transfers, gathered stacks and partial
+// pickups all report exactly what fit. Opening a save establishes the baseline.
+func (f *shoreFeedback) trackPickups(pack robinson.Inventory) {
+	changed := f.havePack && pack != f.pack
+	for item := robinson.Item(0); item < robinson.ItemCount; item++ {
+		row := &f.pickups[item]
+		if row.frames > 0 {
+			row.frames--
+		}
+		if !changed {
+			continue
+		}
+		total := pack.Quantity(item)
+		gain := total - f.pack.Quantity(item)
+		if gain > 0 {
+			row.text = fmt.Sprintf("+%d (%d)", gain, total)
+			row.frames = 105
+		} else if gain < 0 {
+			row.frames = 0
+		}
+	}
+	f.pack, f.havePack = pack, true
+}
+
+func (g *Game) drawShorePickups(dst *ebiten.Image, p palette) {
+	// Wrap bulk withdrawals to fit short landscape screens.
+	x, y, widest := g.width-6, g.height-62, 0
+	for item, row := range g.shoreFX.pickups {
+		if row.frames == 0 {
+			continue
+		}
+		width := labelWidth(row.text) + 32
+		if y < 24 {
+			x -= widest + 4
+			y, widest = g.height-62, 0
+		}
+		rect(dst, float64(x-width), float64(y-22), float64(width), 23, p.panel)
+		g.shoreResourceIcon(dst, robinson.Item(item), float64(x-width+12), float64(y-11), 18, p)
+		label(dst, row.text, x-width+25, y-6, p.ink)
+		y -= 25
+		widest = max(widest, width)
+	}
 }

@@ -181,6 +181,12 @@ func (g *Game) Update() error {
 		return nil
 	}
 	g.shoreInactive = false
+	if g.Selected == play.RobinsonID && !g.setup {
+		g.shoreFX.trackPickups(g.games.Robinson.Inventory)
+		if g.shoreFX.reachFrames > 0 {
+			g.shoreFX.reachFrames--
+		}
+	}
 	if suspended || inactive {
 		if g.arcBuild.placing {
 			g.arcBuild = arcBuilder{}

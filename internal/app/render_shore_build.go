@@ -177,12 +177,16 @@ func (g *Game) shoreInspect(i int) {
 		g.saveGames()
 		return
 	}
-	if c.ContainerAt(i) != robinson.NoContainer && c.Accessible(i) {
+	if c.ContainerAt(i) != robinson.NoContainer {
 		g.requestContainer(i, false)
 		return
 	}
 	switch c.Name(i) {
 	case "Ground", "Ocean":
+		return
+	}
+	if i != c.Player && !c.Beside(i) {
+		g.shoreFX.reachFrames = 105
 		return
 	}
 	g.shoreMenu = true
@@ -211,7 +215,7 @@ func (g *Game) shoreTap(i int, now time.Time, ctrl bool) {
 			terrain := c.Terrain(i)
 			switch terrain {
 			case "bed", "seed-bed", "crop", "fruit":
-				if c.Apply(i, "Sow fruit") {
+				if c.Apply(i, "Sow seeds") {
 					g.saveGames()
 				}
 				return
@@ -331,8 +335,8 @@ var shoreDescriptions = map[string]string{
 	"Beach boulder":   "Mine for stone and trace minerals, or leave as shelter.",
 	"Fence":           "Lashed timber rails block a crossing.",
 	"Gate":            "Open the gate to let traffic through.",
-	"Wild food plant": "Forage for a fruit and a seed to sow in a garden bed.",
-	"Garden bed":      "Double-tap an empty bed with seeds to sow fruit.",
+	"Wild food plant": "Forage for a fruit and a seed to sow in a compost bed.",
+	"Compost bed":     "Sow seeds here after each harvest.",
 	"Timber tree":     "Harvest the mature tree for timber.",
 	"Driftwood":       "The tide left this wood on the sand.",
 	"Snare":           "Catches one passing robber crab.",
@@ -481,14 +485,19 @@ func (g *Game) shorePanelDraw(dst *ebiten.Image, p palette) {
 		}
 		name := c.Name(g.cursor)
 		label(dst, name, left+14, top+24, p.ink)
-		centered(dst, shoreDescriptions[name], mid, float64(top+54), p.ink)
+		description := shoreDescriptions[name]
+		if name == "Compost bin" {
+			switch c.Terrain(g.cursor) {
+			case "compost-working":
+				description = "Scraps are breaking down."
+			case "compost-ready":
+				description = "Compost is ready to collect."
+			}
+		}
+		centered(dst, description, mid, float64(top+54), p.ink)
 		actions := g.shoreEntityActions()
 		if len(actions) == 0 {
-			hint := "No action available"
-			if !c.Beside(g.cursor) && g.cursor != c.Player {
-				hint = "Move closer to interact"
-			}
-			centered(dst, hint, mid, float64(top+89), p.muted)
+			centered(dst, "No action available", mid, float64(top+89), p.muted)
 		}
 		for j, a := range actions {
 			r := g.entityButton(j)

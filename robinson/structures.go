@@ -1,5 +1,7 @@
 package robinson
 
+import "math/rand/v2"
+
 // The original site of each kind retains its save representation. Additional sites
 // store only the state belonging to that tile, and share the same interaction rules.
 type Structure struct {
@@ -151,16 +153,25 @@ func (c *Camp) validSites() bool {
 	return true
 }
 
-// Leave the last fruit until its seed can fit in the pack or on the bed.
-func (c *Camp) harvestAmount(s Structure) int {
+// Use the same roll when offering and performing the final pick.
+func (c *Camp) harvestSeeds(tile int) int {
+	rng := rand.New(rand.NewPCG(uint64(c.Wrack.Seed)^uint64(c.Turn)<<32, uint64(tile)))
+	if rng.IntN(10) == 0 {
+		return 2
+	}
+	return 1
+}
+
+// Leave the last fruit until every seed can fit in the pack or on the bed.
+func (c *Camp) harvestAmount(tile int, s Structure) int {
 	n := min(s.Yield, c.room(Fruit, PackSlots))
 	if !c.Beach() {
 		return min(2, n)
 	}
-	if n == s.Yield && s.Seeds == 3 {
+	if n == s.Yield && s.Seeds >= 2 {
 		pack := c.Inventory
 		pack.Fruit += n
-		if pack.room(Seeds, PackSlots) == 0 {
+		if pack.room(Seeds, PackSlots)+3-int(s.Seeds) < c.harvestSeeds(tile) {
 			return max(0, n-1)
 		}
 	}
@@ -180,7 +191,7 @@ func (c *Camp) feast(at int) int {
 		if s.Kind == "bed" {
 			s.Yield--
 			c.putSite(i, s)
-			c.Last = "Garden bed raided"
+			c.Last = "Compost bed raided"
 		} else {
 			if i == c.site(Store) {
 				*c.storeFruit()--

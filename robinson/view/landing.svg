@@ -386,16 +386,32 @@
   </g>
   <g id="pile" scale="2">
     <polygon fill="#b29770" points="59.0,52.0 55.4,54.0 45.5,55.5 32.0,56.0 18.5,55.5 8.6,54.0 5.0,52.0 8.6,50.0 18.5,48.5 32.0,48.0 45.5,48.5 55.4,50.0"/>
-    <polygon fill="#735444" points="3,48 13,35 25,32 32,23 44,28 57,42 62,47 34,55"/>
-    <polygon fill="#977045" points="8,45 23,34 32,28 42,31 54,42 32,49"/>
-    <polygon fill="#85904b" points="15.0,41.0 25.0,37.0 20.0,43.0 16.0,43.0"/>
-    <polygon fill="#85904b" points="29.0,35.0 39.0,31.0 34.0,37.0 30.0,37.0"/>
-    <polygon fill="#85904b" points="38.0,43.0 48.0,39.0 43.0,45.0 39.0,45.0"/>
+    <polygon fill="#aa7950" points="4,34 31,24 61,33 32,45"/>
+    <polygon fill="#543b2f" points="10,34 31,27 55,33 32,41"/>
     <polygon fill="#674633" points="4,37 32,44 60,36 58,53 32,61 6,54"/>
     <polygon fill="#be905f" points="4,34 32,41 61,33 61,38 32,47 4,40"/>
     <polygon fill="#a9784f" points="5,44 32,51 59,43 59,47 32,55 6,49"/>
     <polygon fill="#cc9f6d" points="8,36 12,37 13,56 9,55"/>
     <polygon fill="#cc9f6d" points="30,42 35,41 34,61 30,62"/>
+  </g>
+  <g id="compost-working" scale="2">
+    <polygon fill="#80623d" points="9,34 19,30 23,23 33,28 43,22 54,33 32,41"/>
+    <polygon fill="#97a856" points="14,32 22,24 30,29 24,34"/>
+    <polygon fill="#d2a568" points="26,34 40,25 46,29 32,37"/>
+  </g>
+  <g id="compost-steam" scale="2">
+    <polygon fill="#796b58" points="20,25 23,18 19,14 20,7 24,3 23,12 28,17 26,22"/>
+    <polygon fill="#f4e5c1" points="19,23 21,18 17,14 18,7 22,2 21,12 25,17 24,20"/>
+    <polygon fill="#8d7862" points="36,24 38,19 35,15 37,9 41,6 40,14 43,18 40,23"/>
+  </g>
+  <g id="compost-ready" scale="2">
+    <polygon fill="#514031" points="8,34 15,30 20,24 28,23 34,19 42,25 48,26 55,33 32,41"/>
+    <polygon fill="#86704b" points="14,32 23,26 30,26 36,22 42,27 34,30 26,29 20,34"/>
+    <polygon fill="#be9964" points="31,34 35,31 39,32 36,35"/>
+  </g>
+  <g id="compost-check" scale="2">
+    <polygon fill="#284c3e" points="20,4 43,4 47,8 47,21 42,25 35,25 30,30 30,25 20,25 16,21 16,8"/>
+    <polygon fill="#f0efbf" points="20,14 24,11 29,16 39,7 43,11 29,23"/>
   </g>
   <g id="snare" scale="2">
     <polygon fill="#a98e68" points="4,51 24,46 53,43 62,47 46,54 14,56"/>

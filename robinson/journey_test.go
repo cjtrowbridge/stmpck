@@ -21,7 +21,7 @@ func TestCompostBinAndGardenBed(t *testing.T) {
 			t.Fatal("batch collected twice")
 		}
 	}
-	if c.Compost != 3 || c.Apply(bin, "Apply compost") || c.Apply(bed+1, "Apply compost") || !c.Apply(bed, "Apply compost") || c.Compost != 2 || !c.Apply(bed, "Sow fruit") || !c.Planted {
+	if c.Compost != 3 || c.Apply(bin, "Apply compost") || c.Apply(bed+1, "Apply compost") || !c.Apply(bed, "Apply compost") || c.Compost != 2 || !c.Apply(bed, "Sow seeds") || !c.Planted {
 		t.Fatal("planting")
 	}
 }
@@ -92,7 +92,7 @@ func TestRobberCrabCarriesOneFoodToForest(t *testing.T) {
 	}
 }
 
-func TestTenFoodAndOneSeed(t *testing.T) {
+func TestCompostBedHarvest(t *testing.T) {
 	for _, partial := range []bool{false, true} {
 		c := New()
 		c.Wave.Opening = Established
@@ -100,7 +100,7 @@ func TestTenFoodAndOneSeed(t *testing.T) {
 		c.Inventory = Inventory{Seed: 1, Compost: 1}
 		bed := c.Player + 1
 		c.Apply(bed, "Apply compost")
-		c.Apply(bed, "Sow fruit")
+		c.Apply(bed, "Sow seeds")
 		for range 4 * 60 {
 			c.Tick()
 		}
@@ -126,7 +126,7 @@ func TestTenFoodAndOneSeed(t *testing.T) {
 		if !c.Apply(bed, "Harvest") || c.Fruit != want || c.Ripe != 0 || c.Apply(bed, "Harvest") {
 			t.Fatal("harvest")
 		}
-		if c.Seed != 1 || c.Wave.SeedDrop != 0 {
+		if c.Seed != c.harvestSeeds(bed) || c.Wave.SeedDrop != 0 {
 			t.Fatal("seed", c.Seed, c.Wave.SeedDrop)
 		}
 	}
@@ -135,7 +135,7 @@ func TestTenFoodAndOneSeed(t *testing.T) {
 	c.Ripe = 10
 	c.Stone = 6300
 	c.Fruit = 40
-	if !c.Apply(c.Plot-1, "Harvest") || c.Fruit != 50 || c.Seed != 0 || c.Wave.SeedDrop != 1 {
+	if !c.Apply(c.Plot-1, "Harvest") || c.Fruit != 50 || c.Seed != 0 || int(c.Wave.SeedDrop) != c.harvestSeeds(c.Plot-1) {
 		t.Fatal("leave seed on bed")
 	}
 }
@@ -186,5 +186,50 @@ func TestFoodStoresAndCrabDefenses(t *testing.T) {
 	c.Stored.Wood = 1
 	if c.Move(k, true, Timber, 1) != 1 || c.Move(k, false, Timber, 1) != 0 {
 		t.Fatal("old stock withdraw-only")
+	}
+}
+
+func TestCompostBedBonusAndResowing(t *testing.T) {
+	c := New()
+	bed := c.Player + 1
+	c.Plot = bed + 1
+	c.Wave.Opening = Established
+	seen := [3]bool{}
+	for turn := 1; turn < 200; turn++ {
+		c.Turn = turn
+		c.Ripe = 10
+		c.Inventory = Inventory{}
+		if !c.Apply(bed, "Harvest") || c.Fruit != 10 || c.Seed < 1 || c.Seed > 2 {
+			t.Fatal("harvest", turn, c.Inventory)
+		}
+		seen[c.Seed] = true
+		if !c.Apply(bed, "Sow seeds") || c.CropDue != turn+3 {
+			t.Fatal("replant without compost")
+		}
+		c.CropDue = 0
+	}
+	if !seen[1] || !seen[2] {
+		t.Fatal("missing seed outcome", seen)
+	}
+}
+
+func TestBonusSeedFitsBetweenPackAndBed(t *testing.T) {
+	c := New()
+	bed := c.Player + 1
+	for c.harvestSeeds(bed) != 2 {
+		c.Turn++
+	}
+	c.Plot, c.Ripe, c.Wave.SeedDrop = bed+1, 10, 3
+	c.Inventory = Inventory{Stone: 6200, Seed: 99, Fruit: 40}
+	if !c.Apply(bed, "Harvest") || c.Ripe != 1 || c.Seed != 99 || c.Apply(bed, "Harvest") {
+		t.Fatal("last fruit should wait for room for both seeds")
+	}
+	// Pick up one loose seed, then clear the fruit and seed stacks.
+	if !c.Apply(bed, "Collect seeds") || c.Wave.SeedDrop != 2 {
+		t.Fatal("collect seed from bed")
+	}
+	c.Seed, c.Fruit = 99, 40
+	if !c.Apply(bed, "Harvest") || c.Seed != 100 || c.Wave.SeedDrop != 3 || c.Ripe != 0 {
+		t.Fatal("split the bonus between pack and bed")
 	}
 }

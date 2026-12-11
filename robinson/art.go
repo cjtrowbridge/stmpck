@@ -48,6 +48,12 @@ func (c *Camp) Terrain(i int) string {
 		}
 		return "snare"
 	case s.Kind == "pile":
+		if s.Due > c.Turn {
+			return "compost-working"
+		}
+		if s.Due > 0 || !c.Beach() {
+			return "compost-ready"
+		}
 		return "pile"
 	case s.Kind == "tree":
 		if c.Turn >= s.Due {

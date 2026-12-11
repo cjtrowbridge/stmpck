@@ -24,7 +24,7 @@ func TestShoreCamp(t *testing.T) {
 	use(Wreck+1, "Walk")
 	use(Wreck, "Salvage")
 	use(Bed+1, "Walk")
-	use(Bed, "Sow fruit")
+	use(Bed, "Sow seeds")
 	for c.Catch == 0 && c.Turn < 16 {
 		use(Bed+1, "Wait")
 	}
@@ -126,7 +126,7 @@ func TestFertilizerAndRecovery(t *testing.T) {
 	c.Player = Bed + 1
 	c.Seed = 2
 	c.Compost = 1
-	if !c.Apply(Bed, "Fertilize") || !c.Apply(Bed, "Sow fruit") {
+	if !c.Apply(Bed, "Fertilize") || !c.Apply(Bed, "Sow seeds") {
 		t.Fatal("planting")
 	}
 	for c.Ripe == 0 {
@@ -196,7 +196,7 @@ func TestNormalHarvestAfterEnrichment(t *testing.T) {
 	c.WaveDue = 16
 	c.Apply(Bed, "Fertilize")
 	for _, want := range []int{3, 2} {
-		if !c.Apply(Bed, "Sow fruit") {
+		if !c.Apply(Bed, "Sow seeds") {
 			t.Fatal("seed")
 		}
 		for c.CropDue > 0 {
@@ -269,7 +269,7 @@ func TestBeachClockAndOrders(t *testing.T) {
 		}
 	}
 	c.Compost = 1
-	if !c.Apply(c.WreckTile(), "Salvage") || !c.Apply(c.Player+1, "Apply compost") || !c.Apply(c.Player+1, "Sow fruit") || c.Turn != 0 {
+	if !c.Apply(c.WreckTile(), "Salvage") || !c.Apply(c.Player+1, "Apply compost") || !c.Apply(c.Player+1, "Sow seeds") || c.Turn != 0 {
 		t.Fatal("starting actions")
 	}
 	dest := c.Player + 3
@@ -342,7 +342,7 @@ func TestBuildFromBareBeach(t *testing.T) {
 	seconds(3)
 	use(bin, "Take compost")
 	use(home-1, "Apply compost")
-	use(home-1, "Sow fruit")
+	use(home-1, "Sow seeds")
 	use(c.WreckTile(), "Salvage")
 	travel(home + 3)
 	use(c.Player+1, "Set snare")
@@ -350,7 +350,7 @@ func TestBuildFromBareBeach(t *testing.T) {
 	seconds(5)
 	if c.Ripe == 0 {
 		use(home-1, "Collect seeds")
-		use(home-1, "Sow fruit")
+		use(home-1, "Sow seeds")
 		seconds(4)
 	}
 	use(home-1, "Harvest")
