@@ -2,6 +2,7 @@ package robinson
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
 )
 
@@ -40,7 +41,7 @@ func TestFirstWaveAndReplant(t *testing.T) {
 	}
 	data, _ := json.Marshal(c)
 	var restored Camp
-	if json.Unmarshal(data, &restored) != nil || !restored.UpgradeLayout() || restored != c {
+	if json.Unmarshal(data, &restored) != nil || !restored.UpgradeLayout() || !reflect.DeepEqual(restored, c) {
 		t.Fatal("save during wave")
 	}
 	for n := 0; n < 20 && c.Wave.Opening == AwaitRaid; n++ {
@@ -49,7 +50,7 @@ func TestFirstWaveAndReplant(t *testing.T) {
 			restored.Tick()
 		}
 	}
-	if c != restored || c.Wave.SeedDrop != 3 || c.Ripe != 0 || c.CropDue != 0 || c.Hearts != 2 {
+	if !reflect.DeepEqual(c, restored) || c.Wave.SeedDrop != 3 || c.Ripe != 0 || c.CropDue != 0 || c.Hearts != 2 {
 		t.Fatal("first raid")
 	}
 	c.Bait = 6300

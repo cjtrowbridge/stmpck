@@ -1,6 +1,7 @@
 package play
 
 import (
+	"reflect"
 	"testing"
 
 	"ebe-boilerplate/robinson"
@@ -22,7 +23,7 @@ func TestRobinsonResumeAtTurnBoundaries(t *testing.T) {
 		want := games.Robinson
 		want.Apply(want.Player, "Wait")
 		restore.Robinson.Apply(restore.Robinson.Player, "Wait")
-		if restore.Robinson != want {
+		if !reflect.DeepEqual(restore.Robinson, want) {
 			t.Fatalf("resume diverged at demo turn %d", phase)
 		}
 	}
@@ -45,7 +46,7 @@ func TestFirstDraftCampMigration(t *testing.T) {
 	}
 	encoded, _ := c.Encode()
 	again, err := Decode(encoded)
-	if err != nil || again.Robinson != s {
+	if err != nil || !reflect.DeepEqual(again.Robinson, s) {
 		t.Fatal("repeat load changed camp", err)
 	}
 }

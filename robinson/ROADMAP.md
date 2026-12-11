@@ -74,4 +74,8 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 
 - [x] Scatter forest driftwood and break the wreck at the first high tide. [robinson/plans/past/wreck-breakup.md](plans/past/wreck-breakup.md)
 
+- [ ] Explain each carried resource. [robinson/plans/current/resource-guide.md](plans/current/resource-guide.md)
+- [ ] Allow repeated construction of every blueprint. [robinson/plans/current/camp-buildings.md](plans/current/camp-buildings.md)
+- [ ] Gather matching objects across a held right-click. [robinson/plans/current/gather-sweep.md](plans/current/gather-sweep.md)
+- [ ] Show crabs emerging from surf and entering the forest. [robinson/plans/current/crab-crossing.md](plans/current/crab-crossing.md)
 - [x] Introduce planting with a shore-wide crab raid and recoverable seeds. [robinson/plans/past/crab-waves.md](plans/past/crab-waves.md)

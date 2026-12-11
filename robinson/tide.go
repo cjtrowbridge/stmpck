@@ -86,6 +86,15 @@ func (c *Camp) Surf(x float64) float64 {
 	t := float64(c.Turn%60) + float64(c.Frame)/60
 	return .10*math.Sin(t*math.Pi/2+x*.32) + .045*math.Sin(t*math.Pi/3-x*.54)
 }
+
+// The foam band is the visible edge of the sea, in world rows.
+func (c *Camp) Waterline(x float64, animate bool) float64 {
+	lap := 0.
+	if animate {
+		lap = c.Surf(x)
+	}
+	return HighWater(x) - 3.5*(1-c.TideLevel()) + (3.47 - 3.93) + lap
+}
 func (c *Camp) anchor(i int) (float64, float64) {
 	h := shoreHash(c.Wrack.Seed + uint32(i)*829)
 	x := float64(3*i) + .65 + float64(h%170)/100

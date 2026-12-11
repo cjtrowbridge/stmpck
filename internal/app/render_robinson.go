@@ -174,13 +174,40 @@ func (g *Game) drawShoreResources(dst *ebiten.Image, stock robinson.Inventory, x
 	}
 	const icon = 19
 	const row = 26
-	cell := icon + hud.width + 12
-	cols := max(1, min(int(robinson.ItemCount), int(w-12)/cell))
-	order := [...]robinson.Item{robinson.Timber, robinson.Seeds, robinson.Bait, robinson.Fruit, robinson.CrabMeat, robinson.Meals, robinson.Compost}
-	for j, item := range order {
-		xx, yy := x+5+float64((j%cols)*cell), y+5+float64(j/cols*row)
-		rect(dst, xx, yy, float64(cell), row-1, p.panel)
+	for j, item := range shoreItemOrder {
+		box := g.resourceCell(j, x, y, w)
+		xx, yy := float64(box.Min.X), float64(box.Min.Y)
+		rect(dst, xx, yy, float64(box.Dx()), row-1, p.panel)
 		emoji(dst, shoreResourceIcons[item], xx+icon/2.+3, yy+row/2., icon)
 		label(dst, hud.text[item], int(xx)+icon+6, int(yy)+17, p.ink)
 	}
+}
+
+var shoreItemGuide = [robinson.ItemCount][3]string{
+	robinson.Timber:   {"Building wood.", "Gather driftwood or forest timber, cut mature trees, or reclaim wooden structures.", "Build fences, gates and food stores."},
+	robinson.Seeds:    {"Fruit crop seeds.", "Take seeds from the wreck or salvage crate. Gather seeds left in beds after the first raid.", "Sow a fruit bed or replant an empty bed."},
+	robinson.Bait:     {"Bait for a box trap.", "Take bait from the wreck or salvage crate. Lifting an armed trap returns its bait.", "Set a bait box or reload a spent one to catch a crab or rat."},
+	robinson.Fruit:    {"Fresh fruit from a crop bed.", "Harvest a ripe bed. Fertilize before harvest for a larger crop.", "Eat fruit to heal one heart, or plant it to grow timber."},
+	robinson.CrabMeat: {"Meat from a trapped crab.", "Collect the catch from a bait box.", "Cook a meal or start a compost pile."},
+	robinson.Meals:    {"Cooked crab.", "Select the castaway and cook crab meat.", "Eat a meal to recover up to two hearts."},
+	robinson.Compost:  {"Fertilizer for crops and saplings.", "Start a pile with crab meat, then collect the mature compost.", "Fertilize a fruit bed or plant a fed sapling with fruit."},
+}
+
+func (g *Game) shoreResourceAt(x, y int) robinson.Item {
+	bx, by, w, _ := g.gameRect()
+	for j, item := range shoreItemOrder {
+		if image.Pt(x, y).In(g.resourceCell(j, bx, by, w)) {
+			return item
+		}
+	}
+	return robinson.ItemCount
+}
+
+var shoreItemOrder = [...]robinson.Item{robinson.Timber, robinson.Seeds, robinson.Bait, robinson.Fruit, robinson.CrabMeat, robinson.Meals, robinson.Compost}
+
+func (g *Game) resourceCell(j int, x, y, w float64) image.Rectangle {
+	cell := 19 + g.shoreResources.width + 12
+	cols := max(1, min(int(robinson.ItemCount), int(w-12)/cell))
+	left, top := int(x)+5+j%cols*cell, int(y)+5+j/cols*26
+	return image.Rect(left, top, left+cell, top+26)
 }

@@ -60,9 +60,11 @@ func DrawWindow(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, left, firs
 			if !c.Beach() || terrain != "wreck" && terrain != "surf" {
 				draw(terrain)
 			}
-			if c.Box == i && c.Catch != 0 {
-				if c.Catch == 1 {
-					crab(dst, robinson.ActorPose{}, cx+cell/2, cy+cell/2, cell, style, false)
+			if c.TrapCatch(i) != 0 {
+				if c.TrapCatch(i) == 1 {
+					if !c.Beach() || float64(row)+.5 > c.Waterline(float64(col)+.5, animate) {
+						crab(dst, robinson.ActorPose{}, cx+cell/2, cy+cell/2, cell, style, false)
+					}
 				} else {
 					draw("rat")
 				}
@@ -76,7 +78,7 @@ func DrawWindow(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, left, firs
 			if i == c.Crab && !c.Beach() {
 				crab(dst, c.CrabPose, cx+cell/2, cy+cell/2, cell, style, false)
 			}
-			if (i == c.Player || i == c.Crab || i == c.Rat) && (terrain == "fruit" || terrain == "crop" || i == c.Box && c.Catch != 0) {
+			if (i == c.Player || i == c.Crab || i == c.Rat) && (terrain == "fruit" || terrain == "crop" || c.TrapCatch(i) != 0) {
 				size := float32(cell * .31)
 				vector.DrawFilledRect(dst, float32(cx+1), float32(cy+1), size, size, panel, false)
 				Entity(dst, terrain, cx+1, cy+1, float64(size), float64(size), style)
@@ -104,7 +106,10 @@ func DrawWindow(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, left, firs
 		cy := y + float64(c.Player/c.Cols()-first)*cell
 		castaway(dst, c.CastawayPose, cx+cell/2, cy+cell/2, cell, style, animate)
 		if c.Crab >= 0 {
-			crab(dst, c.CrabPose, x+(float64(c.Crab%c.Cols()-left)+.5)*cell, y+(float64(c.Crab/c.Cols()-first)+.5)*cell, cell, style, animate)
+			wx, wy := actorPosition(c.CrabPose, float64(c.Crab%c.Cols())+.5, float64(c.Crab/c.Cols())+.5, 1, animate)
+			if wy > c.Waterline(wx, animate) {
+				crab(dst, c.CrabPose, x+(float64(c.Crab%c.Cols()-left)+.5)*cell, y+(float64(c.Crab/c.Cols()-first)+.5)*cell, cell, style, animate)
+			}
 		}
 	}
 }
@@ -125,7 +130,14 @@ func beachGround(dst *ebiten.Image, c *robinson.Camp, x, y, cell float64, left, 
 	if first >= 7 {
 		return
 	}
-	level := c.TideLevel()
+
+	// Half-tile samples describe every band. Reuse them across the nine fills.
+	var high, water [2*robinson.BeachWidth + 1]float64
+	for k := 0; k <= 2*cols; k++ {
+		col := float64(left) + float64(k)/2
+		high[k] = robinson.HighWater(col)
+		water[k] = c.Waterline(col, animate)
+	}
 	for index, b := range bands {
 		if style == 0 && index != 0 && index != 3 && index != 6 {
 			continue
@@ -136,15 +148,9 @@ func beachGround(dst *ebiten.Image, c *robinson.Camp, x, y, cell float64, left, 
 			path.LineTo(float32(x+float64(cols)*cell), float32(y))
 		}
 		for k := cols * 2; k >= 0; k-- {
-			col := float64(left) + float64(k)/2
-			high := robinson.HighWater(col)
-			shore := high + .15
+			shore := high[k] + .15
 			if index > 0 {
-				lap := 0.
-				if animate {
-					lap = c.Surf(col)
-				}
-				shore = high - 3.5*(1-level) + (b.depth - 3.93) + lap
+				shore = water[k] + (b.depth - 3.47)
 			}
 			px, py := float32(x+float64(k)*cell/2), float32(y+(shore-float64(first))*cell)
 			if style == 0 && k == cols*2 {

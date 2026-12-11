@@ -15,6 +15,7 @@ type CrabWave struct {
 	SeedDrop       uint8
 	Foraging       bool
 	LastStrike     int
+	RaidBeds       []int `json:",omitempty"`
 }
 
 func (w *CrabWave) Count() int {
@@ -38,6 +39,11 @@ func (w *CrabWave) At(tile int) bool {
 	return false
 }
 func (w *CrabWave) valid() bool {
+	for _, tile := range w.RaidBeds {
+		if tile < 0 || tile >= BeachWidth*BeachRows {
+			return false
+		}
+	}
 	if w.Opening > AwaitRaid || w.SeedDrop > 3 {
 		return false
 	}
@@ -51,6 +57,15 @@ func (w *CrabWave) valid() bool {
 func (c *Camp) startWave() {
 	w := &c.Wave
 	w.Foraging = w.Opening == AwaitRaid
+	if w.Foraging {
+		w.RaidBeds = nil
+		for i := 0; i < c.cellCount(); i++ {
+			s := c.structure(i)
+			if s.Kind == "bed" && (s.Due > 0 || s.Yield > 0) {
+				w.RaidBeds = append(w.RaidBeds, i)
+			}
+		}
+	}
 	c.Blocked, c.Waited = false, false
 	for i := range w.Tiles {
 		w.Tiles[i] = uint16(i + 1)
@@ -70,16 +85,17 @@ func (c *Camp) waveDistances(crop bool) shoreDistances {
 	var q [BeachWidth * BeachRows]int
 	end := 0
 	add := func(i int, d uint16) {
-		if dist[i] == 0 && !c.wall(i) && !c.hull(i) && i != c.site(Wreck) && i != c.site(Store) && i != c.site(Bed) {
+		if dist[i] == 0 && !c.wall(i) && !c.hull(i) && i != c.site(Wreck) && !c.structureBlocks(i) {
 			dist[i] = d
 			q[end] = i
 			end++
 		}
 	}
 	if crop {
-		bed := c.site(Bed)
-		for dir := 0; dir < 4; dir++ {
-			add(c.Neighbor(bed, dir), 1)
+		for _, bed := range c.Wave.RaidBeds {
+			for dir := 0; dir < 4; dir++ {
+				add(c.Neighbor(bed, dir), 1)
+			}
 		}
 	} else {
 		for i := BeachWidth * (BeachRows - 1); i < BeachWidth*BeachRows; i++ {
@@ -104,8 +120,10 @@ func (c *Camp) tickWave() {
 	}
 	route := c.waveDistances(false)
 	var towardBed shoreDistances
-	bed := c.site(Bed)
-	if w.Opening == AwaitRaid && bed >= 0 {
+	if w.Opening == AwaitRaid && len(w.RaidBeds) == 0 && c.site(Bed) >= 0 {
+		w.RaidBeds = []int{c.site(Bed)}
+	}
+	if w.Opening == AwaitRaid {
 		towardBed = c.waveDistances(true)
 	}
 	for n, encoded := range w.Tiles {
@@ -115,24 +133,36 @@ func (c *Camp) tickWave() {
 		at := int(encoded) - 1
 		w.Action[n] = Resting
 		target := -1
-		if w.Opening == AwaitRaid && c.Near(at, bed) {
-			c.Ripe, c.CropDue = 0, 0
-			w.SeedDrop = 3
-			w.Opening = Established
-			c.Last = "Crabs stripped the bed and left seeds"
-			target = bed
-		} else if !w.Foraging {
+		if at/BeachWidth == BeachRows-1 {
+			w.Tiles[n] = 0
+			c.Escapes++
+			continue
+		}
+		if c.Hearts > 0 && w.Opening == AwaitRaid {
+			for j, bed := range w.RaidBeds {
+				if c.Near(at, bed) {
+					s := c.structure(bed)
+					s.Yield, s.Due, s.Seeds = 0, 0, 3
+					c.putSite(bed, s)
+					w.RaidBeds = append(w.RaidBeds[:j], w.RaidBeds[j+1:]...)
+					if len(w.RaidBeds) == 0 {
+						w.RaidBeds = nil
+						w.Opening = Established
+					}
+					c.Last = "Crabs stripped the bed and left seeds"
+					target = bed
+					break
+				}
+			}
+		} else if c.Hearts > 0 && !w.Foraging {
 			if c.Near(at, c.Player) && c.Turn-w.LastStrike >= 6 {
 				w.LastStrike = c.Turn
 				c.Hearts--
 				target = c.Player
 				w.Action[n] = Striking
 				c.Last = "Crab strike"
-			} else if c.feed(at) {
-				target = bed
-				if c.Last == "Food store raided" {
-					target = c.site(Store)
-				}
+			} else {
+				target = c.feast(at)
 			}
 		}
 		if target >= 0 {
@@ -158,12 +188,12 @@ func (c *Camp) tickWave() {
 				continue
 			}
 		}
-		if c.Learned >= 2 && c.SawGate && !c.Open && !c.Waited && c.Near(at, c.site(Gate)) {
+		if c.Learned >= 2 && c.SawGate && !c.Waited && c.nearClosedGate(at) {
 			c.Waited = true
 			continue
 		}
 		path := &route
-		if w.Opening == AwaitRaid && abs(at%BeachWidth-bed%BeachWidth) <= 3 && towardBed[at] > 0 {
+		if c.Hearts > 0 && w.Opening == AwaitRaid && towardBed[at] > 0 && towardBed[at] <= 10 {
 			path = &towardBed
 		}
 		next := at
@@ -173,9 +203,7 @@ func (c *Camp) tickWave() {
 				next = v
 			}
 		}
-		if next == at || next/BeachWidth == BeachRows-1 {
-			w.Tiles[n] = 0
-			c.Escapes++
+		if next == at {
 			continue
 		}
 		if c.capture(next, 1) {

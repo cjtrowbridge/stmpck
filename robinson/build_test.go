@@ -31,7 +31,7 @@ func TestBuildAndCollectionReach(t *testing.T) {
 	}
 	c.Plot = p + BeachWidth
 	c.Ripe = 2
-	if !c.Collect(c.Plot-1) || c.Fruit != 2 || c.Collect(c.Plot-1) {
+	if !c.Collect(c.Plot-1) || c.Fruit != 2 || !c.Collect(c.Plot-1) || c.Plot != 0 {
 		t.Fatal("diagonal harvest")
 	}
 }

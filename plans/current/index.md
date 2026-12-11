@@ -33,3 +33,10 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Catalog interaction and presentation refinements](catalog-refinements.md)
 
 - [Cozy Cottage refinements](../../cozy-cottage/plans/current/catalog-cozy-cottage.md)
+
+- [Explain each carried resource](../../robinson/plans/current/resource-guide.md)
+
+- [Gather matching objects across a held right-click](../../robinson/plans/current/gather-sweep.md)
+
+- [Show crabs emerging from surf and entering the forest](../../robinson/plans/current/crab-crossing.md)
+- [Camp buildings](../../robinson/plans/current/camp-buildings.md)

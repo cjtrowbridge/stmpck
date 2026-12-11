@@ -2,6 +2,7 @@ package robinson
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
 )
 
@@ -45,7 +46,7 @@ func TestShoreCamp(t *testing.T) {
 		t.Fatal(err)
 	}
 	var resumed Camp
-	if err := json.Unmarshal(data, &resumed); err != nil || resumed != c {
+	if err := json.Unmarshal(data, &resumed); err != nil || !reflect.DeepEqual(resumed, c) {
 		t.Fatal("resume", err)
 	}
 	use(Wreck+1, "Take compost")
@@ -288,7 +289,7 @@ func TestBeachClockAndOrders(t *testing.T) {
 	}
 	data, _ := json.Marshal(c)
 	var restored Camp
-	if json.Unmarshal(data, &restored) != nil || !restored.UpgradeLayout() || restored != c {
+	if json.Unmarshal(data, &restored) != nil || !restored.UpgradeLayout() || !reflect.DeepEqual(restored, c) {
 		t.Fatal("resume")
 	}
 	old := legacyCamp()
@@ -296,7 +297,7 @@ func TestBeachClockAndOrders(t *testing.T) {
 	for range 120 {
 		old.Tick()
 	}
-	if before != old {
+	if !reflect.DeepEqual(before, old) {
 		t.Fatal("legacy camp clock")
 	}
 }

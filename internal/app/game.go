@@ -165,6 +165,7 @@ func (g *Game) Update() error {
 			g.saveGames()
 		}
 		g.shoreTool.tapped = time.Time{}
+		g.shoreTool.gathering = false
 		g.shoreInactive = true
 		g.pressed = false
 		return nil
@@ -199,17 +200,38 @@ func (g *Game) Update() error {
 			g.shorePanelInput()
 			return nil
 		}
+		if inpututil.IsKeyJustPressed(ebiten.KeyG) {
+			g.shoreTool = shoreTools{resource: int(shoreItemOrder[0]) + 1}
+			g.shoreMenu = true
+			return nil
+		}
 		if inpututil.IsKeyJustPressed(ebiten.KeyB) {
 			g.openShoreBuild(-1)
 			return nil
 		}
+		ui := &g.shoreTool
 		if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
-			g.shoreTool.tapped = time.Time{}
+			ui.tapped = time.Time{}
+			ui.gathering = true
+			ui.gatherKind = ""
+			ui.gatherTile = -1
+		}
+		if !ebiten.IsMouseButtonPressed(ebiten.MouseButtonRight) {
+			ui.gathering = false
+		}
+		if ui.gathering {
 			x, y := g.local(ebiten.CursorPosition())
-			if !image.Pt(x, y).In(g.hammerBox()) && g.games.Robinson.Collect(g.shoreTile(float64(x), float64(y))) {
-				g.saveGames()
+			tile := g.shoreTile(float64(x), float64(y))
+			if image.Pt(x, y).In(g.hammerBox()) || g.shoreResourceAt(x, y) != robinson.ItemCount || !g.games.Robinson.Beside(tile) {
+				tile = -1
 			}
-			return nil
+			if tile != ui.gatherTile {
+				ui.gatherTile = tile
+				if kind := g.games.Robinson.Gather(tile, ui.gatherKind); kind != "" {
+					ui.gatherKind = kind
+					g.saveGames()
+				}
+			}
 		}
 		if !g.shoreTool.tapped.IsZero() && time.Since(g.shoreTool.tapped) > 350*time.Millisecond && !g.pressed {
 			tile := g.shoreTool.tapTile

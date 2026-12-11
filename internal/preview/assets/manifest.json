@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source_sha256": "70cbccceea5094fec184f440ec5475c9c18a2ace9dd12d6149380ae6e49e1ef0",
+  "source_sha256": "46242b9ea252b25c1f5e5c9129e6a5e7d7c44df093245e8fea5cd63836c733bd",
   "size": 96,
   "fps": 12,
   "columns": 8,
@@ -197,14 +197,6 @@
       ],
       "bytes": 724
     },
-    "bounce-1-still.png": {
-      "sha256": "522e1f4d23c7eb5b460f958e4f221e5dce17806edb9ae699b75408dd86019fa5",
-      "size": [
-        96,
-        96
-      ],
-      "bytes": 647
-    },
     "bounce-1-sheet.png": {
       "sha256": "3f9306c334d924e8a8836b733c44ed97cc618f6973af5928ee664cc187324188",
       "size": [
@@ -212,6 +204,14 @@
         1152
       ],
       "bytes": 22065
+    },
+    "bounce-1-still.png": {
+      "sha256": "522e1f4d23c7eb5b460f958e4f221e5dce17806edb9ae699b75408dd86019fa5",
+      "size": [
+        96,
+        96
+      ],
+      "bytes": 647
     },
     "bounce-2-still.png": {
       "sha256": "1b9c2961a9abd8019475ca95c85fb13f8acbe2911b1e59fcba618160bf39966c",
@@ -237,14 +237,6 @@
       ],
       "bytes": 3880
     },
-    "flow-1-sheet.png": {
-      "sha256": "c5c62f934b30ee8cf40ef896361c1eb4d63f5a4e0cf74a178bc36fb152d9b157",
-      "size": [
-        768,
-        1152
-      ],
-      "bytes": 73892
-    },
     "flow-1-still.png": {
       "sha256": "156bbbdc72f7419b1f7f91d493e89d7e1817b9d057450859a244f56fc13a4b7e",
       "size": [
@@ -253,13 +245,13 @@
       ],
       "bytes": 3962
     },
-    "flow-2-still.png": {
-      "sha256": "367bf7efeb14fcb534dcd3086c5bd66e3c2e9da3ca7e75a8efd291ac7ecd7e77",
+    "flow-1-sheet.png": {
+      "sha256": "c5c62f934b30ee8cf40ef896361c1eb4d63f5a4e0cf74a178bc36fb152d9b157",
       "size": [
-        96,
-        96
+        768,
+        1152
       ],
-      "bytes": 3888
+      "bytes": 73892
     },
     "flow-2-sheet.png": {
       "sha256": "b4ddc433b08545fde3ad4d82edb2cd0ce50a5707bf1722234f125a6c1b89ba28",
@@ -268,6 +260,14 @@
         1152
       ],
       "bytes": 73040
+    },
+    "flow-2-still.png": {
+      "sha256": "367bf7efeb14fcb534dcd3086c5bd66e3c2e9da3ca7e75a8efd291ac7ecd7e77",
+      "size": [
+        96,
+        96
+      ],
+      "bytes": 3888
     },
     "caliban-0-still.png": {
       "sha256": "fbbce227e90f4a80bfd32a3d32401ca1c3008912ad02d77af8d0a1baeff0a5c4",
@@ -317,6 +317,14 @@
       ],
       "bytes": 459
     },
+    "bloom-1-still.png": {
+      "sha256": "1742281879f6ba4a44d3aa91553a2edaea2cf482f7df2d8f00fb0055763ea6c6",
+      "size": [
+        96,
+        96
+      ],
+      "bytes": 313
+    },
     "bloom-1-sheet.png": {
       "sha256": "14435fde79971264c711802835962f4db62a9e7bfe32784cbf4dc8904f1ed978",
       "size": [
@@ -325,8 +333,8 @@
       ],
       "bytes": 10293
     },
-    "bloom-1-still.png": {
-      "sha256": "1742281879f6ba4a44d3aa91553a2edaea2cf482f7df2d8f00fb0055763ea6c6",
+    "bloom-2-still.png": {
+      "sha256": "217ed88d3e6c8af65994787cda114aa6365faf0305cc05ca5411885b29ad50c4",
       "size": [
         96,
         96
@@ -340,14 +348,6 @@
         1728
       ],
       "bytes": 10294
-    },
-    "bloom-2-still.png": {
-      "sha256": "217ed88d3e6c8af65994787cda114aa6365faf0305cc05ca5411885b29ad50c4",
-      "size": [
-        96,
-        96
-      ],
-      "bytes": 313
     },
     "echo-0-still.png": {
       "sha256": "b6bb9c7fd5d9189d2031593e311c35fb8de446d40e25aa9f53f88c043f9d2458",
@@ -437,14 +437,6 @@
       ],
       "bytes": 3834
     },
-    "planets-1-sheet.png": {
-      "sha256": "543ee607d41eeeba2dfbd5ac3a8d1e0fc4fb617e91c351ee474beac6f4c360a6",
-      "size": [
-        768,
-        1152
-      ],
-      "bytes": 122541
-    },
     "planets-1-still.png": {
       "sha256": "b8cb210332255ca258cbeb1a3a3c1acb1c6f0ce620e24413866c6db597fe2d90",
       "size": [
@@ -452,6 +444,14 @@
         96
       ],
       "bytes": 4072
+    },
+    "planets-1-sheet.png": {
+      "sha256": "543ee607d41eeeba2dfbd5ac3a8d1e0fc4fb617e91c351ee474beac6f4c360a6",
+      "size": [
+        768,
+        1152
+      ],
+      "bytes": 122541
     },
     "planets-2-still.png": {
       "sha256": "3fa9dab7e5cdc008c03608f659bda63230a1f4a3049d8446be092f62ce0caa5d",
@@ -477,14 +477,6 @@
       ],
       "bytes": 1375
     },
-    "drift-1-still.png": {
-      "sha256": "7f66504fcd04daa7c3ffeee649ed7b0b318bbb8bebf2dcec24ace339e02ca185",
-      "size": [
-        96,
-        96
-      ],
-      "bytes": 1428
-    },
     "drift-1-sheet.png": {
       "sha256": "271abf7536866d5435f2d8269d188d4e0f5bf8366badaa4f8dad2894d0f4ea3d",
       "size": [
@@ -492,6 +484,14 @@
         1152
       ],
       "bytes": 100360
+    },
+    "drift-1-still.png": {
+      "sha256": "7f66504fcd04daa7c3ffeee649ed7b0b318bbb8bebf2dcec24ace339e02ca185",
+      "size": [
+        96,
+        96
+      ],
+      "bytes": 1428
     },
     "drift-2-still.png": {
       "sha256": "cf37f1f8d3e570a67e38431ca8cef4178e12c679a5efae675db3c65bcc2d2172",
@@ -517,14 +517,6 @@
       ],
       "bytes": 2603
     },
-    "stack-1-still.png": {
-      "sha256": "99972b9b4df79190d08c20682b76558455a78c618c3c5ce18633a2afceb5e0ed",
-      "size": [
-        96,
-        96
-      ],
-      "bytes": 1949
-    },
     "stack-1-sheet.png": {
       "sha256": "419df5deb167784ce87290e4493507ec9a556ba0598bb54c87d15bde95093a8e",
       "size": [
@@ -532,6 +524,14 @@
         1152
       ],
       "bytes": 61673
+    },
+    "stack-1-still.png": {
+      "sha256": "99972b9b4df79190d08c20682b76558455a78c618c3c5ce18633a2afceb5e0ed",
+      "size": [
+        96,
+        96
+      ],
+      "bytes": 1949
     },
     "stack-2-still.png": {
       "sha256": "b84dd4f8126d6b8b85fc95a5ca39f5479aeb00739c19c152cc34b814bda9ff0e",
@@ -653,14 +653,6 @@
       ],
       "bytes": 87815
     },
-    "wave-2-still.png": {
-      "sha256": "65dc7eceeac7423a2fabcf28263b47a51a2f751259ccf5d8b2c6bea343e59bdb",
-      "size": [
-        96,
-        96
-      ],
-      "bytes": 1975
-    },
     "wave-2-sheet.png": {
       "sha256": "8bb885039a6ed1dc3d0cdeef7d389fc7abb14113c54b4182b15c45e57245974a",
       "size": [
@@ -668,6 +660,14 @@
         1152
       ],
       "bytes": 87134
+    },
+    "wave-2-still.png": {
+      "sha256": "65dc7eceeac7423a2fabcf28263b47a51a2f751259ccf5d8b2c6bea343e59bdb",
+      "size": [
+        96,
+        96
+      ],
+      "bytes": 1975
     },
     "crossing-0-still.png": {
       "sha256": "0c11359937840198836c1ff84b811ac044d6a4a56cae8a836225443eee0376bc",
@@ -757,6 +757,14 @@
       ],
       "bytes": 3220
     },
+    "robinson-1-sheet.png": {
+      "sha256": "c823069d96ccbb11b1a3afd0c941af7d8401194f004b3dbfea538a0fa9a2a9f4",
+      "size": [
+        768,
+        1152
+      ],
+      "bytes": 201398
+    },
     "robinson-1-still.png": {
       "sha256": "f8d1da4e990449a2b828924716879ec335e07f1184b42324d781f572c30f057c",
       "size": [
@@ -764,14 +772,6 @@
         96
       ],
       "bytes": 3200
-    },
-    "robinson-1-sheet.png": {
-      "sha256": "e13d94fdb3007280c8aba9f62c3acb93c581ae5ca64eafb6edcc9d2c5fc375d6",
-      "size": [
-        768,
-        1152
-      ],
-      "bytes": 221244
     },
     "robinson-2-still.png": {
       "sha256": "21208236d3169f1f6bd46409252d4b52edee4ae32f9858fed3b5e8023ee6c9aa",
@@ -782,12 +782,12 @@
       "bytes": 3182
     },
     "robinson-2-sheet.png": {
-      "sha256": "220e72a8bde958a6d4a35481b62e9c319c622708aea20a629a0e8945ca78ba9f",
+      "sha256": "326d53877331b6dcfc3c79aa3c66292611b79a36beb6536614f2b6c406d7cb44",
       "size": [
         768,
         1152
       ],
-      "bytes": 220949
+      "bytes": 200751
     },
     "salvagecorps-0-still.png": {
       "sha256": "ad3481d23a87981efca35c97d4af2f52f833edd31252b9b08aa106dc39f7d3b5",
@@ -797,14 +797,6 @@
       ],
       "bytes": 4612
     },
-    "salvagecorps-1-sheet.png": {
-      "sha256": "aa554a699d88a472091ca893d35e8b0cd890c10f3ce6a7b6287a5874d695159c",
-      "size": [
-        768,
-        1152
-      ],
-      "bytes": 61169
-    },
     "salvagecorps-1-still.png": {
       "sha256": "e64789e6982eb7722bfdc31f8bcdafc8c29ab7e62cd393b235db26449060cfbb",
       "size": [
@@ -812,6 +804,14 @@
         96
       ],
       "bytes": 3200
+    },
+    "salvagecorps-1-sheet.png": {
+      "sha256": "aa554a699d88a472091ca893d35e8b0cd890c10f3ce6a7b6287a5874d695159c",
+      "size": [
+        768,
+        1152
+      ],
+      "bytes": 61169
     },
     "salvagecorps-2-still.png": {
       "sha256": "ed18d2b70474ba3be2e087aa3762fd91cb8d491465207521667a2b32c289f44e",
@@ -910,5 +910,5 @@
       "bytes": 205105
     }
   },
-  "bytes": 3576376
+  "bytes": 3536332
 }

@@ -4,6 +4,7 @@ import (
 	"ebe-boilerplate/arcology"
 	"ebe-boilerplate/internal/menu"
 	"ebe-boilerplate/internal/play"
+	"ebe-boilerplate/robinson"
 
 	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -317,6 +318,12 @@ func (g *Game) expansionTap(x, y float64) bool {
 		g.arcInspect.tapX = x
 		g.arcInspect.tapY = y
 	case play.RobinsonID:
+		if item := g.shoreResourceAt(int(x), int(y)); item != robinson.ItemCount {
+			g.shoreTool = shoreTools{resource: int(item) + 1}
+			g.shoreMenu = true
+			g.pressed = false
+			return false
+		}
 		if image.Pt(int(x), int(y)).In(g.hammerBox()) {
 			g.openShoreBuild(-1)
 			return false

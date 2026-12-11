@@ -1,6 +1,7 @@
 package robinson
 
 func (c *Camp) Terrain(i int) string {
+	s := c.structure(i)
 	switch {
 	case c.hull(i):
 		return "wreck"
@@ -13,32 +14,32 @@ func (c *Camp) Terrain(i int) string {
 			return "salvage-crate"
 		}
 		return "wreck"
-	case i == c.site(Bed):
-		if c.Wave.SeedDrop > 0 && c.CropDue == 0 && c.Ripe == 0 {
+	case s.Kind == "bed":
+		if s.Seeds > 0 && s.Due == 0 && s.Yield == 0 {
 			return "seed-bed"
 		}
-		if c.Ripe > 0 {
+		if s.Yield > 0 {
 			return "fruit"
 		}
-		if c.CropDue > 0 {
+		if s.Due > 0 {
 			return "crop"
 		}
 		return "bed"
-	case i == c.site(Store):
+	case s.Kind == "store":
 		return "store"
-	case i == c.site(Gate):
-		if c.Open {
+	case s.Kind == "gate":
+		if s.Active {
 			return "open"
 		}
 		return "gate"
 	case c.fenced(i):
 		return "fence"
-	case i == c.Box:
+	case s.Kind == "box":
 		return "box"
-	case i == c.Pile:
+	case s.Kind == "pile":
 		return "pile"
-	case i == c.Tree:
-		if c.Turn >= c.TreeDue {
+	case s.Kind == "tree":
+		if c.Turn >= s.Due {
 			return "tree"
 		}
 		return "sprout"

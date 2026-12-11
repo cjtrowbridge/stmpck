@@ -214,6 +214,10 @@ func drawWave(dst *ebiten.Image, c *robinson.Camp, x, y, cell float64, left, fir
 		}
 		p := c.WavePose(i)
 		px, py := actorPosition(p, x+(float64(col)+.5)*cell, y+(float64(row)+.5)*cell, cell, animate)
+		worldY := float64(first) + (py-y)/cell
+		if worldY < 7 && worldY <= c.Waterline(float64(left)+(px-x)/cell, animate) {
+			continue
+		}
 		frame := min(5, int(p.Progress()*6))
 		if !animate {
 			frame = 2
@@ -229,6 +233,9 @@ func drawWave(dst *ebiten.Image, c *robinson.Camp, x, y, cell float64, left, fir
 		size := cell * (.69 + .055*float64(i%5))
 		var op ebiten.DrawImageOptions
 		op.Filter = ebiten.FilterLinear
+		if tile/robinson.BeachWidth == robinson.BeachRows-1 && animate {
+			op.ColorScale.ScaleAlpha(float32(max(0., 1.-float64(c.Frame)/52)))
+		}
 		op.GeoM.Translate(-40, -40)
 		op.GeoM.Scale(size/64, size/64)
 		op.GeoM.Translate(px, py)

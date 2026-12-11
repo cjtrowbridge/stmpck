@@ -36,7 +36,7 @@ const (
 )
 
 func (k Container) Name() string {
-	if k == FoodStore {
+	if k >= FoodStore {
 		return "Food store"
 	}
 	return "Shipwreck"
@@ -139,6 +139,9 @@ func (c *Camp) ContainerAt(i int) Container {
 	if c.hull(i) || i == c.site(Wreck) || !c.Beach() && !c.Coastal && i == Width+1 {
 		return Ship
 	}
+	if c.Sites[i].Kind == "store" {
+		return Container(int(FoodStore) + 1 + i)
+	}
 	if i == c.site(Store) {
 		return FoodStore
 	}
@@ -146,6 +149,9 @@ func (c *Camp) ContainerAt(i int) Container {
 }
 func (c *Camp) Accessible(i int) bool { return c.Beside(i) || c.hull(i) && c.besideHull() }
 func (c *Camp) Stock(k Container) *Inventory {
+	if k > FoodStore {
+		return c.Sites[int(k-FoodStore-1)].Stock
+	}
 	if k == FoodStore {
 		return &c.Stored
 	}

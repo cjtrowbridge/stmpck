@@ -40,21 +40,77 @@ func (c *Camp) CanBuild(i int, b Blueprint) bool {
 	return false
 }
 func (c *Camp) Collect(i int) bool {
+	return c.Gather(i, "") != ""
+}
+
+// Gather selects the first successful operation on a press. Reusing that operation
+// prevents a sweep over loose wood from dismantling a neighboring structure.
+func (c *Camp) Gather(i int, only string) string {
 	if !c.Beside(i) || c.Hearts == 0 {
-		return false
+		return ""
 	}
-	if k := c.ContainerAt(i); k != NoContainer {
-		n := c.TakeAll(k)
-		if n > 0 {
-			c.Last = "Collected supplies"
+	allows := func(kind string) bool { return only == "" || only == kind }
+	k := c.ContainerAt(i)
+	if k != NoContainer {
+		kind := "Store supplies"
+		if k == Ship {
+			kind = "Ship supplies"
 		}
-		return n > 0
+		if allows(kind) && c.TakeAll(k) > 0 {
+			c.Last = "Collected supplies"
+			return kind
+		}
+		if k == Ship || c.Stock(k).Used() > 0 {
+			return ""
+		}
 	}
 	for _, a := range c.Actions(i) {
 		switch a {
-		case "Collect seeds", "Gather timber", "Gather driftwood", "Harvest", "Collect", "Cut timber", "Take compost":
-			return c.Apply(i, a)
+		case "Collect seeds", "Gather timber", "Gather driftwood", "Harvest", "Collect", "Cut timber", "Take compost", "Move box", "Reclaim fence", "Reclaim gate", "Reclaim store", "Lift bed", "Lift sapling", "Lift compost pile":
+			if allows(a) && c.Apply(i, a) {
+				return a
+			}
 		}
 	}
-	return false
+	return ""
+}
+func (c *Camp) reclaimAction(i int) string {
+	if !c.Beach() || c.Hearts == 0 || !c.Beside(i) {
+		return ""
+	}
+	s := c.structure(i)
+	switch s.Kind {
+	case "gate", "store":
+		if c.room(Timber, PackSlots) == 0 || s.Kind == "store" && s.Stock.Used() > 0 {
+			return ""
+		}
+		return "Reclaim " + s.Kind
+	case "bed":
+		if s.Yield > 0 || s.Seeds > 0 || c.Wave.Opening == AwaitRaid || s.Due > 0 && c.room(Seeds, PackSlots) == 0 {
+			return ""
+		}
+		if s.Active && c.room(Compost, PackSlots) == 0 {
+			return ""
+		}
+		if s.Active && s.Due > 0 {
+			pack := c.Inventory
+			pack.Seed++
+			if pack.room(Compost, PackSlots) == 0 {
+				return ""
+			}
+		}
+		return "Lift bed"
+	case "tree":
+		if s.Due > c.Turn && c.room(Fruit, PackSlots) > 0 {
+			return "Lift sapling"
+		}
+	case "pile":
+		if s.Due > c.Turn && c.room(CrabMeat, PackSlots) > 0 {
+			return "Lift compost pile"
+		}
+	}
+	if c.fenced(i) && c.room(Timber, PackSlots) > 0 {
+		return "Reclaim fence"
+	}
+	return ""
 }

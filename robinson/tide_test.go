@@ -2,6 +2,7 @@ package robinson
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
 )
 
@@ -52,7 +53,7 @@ func TestTidalCycleAndCollection(t *testing.T) {
 		c.Tick()
 		resumed.Tick()
 	}
-	if c != resumed || c.TideLevel() != 0 {
+	if !reflect.DeepEqual(c, resumed) || c.TideLevel() != 0 {
 		t.Fatal("resume drift", c.Turn)
 	}
 	for i, p := range c.Wrack.Pieces {
@@ -148,7 +149,7 @@ func TestFirstCrestBreaksHullOnceAndKeepsCargo(t *testing.T) {
 	}
 	bytes, _ := json.Marshal(c)
 	var resumed Camp
-	if err := json.Unmarshal(bytes, &resumed); err != nil || !resumed.UpgradeLayout() || resumed != c {
+	if err := json.Unmarshal(bytes, &resumed); err != nil || !resumed.UpgradeLayout() || !reflect.DeepEqual(resumed, c) {
 		t.Fatal("resume", err)
 	}
 	if _, _, _, ok := resumed.Debris(12); ok {

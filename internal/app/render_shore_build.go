@@ -17,6 +17,10 @@ import (
 )
 
 type shoreTools struct {
+	resource                          int // Item plus one while the guide is open.
+	gathering                         bool
+	gatherKind                        string
+	gatherTile                        int
 	shortSection                      int
 	targetPointer                     image.Point
 	keyboardTarget                    bool
@@ -268,6 +272,9 @@ var shoreDescriptions = map[string]string{
 }
 
 func (g *Game) shoreEntityActions() []string {
+	if g.shoreTool.resource > 0 {
+		return nil
+	}
 	c := &g.games.Robinson
 	if g.cursor != c.Player && !c.Beside(g.cursor) {
 		return nil
@@ -369,6 +376,25 @@ func (g *Game) shorePanelDraw(dst *ebiten.Image, p palette) {
 		left, top := panel.Min.X, panel.Min.Y
 		rect(dst, float64(left), float64(top), float64(panel.Dx()), float64(panel.Dy()), p.edge)
 		rect(dst, float64(left+2), float64(top+2), float64(panel.Dx()-4), float64(panel.Dy()-4), p.background)
+		if g.shoreTool.resource > 0 {
+			item := robinson.Item(g.shoreTool.resource - 1)
+			emoji(dst, shoreResourceIcons[item], float64(left+25), float64(top+20), 21)
+			label(dst, robinson.Items[item].Name, left+43, top+24, p.ink)
+			y := top + 44
+			for j, paragraph := range shoreItemGuide[item] {
+				if j > 0 {
+					label(dst, []string{"", "How to get it", "Uses"}[j], left+14, y, p.a)
+					y += 16
+				}
+				for _, line := range shoreRecipeLines(paragraph, panel.Dx()-28) {
+					label(dst, line, left+14, y, p.ink)
+					y += 15
+				}
+				y += 8
+			}
+			centered(dst, "Close", float64(panel.Max.X-34), float64(top+18), p.a)
+			return
+		}
 		name := c.Name(g.cursor)
 		label(dst, name, left+14, top+24, p.ink)
 		centered(dst, shoreDescriptions[name], mid, float64(top+54), p.ink)
@@ -397,6 +423,13 @@ func (g *Game) shorePanelDraw(dst *ebiten.Image, p palette) {
 func (g *Game) entityPanel() image.Rectangle {
 	w := min(g.width-16, 400)
 	h := min(g.height-12, 80+max(1, len(g.shoreEntityActions()))*44)
+	if g.shoreTool.resource > 0 {
+		h = 76
+		for _, p := range shoreItemGuide[g.shoreTool.resource-1] {
+			h += 8 + 15*len(shoreRecipeLines(p, w-28))
+		}
+		h = min(h, g.height-8)
+	}
 	x, y := (g.width-w)/2, (g.height-h)/2
 	return image.Rect(x, y, x+w, y+h)
 }
@@ -414,18 +447,6 @@ func (g *Game) chooseShoreCard(n int) {
 		switch {
 		case g.shoreTool.target > 0 && !c.FreeBuildingSite(g.shoreTool.target-1):
 			hint = "This tile is occupied"
-		case b.Art == "gate" && c.Door != 0:
-			hint = "The camp already has a gate"
-		case b.Art == "store" && c.Depot != 0:
-			hint = "The camp already has a store"
-		case b.Art == "box" && c.Box >= 0:
-			hint = "Move the existing bait box first"
-		case b.Art == "crop" && c.Plot != 0:
-			hint = "Sow the existing fruit bed"
-		case b.Art == "pile" && c.Pile >= 0:
-			hint = "Collect the existing compost first"
-		case (b.Art == "tree" || b.Art == "sprout") && c.Tree >= 0:
-			hint = "A timber tree is already planted"
 		case (b.Art == "tree" || b.Art == "sprout") && !c.Harvested:
 			hint = "Harvest fruit first"
 		case b.Art == "tree" && !c.Nursery:
@@ -456,6 +477,23 @@ func (g *Game) shorePanelInput() {
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
 		g.Back()
 		return
+	}
+	if g.shoreTool.resource > 0 {
+		step := 0
+		if inpututil.IsKeyJustPressed(ebiten.KeyArrowLeft) {
+			step = -1
+		}
+		if inpututil.IsKeyJustPressed(ebiten.KeyArrowRight) {
+			step = 1
+		}
+		if step != 0 {
+			for j, item := range shoreItemOrder {
+				if int(item)+1 == g.shoreTool.resource {
+					g.shoreTool.resource = int(shoreItemOrder[(j+step+len(shoreItemOrder))%len(shoreItemOrder)]) + 1
+					break
+				}
+			}
+		}
 	}
 	build := g.shoreTool.build
 	if build && (inpututil.IsKeyJustPressed(ebiten.KeyTab) || inpututil.IsKeyJustPressed(ebiten.KeyArrowLeft) || inpututil.IsKeyJustPressed(ebiten.KeyArrowRight)) {
