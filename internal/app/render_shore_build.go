@@ -208,7 +208,15 @@ func (g *Game) shoreTap(i int, now time.Time, ctrl bool) {
 	if c.Beside(i) {
 		if !ui.tapped.IsZero() && now.Sub(ui.tapped) <= 350*time.Millisecond && ui.tapTile == i {
 			ui.tapped = time.Time{}
-			if c.Terrain(i) == "open" || c.Terrain(i) == "gate" {
+			terrain := c.Terrain(i)
+			switch terrain {
+			case "bed", "seed-bed", "crop", "fruit":
+				if c.Apply(i, "Sow fruit") {
+					g.saveGames()
+				}
+				return
+			}
+			if terrain == "open" || terrain == "gate" {
 				action := "Open gate"
 				if c.Terrain(i) == "open" {
 					action = "Close gate"
@@ -320,19 +328,21 @@ func (g *Game) shoreCards() []shoreCard {
 
 var shoreDescriptions = map[string]string{
 	"Forest":        "Gather one timber here as often as you like.",
-	"Beach boulder": "Gather for ore, or leave it as shelter.",
+	"Beach boulder": "Mine for stone and trace minerals, or leave as shelter.",
 	"Fence":         "Lashed timber rails block a crossing.",
 	"Gate":          "Open the gate to let traffic through.",
-	"Fruit bed":     "Ripe fruit can be picked and eaten.",
+	"Garden bed":    "Double-tap an empty bed with seeds to sow fruit.",
 	"Timber tree":   "Harvest the mature tree for timber.",
 	"Driftwood":     "The tide left this wood on the sand.",
-	"Bait box":      "Bait attracts a passing crab or rat.",
-	"Compost pile":  "Crab meat matures into compost here.",
+	"Snare":         "Catches one passing robber crab.",
+	"Sprung snare":  "Collect the catch and one timber together.",
+	"Compost bin":   "Load scraps, then collect mature compost.",
+	"Forest path":   "Walk here to finish the shore level.",
 	"Food store":    "A store for the camp’s supplies.",
 	"Wreck":         "The hull holds the ship’s supplies.",
 	"Supply crate":  "Salvaged supplies are stored here.",
-	"Castaway":      "Eat to heal, or cook a catch.",
-	"Robber crab":   "Raids food and strikes nearby people.",
+	"Castaway":      "Eat fruit or a crab to heal.",
+	"Robber crab":   "Steals fruit or crab meat from crops, containers or your pack and carries it into the forest.",
 	"Rat":           "Follows the scent of food and compost.",
 }
 
@@ -354,7 +364,7 @@ func (g *Game) shoreEntityActions() []string {
 				break
 			}
 		}
-		if !build || action == "Sow fruit" && (c.Terrain(g.cursor) == "bed" || c.Terrain(g.cursor) == "seed-bed") {
+		if !build {
 			result = append(result, action)
 		}
 	}
@@ -450,10 +460,10 @@ func (g *Game) shorePanelDraw(dst *ebiten.Image, p palette) {
 		rect(dst, float64(left+2), float64(top+2), float64(panel.Dx()-4), float64(panel.Dy()-4), p.background)
 		if g.shoreTool.resource > 0 {
 			item := robinson.Item(g.shoreTool.resource - 1)
-			g.shoreResourceIcon(dst, item, float64(left+25), float64(top+20), 21)
+			g.shoreResourceIcon(dst, item, float64(left+25), float64(top+20), 21, p)
 			label(dst, robinson.Items[item].Name, left+43, top+24, p.ink)
 			y := top + 44
-			for j, paragraph := range shoreItemGuide[item] {
+			for j, paragraph := range shoreResourceGuide(item) {
 				if j > 0 {
 					label(dst, []string{"", "How to get it", "Uses"}[j], left+14, y, p.a)
 					y += 16
@@ -497,7 +507,7 @@ func (g *Game) entityPanel() image.Rectangle {
 	h := min(g.height-12, 80+max(1, len(g.shoreEntityActions()))*44)
 	if g.shoreTool.resource > 0 {
 		h = 76
-		for _, p := range shoreItemGuide[g.shoreTool.resource-1] {
+		for _, p := range shoreResourceGuide(robinson.Item(g.shoreTool.resource - 1)) {
 			h += 8 + 15*len(shoreRecipeLines(p, w-28))
 		}
 		h = min(h, g.height-8)

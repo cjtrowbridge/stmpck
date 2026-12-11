@@ -6,11 +6,11 @@ The [Robinson deliverable](../ROADMAP.md#robinson) is a real-time strategy game 
 
 | Stage | What the player learns or builds | Decision worth repeating |
 | --- | --- | --- |
-| 1. [Shore camp](plans/past/shore-camp.md) | Salvage seed, grow food, fence a plot, read crab behavior, capture crabs and deal with rats drawn by raw compost. | Cook a catch for healing or compost it for fruit or timber. A planting trial using fruit and compost unlocks timber cultivation. Grow wood for the next fence. |
+| 1. [Shore camp](plans/past/shore-camp.md) | Salvage seed, grow food, fence a plot, read crab behavior, capture crabs and deal with rats drawn by raw compost. | Eat a catch for healing or compost it for fruit or timber. A planting trial using fruit and compost unlocks timber cultivation. Stockpile 100 food and enter the central forest path to finish the shore. |
 | 2. Homestead production | Unlock a kiln after completing a raw batch. Spend fuel and an extra processing step to turn meat into biochar before composting. Expand the nursery, storage and hauling as throughput grows. Use grown timber for crafting or kiln fuel. | Raw compost is quick and attracts rats. The proposed char batch feeds two beds at the raw batch’s strength and emits no meat scent. Fuel and carrying capacity can make the raw route preferable. |
 | 3. Pirate encounters and settlement defense | A player-chosen expedition opens the first raid. Later expeditions bring more capable crews, new defensive weapons, lookout signals and defenses the player can operate or supply. | An early raider takes exposed cargo. Later, a pair can split between crops and stores. Choosing what to protect matters more than scaling enemy health. |
 
-The player can keep tending a camp between milestones. Escalation follows events in play. For resource processing, a captured crab can become a meal or compost feedstock. Defeated pirates can supply compost feedstock, including the later char route. Only edible inputs appear in the cooking action. These are abstract game recipes. All quantities, unlocks and pacing here are proposed tuning.
+The player can keep tending a camp between milestones. Escalation follows events in play. For resource processing, a captured crab can be eaten or used as compost feedstock. Defeated pirates can supply compost feedstock, including the later char route. Only edible inputs appear in the cooking action. These are abstract game recipes. All quantities, unlocks and pacing here are proposed tuning.
 
 ## What would justify each expansion?
 
@@ -28,12 +28,12 @@ Proposed equipment uses three reusable game effects. Targets interact according 
 
 | Unlock | Device | Crab | Rat | Pirate |
 | --- | --- | --- | --- | --- |
-| Shore salvage | Bait box | Capture | Capture | Ignores |
-| Finish a raw batch | Small snare, a bait-box specialization | Shell shrugs it off | Capture without consuming food bait | Steps over |
+| Shore salvage | Single-use snare | Capture and recover one timber | Pass | Ignores |
+| Finish a raw batch | Rat snare, a proposed specialization | Shell shrugs it off | Capture without consuming food bait | Steps over |
 | Start harbor defense | Cargo net, a parallel branch from shore salvage | Hold | Slips through | Hold |
 | Establish a lookout | Signal tile, a branch from the cargo net | Announces crossing | Too light | Announces crossing |
 
-Capture yields a collectible catch for crabs. A rat catch clears that forager. Hold delays a target for a few actions and gives the player time to recover goods. A signal identifies a crossing even in silent, still play. The shore prototype needs only the bait box. The remaining branches are candidates for later stages.
+Capture yields a collectible catch for crabs. A rat catch clears that forager. Hold delays a target for a few actions and gives the player time to recover goods. A signal identifies a crossing even in silent, still play. The shore snare breaks on a catch. Collecting the crab recovers its timber. The remaining branches are candidates for later stages.
 
 ## Remaining work and acceptance
 
@@ -94,3 +94,10 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 - [x] Keep inventory and recipes together behind one control. [robinson/plans/past/shared-pack-layout.md](plans/past/shared-pack-layout.md)
 - [x] Choose whether switching windows pauses the shore. [robinson/plans/past/shore-auto-pause.md](plans/past/shore-auto-pause.md)
 - [x] Equip the hovered structure or clear the build tool with Q. [robinson/plans/past/pick-building.md](plans/past/pick-building.md)
+- [ ] Mine mixed deposits from beach boulders. [robinson/plans/current/beach-ore.md](plans/current/beach-ore.md)
+- [ ] Build garden beds and double-tap to sow fruit. [robinson/plans/current/garden-beds.md](plans/current/garden-beds.md)
+- [ ] Catch passing robber crabs with single-use snares. [robinson/plans/current/passive-crab-traps.md](plans/current/passive-crab-traps.md)
+- [ ] Apply compost to ground and reuse wooden compost bins. [robinson/plans/current/compost-ground.md](plans/current/compost-ground.md)
+- [ ] Store 100 food and journey into the forest. [robinson/plans/current/forest-journey.md](plans/current/forest-journey.md)
+- [ ] Robber crabs carry off food. [robinson/plans/current/robber-crabs.md](plans/current/robber-crabs.md)
+- [ ] Harvest ten food and one seed. [robinson/plans/current/garden-harvest.md](plans/current/garden-harvest.md)

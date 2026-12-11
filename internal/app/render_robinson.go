@@ -63,9 +63,9 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 	if c.Wave.Opening == robinson.AwaitPlant {
 		countdown = "Shore camp"
 	} else if n := c.Wave.Count(); n > 0 {
-		countdown = fmt.Sprintf("%d crabs crossing", n)
+		countdown = fmt.Sprintf("%d robber crabs crossing", n)
 		if n == 1 {
-			countdown = "1 crab crossing"
+			countdown = "1 robber crab crossing"
 		}
 	}
 	if c.Hearts == 0 {
@@ -86,19 +86,40 @@ func (g *Game) shoreDetails(dst *ebiten.Image, p palette) {
 	}
 	view.Hearts(dst, float32(g.width-16), float32(y-22), c.HealthUnits(), c.MaxHearts(), lift, ink)
 	g.drawShoreResources(dst, c.Inventory, x, y, w, p)
+	if c.Beach() {
+		bottom := g.resourceCell(len(g.shoreResources.visible)-1, x, y, w).Max.Y
+		food := min(robinson.FoodGoal, c.StoredFood())
+		if c.ForestOpen {
+			food = robinson.FoodGoal
+		}
+		lines := [...]string{"Plant seeds", fmt.Sprintf("Grow and collect 100 food  %d/%d", food, robinson.FoodGoal), "Journey into the forest"}
+		done := [...]bool{c.Planted, c.ForestOpen, c.Journeyed}
+		for i, line := range lines {
+			mark := "[ ] "
+			if done[i] {
+				mark = "[x] "
+			}
+			text := mark + line
+			rect(dst, x+5, float64(bottom+2+i*19), float64(labelWidth(text)+8), 18, p.panel)
+			label(dst, text, int(x)+9, bottom+16+i*19, p.ink)
+		}
+	}
 	msg := c.Last
-	if c.Hearts == 0 || c.Complete {
+	if c.Hearts == 0 || c.Journeyed || !c.Beach() && c.Complete {
 		msg = g.statusText()
 	}
-	if c.Hearts > 0 && c.Wave.Opening == robinson.AwaitPlant && g.shoreTool.blueprint == 0 {
-		msg = "Craft a fruit bed and plant it for food"
-		if c.Quantity(robinson.BedItem) > 0 {
-			msg = "Place your fruit bed to grow food"
+	if !c.Journeyed && c.Hearts > 0 && c.Wave.Opening == robinson.AwaitPlant && g.shoreTool.blueprint == 0 {
+		msg = "Build a compost bin and load wood to make compost"
+		if c.Compost > 0 {
+			msg = "Select compost in your pack and apply it to bare sand"
 		}
-		if c.Seed == 0 && c.Quantity(robinson.BedItem) == 0 {
-			msg = "Take seeds from the wreck to grow food"
+		if c.Plot > 0 {
+			msg = "Double-tap an empty garden bed to sow fruit"
+		}
+		if c.Seed == 0 {
+			msg = "Take seeds and timber from the wreck"
 			if c.Wrack.BrokeAt != 0 {
-				msg = "Take seeds from the crate to grow food"
+				msg = "Take seeds and timber from the crate"
 			}
 		}
 	} else if c.Wave.SeedDrop > 0 && c.CropDue == 0 && c.Ripe == 0 {
@@ -205,38 +226,53 @@ func (g *Game) shoreUse() {
 
 // Keep item positions stable when a stack is spent or replenished. Reformat only on a pack change.
 type shoreResourceHUD struct {
-	stock robinson.Inventory
-	text  [robinson.ItemCount]string
-	width int
+	visible []robinson.Item
+	stock   robinson.Inventory
+	text    [robinson.ItemCount]string
+	width   int
 }
 
 var shoreResourceIcons = [robinson.ItemCount]string{
-	robinson.Timber: "1fab5", robinson.Seeds: "1f33e", robinson.Bait: "1fab1", robinson.Fruit: "1f34e",
-	robinson.CrabMeat: "1f980", robinson.Meals: "1f372", robinson.Compost: "1f342",
+	robinson.Timber: "1fab5", robinson.Seeds: "1fad8", robinson.Fruit: "1f34e",
+	robinson.CrabMeat: "1f980", robinson.Compost: "1f342",
 }
 
-func (g *Game) drawShoreResources(dst *ebiten.Image, stock robinson.Inventory, x, y, w float64, p palette) {
+func (g *Game) shoreHUD(stock robinson.Inventory) *shoreResourceHUD {
 	hud := &g.shoreResources
 	if hud.text[0] == "" || hud.stock != stock {
 		hud.stock = stock
 		hud.width = 0
+		hud.visible = hud.visible[:0]
 		for _, i := range shoreItemOrder {
+			if i >= robinson.IronOre && stock.Quantity(i) == 0 {
+				continue
+			}
+			hud.visible = append(hud.visible, i)
 			hud.text[i] = compactNumber(float64(stock.Quantity(i)))
 			hud.width = max(hud.width, labelWidth(hud.text[i]))
 		}
 	}
+	return hud
+}
+func (g *Game) drawShoreResources(dst *ebiten.Image, stock robinson.Inventory, x, y, w float64, p palette) {
+	hud := g.shoreHUD(stock)
 	const icon = 19
 	const row = 26
-	for j, item := range shoreItemOrder {
+	for j, item := range hud.visible {
 		box := g.resourceCell(j, x, y, w)
 		xx, yy := float64(box.Min.X), float64(box.Min.Y)
 		rect(dst, xx, yy, float64(box.Dx()), row-1, p.panel)
-		g.shoreResourceIcon(dst, item, xx+icon/2.+3, yy+row/2., icon)
+		g.shoreResourceIcon(dst, item, xx+icon/2.+3, yy+row/2., icon, p)
 		label(dst, hud.text[item], int(xx)+icon+6, int(yy)+17, p.ink)
 	}
 }
 
-func (g *Game) shoreResourceIcon(dst *ebiten.Image, item robinson.Item, x, y, size float64) {
+func (g *Game) shoreResourceIcon(dst *ebiten.Image, item robinson.Item, x, y, size float64, p palette) {
+	if item >= robinson.IronOre && item <= robinson.Coal {
+		symbol := [...]string{"Fe", "Cu", "Sn", "Au", "Ag", "C"}[item-robinson.IronOre]
+		centered(dst, symbol, x, y, p.ink)
+		return
+	}
 	if item == robinson.StoneOre {
 		view.Entity(dst, "boulder-split", x-size/2, y-size/2, size, size, g.shoreStyle())
 		return
@@ -245,19 +281,17 @@ func (g *Game) shoreResourceIcon(dst *ebiten.Image, item robinson.Item, x, y, si
 }
 
 var shoreItemGuide = [robinson.ItemCount][3]string{
-	robinson.StoneOre: {"Stone gathered from beach boulders.", "Collect a boulder within reach for one ore.", "Carry or store up to 100 per stack. Clearing the boulder opens that tile to people and crabs."},
+	robinson.StoneOre: {"Stone gathered from beach boulders.", "Mine nearby boulders for 40–50 units each. About 90% of the material on this beach is stone.", "Carry or store up to 100 per stack. Clearing the boulder opens that tile to people and crabs."},
 	robinson.Timber:   {"Building wood.", "Gather driftwood or forest timber, cut mature trees, or reclaim wooden structures.", "Build fences, gates and food stores."},
-	robinson.Seeds:    {"Fruit crop seeds.", "Take seeds from the wreck or salvage crate. Gather seeds left in beds after the first raid.", "Sow a fruit bed or replant an empty bed."},
-	robinson.Bait:     {"Bait for a box trap.", "Take bait from the wreck or salvage crate. Lifting an armed trap returns its bait.", "Set a bait box or reload a spent one to catch a crab or rat."},
-	robinson.Fruit:    {"Fresh fruit from a crop bed.", "Harvest a ripe bed. Fertilize before harvest for a larger crop.", "Eat fruit to heal one heart, or plant it to grow timber."},
-	robinson.CrabMeat: {"Meat from a trapped crab.", "Collect the catch from a bait box.", "Cook a meal or start a compost pile."},
-	robinson.Meals:    {"Cooked crab.", "Select the castaway and cook crab meat.", "Eat a meal to recover up to two hearts."},
-	robinson.Compost:  {"Fertilizer for crops and saplings.", "Start a pile with crab meat, then collect the mature compost.", "Fertilize a fruit bed or plant a fed sapling with fruit."},
+	robinson.Seeds:    {"Fruit crop seeds.", "Take seeds from the wreck or salvage crate. Gather seeds left in beds after the first raid.", "Double-tap an empty garden bed to sow fruit."},
+	robinson.Fruit:    {"Fresh fruit from a crop bed.", "A full harvest gives ten fruit and one seed. Extra compost speeds ripening.", "Eat fruit to heal one heart, grow timber, or store it toward the 100-food goal."},
+	robinson.CrabMeat: {"Meat from a trapped crab.", "Collect a sprung snare to recover the crab and one timber.", "Eat crab to heal up to two hearts, compost it, or store it toward the 100-food goal."},
+	robinson.Compost:  {"Fertilizer for crops and saplings.", "Load a wooden compost bin with timber, crab meat or pirate remains. Collect the mature compost.", "Select compost from your pack and apply it to bare ground to create a garden bed."},
 }
 
 func (g *Game) shoreResourceAt(x, y int) robinson.Item {
 	bx, by, w, _ := g.gameRect()
-	for j, item := range shoreItemOrder {
+	for j, item := range g.shoreHUD(g.games.Robinson.Inventory).visible {
 		if image.Pt(x, y).In(g.resourceCell(j, bx, by, w)) {
 			return item
 		}
@@ -265,7 +299,7 @@ func (g *Game) shoreResourceAt(x, y int) robinson.Item {
 	return robinson.ItemCount
 }
 
-var shoreItemOrder = [...]robinson.Item{robinson.Timber, robinson.Seeds, robinson.Bait, robinson.Fruit, robinson.CrabMeat, robinson.Meals, robinson.Compost, robinson.StoneOre}
+var shoreItemOrder = [...]robinson.Item{robinson.Timber, robinson.Seeds, robinson.Fruit, robinson.CrabMeat, robinson.Compost, robinson.StoneOre, robinson.IronOre, robinson.CopperOre, robinson.TinOre, robinson.GoldOre, robinson.SilverOre, robinson.Coal}
 
 func (g *Game) resourceCell(j int, x, y, w float64) image.Rectangle {
 	cell := 19 + g.shoreResources.width + 12
@@ -320,4 +354,11 @@ func (g *Game) drawRun(dst *ebiten.Image) {
 		op.ColorScale.ScaleWithColor(ink)
 		text.DrawWithOptions(dst, "RUN!", labelFace("RUN!"), &op)
 	}
+}
+
+func shoreResourceGuide(item robinson.Item) [3]string {
+	if item >= robinson.IronOre && item <= robinson.Coal {
+		return [3]string{robinson.Items[item].Name + " from a beach boulder.", "Mine within reach. Each unit has a 1 in 60 chance of being this material.", "Carry or store up to 100 per stack."}
+	}
+	return shoreItemGuide[item]
 }

@@ -91,6 +91,12 @@ func (c *Camp) waveContacts() bool {
 				if *word&mask == 0 {
 					*word |= mask
 					c.hit()
+					if !w.Foraging && w.Loot[n] == 0 {
+						if loot := takeFood(&c.Inventory); loot != 0 {
+							w.Loot[n] = loot
+							c.Last = "Robber crab stole " + Items[loot].Name + " from your pack"
+						}
+					}
 					hit = true
 					if c.Hearts == 0 {
 						break

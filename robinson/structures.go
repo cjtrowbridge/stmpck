@@ -4,7 +4,7 @@ package robinson
 // store only the state belonging to that tile, and share the same interaction rules.
 type Structure struct {
 	Kind       string
-	Active     bool       `json:",omitempty"` // Open gate, armed box enriched bed or fed tree.
+	Active     bool       `json:",omitempty"` // Open gate, enriched bed or fed tree.
 	Due, Yield int        `json:",omitempty"`
 	Seeds      uint8      `json:",omitempty"`
 	Stock      *Inventory `json:",omitempty"`
@@ -42,7 +42,7 @@ func (c *Camp) structure(i int) Structure {
 	case c.site(Bed):
 		return Structure{Kind: "bed", Active: c.Enriched, Due: c.CropDue, Yield: c.Ripe, Seeds: c.Wave.SeedDrop}
 	case c.Box:
-		return Structure{Kind: "box", Active: c.Armed, Yield: c.Catch}
+		return Structure{Kind: "box", Yield: c.Catch}
 	case c.Tree:
 		return Structure{Kind: "tree", Due: c.TreeDue, Active: c.FedTree}
 	case c.Pile:
@@ -71,7 +71,7 @@ func (c *Camp) putSite(i int, s Structure) {
 	case "store":
 		c.Depot = i + 1
 	case "box":
-		c.Box, c.Armed, c.Catch = i, s.Active, s.Yield
+		c.Box, c.Catch = i, s.Yield
 	case "tree":
 		c.Tree, c.TreeDue, c.FedTree = i, s.Due, s.Active
 	case "pile":
@@ -93,7 +93,7 @@ func (c *Camp) removeSite(i int, s Structure) {
 		case "bed":
 			c.Plot, c.Enriched, c.CropDue, c.Ripe, c.Wave.SeedDrop = 0, false, 0, 0, 0
 		case "box":
-			c.Box, c.Armed, c.Catch = -1, false, 0
+			c.Box, c.Catch = -1, 0
 		case "tree":
 			c.Tree, c.TreeDue, c.FedTree = -1, 0, false
 		case "pile":
@@ -119,7 +119,7 @@ func (c *Camp) structureBlocks(i int) bool {
 }
 func (c *Camp) validSites() bool {
 	for i, s := range c.Sites {
-		if !c.Beach() || i < c.firstSand() || i >= c.cellCount()-c.Cols() || c.hull(i) || i == c.site(Wreck) || c.fenced(i) || s.Due < 0 || s.Seeds > 3 || s.Yield < 0 || s.Yield > 3 {
+		if !c.Beach() || i < c.firstSand() || i >= c.cellCount()-c.Cols() || c.hull(i) || i == c.site(Wreck) || c.fenced(i) || s.Due < 0 || s.Seeds > 3 || s.Yield < 0 || s.Yield > shoreHarvest || s.Kind != "bed" && s.Yield > 2 {
 			return false
 		}
 		for _, k := range [...]string{"gate", "store", "bed", "box", "tree", "pile"} {
@@ -144,6 +144,21 @@ func (c *Camp) validSites() bool {
 	return true
 }
 
+// Leave the last fruit until its seed can fit in the pack or on the bed.
+func (c *Camp) harvestAmount(s Structure) int {
+	n := min(s.Yield, c.room(Fruit, PackSlots))
+	if !c.Beach() {
+		return min(2, n)
+	}
+	if n == s.Yield && s.Seeds == 3 {
+		pack := c.Inventory
+		pack.Fruit += n
+		if pack.room(Seeds, PackSlots) == 0 {
+			return max(0, n-1)
+		}
+	}
+	return n
+}
 func (c *Camp) foodAt(i int) bool {
 	s := c.structure(i)
 	return s.Kind == "bed" && s.Yield > 0 || s.Kind == "store" && (s.Stock.Fruit > 0 || !c.Beach() && i == c.site(Store) && *c.storeFruit() > 0)
@@ -158,7 +173,7 @@ func (c *Camp) feast(at int) int {
 		if s.Kind == "bed" {
 			s.Yield--
 			c.putSite(i, s)
-			c.Last = "Fruit bed raided"
+			c.Last = "Garden bed raided"
 		} else {
 			if i == c.site(Store) {
 				*c.storeFruit()--

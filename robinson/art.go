@@ -3,6 +3,8 @@ package robinson
 func (c *Camp) Terrain(i int) string {
 	s := c.structure(i)
 	switch {
+	case c.isForestPath(i):
+		return "forest-path"
 	case c.Rock(i):
 		return "boulder"
 	case c.hull(i):
@@ -39,7 +41,10 @@ func (c *Camp) Terrain(i int) string {
 	case c.fenced(i):
 		return "fence"
 	case s.Kind == "box":
-		return "box"
+		if s.Yield > 0 {
+			return "snare-sprung"
+		}
+		return "snare"
 	case s.Kind == "pile":
 		return "pile"
 	case s.Kind == "tree":

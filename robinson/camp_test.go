@@ -20,7 +20,7 @@ func TestShoreCamp(t *testing.T) {
 	}
 	use(Wreck, "Salvage")
 	use(Wreck+2, "Walk")
-	use(Bed+2, "Set box")
+	use(Bed+2, "Set snare")
 	use(Wreck+1, "Walk")
 	use(Wreck, "Salvage")
 	use(Bed+1, "Walk")
@@ -33,10 +33,10 @@ func TestShoreCamp(t *testing.T) {
 		t.Fatal("missing catch")
 	}
 	cooking := c
-	if !cooking.Apply(Bed+1, "Cook crab") || !cooking.Apply(Bed+1, "Eat meal") || cooking.Hearts != 3 || cooking.Meat != 0 || cooking.Apply(Bed+1, "Eat meal") {
+	if !cooking.Apply(Bed+1, "Eat crab") || cooking.Hearts != 3 || cooking.Meat != 0 || cooking.Apply(Bed+1, "Eat crab") {
 		t.Fatal("meal branch")
 	}
-	use(Bed+2, "Bait box")
+	use(Bed+1, "Wait")
 	use(Wreck+1, "Compost crab")
 	for c.Turn < c.BatchDue {
 		use(Bed+1, "Wait")
@@ -57,7 +57,7 @@ func TestShoreCamp(t *testing.T) {
 	}
 	use(Wreck+1, "Cut timber")
 	use(Wreck+1, "Build fence")
-	if !c.Nursery || !c.Complete || c.Wood != 1 || !c.Fence[Wreck+1] {
+	if !c.Nursery || !c.Complete || c.Wood != 2 || !c.Fence[Wreck+1] {
 		t.Fatal(c)
 	}
 	use(Bed+1, "Wait")
@@ -114,9 +114,9 @@ func TestThreatsAndGate(t *testing.T) {
 	}
 	c.Rat = Store + 2*Width
 	c.Box = Store + Width
-	c.Armed = true
+
 	c.ratTurn()
-	if c.Catch != 2 || c.Rat != -1 {
+	if c.Catch != 0 || c.Rat == -1 {
 		t.Fatal("rat box")
 	}
 }
@@ -147,7 +147,7 @@ func TestFertilizerAndRecovery(t *testing.T) {
 		t.Fatal("full-health guard")
 	}
 	c = legacyCamp()
-	if !c.Apply(Wreck, "Salvage") || c.Seed == 0 || c.Bait == 0 {
+	if !c.Apply(Wreck, "Salvage") || c.Seed == 0 || c.Wood == 0 {
 		t.Fatal("wreck supplies")
 	}
 	c.Nursery = true
@@ -268,7 +268,8 @@ func TestBeachClockAndOrders(t *testing.T) {
 			t.Fatalf("built tile %d", i)
 		}
 	}
-	if !c.Apply(c.WreckTile(), "Salvage") || !c.Craft(BedItem) || !c.Apply(c.Player+1, "Sow fruit") || c.Turn != 0 {
+	c.Compost = 1
+	if !c.Apply(c.WreckTile(), "Salvage") || !c.Apply(c.Player+1, "Apply compost") || !c.Apply(c.Player+1, "Sow fruit") || c.Turn != 0 {
 		t.Fatal("starting actions")
 	}
 	dest := c.Player + 3
@@ -278,7 +279,7 @@ func TestBeachClockAndOrders(t *testing.T) {
 	for range 4 * 60 {
 		c.Tick()
 	}
-	if c.Player != dest || c.Ripe != 2 || c.Turn != 4 {
+	if c.Player != dest || c.Ripe != 10 || c.Turn != 4 {
 		t.Fatal("real-time movement and growth", c)
 	}
 	for range 41 * 60 {
@@ -307,7 +308,7 @@ func TestBuildFromBareBeach(t *testing.T) {
 	use := func(i int, a string) {
 		t.Helper()
 		for _, b := range Blueprints {
-			if a == b.Action && !c.Craft(b.Product) {
+			if a == b.Action && b.Ingredient != ItemCount && !c.Craft(b.Product) {
 				t.Fatalf("craft %s", b.Name)
 			}
 		}
@@ -334,11 +335,24 @@ func TestBuildFromBareBeach(t *testing.T) {
 	}
 	home := c.Player
 	use(c.WreckTile(), "Salvage")
+	bin := home + 1
+	use(bin, "Build compost bin")
+	use(c.WreckTile(), "Salvage")
+	use(bin, "Compost wood")
+	seconds(3)
+	use(bin, "Take compost")
+	use(home-1, "Apply compost")
 	use(home-1, "Sow fruit")
+	use(c.WreckTile(), "Salvage")
 	travel(home + 3)
-	use(c.Player+1, "Set box")
+	use(c.Player+1, "Set snare")
 	travel(home)
 	seconds(5)
+	if c.Ripe == 0 {
+		use(home-1, "Collect seeds")
+		use(home-1, "Sow fruit")
+		seconds(4)
+	}
 	use(home-1, "Harvest")
 	seconds(45)
 	travel(home + 3)
@@ -346,9 +360,11 @@ func TestBuildFromBareBeach(t *testing.T) {
 	for c.looseWood(c.Player + c.Cols()) {
 		use(c.Player+c.Cols(), "Gather driftwood")
 	}
-	use(c.Player+c.Cols(), "Compost crab")
+	travel(home)
+	use(bin, "Compost crab")
 	seconds(4)
-	use(c.Player+c.Cols(), "Take compost")
+	use(bin, "Take compost")
+	travel(home + 3)
 	use(c.Player+c.Cols(), "Plant + feed")
 	seconds(7)
 	use(c.Player+c.Cols(), "Cut timber")
@@ -373,7 +389,7 @@ func TestOrderReturnsToWreck(t *testing.T) {
 	for range 120 {
 		c.Tick()
 	}
-	if c.Seed != 0 || c.Bait != 0 || c.Destination != 0 || !c.besideHull() {
+	if c.Seed != 0 || c.Wood != 0 || c.Destination != 0 || !c.besideHull() {
 		t.Fatal("salvage did not finish once")
 	}
 	c.Wood = 1

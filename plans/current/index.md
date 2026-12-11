@@ -33,3 +33,10 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Catalog interaction and presentation refinements](catalog-refinements.md)
 
 - [Cozy Cottage refinements](../../cozy-cottage/plans/current/catalog-cozy-cottage.md)
+- [Mine mixed deposits from beach boulders](../../robinson/plans/current/beach-ore.md)
+- [Build garden beds and double-tap to sow fruit](../../robinson/plans/current/garden-beds.md)
+- [Catch passing robber crabs with single-use snares](../../robinson/plans/current/passive-crab-traps.md)
+- [Apply compost to ground and reuse wooden compost bins](../../robinson/plans/current/compost-ground.md)
+- [Store 100 food and journey into the forest](../../robinson/plans/current/forest-journey.md)
+- [Robber crabs carry off food](../../robinson/plans/current/robber-crabs.md)
+- [Harvest ten food and one seed](../../robinson/plans/current/garden-harvest.md)

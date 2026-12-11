@@ -72,7 +72,7 @@ func DrawWindow(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, left, firs
 			}
 			if c.TrapCatch(i) != 0 {
 				if c.TrapCatch(i) == 1 {
-					if !c.Beach() || float64(row)+.5 > c.Waterline(float64(col)+.5, animate) {
+					if !c.Beach() || float64(i/c.Cols())+.5 > c.Waterline(float64(i%c.Cols())+.5, animate) {
 						crab(dst, robinson.ActorPose{}, cx+cell/2, cy+cell/2, cell, style, false)
 					}
 				} else {

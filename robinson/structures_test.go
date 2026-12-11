@@ -11,12 +11,13 @@ func TestRepeatedCampStructures(t *testing.T) {
 		t.Run(b.Name, func(t *testing.T) {
 			c := New()
 			c.Player = 10*BeachWidth + 15
-			c.Inventory = Inventory{Wood: 10, Seed: 10, Bait: 10, Meat: 10, Compost: 10, Fruit: 10}
+			c.Inventory = Inventory{Wood: 10, Seed: 10, Meat: 10, Compost: 10, Fruit: 10}
 			c.Harvested = true
+			c.Planted = true
 			c.Nursery = true
 			a, z := c.Player-1, c.Player+1
 			for _, i := range []int{a, z} {
-				if !c.Craft(b.Product) || !c.CanBuild(i, b) || !c.Apply(i, b.Action) {
+				if b.Ingredient != ItemCount && !c.Craft(b.Product) || !c.CanBuild(i, b) || !c.Apply(i, b.Action) {
 					t.Fatalf("could not place at %d", i)
 				}
 			}
@@ -36,21 +37,32 @@ func TestRepeatedCampStructures(t *testing.T) {
 				if c.feast(c.Player) != z || c.Stock(kz).Fruit != 3 {
 					t.Fatal("store raid")
 				}
-			case "box":
+			case "snare":
 				if !c.capture(z, 1) || c.TrapCatch(a) != 0 || c.TrapCatch(z) != 1 || !c.Apply(z, "Collect") {
 					t.Fatal("independent traps")
 				}
-			case "pile", "sprout", "tree":
+			case "pile":
+				if !c.Apply(z, "Compost wood") {
+					t.Fatal("load")
+				}
+				c.Turn += 3
+				if !c.Collect(z) || c.Terrain(z) != "pile" || c.structure(z).Due != 0 {
+					t.Fatal("reuse bin")
+				}
+			case "sprout", "tree":
 				c.Turn += 9
 				if !c.Collect(z) || c.Terrain(a) == "" || c.Terrain(z) != "" {
 					t.Fatal("independent production")
 				}
-			case "crop":
+			case "bed":
+				if !c.Apply(z, "Sow fruit") || !c.Apply(a, "Sow fruit") {
+					t.Fatal("sow beds")
+				}
 				c.Apply(z, "Fertilize")
 				for range 60 * 4 {
 					c.Tick()
 				}
-				if c.structure(z).Yield != 3 || c.structure(a).Yield != 2 {
+				if c.structure(z).Yield != 10 || c.structure(a).Yield != 10 {
 					t.Fatal("crop growth")
 				}
 				for range 60 * 22 {

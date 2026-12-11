@@ -15,7 +15,7 @@ func (c *Camp) Walk(dx, dy float64) bool {
 	dx, dy = dx/(length*12), dy/(length*12)
 	x, y := c.Position()
 	walkable := func(x, y float64) bool {
-		if x < .13 || x > BeachWidth-.13 || y < 3 || y >= BeachRows-1 {
+		if x < .13 || x > BeachWidth-.13 || y < 3 || y >= BeachRows-.13 {
 			return false
 		}
 		at := int(y)*BeachWidth + int(x)
@@ -32,6 +32,9 @@ func (c *Camp) Walk(dx, dy float64) bool {
 		return false
 	}
 	c.Player = int(ny)*BeachWidth + int(nx)
+	if c.isForestPath(c.Player) {
+		c.arriveForest()
+	}
 	c.OffsetX = nx - math.Floor(nx) - .5
 	c.OffsetY = ny - math.Floor(ny) - .5
 	c.Destination = 0

@@ -50,18 +50,12 @@ func TestShoreDirectPlay(t *testing.T) {
 		if !g.shoreTool.build || g.shoreTool.target != c.Player+2 {
 			t.Fatal("double tap target")
 		}
-		for j, b := range robinson.Blueprints {
-			if b.Action == "Sow fruit" {
-				g.chooseShoreCard(j)
-				break
-			}
-		}
-		if c.Plot != 0 || c.Quantity(robinson.BedItem) != 1 || c.Seed != 0 {
-			t.Fatal("craft before placement")
-		}
+		c.Compost = 1
 		g.setPackTab(0)
 		g.transferSlot(0, 1, false)
-		if c.Plot != c.Player+2 || c.Seed != 0 {
+		tap(c.Player + 1)
+		tap(c.Player + 1)
+		if c.Plot != c.Player+2 || c.Seed != 0 || c.CropDue == 0 {
 			t.Fatal("sow")
 		}
 		tap(c.Player + 3)
@@ -96,11 +90,11 @@ func TestShoreContainerGridHitTargets(t *testing.T) {
 			t.Fatal("deposit")
 		}
 		touch(1, 7, true)
-		if c.Seed != 24 || c.Bait != 12 {
+		if c.Seed != 24 || c.Wood != 12 {
 			t.Fatal("empty slot")
 		}
 		touch(0, 7, false)
-		if c.Seed != 0 || c.Bait != 0 || c.Cargo.Seed != 24 || c.Cargo.Bait != 12 {
+		if c.Seed != 0 || c.Wood != 0 || c.Cargo.Seed != 24 || c.Cargo.Wood != 12 {
 			t.Fatal("empty pack slot did not deposit both items")
 		}
 		g.Back()

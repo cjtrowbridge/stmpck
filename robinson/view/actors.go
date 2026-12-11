@@ -222,5 +222,12 @@ func drawWave(dst *ebiten.Image, c *robinson.Camp, x, y, cell float64, left, fir
 		op.GeoM.Scale(size/64, size/64)
 		op.GeoM.Translate(px, py)
 		dst.DrawImage(*sprite, &op)
+		if loot := c.Wave.Loot[i]; loot != 0 {
+			name := "stolen-fruit"
+			if loot == uint8(robinson.CrabMeat) {
+				name = "stolen-crab"
+			}
+			Entity(dst, name, px, py-cell*.32, cell*.47, cell*.47, style)
+		}
 	}
 }

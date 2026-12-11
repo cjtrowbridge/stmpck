@@ -186,6 +186,17 @@ func (g *Game) drawItemGrid(dst *ebiten.Image, p palette, r shoreGrid, side int)
 			continue
 		}
 		name := robinson.Items[item].Name
+		if item == robinson.Seeds {
+			size := float64(min(22, r.width/2, r.cell-4))
+			if r.cell >= 36 {
+				emoji(dst, "1fad8", x+w*.27, y+h*.32, size)
+				cardLine(dst, name, box.Min.X+3, box.Max.Y-5, r.width-6, p.ink)
+			} else {
+				emoji(dst, "1fad8", x+w*.23, y+h/2, size)
+			}
+			centered(dst, fmt.Sprint(count), x+w*.69, y+min(h*.50, 16), p.a)
+			continue
+		}
 		if n, ok := robinson.RecipeFor(item); ok && r.cell >= 36 {
 			size := float64(min(r.cell-17, r.width/2))
 			view.Entity(dst, robinson.Blueprints[n].Art, x+2, y, size, size, g.shoreStyle())

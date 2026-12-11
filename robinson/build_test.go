@@ -64,7 +64,7 @@ func TestCraftPackCapacityAndPlacement(t *testing.T) {
 	c := New()
 	c.Player = BeachWidth*10 + 15
 	c.Wood = 2
-	c.Bait = 6300
+	c.Stone = 6300
 	original := c.Inventory
 	if c.Apply(c.Player+1, "Build fence") || c.Craft(FenceItem) || c.Inventory != original {
 		t.Fatal("raw placement or lost ingredients in full pack")
@@ -76,7 +76,7 @@ func TestCraftPackCapacityAndPlacement(t *testing.T) {
 	if c.Apply(c.Player+2, "Build fence") || !c.Apply(c.Player+1, "Build fence") || c.Quantity(FenceItem) != 0 || c.Apply(c.Player-1, "Build fence") {
 		t.Fatal("placement exceeded reach or stock")
 	}
-	c.Bait = 0
+	c.Stone = 0
 	c.Wood = 120
 	for range 112 {
 		if !c.Craft(FenceItem) {

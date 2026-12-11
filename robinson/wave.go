@@ -13,6 +13,7 @@ type CrabWave struct {
 	Action, Facing [WaveSize]uint8
 	Opening        uint8
 	SeedDrop       uint8
+	Loot           [WaveSize]uint8 `json:",omitzero"`
 	Foraging       bool
 	Contact        [3]uint64 `json:",omitzero"`
 	RaidBeds       []int     `json:",omitempty"`
@@ -56,7 +57,7 @@ func (w *CrabWave) valid() bool {
 		return false
 	}
 	for i, p := range w.Tiles {
-		if p > BeachWidth*BeachRows || w.Facing[i] > 3 || w.Action[i] != Resting && w.Action[i] != Eating && w.Action[i] != Striking && w.Action[i] != Scuttling {
+		if w.Loot[i] > uint8(CrabMeat) || p == 0 && w.Loot[i] != 0 || p > BeachWidth*BeachRows || w.Facing[i] > 3 || w.Action[i] != Resting && w.Action[i] != Eating && w.Action[i] != Striking && w.Action[i] != Scuttling {
 			return false
 		}
 	}
@@ -65,6 +66,7 @@ func (w *CrabWave) valid() bool {
 func (c *Camp) startWave() {
 	w := &c.Wave
 	w.Contact = [3]uint64{}
+	w.Loot = [WaveSize]uint8{}
 	w.Foraging = w.Opening == AwaitRaid
 	if w.Foraging {
 		w.RaidBeds = nil
@@ -82,7 +84,7 @@ func (c *Camp) startWave() {
 		w.Action[i] = Resting
 	}
 	c.WaveDue = c.Turn + 35
-	c.Last = "Crabs are crossing the shore"
+	c.Last = "Robber crabs are crossing the shore"
 }
 
 type shoreDistances [BeachWidth * BeachRows]uint16
@@ -145,6 +147,7 @@ func (c *Camp) tickWave() {
 		target := -1
 		if at/BeachWidth == BeachRows-1 {
 			w.Tiles[n] = 0
+			w.Loot[n] = 0
 			c.Escapes++
 			continue
 		}
@@ -164,12 +167,12 @@ func (c *Camp) tickWave() {
 					break
 				}
 			}
-		} else if c.Hearts > 0 && !w.Foraging {
+		} else if c.Hearts > 0 && !w.Foraging && w.Loot[n] == 0 {
 			if !wasStriking && w.Contact[n/64]&(1<<uint(n%64)) != 0 {
 				target = c.Player
 				w.Action[n] = Striking
 			} else {
-				target = c.feast(at)
+				target = c.robNearby(n, at)
 			}
 		}
 		if target >= 0 {
@@ -209,6 +212,7 @@ func (c *Camp) tickWave() {
 		}
 		if c.capture(next, 1) {
 			w.Tiles[n] = 0
+			w.Loot[n] = 0
 			continue
 		}
 		pose := ActorPose{Facing: w.Facing[n]}
@@ -229,4 +233,38 @@ func (c *Camp) WavePose(n int) ActorPose {
 		p.Action = Resting
 	}
 	return p
+}
+
+// Zero means empty claws. The food item IDs also identify the carried sprite.
+func takeFood(stock *Inventory) uint8 {
+	for _, item := range [...]Item{Fruit, CrabMeat} {
+		if stock.Quantity(item) > 0 {
+			*stock.count(item)--
+			return uint8(item)
+		}
+	}
+	return 0
+}
+func (c *Camp) robNearby(n, at int) int {
+	for dir := 0; dir < 4; dir++ {
+		tile := c.Neighbor(at, dir)
+		if tile == at {
+			continue
+		}
+		s := c.structure(tile)
+		var loot uint8
+		if s.Kind == "bed" && s.Yield > 0 {
+			s.Yield--
+			c.putSite(tile, s)
+			loot = uint8(Fruit)
+		} else if k := c.ContainerAt(tile); k != NoContainer {
+			loot = takeFood(c.Stock(k))
+		}
+		if loot != 0 {
+			c.Wave.Loot[n] = loot
+			c.Last = "Robber crab stole " + Items[loot].Name
+			return tile
+		}
+	}
+	return -1
 }

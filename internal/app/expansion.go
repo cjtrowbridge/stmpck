@@ -656,13 +656,13 @@ func (g *Game) expansionStatus() string {
 			}
 			return "Camp lost - New to retry"
 		}
-		if c.Complete && c.Beach() {
-			return "Camp established"
+		if c.Journeyed && c.Beach() {
+			return "Forest reached · shore level complete"
 		}
-		if c.Complete {
+		if c.Complete && !c.Beach() {
 			return fmt.Sprintf("Camp established   Turn %d", c.Turn)
 		}
-		return fmt.Sprintf("Turn %d    Bait %d", c.Turn, c.Bait)
+		return fmt.Sprintf("Turn %d    Crab meat %d", c.Turn, c.Meat)
 	}
 	switch g.Selected {
 	case play.DriftID:

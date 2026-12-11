@@ -3,30 +3,39 @@ package robinson
 // Inventory is automatically packed by item type. The embedded personal stock
 // preserves the original JSON keys and is also the stock used by recipes.
 type Inventory struct {
-	Seed, Bait, Fruit, Meals, Meat, Compost, Wood, Chests int
-	Stone                                                 int                       `json:",omitempty"`
-	Crafted                                               [StoneOre - FenceItem]int `json:",omitzero"`
+	Remains                                  int `json:",omitempty"`
+	Seed, Fruit, Meat, Compost, Wood, Chests int
+	LegacyBait                               int                       `json:"Bait,omitempty"` // Read older supplies during layout upgrade.
+	LegacyMeals                              int                       `json:"Meals,omitempty"`
+	Minerals                                 [Coal + 1 - IronOre]int   `json:",omitzero"`
+	Stone                                    int                       `json:",omitempty"`
+	Crafted                                  [StoneOre - FenceItem]int `json:",omitzero"`
 }
 type Item int
 
 const (
 	Seeds Item = iota
-	Bait
 	Fruit
-	Meals
 	CrabMeat
 	Compost
 	Timber
 	WoodenChest
 	FenceItem
 	GateItem
-	BaitBoxItem
+	CrabTrapItem
 	FoodStoreItem
 	PileItem
 	BedItem
 	FedSapling
 	TimberSapling
 	StoneOre
+	IronOre
+	CopperOre
+	TinOre
+	GoldOre
+	SilverOre
+	Coal
+	PirateRemains
 	ItemCount
 )
 
@@ -34,9 +43,10 @@ var Items = [...]struct {
 	Name  string
 	Limit int
 }{
-	{"Seed", 100}, {"Bait", 100}, {"Fruit", 50}, {"Meal", 10},
+	{"Seed", 100}, {"Fruit", 50},
 	{"Crab meat", 20}, {"Compost", 100}, {"Timber", 100}, {"Wooden chest", 10},
-	{"Fence", 100}, {"Gate", 50}, {"Bait box", 20}, {"Food store", 10}, {"Compost pile", 20}, {"Fruit bed", 50}, {"Fed sapling", 50}, {"Timber sapling", 50}, {"Stone ore", 100},
+	{"Fence", 100}, {"Gate", 50}, {"Snare", 20}, {"Food store", 10}, {"Compost bin", 20}, {"Garden bed", 50}, {"Fed sapling", 50}, {"Timber sapling", 50}, {"Stone ore", 100},
+	{"Iron ore", 100}, {"Copper ore", 100}, {"Tin ore", 100}, {"Gold ore", 100}, {"Silver ore", 100}, {"Coal", 100}, {"Pirate remains", 20},
 }
 
 const PackSlots = 64
@@ -75,17 +85,18 @@ func (v *Inventory) count(i Item) *int {
 	if i >= FenceItem && i < StoneOre {
 		return &v.Crafted[i-FenceItem]
 	}
+	if i >= IronOre && i <= Coal {
+		return &v.Minerals[i-IronOre]
+	}
 	switch i {
+	case PirateRemains:
+		return &v.Remains
 	case StoneOre:
 		return &v.Stone
 	case Seeds:
 		return &v.Seed
-	case Bait:
-		return &v.Bait
 	case Fruit:
 		return &v.Fruit
-	case Meals:
-		return &v.Meals
 	case CrabMeat:
 		return &v.Meat
 	case Compost:
@@ -189,7 +200,7 @@ func (c *Camp) Stock(k Container) *Inventory {
 		return &c.Stored
 	}
 	if !c.ShipOpened {
-		c.Cargo = Inventory{Seed: 24, Bait: 12}
+		c.Cargo = Inventory{Seed: 24, Wood: 12}
 		c.ShipOpened = true
 	}
 	return &c.Cargo
@@ -211,6 +222,9 @@ func (c *Camp) Move(k Container, take bool, i Item, n int) int {
 	n = min(n, available, space)
 	*a -= n
 	*b += n
+	if n > 0 && !take && (i == Fruit || i == CrabMeat) {
+		c.checkStores()
+	}
 	return n
 }
 func (c *Camp) TakeAll(k Container) int {
@@ -222,4 +236,35 @@ func (c *Camp) MoveAll(k Container, take bool) int {
 		n += c.Move(k, take, i, 1<<30)
 	}
 	return n
+}
+
+// Preserve the value of removed supplies wherever the player left them.
+// Both replacements occupy the same number of slots or fewer.
+func (c *Camp) upgradeFood() bool {
+	convert := func(v *Inventory) bool {
+		if v.LegacyBait < 0 || v.LegacyMeals < 0 || v.LegacyBait > 1<<30 || v.LegacyMeals > 1<<30 || v.Wood > 1<<30-v.LegacyBait || v.Meat > 1<<30-v.LegacyMeals {
+			return false
+		}
+		v.Compost += v.Quantity(BedItem)
+		*v.count(BedItem) = 0
+		v.Wood += v.LegacyBait
+		v.Meat += v.LegacyMeals
+		v.LegacyBait, v.LegacyMeals = 0, 0
+		return true
+	}
+	if !convert(&c.Inventory) || !convert(&c.Cargo) || !convert(&c.Stored) {
+		return false
+	}
+	for _, s := range c.Sites {
+		if s.Stock != nil && !convert(s.Stock) {
+			return false
+		}
+	}
+	for tile, v := range c.Graves {
+		if !convert(&v) {
+			return false
+		}
+		c.Graves[tile] = v
+	}
+	return true
 }

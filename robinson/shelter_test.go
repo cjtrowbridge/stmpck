@@ -33,8 +33,8 @@ func TestShoreContact(t *testing.T) {
 	if !c.Apply(at, "Eat fruit") || c.HealthUnits() != 7 {
 		t.Fatal("heal two half hearts")
 	}
-	c.Meals = 1
-	if !c.Apply(at, "Eat meal") || c.HealthUnits() != 10 {
+	c.Meat = 1
+	if !c.Apply(at, "Eat crab") || c.HealthUnits() != 10 {
 		t.Fatal("clamp healing")
 	}
 }
@@ -121,28 +121,94 @@ func TestGatherStoneOre(t *testing.T) {
 	if c.Gather(at, "") != "" || !c.Rock(at) {
 		t.Fatal("full pack removed shelter")
 	}
-	c.Wood = 0
+	c.Wood = 6300
 	c.Stone = 99
-	if c.Gather(at, "Gather driftwood") != "" || c.Gather(at+3*BeachWidth, "Gather stone ore") != "" {
+	original := c.depositAt(at)
+	if c.Gather(at, "Gather driftwood") != "" || c.Gather(at+3*BeachWidth, "Mine boulder") != "" {
 		t.Fatal("wrong type or range")
 	}
-	if c.Gather(at, "") != "Gather stone ore" || c.Rock(at) || !c.openSand(at) || !c.FreeBuildingSite(at) || c.Stone != 100 || !before.Rock(at) {
-		t.Fatal("stone collection")
-	}
-	if c.Collect(at) || c.Used() != 1 {
-		t.Fatal("collected twice or wrong stack size")
-	}
-	c.Stone++
-	item, n := c.Inventory.Slot(1)
-	if item != StoneOre || n != 1 {
-		t.Fatal("stack split")
+	if c.Gather(at, "") != "Mine boulder" || !c.Rock(at) || c.Stone != 100 || c.Collect(at) {
+		t.Fatal("partial stack capacity")
 	}
 	b, _ := json.Marshal(c)
 	var restored Camp
-	if json.Unmarshal(b, &restored) != nil || !restored.UpgradeLayout() || restored.Rock(at) || restored.Stone != 101 {
-		t.Fatal("stone save")
+	if json.Unmarshal(b, &restored) != nil || !restored.UpgradeLayout() || restored.depositAt(at) != c.depositAt(at) {
+		t.Fatal("partial save")
 	}
-	if restored.Move(Ship, false, StoneOre, 101) != 101 || restored.Cargo.Stone != 101 {
-		t.Fatal("ore transfer")
+	restored.Wood = 0
+	if !restored.Collect(at) || restored.Rock(at) || !restored.openSand(at) || !restored.FreeBuildingSite(at) || !before.Rock(at) || restored.Collect(at) {
+		t.Fatal("depletion")
+	}
+	for i, n := range original {
+		item := StoneOre + Item(i)
+		want := int(n)
+		if item == StoneOre {
+			want += 99
+		}
+		if restored.Quantity(item) != want || restored.Move(Ship, false, item, want) != want || restored.Cargo.Quantity(item) != want {
+			t.Fatal("lost mineral", item, want)
+		}
+	}
+	if len(restored.OreLeft) != 0 || !restored.Valid() {
+		t.Fatal("invalid depleted save")
+	}
+}
+func TestBeachOreDistribution(t *testing.T) {
+	var counts [Coal + 1 - StoneOre]int
+	var sizes [11]bool
+	c := New()
+	units := 0
+	for seed := 1; seed <= 20; seed++ {
+		c.Wrack.Seed = uint32(seed)
+		for tile := 0; tile < 250; tile++ {
+			deposit := c.depositAt(tile)
+			total := 0
+			for i, n := range deposit {
+				counts[i] += int(n)
+				total += int(n)
+			}
+			if total < 40 || total > 50 || deposit != c.depositAt(tile) {
+				t.Fatal("unstable or invalid deposit", seed, tile, total)
+			}
+			sizes[total-40] = true
+			units += total
+		}
+	}
+	for _, seen := range sizes {
+		if !seen {
+			t.Fatal("missing deposit size")
+		}
+	}
+	for i, n := range counts {
+		expected := float64(units) / 60
+		if i == 0 {
+			expected *= 54
+		}
+		if float64(n) < expected*.92 || float64(n) > expected*1.08 {
+			t.Fatalf("unexpected distribution %v", counts)
+		}
+	}
+	t.Logf("5,000 deposits: %d units, counts %v", units, counts)
+}
+
+func TestMineRareOreIntoLastPartialStack(t *testing.T) {
+	c := New()
+	tile := 0
+	for !c.Rock(tile) {
+		tile++
+	}
+	c.Player = tile - BeachWidth
+	c.Wood = 6300
+	*c.count(IronOre) = 98
+	c.OreLeft = map[int]oreDeposit{tile: {5, 3, 0, 0, 0, 0, 0}}
+	if !c.Collect(tile) || c.Quantity(IronOre) != 100 || c.Stone != 0 || c.OreLeft[tile] != (oreDeposit{5, 1}) || c.Collect(tile) {
+		t.Fatal("partial iron stack")
+	}
+	if c.Move(Ship, false, IronOre, 100) != 100 || !c.Collect(tile) || c.Stone != 5 || c.OreLeft[tile] != (oreDeposit{0, 1}) {
+		t.Fatal("partially emptied deposit")
+	}
+	c.Wood = 0
+	if !c.Collect(tile) || c.OreLeft != nil || c.Rock(tile) || c.Quantity(IronOre) != 1 {
+		t.Fatal("final ore")
 	}
 }

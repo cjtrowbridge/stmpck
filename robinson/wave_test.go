@@ -19,7 +19,8 @@ func TestFirstWaveAndReplant(t *testing.T) {
 	}
 	bed := c.Player + 1
 	c.Seed = 1
-	if !c.Craft(BedItem) || !c.Apply(bed, "Sow fruit") {
+	c.Compost = 1
+	if !c.Apply(bed, "Apply compost") || !c.Apply(bed, "Sow fruit") {
 		t.Fatal("first crop")
 	}
 	tick(3)
@@ -53,18 +54,18 @@ func TestFirstWaveAndReplant(t *testing.T) {
 	if !reflect.DeepEqual(c, restored) || c.Wave.SeedDrop != 3 || c.Ripe != 0 || c.CropDue != 0 || c.Hearts != 5 {
 		t.Fatal("first raid")
 	}
-	c.Bait = 6300
+	c.Stone = 6300
 	c.Seed = 99
 	if !c.Collect(bed) || c.Seed != 100 || c.Wave.SeedDrop != 2 || c.Collect(bed) {
 		t.Fatal("partial seed pickup")
 	}
-	c.Bait = 0
+	c.Stone = 0
 	c.Seed = 0
 	if !c.Collect(bed) || c.Seed != 2 || !c.Apply(bed, "Sow fruit") {
 		t.Fatal("replant")
 	}
 	tick(5)
-	if c.Ripe != 2 || c.Wave.Opening != Established {
+	if c.Ripe != 10 || c.Wave.Opening != Established {
 		t.Fatal("new crop")
 	}
 }
