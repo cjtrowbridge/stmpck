@@ -220,3 +220,40 @@ func TestShoreFocusClock(t *testing.T) {
 		t.Fatal("modal time replayed")
 	}
 }
+
+func TestShoreOpeningHoldsClockThroughResume(t *testing.T) {
+	g := &Game{store: &storage.Store{Root: t.TempDir()}, width: 320, height: 640}
+	g.Selected = play.RobinsonID
+	g.startGame()
+	c := &g.games.Robinson
+	if !g.shoreStoryOpen() || c.StoryPage != 1 {
+		t.Fatal("new shore missing opening")
+	}
+	c.StoryPage = 2
+	c.ContinueUnfocused = true
+	now := time.Now()
+	g.advanceAwayShore(now, true)
+	g.advanceAwayShore(now.Add(time.Minute), false)
+	for range 120 {
+		if c.Tick() {
+			t.Fatal("story advanced camp")
+		}
+	}
+	g.resumeMenu = true
+	g.startGame()
+	if c.StoryPage != 2 || c.Frame != 0 || c.Turn != 0 {
+		t.Fatal("resume reset story or advanced time")
+	}
+	c.StoryPage = 0
+	g.resumeMenu = true
+	g.startGame()
+	if g.shoreStoryOpen() {
+		t.Fatal("replayed completed story")
+	}
+	for range 60 {
+		c.Tick()
+	}
+	if c.Turn != 1 {
+		t.Fatal("clock did not resume")
+	}
+}

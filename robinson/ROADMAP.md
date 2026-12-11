@@ -2,6 +2,10 @@
 
 The [Robinson deliverable](../ROADMAP.md#robinson) is a real-time strategy game about a castaway building an island settlement. Tower defense begins at shore camp. Crabs cross from the ocean at the top of the screen to the forest at the bottom, feeding along the way and attacking people. Agriculture supplies the defenses, and later pirate raids expand them. The through-line is that solving one problem creates a resource or a decision somewhere else. The earlier turn-based shore camp was tested on Pixel 4a. The real-time landing starts a new settlement from bare sand. The homestead and pirate stages are proposals.
 
+## Surviving domestic animals
+
+Some of the family’s domestic animals survived the shipwreck and fled inland. The opening chicken call and tracks on the beach establish their survival. Later forest levels should let the family find and raise these animals. Species beyond the chicken and the details of husbandry remain open.
+
 ## Progression
 
 | Stage | What the player learns or builds | Decision worth repeating |
@@ -106,3 +110,4 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 - [x] Queue and time shore crafting. [robinson/plans/past/craft-queue.md](plans/past/craft-queue.md)
 - [x] Eat snared crabs during crossings. [robinson/plans/past/snare-feeding.md](plans/past/snare-feeding.md)
 - [x] Restrict food stores and eat from inventory. [robinson/plans/past/food-inventory.md](plans/past/food-inventory.md)
+- [ ] Introduce the shipwreck and surviving animals. [robinson/plans/current/opening-story.md](plans/current/opening-story.md)

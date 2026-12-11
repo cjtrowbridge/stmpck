@@ -21,6 +21,7 @@ const BeachWidth, BeachRows = 45, 28
 const BeachWreck = 3*BeachWidth + BeachWidth/2
 
 type Camp struct {
+	StoryPage                      int                `json:",omitempty"` // Zero for finished introductions and older saves.
 	Orders                         []BuildOrder       `json:",omitempty"`
 	BuildFrames                    int                `json:",omitempty"`
 	BuiltFoodStore                 bool               `json:",omitempty"`
@@ -820,7 +821,7 @@ func (c *Camp) ratTurn() {
 	}
 }
 func (c *Camp) Valid() bool {
-	if !c.validOrders() || !c.validOre() || !c.validMotion() || !c.Wave.valid() || !c.validSites() {
+	if c.StoryPage < 0 || c.StoryPage > len(OpeningStory) || !c.validOrders() || !c.validOre() || !c.validMotion() || !c.Wave.valid() || !c.validSites() {
 		return false
 	}
 	if c.Wrack.BrokeAt < 0 || c.Wrack.BrokeAt > c.Turn {
@@ -915,7 +916,7 @@ func (c *Camp) openSand(i int) bool {
 
 // Tick advances one frame of active play. Report changes at movement or world boundaries.
 func (c *Camp) Tick() bool {
-	if !c.Beach() {
+	if !c.Beach() || c.StoryPage != 0 {
 		return false
 	}
 	if c.Hearts == 0 {

@@ -285,6 +285,7 @@ func (g *Game) startGame() {
 	g.restartConfirm = false
 	g.cursor = 0
 	if g.Selected == play.RobinsonID {
+		g.games.Robinson.StoryPage = 1
 		g.cursor = g.games.Robinson.WreckTile()
 		g.shoreClock = shoreAwayClock{}
 		g.shoreFX = shoreFeedback{}

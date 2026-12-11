@@ -198,6 +198,10 @@ func (g *Game) Update() error {
 		g.saveGames()
 		return nil
 	}
+	if g.shoreStoryOpen() {
+		g.shoreStoryInput()
+		return nil
+	}
 	if g.shoreBag.open != robinson.NoContainer {
 		g.inventoryInput()
 		return nil

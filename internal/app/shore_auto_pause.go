@@ -80,7 +80,7 @@ func (g *Game) advanceAwayShore(now time.Time, away bool) {
 		*clock = shoreAwayClock{}
 		return
 	}
-	if g.paused || g.Settings || g.setup || g.restartConfirm || g.shoreBag.open != robinson.NoContainer || g.shoreTool.build || g.shoreMenu {
+	if c.StoryPage != 0 || g.paused || g.Settings || g.setup || g.restartConfirm || g.shoreBag.open != robinson.NoContainer || g.shoreTool.build || g.shoreMenu {
 		clock.last = time.Time{}
 		clock.away = false
 		return
