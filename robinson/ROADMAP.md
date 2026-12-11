@@ -111,12 +111,12 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 - [x] Eat snared crabs during crossings. [robinson/plans/past/snare-feeding.md](plans/past/snare-feeding.md)
 - [x] Restrict food stores and eat from inventory. [robinson/plans/past/food-inventory.md](plans/past/food-inventory.md)
 - [x] Introduce the shipwreck and surviving animals. [robinson/plans/past/opening-story.md](plans/past/opening-story.md)
-- [ ] Show the compost batch state on the bin. [robinson/plans/current/compost-animation.md](plans/current/compost-animation.md)
+- [x] Show the compost batch state on the bin. [robinson/plans/past/compost-animation.md](plans/past/compost-animation.md)
 
-- [ ] Sow reusable compost beds and yield a second seed on 10% of completed harvests. [robinson/plans/current/compost-beds.md](plans/current/compost-beds.md)
+- [x] Sow reusable compost beds and yield a second seed on 10% of completed harvests. [robinson/plans/past/compost-beds.md](plans/past/compost-beds.md)
 
-- [ ] Show each shore pickup with its icon, quantity gained and pack total. [robinson/plans/current/pickup-feedback.md](plans/current/pickup-feedback.md)
+- [x] Show each shore pickup with its icon, quantity gained and pack total. [robinson/plans/past/pickup-feedback.md](plans/past/pickup-feedback.md)
 
-- [ ] Sprout wild food on exposed beach outside fenced camps. [robinson/plans/current/exposed-wild-food.md](plans/current/exposed-wild-food.md)
+- [x] Sprout wild food on exposed beach outside fenced camps. [robinson/plans/past/exposed-wild-food.md](plans/past/exposed-wild-food.md)
 
-- [ ] Report out-of-reach shore interactions with a brief toast during play. [robinson/plans/current/reach-toast.md](plans/current/reach-toast.md)
+- [x] Report out-of-reach shore interactions with a brief toast during play. [robinson/plans/past/reach-toast.md](plans/past/reach-toast.md)

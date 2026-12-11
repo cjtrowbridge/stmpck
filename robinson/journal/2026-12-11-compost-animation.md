@@ -17,3 +17,5 @@ In Firefox a distant tap displayed “Move closer to interact,” the castaway w
 The native race suite and preview asset tests passed. Reviewed the Robinson wireframe, default and vivid stills and animation samples (536,727 compressed bytes). Canonical verification built Linux amd64, WebAssembly and Android arm64. ADB listed no attached device for an on-phone check.
 
 Final gallery input checks passed for still and wireframe playback, intensity, scrolling, settings, entry/return and local save isolation.
+
+The publisher verified the public Linux, WebAssembly and Android files for build 119. [Release commit](https://github.com/cjtrowbridge/stmpck/commit/1f44150634088220d2f4a417f70cb489b887ee05)
