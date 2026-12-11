@@ -7,6 +7,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"image"
+	"image/color"
 	"time"
 )
 
@@ -194,8 +195,7 @@ func (g *Game) drawItemGrid(dst *ebiten.Image, p palette, r shoreGrid, side int)
 		if ui.side == side && ui.slot == i && (ui.open != robinson.PersonalPack || !g.games.Robinson.Beach() || ui.packFocus) {
 			bg = p.a
 		}
-		rect(dst, x, y, w-1, h-1, bg)
-		rect(dst, x+1, y+1, w-3, h-3, p.panel)
+		drawShoreSlot(dst, box, p, bg)
 		item, count := g.inventorySlot(side, i)
 		if count == 0 {
 			continue
@@ -452,6 +452,7 @@ func (g *Game) setPackTab(tab int) {
 	}
 	g.shoreTool.tab = tab - 1
 	g.shoreTool.selection = 0
+	g.shoreTool.detailPage = 0
 	g.shoreTool.shortSection = 0
 	g.shoreTool.note = ""
 }
@@ -507,3 +508,59 @@ func (g *Game) equipShoreItem(n int) {
 }
 
 func (r shoreGrid) iconSize() float64 { return float64(max(1, min(r.width/2, r.cell-5, 32))) }
+
+func drawShoreSlot(dst *ebiten.Image, box image.Rectangle, p palette, edge color.Color) {
+	x, y, w, h := float64(box.Min.X), float64(box.Min.Y), float64(box.Dx()), float64(box.Dy())
+	rect(dst, x, y, w-1, h-1, edge)
+	rect(dst, x+1, y+1, w-3, h-3, p.panel)
+}
+func (g *Game) craftColumns() int {
+	return max(1, ((g.width-g.craftSidebar())/2-12)/g.inlinePack().width)
+}
+func (g *Game) craftGrid() shoreGrid {
+	grid := g.inlinePack()
+	grid.x = ((g.width-g.craftSidebar())/2 - g.craftColumns()*grid.width) / 2
+	grid.y = 86
+	return grid
+}
+func (g *Game) orderRecipeBox() image.Rectangle {
+	w := g.width - g.craftSidebar()
+	return image.Rect(w/2+7, 109, w-7, 139)
+}
+func (g *Game) drawRecipeDetails(dst *ebiten.Image, p palette, cards []shoreCard) {
+	if len(cards) == 0 {
+		return
+	}
+	card := cards[min(g.shoreTool.selection, len(cards)-1)]
+	b := robinson.Blueprints[card.index]
+	r := g.orderRecipeBox()
+	w := r.Dx()
+	x := r.Min.X
+	bottom := g.recipeBottom()
+	rect(dst, float64(x-7), 66, 1, float64(bottom-66), p.edge)
+	bg := p.edge
+	if !g.shoreAvailable(card.index) {
+		bg = p.panel
+	}
+	rect(dst, float64(x), float64(r.Min.Y), float64(w), float64(r.Dy()), bg)
+	centered(dst, "Craft", float64(x+w/2), float64(r.Min.Y+r.Dy()/2), p.ink)
+	cardLine(dst, b.Name, x, 82, w, p.ink)
+	cardLine(dst, b.Cost, x, 101, w, p.a)
+	lines := shoreRecipeLines(b.Description, w)
+	y := r.Max.Y + 16
+	rows := max(1, (bottom-y)/14+1)
+	if len(lines) > rows {
+		rows = max(1, rows-2)
+		pages := (len(lines) + rows - 1) / rows
+		page := g.shoreTool.detailPage % pages
+		lines = lines[page*rows : min(len(lines), (page+1)*rows)]
+		islandControl(dst, g.recipePageBox(), fmt.Sprintf("%d/%d  ›", page+1, pages), p)
+	}
+	for i, line := range lines {
+		cardLine(dst, line, x, y+i*14, w, p.ink)
+	}
+}
+func (g *Game) recipePageBox() image.Rectangle {
+	r := g.orderRecipeBox()
+	return image.Rect(r.Min.X, g.recipeBottom()-22, r.Max.X, g.recipeBottom())
+}

@@ -144,3 +144,5 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 - [x] Mark island paths and pirate territory. [robinson/plans/past/island-stops.md](plans/past/island-stops.md)
 
 - [x] Balance inventory and crafting and illustrate all ores. [robinson/plans/past/inventory-icons.md](plans/past/inventory-icons.md)
+
+- [ ] Browse crafting recipes in inventory-sized slots. [robinson/plans/current/recipe-grid.md](plans/current/recipe-grid.md)
