@@ -11,3 +11,5 @@ Q puts away an equipped structure, including during a held stroke. With empty ha
 Firefox checks collected the hundredth ore, crafted and equipped fences from the shared window in portrait and landscape, placed a fence on the cleared tile and used touch in compact portrait. Switching tabs for three seconds paused the camp by default and advanced it with the checkbox off. An open inventory stayed paused with the checkbox off. Q sampled a distant fence, canceled a held stroke, equipped a stocked recipe without spending timber, and could no longer pick a fence when the stack ran out.
 
 The native race suite and preview integrity checks passed. Generated gallery images matched build 113 byte for byte (474,766 bytes for Robinson, 3,599,244 across the gallery). Reviewed the stills and crossing loop and verified gallery intensity, navigation and game entry in Firefox. Canonical builds passed for Linux amd64, WebAssembly and signed Android arm64. ADB listed no attached handset.
+
+The publisher verified the public Linux, WebAssembly and Android files for build 114. [Release commit](https://github.com/cjtrowbridge/stmpck/commit/17989f3d707ddd5733c07dc96926c8b5da90c1a9)
