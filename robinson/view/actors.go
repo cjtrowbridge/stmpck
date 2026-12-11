@@ -231,3 +231,8 @@ func drawWave(dst *ebiten.Image, c *robinson.Camp, x, y, cell float64, left, fir
 		}
 	}
 }
+
+// MapCastaway uses the shore character at landmark scale.
+func MapCastaway(dst *ebiten.Image, x, y, size float64, style int) {
+	castaway(dst, robinson.ActorPose{}, x, y, size, style, false)
+}

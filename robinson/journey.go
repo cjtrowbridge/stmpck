@@ -33,6 +33,8 @@ func (c *Camp) arriveForest() {
 	c.Player = ForestPath
 	if !c.Journeyed {
 		c.Journeyed = true
+		c.IslandMap = true
+		c.IslandAt = 0
 		c.Last = "Forest reached · shore level complete"
 	}
 }

@@ -42,6 +42,7 @@ type Game struct {
 	shoreInactive                                                   bool
 	shoreBag                                                        shoreInventoryUI
 	shoreScale, shorePanX, shorePanY                                float64
+	island                                                          islandNavigation
 	shoreFX                                                         shoreFeedback
 	shoreWalking                                                    bool
 	shoreMenu                                                       bool
@@ -208,6 +209,10 @@ func (g *Game) Update() error {
 		g.shoreStoryInput()
 		return nil
 	}
+	if g.islandOpen() {
+		g.islandInput()
+		return nil
+	}
 	if g.shoreBag.open != robinson.NoContainer {
 		g.inventoryInput()
 		return nil
@@ -218,6 +223,10 @@ func (g *Game) Update() error {
 		}
 		if g.shoreTool.build || g.shoreMenu {
 			g.shorePanelInput()
+			return nil
+		}
+		if g.games.Robinson.Beach() && inpututil.IsKeyJustPressed(ebiten.KeyM) {
+			g.openIsland()
 			return nil
 		}
 		if inpututil.IsKeyJustPressed(ebiten.KeyE) {

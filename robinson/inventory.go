@@ -216,7 +216,7 @@ func (c *Camp) Eat(stock *Inventory, item Item) bool {
 	c.heal(hearts)
 	return true
 }
-func (c *Camp) Accessible(i int) bool { return c.Beside(i) || c.hull(i) && c.besideHull() }
+func (c *Camp) Accessible(i int) bool { return c.withinReach(i) || c.hull(i) && c.besideHull() }
 func (c *Camp) Stock(k Container) *Inventory {
 	if k > FoodStore {
 		return c.Sites[int(k-FoodStore-1)].Stock

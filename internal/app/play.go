@@ -82,6 +82,10 @@ func (g *Game) pauseGame() {
 	g.saveGames()
 }
 func (g *Game) Back() {
+	if g.islandOpen() {
+		g.closeIsland()
+		return
+	}
 	if g.shoreBag.open != 0 {
 		g.finishFoodTap()
 		if g.shoreBag.open == robinson.PersonalPack {
@@ -175,6 +179,7 @@ func (g *Game) Open(row int) {
 		return
 	}
 	id := g.Selected
+	g.island = islandNavigation{focus: g.games.Robinson.IslandAt}
 	g.shoreTool = shoreTools{}
 	g.shoreClock = shoreAwayClock{}
 	g.shoreFX = shoreFeedback{}
@@ -285,6 +290,7 @@ func (g *Game) startGame() {
 	g.restartConfirm = false
 	g.cursor = 0
 	if g.Selected == play.RobinsonID {
+		g.island = islandNavigation{}
 		g.games.Robinson.StoryPage = 1
 		g.cursor = g.games.Robinson.WreckTile()
 		g.shoreClock = shoreAwayClock{}

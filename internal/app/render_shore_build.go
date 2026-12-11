@@ -59,7 +59,7 @@ func (g *Game) hammerBox() image.Rectangle {
 func (g *Game) packBox() image.Rectangle { return g.hammerBox().Sub(image.Pt(52, 0)) }
 func (g *Game) shoreButtonAt(x, y int) bool {
 	p := image.Pt(x, y)
-	return g.games.Robinson.Beach() && p.In(g.shoreAutoPauseBox()) || p.In(g.hammerBox()) || !g.games.Robinson.Beach() && p.In(g.packBox())
+	return g.games.Robinson.Beach() && (p.In(g.shoreAutoPauseBox()) || p.In(g.islandButton())) || p.In(g.hammerBox()) || !g.games.Robinson.Beach() && p.In(g.packBox())
 }
 func (g *Game) shoreStick() image.Rectangle { return image.Rect(6, g.height-70, 70, g.height-6) }
 func (g *Game) openShoreBuild(tile int) {
@@ -154,6 +154,8 @@ func (g *Game) shoreOverlay(dst *ebiten.Image, p palette) {
 		centered(dst, "↓", 38, float64(r.Min.Y+52), p.ink)
 	}
 	if c.Beach() {
+		mapBox := g.islandButton()
+		islandControl(dst, mapBox, "Map", p)
 		r := g.hammerBox()
 		rect(dst, float64(r.Min.X), float64(r.Min.Y), float64(r.Dx()), 48, p.edge)
 		rect(dst, float64(r.Min.X+2), float64(r.Min.Y+2), float64(r.Dx()-4), 44, p.panel)

@@ -19,6 +19,9 @@ func (c *Camp) Terrain(i int) string {
 		}
 		return "wreck"
 	case s.Kind == "wild":
+		if s.Yield == 0 {
+			return "seed-bed"
+		}
 		return "wild-food"
 	case s.Kind == "bed":
 		if s.Seeds > 0 && s.Due == 0 && s.Yield == 0 {

@@ -5,6 +5,10 @@ func (c *Camp) Beside(i int) bool {
 	return i >= 0 && i < c.cellCount() && i != c.Player && abs(i%c.Cols()-c.Player%c.Cols()) <= 1 && abs(i/c.Cols()-c.Player/c.Cols()) <= 1
 }
 
+func (c *Camp) withinReach(i int) bool {
+	return c.Beside(i) || (c.Beach() && i == c.Player)
+}
+
 type Blueprint struct {
 	Action, Name, Art, Section, Cost, Description string
 	Tab                                           int
@@ -93,7 +97,7 @@ func (c *Camp) Gather(i int, only string) string {
 		}
 		return ""
 	}
-	if !c.Beside(i) || c.Hearts == 0 {
+	if !c.withinReach(i) || c.Hearts == 0 {
 		return ""
 	}
 	allows := func(kind string) bool { return only == "" || only == kind }
@@ -125,7 +129,7 @@ func (c *Camp) Gather(i int, only string) string {
 	return ""
 }
 func (c *Camp) reclaimAction(i int) string {
-	if !c.Beach() || c.Hearts == 0 || !c.Beside(i) {
+	if !c.Beach() || c.Hearts == 0 || !c.withinReach(i) {
 		return ""
 	}
 	s := c.structure(i)

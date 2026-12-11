@@ -21,6 +21,8 @@ const BeachWidth, BeachRows = 45, 28
 const BeachWreck = 3*BeachWidth + BeachWidth/2
 
 type Camp struct {
+	IslandAt                       int                `json:",omitempty"`
+	IslandMap                      bool               `json:",omitempty"`
 	StoryPage                      int                `json:",omitempty"` // Zero for finished introductions and older saves.
 	Orders                         []BuildOrder       `json:",omitempty"`
 	BuildFrames                    int                `json:",omitempty"`
@@ -229,7 +231,18 @@ func (c *Camp) Name(i int) string {
 // Actions are both the UI choices and the legal moves used by Apply.
 func (c *Camp) Actions(i int) []string {
 	a := c.actions(i)
-	if c.Hearts > 0 && c.Beside(i) && c.room(Timber, PackSlots) > 0 && c.looseWood(i) {
+	if i == c.Player && c.Hearts > 0 {
+		if !c.Beach() {
+			a = append(a, "Wait")
+		}
+		if c.HealthUnits() < 2*c.MaxHearts() && c.Fruit > 0 {
+			a = append(a, "Eat fruit")
+		}
+		if c.HealthUnits() < 2*c.MaxHearts() && c.Meat > 0 {
+			a = append(a, "Eat crab")
+		}
+	}
+	if c.Hearts > 0 && c.withinReach(i) && c.room(Timber, PackSlots) > 0 && c.looseWood(i) {
 		a = append(a, "Gather driftwood")
 	}
 	if action := c.reclaimAction(i); action != "" {
@@ -241,23 +254,10 @@ func (c *Camp) actions(i int) []string {
 	if c.Hearts == 0 || i < 0 || i >= c.cellCount() {
 		return nil
 	}
-	if i == c.Player {
-		var a []string
-		if !c.Beach() {
-			a = []string{"Wait"}
-		}
-		if c.HealthUnits() < 2*c.MaxHearts() && c.Fruit > 0 {
-			a = append(a, "Eat fruit")
-		}
-		if c.HealthUnits() < 2*c.MaxHearts() && c.Meat > 0 {
-			a = append(a, "Eat crab")
-		}
-		return a
-	}
 	if c.hull(i) && c.besideHull() {
 		return []string{"Salvage"}
 	}
-	if !c.Beside(i) {
+	if !c.withinReach(i) {
 		return nil
 	}
 	if c.hull(i) || !c.Beach() && !c.Coastal && i == Width+1 {
@@ -820,7 +820,7 @@ func (c *Camp) ratTurn() {
 	}
 }
 func (c *Camp) Valid() bool {
-	if c.StoryPage < 0 || c.StoryPage > len(OpeningStory) || !c.validOrders() || !c.validOre() || !c.validMotion() || !c.Wave.valid() || !c.validSites() {
+	if c.IslandAt < 0 || c.IslandAt >= len(IslandPlaces) || c.StoryPage < 0 || c.StoryPage > len(OpeningStory) || !c.validOrders() || !c.validOre() || !c.validMotion() || !c.Wave.valid() || !c.validSites() {
 		return false
 	}
 	if c.Wrack.BrokeAt < 0 || c.Wrack.BrokeAt > c.Turn {
@@ -915,7 +915,7 @@ func (c *Camp) openSand(i int) bool {
 
 // Tick advances one frame of active play. Report changes at movement or world boundaries.
 func (c *Camp) Tick() bool {
-	if !c.Beach() || c.StoryPage != 0 {
+	if !c.Beach() || c.StoryPage != 0 || c.IslandMap {
 		return false
 	}
 	if c.Hearts == 0 {

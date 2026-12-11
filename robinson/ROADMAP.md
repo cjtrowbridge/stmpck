@@ -126,3 +126,11 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 - [x] Surround the shore with forested cliffs. [robinson/plans/past/shore-cliffs.md](plans/past/shore-cliffs.md)
 
 - [x] Show all food in shore food stores. [robinson/plans/past/food-counter.md](plans/past/food-counter.md)
+
+- [ ] Shape finite forested headlands around the landing. [robinson/plans/current/fjord.md](plans/current/fjord.md)
+
+- [ ] Collect resources under the castaway. [robinson/plans/current/underfoot.md](plans/current/underfoot.md)
+
+- [ ] Explore the island on connected routes. [robinson/plans/current/island-chart.md](plans/current/island-chart.md)
+
+- [ ] Let robber crabs eat wild fruit. [robinson/plans/current/wild-crabs.md](plans/current/wild-crabs.md)

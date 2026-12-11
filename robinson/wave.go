@@ -117,7 +117,7 @@ func (c *Camp) waveDistances(raid bool) shoreDistances {
 				approach(c.Depot - 1)
 			}
 			for tile, s := range c.Sites {
-				if s.Kind == "store" && s.Stock != nil && (s.Stock.Fruit > 0 || s.Stock.Meat > 0) {
+				if s.Kind == "wild" && s.Yield > 0 || s.Kind == "store" && s.Stock != nil && (s.Stock.Fruit > 0 || s.Stock.Meat > 0) {
 					approach(tile)
 				}
 			}
@@ -148,7 +148,7 @@ func (c *Camp) tickWave() {
 	if w.Opening == AwaitRaid && len(w.RaidBeds) == 0 && c.site(Bed) >= 0 {
 		w.RaidBeds = []int{c.site(Bed)}
 	}
-	if w.Opening == AwaitRaid || !w.Foraging && c.BuiltFoodStore {
+	if w.Opening == AwaitRaid || !w.Foraging && (c.BuiltFoodStore || len(c.Sites) > 0) {
 		towardFood = c.waveDistances(true)
 	}
 	for n, encoded := range w.Tiles {
@@ -166,6 +166,8 @@ func (c *Camp) tickWave() {
 			continue
 		}
 		if target = c.eatSnared(at); target >= 0 {
+			w.Action[n] = Eating
+		} else if target = c.eatWildFruit(at); target >= 0 {
 			w.Action[n] = Eating
 		} else if c.Hearts > 0 && w.Opening == AwaitRaid {
 			for j, bed := range w.RaidBeds {

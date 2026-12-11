@@ -52,3 +52,28 @@ func (c *Camp) sproutWildFood() {
 		c.Last = "A wild food plant sprouted on the beach"
 	}
 }
+
+func (c *Camp) eatWildFruit(at int) int {
+	if len(c.Sites) == 0 {
+		return -1
+	}
+	for step := -1; step < 4; step++ {
+		tile := at
+		if step >= 0 {
+			tile = c.Neighbor(at, step)
+		}
+		s := c.Sites[tile]
+		if s.Kind != "wild" || s.Yield == 0 {
+			continue
+		}
+		s.Yield--
+		if s.Yield == 0 && s.Seeds == 0 {
+			c.removeSite(tile, s)
+		} else {
+			c.putSite(tile, s)
+		}
+		c.Last = "A robber crab ate wild fruit"
+		return tile
+	}
+	return -1
+}

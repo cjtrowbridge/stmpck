@@ -51,3 +51,9 @@ Hold the right mouse button and sweep across nearby objects to gather the same k
 Mine an adjacent beach boulder for **40–50 units**. Each unit has a 90% chance of being stone ore. Iron, copper, tin, gold, silver and coal each have a 1-in-60 chance. All seven materials stack to 100. If your pack fills, the remaining material stays in the boulder until you return. Emptying it opens the tile for movement and construction, including crab crossings.
 
 After each crab wave, a wild food plant sprouts on a random exposed patch of dry beach reachable from the surf. Fences and gates enclose a camp even when a gate is open. If no exposed patch is available, that wave produces no wild plant. Right-click it from an adjacent tile, or inspect it and choose **Forage wild plant**, for one fruit and one seed. A full pack leaves anything that did not fit on the plant. Sow the seed in an empty compost bed to restart food production.
+
+## Island map
+
+Tap **Map** above the backpack or press **M** to explore the island from the start. Shipwreck Beach has three departures: Cedar Woods, River Ford and East Bluff. Fourteen trails connect twelve landmarks, including Twin Falls, Lake Isle, Basalt Caves and South Cape. Tap a stop to travel along the connected trails. With a keyboard, select a destination with the arrows or Tab and press Enter. At Shipwreck Beach, **Enter shore** returns to your camp. Other landmarks can be visited on the map while their levels await development. Back closes the map. The camp clock pauses during exploration and each reached stop is saved. Completing the journey into the forest also opens the map.
+
+Forested headlands curl out from both ends of the landing and finish in open water. Gather from underfoot or a neighboring tile. Robber crabs can detour to a ripe wild plant and eat its fruit. A seed left behind can still be collected for planting.

@@ -42,6 +42,10 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	if g.Selected == play.RobinsonID && !g.setup && !g.paused && !g.restartConfirm {
 		defer g.drawShorePickups(screen, p)
 	}
+	if g.islandOpen() {
+		g.drawIsland(screen, p)
+		return
+	}
 	if g.shoreBag.open != 0 {
 		g.drawInventory(screen, p)
 		return

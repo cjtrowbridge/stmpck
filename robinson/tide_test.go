@@ -156,3 +156,13 @@ func TestFirstCrestBreaksHullOnceAndKeepsCargo(t *testing.T) {
 		t.Fatal("collected branch came back")
 	}
 }
+
+func TestGatherStrandedWoodUnderfoot(t *testing.T) {
+	c := New()
+	c.Wrack.Pieces[0].State = Stranded
+	x, y := c.anchor(0)
+	c.Player = int(y)*BeachWidth + int(x)
+	if c.Gather(c.Player, "Mine boulder") != "" || c.Gather(c.Player, "") != "Gather driftwood" || c.Wood != 1 || c.Collect(c.Player) {
+		t.Fatal("underfoot wood must respect the sweep filter and grant timber once")
+	}
+}
