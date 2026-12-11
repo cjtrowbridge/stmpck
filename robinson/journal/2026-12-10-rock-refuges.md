@@ -11,3 +11,5 @@ Regression checks verified separate crab contacts, sustained contact, half-heart
 The final Firefox build displayed the red warning before contact, the injury tint and a half-filled fifth heart. Walking clear and clicking the castaway's Eat fruit action restored full health. Holding W from the entrance entered the refuge and stopped at its stone wall. S exited it. The native race suite, preview integrity checks, gallery intensity/navigation checks and canonical Linux amd64, WebAssembly and signed Android arm64 builds passed.
 
 The regenerated gallery has 110 images totaling 3,599,244 bytes. Robinson's five images use 474,766 bytes, up from 444,488. Visual review covered the landing, the wave crossing, all three styles and the loop boundary. The capture also produced minor pixel differences in the Salvage Corps previews, which were reviewed with the generated manifest.
+
+The publisher verified the public Linux, WebAssembly and Android files for build 113. [Release commit](https://github.com/cjtrowbridge/stmpck/commit/ca0b40efe02bad328c4114952ba1a4af7e819d0d)
