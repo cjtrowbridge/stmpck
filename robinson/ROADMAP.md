@@ -60,4 +60,4 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 
 - [x] Directional shore actors. [robinson/plans/past/shore-actors.md](plans/past/shore-actors.md)
 
-- [ ] Inspect, collect and build within the marked shore area. [robinson/plans/current/shore-building.md](plans/current/shore-building.md)
+- [x] Inspect, collect and build within the marked shore area. [robinson/plans/past/shore-building.md](plans/past/shore-building.md)
