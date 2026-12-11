@@ -13,3 +13,5 @@ The native race suite passed. Focused tests covered two placements of every blue
 Regeneration produced 110 images for 22 games. Reviewing Robinson's wireframe poster, default and vivid posters and frames from both loops showed the ranks emerging onto the sand. The five Robinson assets total 411,751 bytes, down from 451,795 in build 109.
 
 Firefox mouse, simulated touch and keyboard checks opened all seven guides, checked that WASD left the castaway in place while reading, swept across branches and fences, built two gates and opened only the second. A resumed crab crossed the forest and its saved escape count increased. At the same map coordinate a crab was visible on dry sand at low tide and hidden underwater at high tide. The gallery checks passed for navigation, still and animated intensity, settings, scrolling, game entry and return.
+
+The publisher verified the public Linux, WebAssembly and Android files for build 110. [Release commit](https://github.com/cjtrowbridge/stmpck/commit/10e9d1deb8acaaa91db27417d4270a2731ae2795)
