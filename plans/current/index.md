@@ -22,6 +22,7 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Choose the first release target](release-target.md)
 - [Smallest shared experience](shared-experience.md)
 - [Robinson game roadmap](../../robinson/ROADMAP.md)
+- [Robinson island route](../../robinson/plans/current/barrens-route.md)
 - [Salvage Corps game roadmap](../../salvagecorps/ROADMAP.md)
 - [Shift](shift.md)
 - [Simplification and demoscenization](simplification.md)

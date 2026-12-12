@@ -9,6 +9,8 @@ import (
 )
 
 type islandAtlas struct {
+	viewport        image.Point
+	labels          [robinson.PirateBase + 1]image.Rectangle
 	terrain         *robinson.Island
 	pixels          *image.RGBA
 	texture, tracks *ebiten.Image

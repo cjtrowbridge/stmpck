@@ -106,3 +106,30 @@ func rockFace(x, y float64, seed uint32) float64 {
 	f := noise(seed+7, x/4, y/3)*2.8 + noise(seed+11, x/13, y/11)*3 + x*.09 + y*.04
 	return 44*(f-math.Floor(f)-.5) + 32*noise(seed+2, x*.76, y*.48)
 }
+
+// Coast returns the outer surf edges across a strip of columns, or
+// rows for side labels. Include shallow water and offshore rocks in the outline.
+func (s *Island) Coast(first, last int, sideways bool) (near, far int) {
+	near, far = IslandSize, -1
+	land := func(u, v int) bool {
+		if sideways {
+			u, v = v, u
+		}
+		return s.cells[v*IslandSize+u].bed >= -1.6
+	}
+	for u := max(0, first); u <= min(last, IslandSize-1); u++ {
+		for v := 0; v < near; v++ {
+			if land(u, v) {
+				near = v
+				break
+			}
+		}
+		for v := IslandSize - 1; v > far; v-- {
+			if land(u, v) {
+				far = v
+				break
+			}
+		}
+	}
+	return
+}

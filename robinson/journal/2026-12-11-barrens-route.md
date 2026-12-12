@@ -12,3 +12,7 @@ Gallery checks passed for intensity, still and animated playback, scrolling, set
 For build 127, repeated the browser travel checks on both seeds and reviewed the leader lines in portrait, wide and short windows. The race suite, regenerated preview review and asset tests, gallery intensity and navigation checks, and Linux, WebAssembly and Android verification passed. The preview PNGs remained identical.
 
 The publisher verified the public Linux, WebAssembly and Android files for build 127. [Release commit](https://github.com/cjtrowbridge/stmpck/commit/8d8bd27ee7cdd108fb96cb1f868944c24b811387)
+
+Build 128 replaces the fixed offshore positions with the local edge of the shallow water. The map checks the full span of each label and places it beyond the outermost shoal. Short landscape screens use side labels to preserve map height. Positions are reused until the seed or viewport changes. A 128-seed sweep at 12 viewport sizes checked clearance, proximity and separation. A separate pixel test sampled the map beneath each name and five pixels beyond its outline on seeds 1 and 2 at four sizes. All sampled pixels inside the map were ocean.
+
+Firefox checks on both flow orientations passed for pointer travel, the unconnected Pirate Base and keyboard return. Reviewed portrait, short and wide screenshots and the regenerated preview frames across all styles. Gallery navigation and intensity, race and asset tests, and the Linux, WebAssembly and Android builds passed. No connected phone was available for Android input checks.

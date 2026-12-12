@@ -148,4 +148,4 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 - [x] Browse crafting recipes in inventory-sized slots. [robinson/plans/past/recipe-grid.md](plans/past/recipe-grid.md)
 
 - [x] Frame the landing with lava cliffs. [robinson/plans/past/lava-cove.md](plans/past/lava-cove.md)
-- [x] Travel directly to the Lava Barrens. [robinson/plans/past/barrens-route.md](plans/past/barrens-route.md)
+- [ ] Travel directly to the Lava Barrens. [robinson/plans/current/barrens-route.md](plans/current/barrens-route.md)
