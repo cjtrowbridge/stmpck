@@ -98,3 +98,36 @@ func (s *Island) TrailPosition(from, to int, fraction float64) (float64, float64
 	a, b := e.Points[i], e.Points[min(i+1, len(e.Points)-1)]
 	return float64(a.X) + float64(b.X-a.X)*(t-math.Floor(t)), float64(a.Y) + float64(b.Y-a.Y)*(t-math.Floor(t))
 }
+
+// LavaBarrens keeps the original save ID even though it is now the second stop.
+const LavaBarrens = 10
+
+// ShoreChart keeps the simulated creek beds and game trails in the relief.
+// Only the beach-to-Barrens trail is open for travel.
+func (s *Island) ShoreChart() {
+	side := s.barrensSide()
+	var sum image.Point
+	count := 0
+	for i, c := range s.cells {
+		if c.mainland && c.lava && side*(i%IslandSize-center) > 0 {
+			sum = sum.Add(image.Pt(i%IslandSize, i/IslandSize))
+			count++
+		}
+	}
+	// Use the nearest dry basalt to the area centroid, even on concave flows.
+	best := math.Inf(1)
+	var at image.Point
+	for i, c := range s.cells {
+		if !c.mainland || !c.lava || c.pond || c.river || side*(i%IslandSize-center) <= 0 {
+			continue
+		}
+		p := image.Pt(i%IslandSize, i/IslandSize)
+		if d := distance(p.Mul(count), sum); d < best {
+			at, best = p, d
+		}
+	}
+	s.Places[LavaBarrens] = IslandPlace{"Lava Barrens", at}
+	s.Places[PirateBase].Name = "Pirate Base"
+	path := s.overland(s.Places[0].Point, at, float64(s.Seed%628)/100)
+	s.Trails = []IslandTrail{{0, LavaBarrens, path, false}}
+}

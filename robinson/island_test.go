@@ -103,3 +103,35 @@ func TestCalderaDrainageAndTrailGeometry(t *testing.T) {
 		t.Fatal("automatic replay")
 	}
 }
+
+func TestShoreChart(t *testing.T) {
+	for _, seed := range []uint32{0, 1, 2, 3, 4, 136, 2109036177, 0xffffffff} {
+		s := GenerateIsland(seed)
+		s.ShoreChart()
+		p := s.Places[LavaBarrens].Point
+		if !s.cells[ix(p)].lava || !s.dry(p) || s.barrensSide()*(p.X-center) <= 0 {
+			t.Fatal(seed, "stop outside Barrens", p)
+		}
+		e, ok := s.Trail(0, LavaBarrens)
+		if !ok || len(s.Trails) != 1 || e.Points[0] != s.Places[0].Point || e.Points[len(e.Points)-1] != p || len(s.Route(LavaBarrens, 0)) != 1 || len(s.Route(0, PirateBase)) != 0 {
+			t.Fatal(seed, "expected one direct returnable trail")
+		}
+		for _, q := range e.Points {
+			if !s.dry(q) {
+				t.Fatal(seed, "offshore trail", q)
+			}
+		}
+		var dx, dy, area int
+		for i, c := range s.cells {
+			x, y := i%IslandSize, i/IslandSize
+			if c.lava && c.mainland && s.barrensSide()*(x-center) > 0 {
+				dx += x - p.X
+				dy += y - p.Y
+				area++
+			}
+		}
+		if area == 0 || abs(dx) > area || abs(dy) > area {
+			t.Fatal(seed, "stop away from flow center", p)
+		}
+	}
+}

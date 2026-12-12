@@ -26,7 +26,8 @@ func (g *Game) prepareAtlas() {
 			a.texture.Deallocate()
 		}
 		*a = islandAtlas{terrain: robinson.GenerateIsland(seed), pixels: image.NewRGBA(image.Rect(0, 0, robinson.IslandSize, robinson.IslandSize)), frame: -1}
-		if g.games.Robinson.IslandAt >= len(a.terrain.Places) {
+		a.terrain.ShoreChart()
+		if g.games.Robinson.IslandAt != 0 && g.games.Robinson.IslandAt != robinson.LavaBarrens {
 			g.games.Robinson.IslandAt = 0
 			g.island.focus = 0
 		}

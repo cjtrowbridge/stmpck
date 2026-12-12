@@ -54,6 +54,51 @@ func (g *Game) islandPoint(i int) (float64, float64) {
 	n := g.atlas.terrain.Places[i]
 	return x + float64(n.X)*size/robinson.IslandSize, y + float64(n.Y)*size/robinson.IslandSize
 }
+
+// Keep the landing label on the opposite side from the Barrens and
+// reserve the lower coast for the pirate landmark.
+func (g *Game) chartLabel(id int) image.Rectangle {
+	x, y := g.islandPoint(id)
+	_, _, size := g.islandChart()
+	w := labelWidth(g.atlas.terrain.Places[id].Name) + 22
+	left := g.atlas.terrain.Places[robinson.LavaBarrens].X < g.atlas.terrain.Places[0].X
+	gap := max(26, min(86, int(size*.1)))
+	switch id {
+	case 0:
+		left = !left
+		y += float64(gap) / 2
+	case robinson.LavaBarrens:
+		y += float64(gap)
+	case robinson.PirateBase:
+		left = x > float64(g.width)/2
+		y += float64(gap) / 2
+	}
+	l := int(x) + gap
+	if left {
+		l = int(x) - gap - w
+	}
+	l = max(4, min(g.width-w-4, l))
+	top := max(38, min(g.height-92, int(y)-15))
+	return image.Rect(l, top, l+w, top+30)
+}
+
+func (g *Game) drawChartLabel(dst *ebiten.Image, id int) {
+	r := g.chartLabel(id)
+	px, py := g.islandPoint(id)
+	x, y := float64(r.Min.X), float64(r.Min.Y)
+	w, h := float64(r.Dx()), float64(r.Dy())
+	anchor := min(x+w-10, max(x+10, px))
+	ink, paper := rgb(0x312537), rgb(0xffe9ba)
+	if id == g.island.focus {
+		paper = rgb(0xffcb72)
+	}
+	line(dst, px, py, anchor, y+h/2, 4, ink)
+	line(dst, px, py, anchor, y+h/2, 2, paper)
+	rect(dst, x-2, y-2, w+4, h+4, ink)
+	rect(dst, x, y, w, h, paper)
+	centered(dst, g.atlas.terrain.Places[id].Name, x+w/2, y+h/2, ink)
+}
+
 func (g *Game) drawIsland(dst *ebiten.Image, p palette) {
 	c := &g.games.Robinson
 	g.prepareAtlas()
@@ -68,7 +113,8 @@ func (g *Game) drawIsland(dst *ebiten.Image, p palette) {
 	x, y, size := g.islandChart()
 	g.drawRelief(dst, x, y, size, robinson.FinalIslandFrame)
 	g.drawChartTracks(dst, x, y, size)
-	for i := range g.atlas.terrain.Places {
+	for _, i := range [...]int{0, robinson.LavaBarrens, robinson.PirateBase} {
+		g.drawChartLabel(dst, i)
 		px, py := g.islandPoint(i)
 		vector.DrawFilledCircle(dst, float32(px), float32(py), 6, rgb(0xffe5fe), true)
 		vector.StrokeCircle(dst, float32(px), float32(py), 6, 2, rgb(0x513458), true)
@@ -85,7 +131,7 @@ func (g *Game) drawIsland(dst *ebiten.Image, p palette) {
 	view.ChartMark(dst, true, hx-16, hy-31, 32)
 	view.MapCastaway(dst, px, py-8, 38, g.shoreStyle())
 	if c.IslandAt == 0 && !c.LeftLanding && len(g.island.route) == 0 {
-		view.ChartMark(dst, false, max(1, min(float64(g.width)-123, px-10)), max(33., py-60), 122)
+		view.ChartMark(dst, false, max(1, min(float64(g.width)-123, px-10)), max(36., py-64), 122)
 	}
 	islandControl(dst, image.Rect(44, 3, 98, 35), "Back", p)
 	if c.Journeyed {
@@ -106,7 +152,7 @@ func (g *Game) drawIsland(dst *ebiten.Image, p palette) {
 		}
 	}
 	label(dst, name, 12, g.height-33, p.ink)
-	label(dst, "Choose a stop on the map", 12, g.height-12, p.ink)
+	label(dst, "Choose a trail stop", 12, g.height-12, p.ink)
 	islandControl(dst, image.Rect(g.width-106, g.height-51, g.width-5, g.height-7), status, p)
 	if g.island.seedInfo {
 		g.drawSeedPanel(dst, p)
@@ -172,7 +218,7 @@ func (g *Game) islandInput() {
 		step = 1
 	}
 	if step != 0 {
-		ui.focus = (ui.focus + len(g.atlas.terrain.Places) + step) % len(g.atlas.terrain.Places)
+		ui.focus = robinson.LavaBarrens - ui.focus
 	}
 	activate := padActivate || inpututil.IsKeyJustPressed(ebiten.KeyEnter) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter) || inpututil.IsKeyJustPressed(ebiten.KeySpace)
 	x, y := ebiten.CursorPosition()
@@ -198,14 +244,16 @@ func (g *Game) islandInput() {
 		case image.Pt(x, y).In(image.Rect(g.width-106, g.height-51, g.width-5, g.height-7)):
 			activate = true
 		default:
-			hx, hy := g.islandPoint(robinson.PirateBase)
-			if float64(y) < hy-6 && image.Pt(x, y).In(image.Rect(int(hx)-14, int(hy)-26, int(hx)+14, int(hy)-6)) {
-				g.islandChoose(robinson.PirateBase)
+			if image.Pt(x, y).In(g.chartLabel(robinson.PirateBase)) {
 				return
 			}
 			best := 22.
 			target := -1
-			for i := range g.atlas.terrain.Places {
+			for _, i := range [...]int{0, robinson.LavaBarrens} {
+				if image.Pt(x, y).In(g.chartLabel(i)) {
+					g.islandChoose(i)
+					return
+				}
 				px, py := g.islandPoint(i)
 				d := math.Hypot(px-float64(x), py-float64(y))
 				if d < best {
