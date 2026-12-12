@@ -147,4 +147,4 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 
 - [x] Browse crafting recipes in inventory-sized slots. [robinson/plans/past/recipe-grid.md](plans/past/recipe-grid.md)
 
-- [ ] Frame the landing with lava cliffs. [robinson/plans/current/lava-cove.md](plans/current/lava-cove.md)
+- [x] Frame the landing with lava cliffs. [robinson/plans/past/lava-cove.md](plans/past/lava-cove.md)
