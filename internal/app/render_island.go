@@ -45,9 +45,18 @@ func islandControl(dst *ebiten.Image, b image.Rectangle, s string, p palette) {
 	rect(dst, float64(b.Min.X), float64(b.Min.Y), float64(b.Dx()), float64(b.Dy()), p.edge)
 	centered(dst, s, float64(b.Min.X+b.Max.X)/2, float64(b.Min.Y+b.Max.Y)/2, p.ink)
 }
+
+// Keep the nameplates entirely outside the square of generated terrain.
+func (g *Game) sideLabels() bool { return g.width >= g.height+110 }
+
 func (g *Game) islandChart() (x, y, size float64) {
-	size = float64(min(g.width, max(1, g.height-96)))
-	return (float64(g.width) - size) / 2, (float64(g.height-96)-size)/2 + 36, size
+	top, bottom, margin := 36+78, 60+46, 0
+	if g.sideLabels() {
+		// Leave room for the landing banner above the northern coast.
+		top, bottom, margin = 36+max(0, 70-(g.height-96)/10), 60, 146
+	}
+	size = float64(max(1, min(g.width-2*margin, g.height-top-bottom)))
+	return (float64(g.width) - size) / 2, (float64(g.height-top-bottom)-size)/2 + float64(top), size
 }
 func (g *Game) islandPoint(i int) (float64, float64) {
 	x, y, size := g.islandChart()
@@ -55,30 +64,36 @@ func (g *Game) islandPoint(i int) (float64, float64) {
 	return x + float64(n.X)*size/robinson.IslandSize, y + float64(n.Y)*size/robinson.IslandSize
 }
 
-// Keep the landing label on the opposite side from the Barrens and
-// reserve the lower coast for the pirate landmark.
 func (g *Game) chartLabel(id int) image.Rectangle {
-	x, y := g.islandPoint(id)
-	_, _, size := g.islandChart()
+	px, py := g.islandPoint(id)
+	x, y, size := g.islandChart()
 	w := labelWidth(g.atlas.terrain.Places[id].Name) + 22
 	left := g.atlas.terrain.Places[robinson.LavaBarrens].X < g.atlas.terrain.Places[0].X
-	gap := max(26, min(86, int(size*.1)))
-	switch id {
-	case 0:
+	if id == 0 {
 		left = !left
-		y += float64(gap) / 2
-	case robinson.LavaBarrens:
-		y += float64(gap)
-	case robinson.PirateBase:
-		left = x > float64(g.width)/2
-		y += float64(gap) / 2
 	}
-	l := int(x) + gap
-	if left {
-		l = int(x) - gap - w
+	var l, top int
+	if g.sideLabels() {
+		if id == robinson.PirateBase {
+			left = px < float64(g.width)/2
+		}
+		gap := min(44, int(x)-w-6)
+		l = int(x+size) + gap
+		if left {
+			l = int(x) - gap - w
+		}
+		top = int(py) - 15
+	} else {
+		l = int(x+size*.82) - w/2
+		if left {
+			l = int(x+size*.18) - w/2
+		}
+		top = int(y) - 76
+		if id == robinson.PirateBase {
+			l, top = int(px)-w/2, int(y+size)+8
+		}
 	}
-	l = max(4, min(g.width-w-4, l))
-	top := max(38, min(g.height-92, int(y)-15))
+	l = max(6, min(g.width-w-6, l))
 	return image.Rect(l, top, l+w, top+30)
 }
 
@@ -87,7 +102,7 @@ func (g *Game) drawChartLabel(dst *ebiten.Image, id int) {
 	px, py := g.islandPoint(id)
 	x, y := float64(r.Min.X), float64(r.Min.Y)
 	w, h := float64(r.Dx()), float64(r.Dy())
-	anchor := min(x+w-10, max(x+10, px))
+	anchor := x + w/2
 	ink, paper := rgb(0x312537), rgb(0xffe9ba)
 	if id == g.island.focus {
 		paper = rgb(0xffcb72)
@@ -131,7 +146,11 @@ func (g *Game) drawIsland(dst *ebiten.Image, p palette) {
 	view.ChartMark(dst, true, hx-16, hy-31, 32)
 	view.MapCastaway(dst, px, py-8, 38, g.shoreStyle())
 	if c.IslandAt == 0 && !c.LeftLanding && len(g.island.route) == 0 {
-		view.ChartMark(dst, false, max(1, min(float64(g.width)-123, px-10)), max(36., py-64), 122)
+		bannerX := px - 10
+		if !g.sideLabels() && g.chartLabel(0).Min.X > int(px) {
+			bannerX = px - 110
+		}
+		view.ChartMark(dst, false, max(1, min(float64(g.width)-123, bannerX)), max(36., py-64), 122)
 	}
 	islandControl(dst, image.Rect(44, 3, 98, 35), "Back", p)
 	if c.Journeyed {

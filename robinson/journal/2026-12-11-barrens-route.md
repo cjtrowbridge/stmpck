@@ -6,3 +6,7 @@ The Go race suite passed. The direct trail test checks both directions, dry grou
 
 The build driver regenerated 22 games and 110 images. Only manifest metadata changed. Reviewed Robinson’s wireframe, still and animated landing previews across styles and loop endpoints. Preview tests passed and the driver verified Linux, WebAssembly and Android.
 Gallery checks passed for intensity, still and animated playback, scrolling, settings, game entry and return, and save isolation.
+
+[Build 126](https://github.com/cjtrowbridge/stmpck/commit/d32bd5fada079957c7cee63633e1f95b2ca1c50d) introduced the route. The follow-up moves every label into open water. Wide views use horizontal leaders to the sides. Portrait views put two names above the island and the pirate name below it. A layout regression check covers both flow orientations across nine viewport sizes, including 320 × 480. It checks that each nameplate clears the terrain, other names and controls.
+
+For build 127, repeated the browser travel checks on both seeds and reviewed the leader lines in portrait, wide and short windows. The race suite, regenerated preview review and asset tests, gallery intensity and navigation checks, and Linux, WebAssembly and Android verification passed. The preview PNGs remained identical.
