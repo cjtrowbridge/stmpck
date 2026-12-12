@@ -42,6 +42,8 @@ func (s *Island) PaintFormation(im *image.RGBA, frame, style int) {
 			water := z <= 0 || c.lake && flood > 0 && z < level
 			var col pigment
 			switch {
+			case c.lava && t >= 2 && t < 3 && c.bed > 0 && math.Hypot(float64(x-center), float64(y-center)) < 24+82*(t-2):
+				col = mix(pigment{223, 65, 20}, pigment{255, 202, 75}, float64(hash%15)/15)
 			case water:
 				depth := -z
 				if z > 0 {
@@ -54,6 +56,10 @@ func (s *Island) PaintFormation(im *image.RGBA, frame, style int) {
 				if int(depth*1.8)%9 == 0 {
 					col = mix(col, pigment{117, 175, 168}, .12)
 				}
+			case c.lava && t >= 3:
+				col = mix(pigment{42, 44, 53}, pigment{104, 103, 110}, float64(hash%16)/18)
+			case c.sand && t >= 3 && !(c.river && t >= 7):
+				col = pigment{246, 215, 153}
 			case c.trailAge > 0 && frame >= 7*FormationFrames+int(c.trailAge):
 				col = pigment{189, 164, 113}
 			case c.river && t >= 7 && math.Hypot(float64(x-center), float64(y-center)) < 22+72*erode:
@@ -64,11 +70,6 @@ func (s *Island) PaintFormation(im *image.RGBA, frame, style int) {
 				quartz := noise(s.Seed+15, float64(x)/3, float64(y)/4)
 				col = mix(pigment{87, 84, 91}, pigment{167, 157, 141}, .5+quartz)
 
-			case c.lava && t >= 2:
-				col = mix(pigment{91, 73, 65}, pigment{148, 103, 73}, float64(hash%8)/14)
-				if t < 3.3 && math.Hypot(float64(x-center), float64(y-center)) < 30+75*(t-2) {
-					col = mix(col, pigment{255, 116, 42}, max(0, 1-math.Abs(t-2.65)*1.5))
-				}
 			case c.old && t >= 6:
 				col = pigment{185, 158, 107}
 			default:

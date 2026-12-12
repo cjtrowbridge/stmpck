@@ -80,12 +80,12 @@ func (s *Island) addLandmarks(rng *rand.Rand) {
 			continue
 		}
 		near := s.nearbyStop(bank)
-		if near > 0 {
+		if near > 0 && !s.cells[ix(s.Places[near].Point)].pond {
 			s.Places[near].Name = "Creek pond"
 			continue
 		}
 		trail := s.nearestTrail(bank)
-		if distance(trail, bank) < 6 {
+		if distance(trail, bank) < 6 && !s.cells[ix(trail)].pond {
 			s.stopAt(trail, "Creek pond")
 			continue
 		}

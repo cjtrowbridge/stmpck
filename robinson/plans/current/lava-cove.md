@@ -1,0 +1,3 @@
+# Frame the landing with lava cliffs
+
+The [shore landing](../../ROADMAP.md#real-time-beach-landing) requirement “Frame the landing with lava cliffs” makes the chart readable at different scales and matches the beach between two volcanic headlands. Generate two separate flows from the rim through the eruption and final chart. Spread a seed-selected flow across about 18% of dry land for the Lava Barrens. Shape creek ponds along the sloping caldera contours. Require a lake outlet between the two ridges and a walkable stream on the beach. Preserve saved stop IDs and the inland forest. Check the chart and both cliff edges in play, review previews and verify publication. [Evidence](../../journal/2026-12-11-lava-cove.md).

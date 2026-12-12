@@ -15,7 +15,7 @@ func (s *Island) makeTrails(beds [][]image.Point, rng *rand.Rand) {
 	// Reserve two stops for the distributaries which enclosed the lava delta.
 	var stations [][]int
 	next := 0
-	names := [...]string{"Lava Barrens", "Cinder Brook", "Crater Rim", "Rainwood", "Heron Marsh", "The Narrows", "Cloud Forest", "Fern Hollow", "Copper Bluffs", "Palm Strand", "West Levee", "East Levee"}
+	names := [...]string{"Shipwreck Beach", "Cinder Brook", "Crater Rim", "Rainwood", "Heron Marsh", "The Narrows", "Cloud Forest", "Fern Hollow", "Copper Bluffs", "Palm Strand", "Lava Barrens", "East Levee"}
 	for b, course := range beds {
 		first, last := 0, len(course)-1
 		for first < last && !s.dry(course[first]) {
@@ -39,26 +39,7 @@ func (s *Island) makeTrails(beds [][]image.Point, rng *rand.Rand) {
 		for j := 0; j < n; j++ {
 			at := last - (last-first)*j/(n-1)
 			p := course[at]
-			if next == 0 {
-				// Place camp on the lava delta itself, one dry tile in from tidewater.
-				best := math.Inf(1)
-				for y := 1; y < center; y++ {
-					for x := 1; x < IslandSize-1; x++ {
-						q := image.Pt(x, y)
-						c := s.cells[ix(q)]
-						if c.mainland && c.lava && c.bed < 2.5 {
-							score := distance(q, p)
-							if score < best {
-								best = score
-								s.Places[0] = IslandPlace{names[0], q}
-							}
-						}
-					}
-				}
-				if best == math.Inf(1) {
-					s.Places[0] = IslandPlace{names[0], p}
-				}
-			} else {
+			if next != 0 {
 				s.Places[next] = IslandPlace{names[next], p}
 			}
 			if j > 0 {
@@ -80,8 +61,24 @@ func (s *Island) makeTrails(beds [][]image.Point, rng *rand.Rand) {
 	}
 	// Two abandoned banks split at the lava landing and rejoin its old creek.
 	start, end := s.Places[0].Point, s.Places[1].Point
-	for n, sign := range []int{-1, 1} {
+	side := s.barrensSide()
+	if side > 0 {
+		names[11] = "West Levee"
+	}
+	for n, sign := range []int{side, -side} {
 		p := image.Pt((start.X+end.X)/2+sign*6, (start.Y+end.Y)/2)
+		if n == 0 {
+			best := math.Inf(1)
+			for i, c := range s.cells {
+				q := image.Pt(i%IslandSize, i/IslandSize)
+				if !c.mainland || !c.lava || sign*(q.X-start.X) <= 7 {
+					continue
+				}
+				if score := distance(q, image.Pt(start.X+sign*25, start.Y+17)); score < best {
+					best, p = score, q
+				}
+			}
+		}
 		for !s.dry(p) {
 			p.Y++
 			if p.Y >= center {

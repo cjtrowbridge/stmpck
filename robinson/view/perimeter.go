@@ -108,7 +108,11 @@ func drawPerimeter(dst *ebiten.Image, c *robinson.Camp, x, y, cell float64, left
 			}
 			land.Close()
 			var op vector.DrawPathOptions
-			op.ColorScale.ScaleWithColor(forest)
+			basalt := rgb(0x393b45)
+			if style == 0 {
+				basalt = panel
+			}
+			op.ColorScale.ScaleWithColor(basalt)
 			vector.FillPath(dst, &land, nil, &op)
 			dst.DrawTriangles(verts[:], []uint16{0, 1, 2, 1, 3, 2}, im, &ebiten.DrawTrianglesOptions{Filter: ebiten.FilterLinear})
 		}
@@ -137,7 +141,11 @@ func drawPerimeter(dst *ebiten.Image, c *robinson.Camp, x, y, cell float64, left
 				sx += width
 				width = -width
 			}
-			Entity(dst, "shore-canopy", sx, sy, width, height, style)
+			art := "shore-canopy"
+			if row < robinson.BeachRows {
+				art = "lava-block"
+			}
+			Entity(dst, art, sx, sy, width, height, style)
 		}
 	}
 }

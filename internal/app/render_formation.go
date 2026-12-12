@@ -25,7 +25,7 @@ func (g *Game) prepareAtlas() {
 		if a.texture != nil {
 			a.texture.Deallocate()
 		}
-		*a = islandAtlas{terrain: robinson.GenerateIsland(seed), pixels: image.NewRGBA(image.Rect(0, 0, robinson.IslandSize, robinson.IslandSize)), texture: ebiten.NewImage(robinson.IslandSize, robinson.IslandSize), frame: -1}
+		*a = islandAtlas{terrain: robinson.GenerateIsland(seed), pixels: image.NewRGBA(image.Rect(0, 0, robinson.IslandSize, robinson.IslandSize)), frame: -1}
 		if g.games.Robinson.IslandAt >= len(a.terrain.Places) {
 			g.games.Robinson.IslandAt = 0
 			g.island.focus = 0
@@ -35,13 +35,29 @@ func (g *Game) prepareAtlas() {
 func (g *Game) drawRelief(dst *ebiten.Image, x, y, size float64, frame int) {
 	a := &g.atlas
 	style := g.shoreStyle()
+	side := robinson.IslandSize
+	if frame >= robinson.FinalIslandFrame-1 {
+		side = max(side, min(1536, int(size)))
+	}
+	if a.texture == nil || a.texture.Bounds().Dx() != side {
+		if a.texture != nil {
+			a.texture.Deallocate()
+		}
+		a.texture = ebiten.NewImage(side, side)
+		a.frame = -1
+	}
 	if a.frame != frame || a.style != style {
 		a.terrain.PaintFormation(a.pixels, frame, style)
-		a.texture.WritePixels(a.pixels.Pix)
+		pixels := a.pixels
+		if side > robinson.IslandSize {
+			pixels = image.NewRGBA(image.Rect(0, 0, side, side))
+			a.terrain.PaintChart(pixels, a.pixels, style)
+		}
+		a.texture.WritePixels(pixels.Pix)
 		a.frame, a.style = frame, style
 	}
 	var op ebiten.DrawImageOptions
-	op.GeoM.Scale(size/robinson.IslandSize, size/robinson.IslandSize)
+	op.GeoM.Scale(size/float64(side), size/float64(side))
 	op.GeoM.Translate(x, y)
 	op.Filter = ebiten.FilterLinear
 	dst.DrawImage(a.texture, &op)

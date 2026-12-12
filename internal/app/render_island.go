@@ -82,10 +82,10 @@ func (g *Game) drawIsland(dst *ebiten.Image, p palette) {
 		px, py = x+wx*size/robinson.IslandSize, y+wy*size/robinson.IslandSize
 	}
 	hx, hy := g.islandPoint(robinson.PirateBase)
-	view.ChartMark(dst, true, hx-14, hy-26, 28)
-	view.MapCastaway(dst, px, py-5, 32, g.shoreStyle())
+	view.ChartMark(dst, true, hx-16, hy-31, 32)
+	view.MapCastaway(dst, px, py-8, 38, g.shoreStyle())
 	if c.IslandAt == 0 && !c.LeftLanding && len(g.island.route) == 0 {
-		view.ChartMark(dst, false, max(1, min(float64(g.width)-123, px-10)), py-48, 122)
+		view.ChartMark(dst, false, max(1, min(float64(g.width)-123, px-10)), max(33., py-60), 122)
 	}
 	islandControl(dst, image.Rect(44, 3, 98, 35), "Back", p)
 	if c.Journeyed {
@@ -231,7 +231,7 @@ func (g *Game) islandInput() {
 // curves once at chart resolution, then reuse them during travel.
 func (g *Game) drawChartTracks(dst *ebiten.Image, x, y, size float64) {
 	a := &g.atlas
-	side := min(1024, int(size))
+	side := min(1536, int(size))
 	if a.tracks == nil || a.tracks.Bounds().Dx() != side {
 		if a.tracks != nil {
 			a.tracks.Deallocate()

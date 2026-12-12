@@ -3,6 +3,7 @@
 package robinson
 
 import (
+	"container/heap"
 	"image"
 	"math"
 	"math/rand/v2"
@@ -16,6 +17,7 @@ type islandCell struct {
 	trailAge                     uint8
 	cone, bed, cut               float32
 	lava, river, old, pond, lake bool
+	sand                         bool
 	basin, mainland, crag        bool
 	climate                      float32
 	growth                       uint16
@@ -56,7 +58,15 @@ func GenerateIsland(seed uint32) *Island {
 	rng := rand.New(rand.NewPCG(uint64(seed), 73463))
 	phase := rng.Float64() * 2 * math.Pi
 	ridgePhase := float64(shoreHash(seed^512)) / 4294967295 * 2 * math.Pi
+	// Separate vents on the northern rim feed opposite sides of the inlet.
+	landing := image.Pt(center+int(6*math.Sin(phase)), 24+int(5*math.Sin(ridgePhase)))
+	s.Places[0] = IslandPlace{"Shipwreck Beach", landing}
 	for y := 0; y < IslandSize; y++ {
+		v := float64(y - landing.Y)
+		progress := min(1., max(0., v/float64(center-28-landing.Y)))
+		middle := float64(landing.X) + progress*float64(center-landing.X)
+		west := middle - 10 - progress*(3+2.6*math.Sin(v/6+phase))
+		east := middle + 10 + progress*(2+3*math.Sin(v/7+ridgePhase))
 		for x := 0; x < IslandSize; x++ {
 			dx, dy := float64(x-center), float64(y-center)
 			a, r := math.Atan2(dy, dx), math.Hypot(dx, dy)
@@ -68,15 +78,41 @@ func GenerateIsland(seed uint32) *Island {
 			flanks := min(1., r/30) * min(1., max(0., (radius-r)/17))
 			relief := flanks * (4*math.Sin(6*a+r*.048+phase) + 7*n + 2*fine)
 			bed := cone + relief - 35*math.Pow(max(0., 1-math.Pow(r/rim, 2.6)), 1.3)
-			// A sinuous lava tongue builds up the original landing and levees.
-			axis := -math.Pi/2 + .18*math.Sin(r/14+phase)
-			across := math.Abs(math.Remainder(a-axis, 2*math.Pi)) * r
-			width := 3 + r*.079 + 1.6*n
-			lava := r > rim-3 && across < width
+			// Each flow builds its own ridge and a short rocky point in the surf.
+			bank := min(math.Abs(float64(x)-west), math.Abs(float64(x)-east))
+			width := 3.6 - 1.3*progress + fine*1.5
+			lava := dy < 0 && v >= -10 && r >= rim-2 && bank < width
 			if lava {
-				bed += min(1., max(0., (width-across)*.8)) * (2 + 3*math.Exp(-math.Pow((across-width*.78)/2, 2)))
+				bed += 2 + 3*(1-bank/width)
 			}
-			s.cells[y*IslandSize+x] = islandCell{cone: float32(cone), bed: float32(bed), lava: lava, basin: r < rim, climate: float32(.5 + .24*math.Sin(a+ridgePhase)*min(1., r/40) + .47*n + .16*fine)}
+			u := math.Abs(float64(x - landing.X))
+			shore := -2 - .035*u*u + fine
+			sand := u < 8 && v >= shore && v < 6+2*fine && !lava
+			if u < 25 && v < 17 {
+				blend := min(1., (25-u)/10, (17-v)/9, (v+20)/10)
+				blend = max(0., blend)
+				blend = blend * blend * (3 - 2*blend)
+				elevation := (v - shore) * .56
+				if u > 8 {
+					elevation = (v + 4 + 4*n + .14*(u-8)) * .56
+				}
+				if lava {
+					tip := -9 + bank*bank*.48 + fine
+					if float64(x) > middle {
+						tip += 1.7
+					}
+					elevation = min(8., (v-tip)*1.35)
+				}
+				bed += blend * (elevation - bed)
+				if v < -10 {
+					bed = min(bed, (v+9)*.55)
+				}
+			}
+			// The solidified ridge remains above sea level across low saddles.
+			if lava && v >= 0 {
+				bed = max(bed, 1.5+2*(1-bank/width))
+			}
+			s.cells[y*IslandSize+x] = islandCell{cone: float32(cone), bed: float32(bed), lava: lava, sand: sand, basin: r < rim, climate: float32(.5 + .24*math.Sin(a+ridgePhase)*min(1., r/40) + .47*n + .16*fine)}
 		}
 	}
 	s.Outlets = 3
@@ -96,7 +132,7 @@ func GenerateIsland(seed uint32) *Island {
 			angle += (rng.Float64() - .5) * .45
 		}
 		// The lowest pass through this rim sector spills first. Keep the
-		// northern spill beside the lava tongue so the landing stays rocky.
+		// northern spill between the lava ridges so the landing stays rocky.
 		best, pass := math.Inf(1), angle
 		for j := -12; j <= 12; j++ {
 			a := angle + float64(j)*.019
@@ -110,6 +146,9 @@ func GenerateIsland(seed uint32) *Island {
 		}
 		saddles = append(saddles, best)
 		old, wet := s.drainage(pass, rng)
+		if branch == 0 {
+			wet = s.beachOutlet()
+		}
 		beds = append(beds, old)
 		for _, p := range old {
 			s.cells[ix(p)].old = true
@@ -143,8 +182,9 @@ func GenerateIsland(seed uint32) *Island {
 			}
 		}
 	}
-	s.colonize()
 	s.markMainland()
+	s.spreadBarrens()
+	s.colonize()
 	s.makeTrails(beds, rng)
 	s.addLandmarks(rng)
 	return s
@@ -189,24 +229,39 @@ func (s *Island) drainage(a float64, rng *rand.Rand) (old, wet []image.Point) {
 var fourNeighbors = [...]image.Point{{X: 1}, {X: -1}, {Y: 1}, {Y: -1}}
 
 func (s *Island) fillPond(p image.Point, rng *rand.Rand) {
-	s.ponds = append(s.ponds, p)
-	radius := 2.5 + 2*rng.Float64()
-	spill := math.Inf(1)
-	for i := 0; i < 32; i++ {
-		a := float64(i) * math.Pi / 16
-		q := p.Add(image.Pt(int(math.Round(radius*math.Cos(a))), int(math.Round(radius*math.Sin(a)))))
-		spill = min(spill, s.bed(q))
+	// Follow a short arc of the local contour. On sloping ground the
+	// channel bends outward around higher ground and inward through hollows.
+	dx, dy := float64(p.X-center), float64(p.Y-center)
+	radius := math.Hypot(dx, dy)
+	length := 7 + 4*rng.Float64()
+	level := s.bed(p)
+	if level <= 0 || s.cells[ix(p)].lava {
+		return
 	}
-	for y := -5; y <= 5; y++ {
-		for x := -5; x <= 5; x++ {
+	s.ponds = append(s.ponds, p)
+	for y := -12; y <= 12; y++ {
+		for x := -12; x <= 12; x++ {
 			q := p.Add(image.Pt(x, y))
-			d := math.Hypot(float64(x), float64(y)) / radius
-			if d >= 1 {
+			if !q.In(image.Rect(1, 1, IslandSize-1, IslandSize-1)) {
 				continue
 			}
 			c := &s.cells[ix(q)]
-			c.bed -= float32(4 * (1 - d*d))
-			c.pond = s.bed(q) < spill
+			if c.bed <= 0 || c.lava || c.sand {
+				continue
+			}
+			u, v := dx+float64(x), dy+float64(y)
+			along := radius * math.Atan2(dx*v-dy*u, dx*u+dy*v) / length
+			if math.Abs(along) >= 1 {
+				continue
+			}
+			radial := math.Hypot(u, v) - radius
+			offset := max(-1.8, min(1.8, (s.bed(q)-level+.55*radial)*.52))
+			width := (2.25 + .85*noise(s.Seed, u/3, v/3)) * math.Sqrt(1-along*along)
+			depth := width - math.Abs(radial-offset)
+			if depth > 0 {
+				c.bed = max(.1, c.bed-float32(depth))
+				c.pond = true
+			}
 		}
 	}
 }
@@ -335,4 +390,85 @@ func (s *Island) markMainland() {
 			}
 		}
 	}
+}
+
+// A separate seed bit keeps the side stable as other generation steps evolve.
+func (s *Island) barrensSide() int {
+	if shoreHash(s.Seed^0x4f1a)&4 == 0 {
+		return -1
+	}
+	return 1
+}
+
+// Spread from the selected ridge only. Favour low ground and allow the
+// flow to fan out as it descends, keeping the rim vent narrow.
+func (s *Island) spreadBarrens() {
+	landing := s.Places[0].Point
+	side := s.barrensSide()
+	land, covered := 0, 0
+	seen := make([]bool, len(s.cells))
+	var front frontier
+	for i, c := range s.cells {
+		if !c.mainland {
+			continue
+		}
+		land++
+		p := image.Pt(i%IslandSize, i/IslandSize)
+		if c.lava && side*(p.X-center) > 0 {
+			covered++
+			seen[i] = true
+			front = append(front, trailStep{p, 0})
+		}
+	}
+	for len(front) > 0 && covered < land*18/100 {
+		p := heap.Pop(&front).(trailStep).p
+		c := &s.cells[ix(p)]
+		if !c.lava {
+			c.lava = true
+			covered++
+		}
+		for _, d := range fourNeighbors {
+			q := p.Add(d)
+			if !q.In(image.Rect(1, 1, IslandSize-1, IslandSize-1)) || side*(q.X-center) <= 6 || side*(q.X-landing.X) <= 6 {
+				continue
+			}
+			i := ix(q)
+			cell := s.cells[i]
+			if seen[i] || !cell.mainland || cell.basin || cell.pond || cell.sand || cell.lava {
+				continue
+			}
+			seen[i] = true
+			dx, dy := float64(side*(q.X-center)), float64(center-q.Y)
+			distance := math.Hypot(dx, dy)
+			score := math.Atan2(dx, dy) + .018*float64(cell.bed) + .12*noise(s.Seed, dx/8, dy/8) + max(0., 42-distance)*.12
+			heap.Push(&front, trailStep{q, score})
+		}
+	}
+}
+
+// StreamX is the centerline in beach tile coordinates, from surf to forest.
+func StreamX(seed uint32, row float64) float64 {
+	phase := float64(shoreHash(seed^381)%628) / 100
+	return 10.5 + 1.7*math.Sin(row*.34+phase) + .65*math.Sin(row*.72-phase)
+}
+
+// Keep the mandatory spill in the valley between the two vents and
+// project its last reach onto the same side of the playable beach.
+func (s *Island) beachOutlet() []image.Point {
+	landing := s.Places[0].Point
+	var line []image.Point
+	for y := center - 19; y > 0; y-- {
+		v := float64(y - landing.Y)
+		t := min(1., max(0., v/float64(center-28-landing.Y)))
+		middle := float64(landing.X) + t*float64(center-landing.X)
+		bend := 2.9*math.Sin(v*.29+float64(s.Seed%17)) + .8*math.Sin(v*.72)
+		mouth := (StreamX(s.Seed, (v+2)*3) - BeachWidth*.5) * .28
+		bend += (mouth - bend) * min(1., max(0., (15-v)/8))
+		p := image.Pt(int(math.Round(middle+bend)), y)
+		line = appendPoint(line, p)
+		if v < 0 && s.bed(p) <= 0 {
+			break
+		}
+	}
+	return line
 }

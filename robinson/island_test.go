@@ -66,8 +66,12 @@ func TestCalderaDrainageAndTrailGeometry(t *testing.T) {
 		if s.Outlets < 2 || s.Outlets > 4 || s.lowLake >= s.fullLake {
 			t.Fatal(seed, "outlets or lake level")
 		}
-		if !s.cells[ix(s.Places[0].Point)].lava {
-			t.Fatal(seed, "landing outside barrens")
+		landing := s.Places[0].Point
+		if !s.cells[ix(landing)].sand || !s.dry(landing) {
+			t.Fatal(seed, "missing beach")
+		}
+		if !s.cells[ix(s.Places[10].Point)].lava {
+			t.Fatal(seed, "barrens stop outside flow")
 		}
 		for _, e := range s.Trails {
 			if len(e.Points) < 2 || e.Points[0] != s.Places[e.From].Point || e.Points[len(e.Points)-1] != s.Places[e.To].Point {

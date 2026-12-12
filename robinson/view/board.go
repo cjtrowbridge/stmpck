@@ -20,6 +20,7 @@ func DrawWindow(dst *ebiten.Image, c *robinson.Camp, x, y, w float64, left, firs
 	if c.Beach() {
 		dst = dst.SubImage(image.Rect(int(x), int(y), int(math.Ceil(x+w)), int(math.Ceil(y+float64(rows)*cell)))).(*ebiten.Image)
 		beachGround(dst, c, x, y, cell, left, first, cols, rows, style, animate, panel, edge)
+		beachStream(dst, c, x, y, cell, left, first, cols, rows, style, animate, panel, edge)
 		driftwood(dst, c, x, y, cell, left, first, cols, rows, style, animate)
 	}
 	for row := first; row < first+rows; row++ {
@@ -203,5 +204,60 @@ func beachGround(dst *ebiten.Image, c *robinson.Camp, x, y, cell float64, left, 
 			op.ColorScale.ScaleWithColor(b.ink)
 			vector.FillPath(dst, &path, nil, &op)
 		}
+	}
+}
+
+// A shallow ford is part of the ground. It follows the tide and leaves
+// movement, collecting and saved structures on the same walkable tiles.
+func beachStream(dst *ebiten.Image, c *robinson.Camp, x, y, cell float64, left, first, cols, rows, style int, animate bool, panel, edge color.RGBA) {
+	if left > 14 || left+cols < 7 {
+		return
+	}
+	seed := c.IslandSeed()
+	mouth := c.Waterline(robinson.StreamX(seed, 2), animate)
+	start := max(mouth-.31, float64(first)-1)
+	end := min(float64(robinson.BeachRows), float64(first+rows+1))
+	if start >= end {
+		return
+	}
+	var path vector.Path
+	point := func(row float64) (float32, float32) {
+		return float32(x + (robinson.StreamX(seed, row)-float64(left))*cell), float32(y + (row-float64(first))*cell)
+	}
+	path.MoveTo(point(start))
+	for r := start + .25; r < end; r += .25 {
+		path.LineTo(point(r))
+	}
+	path.LineTo(point(end))
+	bands := []struct {
+		width float64
+		ink   color.RGBA
+	}{{1.35, rgb(0xc9aa79)}, {1.13, rgb(0xf3e1b6)}, {1.02, rgb(0x81c6b7)}, {.69, rgb(0x4fa5a5)}}
+	if style == 0 {
+		bands = bands[:2]
+		bands[0].ink = edge
+		bands[1].ink = panel
+	}
+	for _, b := range bands {
+		var op vector.DrawPathOptions
+		op.AntiAlias = true
+		op.ColorScale.ScaleWithColor(b.ink)
+		vector.StrokePath(dst, &path, &vector.StrokeOptions{Width: float32(cell * b.width), LineJoin: vector.LineJoinRound}, &op)
+	}
+	if style == 0 {
+		return
+	}
+	phase := 0.
+	if animate {
+		phase = float64(c.Turn%2*60+c.Frame) / 120
+	}
+	for n := 0; n < robinson.BeachRows; n++ {
+		r := float64(n) + 1 - phase
+		if r < start || r > end {
+			continue
+		}
+		px, py := point(r)
+		px += float32(cell * .19 * math.Sin(float64(n)*4))
+		vector.StrokeLine(dst, px-float32(cell*.08), py, px+float32(cell*.08), py-1, 1, rgb(0xc5efe0), true)
 	}
 }

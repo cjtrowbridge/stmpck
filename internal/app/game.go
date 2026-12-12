@@ -856,6 +856,8 @@ func (g *Game) Layout(w, h int) (int, int) {
 		if w >= 1600 && h >= 900 {
 			scale = 2
 		}
+	} else if g.islandOpen() {
+		scale = math.Max(1, float64(w)/1600)
 	} else if g.wideSalvage {
 		scale = math.Min(scale, 1.5)
 	}
