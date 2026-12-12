@@ -10,3 +10,5 @@ Gallery checks passed for intensity, still and animated playback, scrolling, set
 [Build 126](https://github.com/cjtrowbridge/stmpck/commit/d32bd5fada079957c7cee63633e1f95b2ca1c50d) introduced the route. The follow-up moves every label into open water. Wide views use horizontal leaders to the sides. Portrait views put two names above the island and the pirate name below it. A layout regression check covers both flow orientations across nine viewport sizes, including 320 × 480. It checks that each nameplate clears the terrain, other names and controls.
 
 For build 127, repeated the browser travel checks on both seeds and reviewed the leader lines in portrait, wide and short windows. The race suite, regenerated preview review and asset tests, gallery intensity and navigation checks, and Linux, WebAssembly and Android verification passed. The preview PNGs remained identical.
+
+The publisher verified the public Linux, WebAssembly and Android files for build 127. [Release commit](https://github.com/cjtrowbridge/stmpck/commit/8d8bd27ee7cdd108fb96cb1f868944c24b811387)
