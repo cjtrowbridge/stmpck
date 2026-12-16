@@ -11,6 +11,8 @@ import (
 )
 
 type Collection struct {
+	Pachinko         Pachinko
+	Connect3         Connect3
 	Cottage          cottage.State
 	ArcBuildTab      int `json:",omitempty"`
 	ArcFactoryScroll int `json:",omitempty"`
@@ -47,6 +49,10 @@ type Collection struct {
 func NewCollection() Collection { return Collection{Version: 1} }
 func (c *Collection) New(id, option int, seed uint64) {
 	switch id {
+	case PachinkoID:
+		c.Pachinko = NewPachinko(option)
+	case Connect3ID:
+		c.Connect3 = NewConnect3(seed)
 	case MergeID:
 		c.Merge = NewMerge(option+4, seed)
 	case SnakeID:
@@ -153,6 +159,9 @@ func Decode(data []byte) (Collection, error) {
 }
 func (c *Collection) Validate() error {
 	bad := func() error { return errors.New("invalid game save") }
+	if c.Ready[PachinkoID] && !c.Pachinko.Valid() || c.Ready[Connect3ID] && !c.Connect3.Valid() {
+		return bad()
+	}
 	if c.Version != 1 || (c.Ready[CottageID] && !c.Cottage.Valid()) {
 		return bad()
 	}

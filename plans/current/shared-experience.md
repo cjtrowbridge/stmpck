@@ -25,3 +25,5 @@ The gallery is a three-column mosaic. Global ordering uses labeled, bundled plac
 ## Remaining work and closure — 2026-11-16
 
 Complete the unchecked shared-experience input and accessibility verification at the mapped roadmap entries. Close this coordinator when those entries are satisfied; completed menu implementation plans are archived independently.
+
+[Hold for right-click actions](long-press.md) begins with Robinson. Verify secondary actions and unchanged primary gestures before closing that requirement.

@@ -18,6 +18,25 @@ func (g *Game) expansionAction(slot int) bool {
 	if g.restartConfirm {
 		return false
 	}
+	if g.Selected == play.PachinkoID || g.Selected == play.Connect3ID {
+		if slot == 3 {
+			g.cues.enabled = !g.cues.enabled
+			if !g.cues.enabled {
+				g.cues.stop()
+			} else if !g.paused {
+				g.cues.play(selectIcon)
+			}
+			return true
+		}
+		if slot == 2 {
+			if g.Selected == play.Connect3ID {
+				g.icons = (g.icons + 1) % len(iconSets)
+			} else if !g.paused {
+				g.games.Pachinko.Drop()
+			}
+			return true
+		}
+	}
 	if g.Selected == play.RobinsonID && slot == 1 {
 		g.setup, g.resumeMenu = true, true
 		g.option = 0
@@ -176,6 +195,16 @@ func (g *Game) expansionDirection(d int) {
 		return
 	}
 	switch g.Selected {
+	case play.Connect3ID:
+		x, y := g.cursor%8, g.cursor/8
+		g.cursor = max(0, min(7, y+[4]int{0, -1, 0, 1}[d]))*8 + max(0, min(7, x+[4]int{-1, 0, 1, 0}[d]))
+	case play.PachinkoID:
+		p := &g.games.Pachinko
+		if d < 2 {
+			p.SetAim(p.Aim - 3)
+		} else {
+			p.SetAim(p.Aim + 3)
+		}
 	case play.DriftID:
 		if d == 0 {
 			g.games.Drift.Turn(-.12)
@@ -255,6 +284,10 @@ func (g *Game) expansionConfirm() {
 		return
 	}
 	switch g.Selected {
+	case play.Connect3ID:
+		g.connectInput(g.cursor, -1)
+	case play.PachinkoID:
+		g.games.Pachinko.Drop()
 	case play.DriftID:
 		g.games.Drift.Thrust = !g.games.Drift.Thrust
 	case play.StackID:
@@ -341,6 +374,12 @@ func (g *Game) expansionTap(x, y float64) bool {
 			return false
 		}
 		g.shoreTap(g.shoreTile(x, y), time.Now(), ctrlDown())
+	case play.Connect3ID:
+		g.cursor = int(v*8)*8 + int(u*8)
+		g.connectInput(g.cursor, -1)
+	case play.PachinkoID:
+		g.games.Pachinko.SetAim(u * 100)
+		g.games.Pachinko.Drop()
 	case play.DriftID:
 		g.games.Drift.Angle = math.Atan2(v-g.games.Drift.Y, u-g.games.Drift.X)
 	case play.StackID:
@@ -376,6 +415,11 @@ func (g *Game) expansionDrag(x, y float64) {
 	}
 	_, _, bw, _ := g.gameRect()
 	switch g.Selected {
+	case play.PachinkoID:
+		if g.startedOnBoard() {
+			bx, _, _, _ := g.gameRect()
+			g.games.Pachinko.SetAim((x - bx) * 100 / bw)
+		}
 	case play.DriftID:
 		dx, dy := x-g.lx, y-g.ly
 		if math.Hypot(dx, dy) > 1 {
@@ -400,6 +444,32 @@ func (g *Game) expansionSwipe(x, y float64) {
 	case play.ArcologyID:
 		g.arcTapTime = time.Time{}
 		return
+	case play.PachinkoID:
+		if g.startedOnBoard() {
+			bx, _, w, _ := g.gameRect()
+			g.games.Pachinko.SetAim((x - bx) * 100 / w)
+			g.games.Pachinko.Drop()
+		}
+	case play.Connect3ID:
+		if !g.startedOnBoard() {
+			return
+		}
+		bx, by, w, h := g.gameRect()
+		a := int((g.sy-by)*8/h)*8 + int((g.sx-bx)*8/w)
+		dx, dy := x-g.sx, y-g.sy
+		if math.Abs(dx) == math.Abs(dy) {
+			return
+		}
+		step := 1
+		if math.Abs(dy) > math.Abs(dx) {
+			step = 8
+			dx = dy
+		}
+		if dx < 0 {
+			step = -step
+		}
+		g.cursor = a
+		g.connectInput(a, a+step)
 	case play.DriftID:
 		g.games.Drift.Thrust = false
 	case play.ClusterID:
@@ -529,6 +599,10 @@ func (g *Game) updateExpansion() bool {
 		return g.arcFrames == 0
 	}
 	switch g.Selected {
+	case play.Connect3ID:
+		return g.tickConnect()
+	case play.PachinkoID:
+		return g.tickPachinko()
 	case play.DriftID:
 		d := &g.games.Drift
 		if d.Over || d.Cleared {
@@ -619,6 +693,17 @@ func (g *Game) expansionFooter(names []string) {
 		return
 	}
 	switch g.Selected {
+	case play.Connect3ID, play.PachinkoID:
+		names[2] = "Drop"
+		if g.Selected == play.Connect3ID {
+			names[2] = iconSets[g.icons]
+		} else if len(g.games.Pachinko.Balls) == g.games.Pachinko.Limit() {
+			names[2] = "Full"
+		}
+		names[3] = "Sound off"
+		if g.cues.enabled {
+			names[3] = "Sound on"
+		}
 	case play.DriftID:
 		if g.games.Drift.Cleared {
 			if g.games.Drift.Level < 3 {
@@ -669,6 +754,20 @@ func (g *Game) expansionStatus() string {
 		return fmt.Sprintf("Turn %d    Crab meat %d", c.Turn, c.Meat)
 	}
 	switch g.Selected {
+	case play.PachinkoID:
+		return play.Boards[g.games.Pachinko.Board]
+	case play.Connect3ID:
+		c := &g.games.Connect3
+		if c.Phase == play.Shuffling {
+			return "Shuffle"
+		}
+		if c.Phase == play.Returning {
+			return "Try another pair"
+		}
+		if c.Chain < 2 {
+			return fmt.Sprintf("%d cleared", c.Total)
+		}
+		return fmt.Sprintf("%d cleared   ×%d", c.Total, c.Chain)
 	case play.DriftID:
 		d := g.games.Drift
 		if d.Over {
@@ -726,4 +825,9 @@ func (g *Game) expansionStatus() string {
 		return fmt.Sprint(g.games.Shift.Moves)
 	}
 	return ""
+}
+
+func (g *Game) startedOnBoard() bool {
+	x, y, w, h := g.gameRect()
+	return g.sx >= x && g.sy >= y && g.sx < x+w && g.sy < y+h
 }

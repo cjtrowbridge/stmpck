@@ -331,7 +331,7 @@ func (g *Game) startArcClock() {
 	g.arcSpeedMenu = false
 }
 func (g *Game) catalogRail() bool {
-	return !g.setup && !g.bloomPicker && g.Selected >= 0 && g.Selected < play.RobinsonID && g.width >= 480 && g.width > g.height
+	return !g.setup && !g.bloomPicker && g.Selected >= 0 && (g.Selected < play.RobinsonID || g.Selected >= play.PachinkoID) && g.width >= 480 && g.width > g.height
 }
 func (g *Game) railLeft() int { return g.width - min(264, max(180, g.width/3)) }
 func (g *Game) railButton(slot int) image.Rectangle {
@@ -375,7 +375,7 @@ func (g *Game) gameRect() (x, y, w, h float64) {
 		h = math.Max(1, float64(g.height)-y-8)
 	}
 	switch g.Selected {
-	case play.MergeID, play.FlowID, play.CalibanID, play.BloomID, play.EchoID, play.PlanetsID, play.DriftID, play.DeductionID, play.ClusterID, play.WaveID, play.ShiftID:
+	case play.MergeID, play.FlowID, play.CalibanID, play.BloomID, play.EchoID, play.PlanetsID, play.DriftID, play.DeductionID, play.ClusterID, play.WaveID, play.ShiftID, play.Connect3ID:
 		w = math.Min(w, h)
 		h = w
 	case play.SnakeID:
@@ -384,6 +384,9 @@ func (g *Game) gameRect() (x, y, w, h float64) {
 	case play.LinearID:
 		h = math.Min(h, w*6/7)
 		w = h * 7 / 6
+	case play.PachinkoID:
+		h = math.Min(h, w*1.3)
+		w = h / 1.3
 	case play.StackID:
 		h = math.Min(h, w*2)
 		w = h / 2
@@ -621,6 +624,9 @@ func (g *Game) dropLinear(col int) {
 	}
 }
 func (g *Game) optionCount() int {
+	if !g.resumeMenu && g.Selected == play.PachinkoID {
+		return len(play.Boards)
+	}
 	if g.resumeMenu {
 		return 2
 	}
@@ -631,6 +637,26 @@ func (g *Game) optionCount() int {
 	return len(g.setupLabels())
 }
 func (g *Game) playTap(x, y float64) {
+	if g.setup && !g.resumeMenu && g.Selected == play.PachinkoID {
+		for i := range play.Boards {
+			bx, by, w, h := g.boardChoice(i)
+			if x >= bx && x < bx+w && y >= by && y < by+h {
+				g.option = i
+				g.startGame()
+				return
+			}
+		}
+		return
+	}
+	if g.Selected == play.Connect3ID && !g.setup && !g.restartConfirm {
+		for i := range iconSets {
+			a, b, w, h := g.iconChoice(i)
+			if x >= a && x < a+w && y >= b && y < b+h {
+				g.icons = i
+				return
+			}
+		}
+	}
 	if g.tapCottageTools(int(x), int(y)) {
 		return
 	}
@@ -933,7 +959,7 @@ func (g *Game) persistTick(changed bool) {
 			g.saveClock = 0
 			g.Flush()
 		}
-	} else if g.saveClock > 0 && (g.Selected >= play.FlowID && g.Selected <= play.ShiftID) {
+	} else if g.saveClock > 0 && (g.Selected >= play.FlowID && g.Selected <= play.ShiftID || g.Selected >= play.PachinkoID) {
 		// Persist the final changed tick once when these games become idle.
 		g.saveClock = 0
 		g.Flush()

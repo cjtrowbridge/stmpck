@@ -42,6 +42,14 @@ func (g *Game) renderGame(dst *ebiten.Image, c *play.Collection, id int, x, y, w
 	if w <= 0 || h <= 0 {
 		return
 	}
+	if id == play.PachinkoID {
+		g.drawPachinko(dst, &c.Pachinko, x, y, w, h, p, active)
+		return
+	}
+	if id == play.Connect3ID {
+		g.drawConnect(dst, &c.Connect3, x, y, w, p, active)
+		return
+	}
 	if id == play.CottageID {
 		g.drawCottage(dst, c.Cottage, x, y, w, h, active)
 		return
@@ -255,6 +263,10 @@ func (g *Game) setupLabels() []string {
 }
 
 func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
+	if g.setup && !g.resumeMenu && g.Selected == play.PachinkoID {
+		g.drawBoards(dst, p)
+		return
+	}
 	if g.choosingCharter() {
 		g.drawCharters(dst, p)
 		return
@@ -303,6 +315,9 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 		} else {
 			centered(dst, g.statusText(), detailX, detailY, p.ink)
 
+		}
+		if g.Selected == play.Connect3ID && !g.restartConfirm {
+			g.drawIconChoices(dst, p)
 		}
 		if g.Selected == play.DeductionID {
 			g.drawDeductionDigits(dst, p)

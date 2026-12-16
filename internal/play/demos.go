@@ -16,6 +16,7 @@ func NewDemonstrations() Collection {
 	// Begin the capture as the resident gets up to choose a book.
 	c.Cottage.Ritual = cottage.WalkEnd
 	c.Cottage.Reading = 1
+	c.Pachinko = NewPachinko(1)
 	c.Snake.Running = true
 	c.Bounce.Serve()
 	c.Bloom = BloomDemonstration(0)
@@ -32,6 +33,20 @@ func NewDemonstrations() Collection {
 	return c
 }
 func (c *Collection) Demonstrate(n int) {
+	if n%70 == 1 {
+		c.Pachinko.SetAim(float64(12 + n*13%76))
+		c.Pachinko.Drop()
+	}
+	c.Pachinko.Tick()
+	if c.Connect3.Phase == Ready3 && n%60 == 10 {
+		a, _, _ := c.Connect3.Move()
+		c.Connect3.Choose(a)
+	}
+	if n%60 == 24 && c.Connect3.Selected >= 0 {
+		_, b, _ := c.Connect3.Move()
+		c.Connect3.Choose(b)
+	}
+	c.Connect3.Tick()
 	c.Cottage.Tick()
 	if n == 360 {
 		c.Cottage.Act(1)

@@ -26,10 +26,12 @@ const (
 	SalvageID
 	ArcologyID
 	CottageID
+	PachinkoID
+	Connect3ID
 	Count
 )
 
-var IDs = [Count]string{"merge", "snake", "territory", "linear", "bounce", "flow", "caliban", "bloom", "echo", "brick", "planets", "drift", "stack", "deduction", "cluster", "wave", "crossing", "shift", "robinson", "salvagecorps", "arcology", "cozy-cottage"}
+var IDs = [Count]string{"merge", "snake", "territory", "linear", "bounce", "flow", "caliban", "bloom", "echo", "brick", "planets", "drift", "stack", "deduction", "cluster", "wave", "crossing", "shift", "robinson", "salvagecorps", "arcology", "cozy-cottage", "pachinko", "connect-3"}
 
 // RNG's serialized state makes undo and save/resume reproducible.
 type RNG uint64

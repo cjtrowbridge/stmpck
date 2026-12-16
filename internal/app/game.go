@@ -29,6 +29,8 @@ import (
 )
 
 type Game struct {
+	cues                                                            gameCues
+	icons                                                           int
 	radio                                                           radioUI
 	albumOpener                                                     func(string)
 	cottageMix                                                      cottageMixer
@@ -142,6 +144,9 @@ func (g *Game) Update() error {
 		g.pressed = false
 	}
 	suspended := g.pendingSuspend.Swap(false)
+	if suspended || g.away.Load() || !ebiten.IsFocused() || g.Settings || g.setup || g.paused || g.restartConfirm || (g.Selected != play.Connect3ID && g.Selected != play.PachinkoID) {
+		g.cues.stop()
+	}
 	if err := g.updateRadio(suspended); err != nil {
 		return err
 	}

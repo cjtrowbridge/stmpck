@@ -33,3 +33,9 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Catalog interaction and presentation refinements](catalog-refinements.md)
 
 - [Cozy Cottage refinements](../../cozy-cottage/plans/current/catalog-cozy-cottage.md)
+
+- [Hold for right-click actions](long-press.md) and [Robinson beach touch controls](../../robinson/plans/current/beach-touch.md)
+- [Shared audio output](shared-audio.md)
+- [Pachinko](pachinko.md) with [integration](pachinko-integration.md)
+- [Connect 3](connect-3.md) with [palettes](connect-3-palettes.md) and [sound and integration](connect-3-feedback.md)
+- [Machine Age](../../machine-age/ROADMAP.md) with [production](../../machine-age/plans/current/production.md), [units](../../machine-age/plans/current/units.md) and [research](../../machine-age/plans/current/research.md)

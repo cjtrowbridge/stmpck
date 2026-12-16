@@ -14,6 +14,8 @@ The [README's foundational principles and promises](README.md#foundational-princ
 
 For evolving games, each deliverable links to the detailed roadmap in the game’s working directory. This roadmap records the collection-level scope and links to the plans for active work. See the [working-directory convention](AGENTS.md#working-directories-for-evolving-games).
 
+See [game ideas](docs/game-ideas.md) for exploratory concepts outside this roadmap.
+
 ## Foundation
 
 Define these requirements before expanding the collection. Implement the shared experience, presentation, and persistence alongside Merge so each piece serves a real game. Share additional code as concrete needs emerge in later games.
@@ -99,9 +101,11 @@ Sections 4–6 record the requested future foundation scope. No telemetry endpoi
 
 ### 7. Define the smallest shared experience
 
-- [x] Share the catalog, setup, and resumable game surface with Apparat. [Implementation plan](plans/past/shared-game-surface.md)
+[plans/current/shared-experience.md](plans/current/shared-experience.md)
 
-Plan: [plans/current/shared-experience.md](plans/current/shared-experience.md)
+- [ ] **Hold for right-click actions** on eligible touch targets, preserving primary gestures and visible alternatives. [plans/current/long-press.md](plans/current/long-press.md)
+
+- [x] Share the catalog, setup, and resumable game surface with Apparat. [Implementation plan](plans/past/shared-game-surface.md)
 
 - [x] Implement ⭐ personal most-played, 👥 descending bundled placeholder popularity, and ✨ only never-played games in descending global popularity order. Scores are explicitly synthetic familiarity estimates, not measured market share or live telemetry. Refresh discovery when returning from play and handle an empty catalog safely. Plan: [plans/past/menu-tabs.md](plans/past/menu-tabs.md)
 - [x] Connect personal ordering to actual gameplay counts when games are playable. Keep counts on-device. Plan: [plans/past/play-counts.md](plans/past/play-counts.md)
@@ -162,8 +166,12 @@ These are recurring acceptance criteria for each game, including all six additio
 
 ### 11. Build the shared audio output suite
 
-Audio remains roadmap scope, not implemented or actively planned. Build one small, offline audio system shared by the menu and the full game collection. Sound stays off by default; enabling it is independent of intensity. The requirements below remain unstarted and receive individual plans when detailed planning or implementation begins.
+[plans/current/shared-audio.md](plans/current/shared-audio.md)
 
+Source research is complete. Pachinko and Connect 3 share an opt-in effects player. Collection-wide effects and music remain pending. Keep playback offline, off by default and independent of intensity. The existing cottage ambience and radio remain separate.
+
+- [x] **Research public-domain sound effects** for Pachinko, Connect 3 and reuse across the playable catalog. [plans/past/sound-sourcing.md](plans/past/sound-sourcing.md)
+- [x] **Import the five CC0 sound collections** into a documented development library. [plans/past/sound-library.md](plans/past/sound-library.md)
 - [ ] **Shared sound vocabulary:** Define recognizable core riffs for related actions across the app: navigation/selection, accepted actions, unavailable or invalid actions, progress, success, and failure. Similar events in different games should sound related, with success and failure clearly distinguishable. Failure feedback should be informative rather than punitive.
 - [ ] **Intensity-dependent effects:** Give each core riff a consistent identity across intensity levels. Lower levels use simpler, sparser arrangements; higher levels progressively add rhythmic detail, harmony, timbral richness, and ornamentation. Cover all eight current levels and preserve the progression when new levels are added. Increased intensity must not simply mean increased volume.
 - [ ] **Per-game background music:** Give each game its own recognizable, looping musical theme, including the six additions. Preserve its core motif while lower intensity reduces pace and ornamentation and higher intensity adds pace, layers, and musical detail. Music tempo must not change gameplay speed or rules. Choose each theme's tempo range during its audio planning; do not automatically equate music tempo with the border-breathing rate.
@@ -484,6 +492,27 @@ The [playable founding economy](arcology/plans/past/founding-economy.md) shipped
 [cozy-cottage/ROADMAP.md](cozy-cottage/ROADMAP.md)
 
 Create a character, tour seven cottages in a snowy forest, choose a home, and place and turn the chair for cocoa by the stove. Inside a cottage, pinch to zoom and drag to look around. Expanded furnishings remain planned.
+
+## Machine Age
+
+[machine-age/ROADMAP.md](machine-age/ROADMAP.md)
+
+Proposed island RTS with autonomous harvesters, automated factories, branching combat units and research across islands.
+
+## Pachinko
+
+[plans/current/pachinko.md](plans/current/pachinko.md)
+
+- [x] Choose a board and drop balls through seven increasingly complex dioramas with tracking eyes and ball-operated scenery. [plans/past/pachinko-play.md](plans/past/pachinko-play.md)
+- [ ] Keep Pachinko readable and resumable across sensory levels, with collision feedback and bundled previews. [plans/current/pachinko-integration.md](plans/current/pachinko-integration.md)
+
+## Connect 3
+
+[plans/current/connect-3.md](plans/current/connect-3.md)
+
+- [x] Swap neighbors and resolve lines of three or more with falling refills and cascades. [plans/past/connect-3-play.md](plans/past/connect-3-play.md)
+- [ ] Choose an icon palette with vibrant, shape-distinct sets. [plans/current/connect-3-palettes.md](plans/current/connect-3-palettes.md)
+- [ ] Give Connect 3 audible and visual feedback, local saves and bundled previews. [plans/current/connect-3-feedback.md](plans/current/connect-3-feedback.md)
 
 ## Future PvP modes
 

@@ -4,7 +4,7 @@ STMPCK (pronounced “stimpack”) is a collection of small games for self-direc
 
 Designed primarily for neurodivergent people and welcoming to everyone, STMPCK brings a demoscene approach to familiar game mechanics: the simplest possible codebase and app, capable of experiences ranging from monochrome wireframes to extravagant audiovisual delight.
 
-It contains twenty-two playable games: Merge, Snake, Territory, Linear, Bounce, Flow, Caliban, Bloom, Echo, Brick, Planets, Drift, Stack, Deduction, Bubble Volley, Wave, Crossing, Shift, Robinson, Salvage Corps, Arcology, and Cozy Cottage. They share bundled gameplay sprite previews, eight bounded intensity levels, emoji sorting tabs, and local session saves. Selecting a card opens setup. Players explicitly start or resume a saved game. All thirteen games between the original five and Robinson passed [targeted Pixel 4a touch checks on Android 104](journal/2026-12-08.md). Robinson’s opening level has been played through on a Pixel 4a. The principles below are binding design commitments, not a claim that all release requirements are complete.
+It contains twenty-four playable games: Merge, Snake, Territory, Linear, Bounce, Flow, Caliban, Bloom, Echo, Brick, Planets, Drift, Stack, Deduction, Bubble Volley, Wave, Crossing, Shift, Robinson, Salvage Corps, Arcology, Cozy Cottage, Pachinko and Connect 3. They share bundled gameplay sprite previews, eight bounded intensity levels, emoji sorting tabs, and local session saves. Selecting a card opens setup. Players explicitly start or resume a saved game. All thirteen games between the original five and Robinson passed [targeted Pixel 4a touch checks on Android 104](journal/2026-12-08.md). Robinson’s opening level has been played through on a Pixel 4a. The principles below are binding design commitments, not a claim that all release requirements are complete.
 
 ## Foundational principles and promises
 
@@ -43,6 +43,8 @@ Global popularity needs an honest source compatible with no gameplay surveillanc
 In [Cozy Cottage](cozy-cottage/README.md), dress for the snow, tour seven forest homes, and choose where your little self settles in with cocoa. Arrange the room, take a snowy forest walk, or mix optional wind and fireplace sounds.
 
 The [offline lofi radio](lofiradio/README.md) plays HoliznaCC0’s *Public Domain Lofi* from Settings or a radio placed in Cozy Cottage.
+
+[Machine Age](machine-age/README.md) is a proposed real-time strategy game about automated production, combat units and long-term research across islands.
 
 ## Engineering method
 
@@ -119,6 +121,10 @@ Verification: pure-Go rules/navigation/storage tests pass, including the race de
 - **Wave:** move horizontally against descending enemy formations. Drag anywhere, tap a board position, or use left/right/D-pad. Firing is automatic. Three lives and three waves; Next advances after a cleared formation.
 - **Crossing:** hop across three road lanes and ride logs through five water lanes to reach three marked destinations. Swipe, tap toward the desired direction, or use arrows/D-pad. Cars, water and leaving the river's sides cost a life. Three lives and three levels; Next advances after reaching all destinations. Hazards pause with the game.
 - **Shift:** a solvable 4×4 sliding puzzle. Tap a tile next to the empty cell, or use a swipe/arrows/D-pad to move the empty space in that direction. Arrange 1–15 in order with the blank last. Undo reverses one move, Replay restores the same scramble, and New requests a fresh one.
+- **Pachinko** — Choose one of seven boards. Tap to drop or drag across the playfield to aim and release. Arrows or D-pad aim, Enter or Drop releases a ball. The dotted line shows the first possible contact. Watch for a train that carries the next ball, a tipping balance and a turtle whose tram lifts the bridge. All seven boards work at every intensity.
+- **Connect 3** — Swipe between neighbors or tap two adjacent icons to line up three or more. Arrows or D-pad move the cursor and Enter selects. Lines clear together, then pieces fall and refill. Try the Neon, Orchard, Reef and Ink samples or cycle them with N or controller X. Changing art leaves the puzzle intact.
+
+Both games have an optional **Sound** button, also available with V or left-stick click. Effects start off each launch. The two games share the switch for the session. They remain playable in silence. The [sound library](sounds/README.md) lists the four bundled samples and their sources.
 
 Earlier six-game verification: deterministic rules, long-running simulations, save compatibility and race-detector checks pass. Browser smoke checks open all six and exercise Flow rotation, Bloom edit/step, timed play, system selection and save persistence across reload; screenshots and results are in `reports/new-games/`. Phone testing remains deferred. Initial speeds, layouts, and conquest balance are deliberately small first versions and still need playtesting.
 

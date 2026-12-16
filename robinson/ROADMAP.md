@@ -54,6 +54,8 @@ The [shore layout and wave HUD](plans/past/shore-layout.md) refines the opening 
 
 ## Real-time beach landing
 
+- [ ] Remove the touch pad and support drag walking and held gathering anywhere in the playable beach area. [robinson/plans/current/beach-touch.md](plans/current/beach-touch.md)
+
 - [x] Start a new real-time settlement beside the wreck on an empty beach, with a wider default view and adjustable zoom. [robinson/plans/past/beach-landing.md](plans/past/beach-landing.md)
 
 - [x] Add WASD movement and capacity-limited inventory transfers between the castaway and containers. [robinson/plans/past/inventories.md](plans/past/inventories.md)
