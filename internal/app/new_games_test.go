@@ -93,3 +93,60 @@ func TestCueSamples(t *testing.T) {
 		}
 	}
 }
+
+func TestClassicControls(t *testing.T) {
+	for _, size := range [][2]int{{360, 720}, {720, 360}} {
+		for _, id := range []int{play.ChessID, play.CheckersID} {
+			g := &Game{width: size[0], height: size[1], State: menu.New(), games: play.NewCollection(), store: &storage.Store{Root: t.TempDir()}}
+			g.galleryOrder = g.Order()
+			g.Open(id)
+			g.direction(2)
+			g.confirmGame()
+			b := g.games.Board(id)
+			if !b.Local || g.paused || g.setup {
+				t.Fatal("local start")
+			}
+			x, y, w, h := g.gameRect()
+			if w != h {
+				t.Fatal("board shape")
+			}
+			m := b.Moves()[0]
+			g.playTap(x+(float64(m.From%8)+.5)*w/8, y+(float64(m.From/8)+.5)*w/8)
+			if b.Selected != m.From {
+				t.Fatal("tap", id, b.Selected)
+			}
+			g.Back()
+			g.Open(id)
+			g.confirmGame()
+			if g.paused || g.setup || b.Selected != m.From {
+				t.Fatal("resume")
+			}
+			for range m.To % 8 {
+				g.direction(2)
+			}
+			for range m.To / 8 {
+				g.direction(3)
+			}
+			g.confirmGame()
+			if b.LastTo != m.To || b.Turn != -1 || g.updateExpansion() {
+				t.Fatal("local move", id, g.cursor, m)
+			}
+			g.gameAction(1)
+			g.confirmGame()
+			g.confirmGame()
+			if b.Local || b.Turn != 1 {
+				t.Fatal("computer restart")
+			}
+			g.cursor = m.From
+			g.confirmGame()
+			g.cursor = m.To
+			g.confirmGame()
+			for range 30 {
+				g.updateExpansion()
+			}
+			if b.Turn != 1 || b.LastFrom == m.From {
+				t.Fatal("computer reply")
+			}
+		}
+	}
+}

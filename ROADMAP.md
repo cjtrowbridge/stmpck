@@ -570,3 +570,10 @@ This deliverable and its requirements are unstarted and receive plans only when 
 - [Arcology refinements](arcology/ROADMAP.md#catalog-interaction-and-presentation-refinements)
 
 - [Cozy Cottage refinements](cozy-cottage/ROADMAP.md#catalog-interaction-and-presentation-refinements)
+
+## Classic board games
+
+[plans/current/classic-boards.md](plans/current/classic-boards.md)
+
+- [x] Play Chess offline. [plans/past/chess.md](plans/past/chess.md)
+- [x] Play Checkers offline. [plans/past/checkers.md](plans/past/checkers.md)

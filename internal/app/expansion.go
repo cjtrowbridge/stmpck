@@ -123,6 +123,15 @@ func (g *Game) expansionAction(slot int) bool {
 	return false
 }
 func (g *Game) expansionDirection(d int) {
+	if b := g.games.Board(g.Selected); b != nil && b.Promote >= 0 {
+		step := 2
+		if d < 2 {
+			step = -2
+		}
+		g.cursor = 32 + max(0, min(6, g.cursor%8+step))
+		return
+	}
+
 	if g.Selected == play.ArcologyID {
 		if g.arcBuild.open {
 			b := &g.arcBuild
@@ -195,7 +204,7 @@ func (g *Game) expansionDirection(d int) {
 		return
 	}
 	switch g.Selected {
-	case play.Connect3ID:
+	case play.Connect3ID, play.ChessID, play.CheckersID:
 		x, y := g.cursor%8, g.cursor/8
 		g.cursor = max(0, min(7, y+[4]int{0, -1, 0, 1}[d]))*8 + max(0, min(7, x+[4]int{-1, 0, 1, 0}[d]))
 	case play.PachinkoID:
@@ -284,6 +293,8 @@ func (g *Game) expansionConfirm() {
 		return
 	}
 	switch g.Selected {
+	case play.ChessID, play.CheckersID:
+		g.boardChoose(g.cursor)
 	case play.Connect3ID:
 		g.connectInput(g.cursor, -1)
 	case play.PachinkoID:
@@ -317,6 +328,13 @@ func (g *Game) expansionTap(x, y float64) bool {
 		return false
 	}
 	switch g.Selected {
+	case play.ChessID, play.CheckersID:
+		b := g.games.Board(g.Selected)
+		if b.Promote >= 0 && (v < .375 || v >= .625) {
+			return false
+		}
+		return g.boardChoose(int(v*8)*8 + int(u*8))
+
 	case play.ArcologyID:
 		gx, gy, gw, gh := g.arcCamera.frame(bx, by, bw, bh)
 		gx, gy, gw, gh = settlementFrame(&g.games.Arcology, gx, gy, gw, gh)
@@ -506,6 +524,16 @@ func heldDirection() (left, right, up, down bool) {
 	return
 }
 func (g *Game) updateExpansion() bool {
+	if b := g.games.Board(g.Selected); b != nil {
+		if !b.Local && b.Turn < 0 {
+			g.aiClock++
+			if g.aiClock >= 30 {
+				g.aiClock = 0
+				return b.Computer()
+			}
+		}
+		return false
+	}
 	if g.Selected == play.RobinsonID {
 		c := &g.games.Robinson
 		moving := false
@@ -737,6 +765,35 @@ func (g *Game) expansionFooter(names []string) {
 	}
 }
 func (g *Game) expansionStatus() string {
+	if b := g.games.Board(g.Selected); b != nil {
+		moves := b.Moves()
+		if result := b.Result(moves); result != "" {
+			return result
+		}
+		side := "White"
+		if b.Checkers {
+			side = "Red"
+		}
+		if b.Turn < 0 {
+			side = "Black"
+			if !b.Local {
+				side = "Computer"
+			}
+		}
+		if b.Promote >= 0 {
+			return "Choose promotion"
+		}
+		if b.InCheck(b.Turn) {
+			return side + " in check"
+		}
+		if b.Chain >= 0 {
+			return side + " jump again"
+		}
+		if b.Checkers && moves[0].To/8-moves[0].From/8 != b.Turn && moves[0].From/8-moves[0].To/8 != b.Turn {
+			return side + " must jump"
+		}
+		return side + " to move"
+	}
 	if g.Selected == play.RobinsonID {
 		c := &g.games.Robinson
 		if c.Hearts == 0 {
@@ -830,4 +887,14 @@ func (g *Game) expansionStatus() string {
 func (g *Game) startedOnBoard() bool {
 	x, y, w, h := g.gameRect()
 	return g.sx >= x && g.sy >= y && g.sx < x+w && g.sy < y+h
+}
+
+func (g *Game) boardChoose(i int) bool {
+	b := g.games.Board(g.Selected)
+	g.cursor = i
+	changed := b.Choose(i)
+	if b.Promote >= 0 {
+		g.cursor = 32
+	}
+	return changed
 }

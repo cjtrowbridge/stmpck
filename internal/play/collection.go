@@ -11,6 +11,7 @@ import (
 )
 
 type Collection struct {
+	Chess, Checkers  BoardGame
 	Pachinko         Pachinko
 	Connect3         Connect3
 	Cottage          cottage.State
@@ -49,6 +50,8 @@ type Collection struct {
 func NewCollection() Collection { return Collection{Version: 1} }
 func (c *Collection) New(id, option int, seed uint64) {
 	switch id {
+	case ChessID, CheckersID:
+		*c.Board(id) = NewBoardGame(id == CheckersID, option == 1)
 	case PachinkoID:
 		c.Pachinko = NewPachinko(option)
 	case Connect3ID:
@@ -159,6 +162,9 @@ func Decode(data []byte) (Collection, error) {
 }
 func (c *Collection) Validate() error {
 	bad := func() error { return errors.New("invalid game save") }
+	if c.Ready[ChessID] && !c.Chess.valid(false) || c.Ready[CheckersID] && !c.Checkers.valid(true) {
+		return bad()
+	}
 	if c.Ready[PachinkoID] && !c.Pachinko.Valid() || c.Ready[Connect3ID] && !c.Connect3.Valid() {
 		return bad()
 	}
@@ -296,4 +302,14 @@ func (c *Collection) Validate() error {
 		return bad()
 	}
 	return c.validateAdditions()
+}
+
+func (c *Collection) Board(id int) *BoardGame {
+	switch id {
+	case ChessID:
+		return &c.Chess
+	case CheckersID:
+		return &c.Checkers
+	}
+	return nil
 }

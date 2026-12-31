@@ -42,6 +42,10 @@ func (g *Game) renderGame(dst *ebiten.Image, c *play.Collection, id int, x, y, w
 	if w <= 0 || h <= 0 {
 		return
 	}
+	if b := c.Board(id); b != nil {
+		g.drawClassic(dst, b, x, y, w, p, active)
+		return
+	}
 	if id == play.PachinkoID {
 		g.drawPachinko(dst, &c.Pachinko, x, y, w, h, p, active)
 		return
@@ -246,6 +250,8 @@ func (g *Game) setupLabels() []string {
 		return []string{"Resume", "New game"}
 	}
 	switch g.Selected {
+	case play.ChessID, play.CheckersID:
+		return []string{"Computer", "2 players"}
 	case play.SnakeID, play.BounceID, play.StackID, play.BloomID:
 		return []string{"Slow", "Medium", "Fast"}
 	case play.ArcologyID:

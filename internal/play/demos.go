@@ -16,6 +16,7 @@ func NewDemonstrations() Collection {
 	// Begin the capture as the resident gets up to choose a book.
 	c.Cottage.Ritual = cottage.WalkEnd
 	c.Cottage.Reading = 1
+	c.Chess.Local, c.Checkers.Local = true, true
 	c.Pachinko = NewPachinko(1)
 	c.Snake.Running = true
 	c.Bounce.Serve()
@@ -33,6 +34,20 @@ func NewDemonstrations() Collection {
 	return c
 }
 func (c *Collection) Demonstrate(n int) {
+	if n%60 == 5 || n%60 == 35 {
+		// Scholar's mate and a sequence of forced exchanges.
+		for _, demo := range []struct {
+			game *BoardGame
+			line []int
+		}{
+			{&c.Chess, []int{52, 36, 12, 28, 61, 34, 1, 18, 59, 31, 6, 21, 31, 13}},
+			{&c.Checkers, []int{42, 35, 17, 26, 35, 17, 8, 26, 44, 37, 19, 28, 37, 19, 10, 28, 46, 39, 21, 30}},
+		} {
+			if i := n / 30; i < len(demo.line) {
+				demo.game.Choose(demo.line[i])
+			}
+		}
+	}
 	if n%70 == 1 {
 		c.Pachinko.SetAim(float64(12 + n*13%76))
 		c.Pachinko.Drop()

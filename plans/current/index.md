@@ -6,6 +6,7 @@ Active planning, implementation or specific outstanding acceptance. Each plan st
 - [Breathing borders and progressive sparkles](breathing-sparkles.md)
 - [Brick](brick.md)
 - [Caliban](caliban.md)
+- [Classic board games](classic-boards.md)
 - [Cluster](cluster.md)
 - [Cozy Cottage](../../cozy-cottage/ROADMAP.md)
 - [Crossing](crossing.md)

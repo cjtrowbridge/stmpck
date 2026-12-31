@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source_sha256": "07c788570e95c1c60f219c91c57bf18fdd4f8a090ebb3ef5c0431406acd2fd6c",
+  "source_sha256": "68d86eae1010bf359379e19602d96c272d2a15065d7c3a26228ae72699b743af",
   "size": 96,
   "fps": 12,
   "columns": 8,
@@ -28,7 +28,9 @@
     "arcology",
     "cozy-cottage",
     "pachinko",
-    "connect-3"
+    "connect-3",
+    "chess",
+    "checkers"
   ],
   "files": {
     "merge-0-still.png": {
@@ -319,14 +321,6 @@
       ],
       "bytes": 459
     },
-    "bloom-1-sheet.png": {
-      "sha256": "14435fde79971264c711802835962f4db62a9e7bfe32784cbf4dc8904f1ed978",
-      "size": [
-        768,
-        1728
-      ],
-      "bytes": 10293
-    },
     "bloom-1-still.png": {
       "sha256": "1742281879f6ba4a44d3aa91553a2edaea2cf482f7df2d8f00fb0055763ea6c6",
       "size": [
@@ -334,6 +328,14 @@
         96
       ],
       "bytes": 313
+    },
+    "bloom-1-sheet.png": {
+      "sha256": "14435fde79971264c711802835962f4db62a9e7bfe32784cbf4dc8904f1ed978",
+      "size": [
+        768,
+        1728
+      ],
+      "bytes": 10293
     },
     "bloom-2-still.png": {
       "sha256": "217ed88d3e6c8af65994787cda114aa6365faf0305cc05ca5411885b29ad50c4",
@@ -479,14 +481,6 @@
       ],
       "bytes": 1375
     },
-    "drift-1-sheet.png": {
-      "sha256": "271abf7536866d5435f2d8269d188d4e0f5bf8366badaa4f8dad2894d0f4ea3d",
-      "size": [
-        768,
-        1152
-      ],
-      "bytes": 100360
-    },
     "drift-1-still.png": {
       "sha256": "7f66504fcd04daa7c3ffeee649ed7b0b318bbb8bebf2dcec24ace339e02ca185",
       "size": [
@@ -494,6 +488,14 @@
         96
       ],
       "bytes": 1428
+    },
+    "drift-1-sheet.png": {
+      "sha256": "271abf7536866d5435f2d8269d188d4e0f5bf8366badaa4f8dad2894d0f4ea3d",
+      "size": [
+        768,
+        1152
+      ],
+      "bytes": 100360
     },
     "drift-2-still.png": {
       "sha256": "cf37f1f8d3e570a67e38431ca8cef4178e12c679a5efae675db3c65bcc2d2172",
@@ -695,14 +697,6 @@
       ],
       "bytes": 68499
     },
-    "crossing-2-sheet.png": {
-      "sha256": "f74b7d1462f6beb1bf23a0997717f938495e35913de2c48bbf7ee66f70894d28",
-      "size": [
-        768,
-        1152
-      ],
-      "bytes": 68562
-    },
     "crossing-2-still.png": {
       "sha256": "86ddfc2bdd6f4a5392e6d77cc65f0ef173b53ed0f9ecd0cfc359d75f0f2e8d2e",
       "size": [
@@ -710,6 +704,14 @@
         96
       ],
       "bytes": 1721
+    },
+    "crossing-2-sheet.png": {
+      "sha256": "f74b7d1462f6beb1bf23a0997717f938495e35913de2c48bbf7ee66f70894d28",
+      "size": [
+        768,
+        1152
+      ],
+      "bytes": 68562
     },
     "shift-0-still.png": {
       "sha256": "c79b842e0681feb80e937b02222eff951d860362b787e3edb36e768878f0b642",
@@ -855,14 +857,6 @@
       ],
       "bytes": 91689
     },
-    "arcology-2-still.png": {
-      "sha256": "3f71623d74b2facd455cf9cc2ab835675a65effa2fd9143b2fa803ffc59b917a",
-      "size": [
-        96,
-        96
-      ],
-      "bytes": 3080
-    },
     "arcology-2-sheet.png": {
       "sha256": "88c163b190805d98d4005892d04d6a7831a1359aeabdf36f542397f283f29626",
       "size": [
@@ -870,6 +864,14 @@
         1152
       ],
       "bytes": 91858
+    },
+    "arcology-2-still.png": {
+      "sha256": "3f71623d74b2facd455cf9cc2ab835675a65effa2fd9143b2fa803ffc59b917a",
+      "size": [
+        96,
+        96
+      ],
+      "bytes": 3080
     },
     "cozy-cottage-0-still.png": {
       "sha256": "309a5e8f22b18102fd6ff2fe9c7b34192d1885c2aacf5a13397a9873dfe02323",
@@ -990,7 +992,87 @@
         1152
       ],
       "bytes": 48103
+    },
+    "chess-0-still.png": {
+      "sha256": "e239b9943754c4219b211053989bdb71cf4f0e2e86ff745915ef118887dcc104",
+      "size": [
+        96,
+        96
+      ],
+      "bytes": 1360
+    },
+    "chess-1-still.png": {
+      "sha256": "a2b9fef0b7594090eb099efce44b1088a9abff33941417906f2af991e90b2058",
+      "size": [
+        96,
+        96
+      ],
+      "bytes": 1356
+    },
+    "chess-1-sheet.png": {
+      "sha256": "1cf399ab254ce204aa106c4cdc791906bc451a369ff2dd474add4c9c214c8f4b",
+      "size": [
+        768,
+        1152
+      ],
+      "bytes": 39721
+    },
+    "chess-2-still.png": {
+      "sha256": "49165f9d0b01862b0fdfe6b615868a0578e18a6cfe07c7a169e0a86cc06e6109",
+      "size": [
+        96,
+        96
+      ],
+      "bytes": 1355
+    },
+    "chess-2-sheet.png": {
+      "sha256": "3331379d861b21f34ee0113757548ade9b887106b4b57e433d0a062e57d11575",
+      "size": [
+        768,
+        1152
+      ],
+      "bytes": 39539
+    },
+    "checkers-0-still.png": {
+      "sha256": "cc1c89c3d713c8371c75b5d64d1ce98c7629986ca869100c62795a44c11646fc",
+      "size": [
+        96,
+        96
+      ],
+      "bytes": 1669
+    },
+    "checkers-1-still.png": {
+      "sha256": "dfef389edc0b88e4a9ba19594c7f98559e664b3ee47125a6c2b78b5195e8a6cf",
+      "size": [
+        96,
+        96
+      ],
+      "bytes": 1486
+    },
+    "checkers-1-sheet.png": {
+      "sha256": "e7f30db22abf7939c5f884a7f3d377d633b66ceb46db62711f5f6679eac83ad9",
+      "size": [
+        768,
+        1152
+      ],
+      "bytes": 40378
+    },
+    "checkers-2-still.png": {
+      "sha256": "6fbf65914df5c53f9a94148ebca33db1ba000a205f0e1e3728e9766e80112019",
+      "size": [
+        96,
+        96
+      ],
+      "bytes": 1530
+    },
+    "checkers-2-sheet.png": {
+      "sha256": "2d74d7be42b934cb7d4c2650adeeb6223028ea53eba6ea02746b4856b4acbd7e",
+      "size": [
+        768,
+        1152
+      ],
+      "bytes": 40822
     }
   },
-  "bytes": 3953759
+  "bytes": 4122975
 }

@@ -220,7 +220,7 @@ func (g *Game) Open(row int) {
 	if id >= play.CalibanID {
 		g.paused = true
 	}
-	if id == play.DeductionID || id == play.ShiftID || id == play.ClusterID || id == play.RobinsonID || id == play.SalvageID || id == play.ArcologyID || id == play.CottageID {
+	if id == play.ChessID || id == play.CheckersID || id == play.DeductionID || id == play.ShiftID || id == play.ClusterID || id == play.RobinsonID || id == play.SalvageID || id == play.ArcologyID || id == play.CottageID {
 		g.paused = false
 	}
 	g.restartConfirm = false
@@ -375,7 +375,7 @@ func (g *Game) gameRect() (x, y, w, h float64) {
 		h = math.Max(1, float64(g.height)-y-8)
 	}
 	switch g.Selected {
-	case play.MergeID, play.FlowID, play.CalibanID, play.BloomID, play.EchoID, play.PlanetsID, play.DriftID, play.DeductionID, play.ClusterID, play.WaveID, play.ShiftID, play.Connect3ID:
+	case play.MergeID, play.FlowID, play.CalibanID, play.BloomID, play.EchoID, play.PlanetsID, play.DriftID, play.DeductionID, play.ClusterID, play.WaveID, play.ShiftID, play.Connect3ID, play.ChessID, play.CheckersID:
 		w = math.Min(w, h)
 		h = w
 	case play.SnakeID:
