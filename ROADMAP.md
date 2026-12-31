@@ -573,7 +573,7 @@ This deliverable and its requirements are unstarted and receive plans only when 
 
 ## Classic board games
 
-[plans/current/classic-boards.md](plans/current/classic-boards.md)
+[plans/past/classic-boards.md](plans/past/classic-boards.md)
 
 - [x] Play Chess offline. [plans/past/chess.md](plans/past/chess.md)
 - [x] Play Checkers offline. [plans/past/checkers.md](plans/past/checkers.md)

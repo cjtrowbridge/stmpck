@@ -158,4 +158,4 @@ Completed implementation scopes and explicitly retired historical placeholders. 
 - [Desktop deck presentation](../../salvagecorps/plans/past/desktop-deck.md)
 - [Magazine placement, integrated orders, impact marks and map zoom](../../salvagecorps/plans/past/magazines-orders-and-zoom.md)
 - [Save growing game histories and retry failures](large-save-retry.md)
-- [Chess](chess.md) and [Checkers](checkers.md)
+- [Classic board games](classic-boards.md) with [Chess](chess.md) and [Checkers](checkers.md)
