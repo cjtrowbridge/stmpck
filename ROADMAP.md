@@ -580,9 +580,9 @@ This deliverable and its requirements are unstarted and receive plans only when 
 
 ## Board game opponents
 
-[plans/current/board-opponents.md](plans/current/board-opponents.md)
+[plans/past/board-opponents.md](plans/past/board-opponents.md)
 
-- [ ] Integrate Blunder for solo Chess. [plans/current/blunder.md](plans/current/blunder.md)
-- [ ] Integrate Marcher for solo Checkers. [plans/current/marcher.md](plans/current/marcher.md)
-- [ ] Offer five saved difficulty levels in both games. [plans/current/board-levels.md](plans/current/board-levels.md)
-- [ ] Support zero, one or two human players. [plans/current/board-players.md](plans/current/board-players.md)
+- [x] Integrate Blunder for solo Chess. [plans/past/blunder.md](plans/past/blunder.md)
+- [x] Integrate Marcher for solo Checkers. [plans/past/marcher.md](plans/past/marcher.md)
+- [x] Offer five saved difficulty levels in both games. [plans/past/board-levels.md](plans/past/board-levels.md)
+- [x] Support zero, one or two human players. [plans/past/board-players.md](plans/past/board-players.md)

@@ -4,4 +4,4 @@
 
 Check setup by touch and directional input, both colors, blocked human moves, pause, save, resume and terminal positions alongside the [release checks](board-opponents.md).
 
-Local checks passed. See [build 131 evidence](../../journal/2026-12-30.md#board-opponents-and-player-counts). Public artifact verification remains.
+Local checks and public artifact verification passed. See [build 131 evidence](../../journal/2026-12-30.md#board-opponents-and-player-counts).

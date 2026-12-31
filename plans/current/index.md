@@ -3,7 +3,6 @@
 Active planning, implementation or specific outstanding acceptance. Each plan states its remaining work and closure condition. Completed implementation requirements live in past even when a parent still has acceptance work.
 
 - [Bloom](bloom.md)
-- [Board game opponents](board-opponents.md) with [Blunder](blunder.md), [Marcher](marcher.md), [difficulty](board-levels.md) and [player counts](board-players.md)
 - [Breathing borders and progressive sparkles](breathing-sparkles.md)
 - [Brick](brick.md)
 - [Caliban](caliban.md)

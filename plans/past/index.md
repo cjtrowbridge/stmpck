@@ -159,3 +159,4 @@ Completed implementation scopes and explicitly retired historical placeholders. 
 - [Magazine placement, integrated orders, impact marks and map zoom](../../salvagecorps/plans/past/magazines-orders-and-zoom.md)
 - [Save growing game histories and retry failures](large-save-retry.md)
 - [Classic board games](classic-boards.md) with [Chess](chess.md) and [Checkers](checkers.md)
+- [Board game opponents](board-opponents.md) with [Blunder](blunder.md), [Marcher](marcher.md), [difficulty](board-levels.md) and [player counts](board-players.md)
