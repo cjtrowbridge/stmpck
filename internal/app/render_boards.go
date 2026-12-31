@@ -102,7 +102,7 @@ func (g *Game) drawClassic(dst *ebiten.Image, b *play.BoardGame, x, y, w float64
 				vector.StrokeCircle(dst, float32(cx), float32(cy), float32(s*.445), float32(s*.09), p.a, true)
 			}
 		}
-		if active && i == g.cursor && b.Promote < 0 {
+		if active && !b.ComputerTurn() && i == g.cursor && b.Promote < 0 {
 			vector.StrokeRect(dst, float32(left+1), float32(top+1), float32(s-2), float32(s-2), 2, p.ink, false)
 		}
 	}

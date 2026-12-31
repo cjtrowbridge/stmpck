@@ -251,7 +251,7 @@ func (g *Game) setupLabels() []string {
 	}
 	switch g.Selected {
 	case play.ChessID, play.CheckersID:
-		return []string{"Computer", "2 players"}
+		return []string{"0", "1", "2"}
 	case play.SnakeID, play.BounceID, play.StackID, play.BloomID:
 		return []string{"Slow", "Medium", "Fast"}
 	case play.ArcologyID:
@@ -289,7 +289,31 @@ func (g *Game) drawPlay(dst *ebiten.Image, p palette) {
 		g.drawTerritorySetup(dst, p)
 		return
 	}
-	if g.setup {
+	if g.boardSetup() {
+		row := func(title string, names []string, level bool, choice int) {
+			centered(dst, title, float64(g.width)/2, float64(g.boardOption(level, 0).Min.Y)-15, p.ink)
+			for i, name := range names {
+				r := g.boardOption(level, i)
+				x, y, w, h := float64(r.Min.X), float64(r.Min.Y), float64(r.Dx()), float64(r.Dy())
+				bg, ink := p.panel, p.ink
+				if i == choice {
+					bg, ink = p.a, p.background
+				}
+				rect(dst, x, y, w, h, bg)
+				if i == choice && g.levelFocus == level {
+					vector.StrokeRect(dst, float32(x+3), float32(y+3), float32(w-6), float32(h-6), 1, ink, false)
+				}
+				centered(dst, name, x+w/2, y+h/2, ink)
+			}
+		}
+		row("Players", g.setupLabels(), false, g.option)
+		if g.option < 2 {
+			row("Difficulty", play.BoardLevels[:], true, g.boardLevel-1)
+		}
+		if y := g.boardOption(true, 0).Max.Y + 19; y < g.height-69 {
+			centered(dst, []string{"Computer vs computer", "You vs computer", "Pass and play"}[g.option], float64(g.width)/2, float64(y), p.muted)
+		}
+	} else if g.setup {
 		names := g.setupLabels()
 		width := float64(g.width) / float64(len(names))
 		for i, name := range names {

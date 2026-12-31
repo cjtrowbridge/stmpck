@@ -16,7 +16,7 @@ func NewDemonstrations() Collection {
 	// Begin the capture as the resident gets up to choose a book.
 	c.Cottage.Ritual = cottage.WalkEnd
 	c.Cottage.Reading = 1
-	c.Chess.Local, c.Checkers.Local = true, true
+	c.Chess.Players, c.Checkers.Players = 2, 2
 	c.Pachinko = NewPachinko(1)
 	c.Snake.Running = true
 	c.Bounce.Serve()

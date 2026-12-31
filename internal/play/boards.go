@@ -18,16 +18,22 @@ type Position struct {
 	EP, Chain int
 }
 
+const Medium = 3
+
+var BoardLevels = [...]string{"Beginner", "Easy", "Medium", "Hard", "Expert"}
+
 type BoardGame struct {
+	Difficulty int
 	Position
-	Local             bool
+	Players           int
+	LegacyLocal       bool `json:"Local,omitempty"`
 	Selected, Promote int
 	LastFrom, LastTo  int
 	History           []Position
 }
 
-func NewBoardGame(checkers, local bool) BoardGame {
-	b := BoardGame{Position: Position{Turn: 1, Checkers: checkers, EP: -1, Chain: -1}, Local: local, Selected: -1, Promote: -1, LastFrom: -1, LastTo: -1}
+func NewBoardGame(checkers bool, players int) BoardGame {
+	b := BoardGame{Position: Position{Turn: 1, Checkers: checkers, EP: -1, Chain: -1}, Players: players, Difficulty: Medium, Selected: -1, Promote: -1, LastFrom: -1, LastTo: -1}
 	if checkers {
 		for i := 0; i < 24; i++ {
 			if (i/8+i%8)%2 == 1 {
@@ -339,8 +345,9 @@ func (b *BoardGame) move(m BoardMove, moves []BoardMove) {
 	b.LastFrom, b.LastTo = m.From, m.To
 	b.Selected, b.Promote = b.Chain, -1
 }
+func (b *BoardGame) ComputerTurn() bool { return b.Players == 0 || b.Players == 1 && b.Turn < 0 }
 func (b *BoardGame) Choose(i int) bool {
-	if i < 0 || i >= 64 || !b.Local && b.Turn < 0 {
+	if i < 0 || i >= 64 || b.ComputerTurn() {
 		return false
 	}
 	moves := b.Moves()
@@ -379,69 +386,28 @@ func (b *BoardGame) Choose(i int) bool {
 	return true
 }
 
-// Evaluate material and central control after the opponent's best immediate reply.
-func (p Position) value() int {
-	score := 0
-	for i, v := range p.Cells {
-		if v == 0 {
-			continue
-		}
-		side := 1
-		if v < 0 {
-			side = -1
-		}
-		piece := abs(int(v))
-		value := [7]int{0, 100, 320, 330, 500, 900, 0}[piece]
-		if p.Checkers && piece == King {
-			value = 185
-		}
-		if piece != King {
-			value += 14 - abs(2*(i%8)-7) - abs(2*(i/8)-7)
-		}
-		if piece == Pawn {
-			value += side * (7 - 2*(i/8))
-		}
-		score += side * value
-	}
-	return score
-}
-
-func (b *BoardGame) Computer() bool {
-	if b.Local || b.Turn > 0 {
+// ApplyReply accepts only a legal move on a live computer turn.
+func (b *BoardGame) ApplyReply(reply BoardMove) bool {
+	if !b.ComputerTurn() {
 		return false
 	}
 	moves := b.Moves()
 	if b.Result(moves) != "" {
 		return false
 	}
-	best, low := moves[0], 1000000
 	for _, m := range moves {
-		next := b.after(m)
-		replies := next.Moves()
-		score := -100000
-		if len(replies) == 0 && !next.Checkers && !next.InCheck(next.Turn) {
-			score = 0
-		}
-		for _, r := range replies {
-			val := next.after(r).value()
-			if next.Turn < 0 {
-				score = val
-				break
-			}
-			score = max(score, val)
-			if score >= low {
-				break
-			}
-		}
-		if score < low {
-			low, best = score, m
+		if m == reply {
+			b.move(m, moves)
+			return true
 		}
 	}
-	b.move(best, moves)
-	return true
+	return false
 }
 
 func (b *BoardGame) valid(checkers bool) bool {
+	if b.Players < 0 || b.Players > 2 || b.Difficulty < 1 || b.Difficulty > len(BoardLevels) {
+		return false
+	}
 	if b.Checkers != checkers || (b.Turn != 1 && b.Turn != -1) || b.EP < -1 || b.EP >= 64 || b.Castle > 15 || b.Chain < -1 || b.Chain >= 64 || len(b.History) > 100 {
 		return false
 	}
@@ -451,9 +417,18 @@ func (b *BoardGame) valid(checkers bool) bool {
 		}
 	}
 	var white, black int
+	var counts [2]int
 	for i, v := range b.Cells {
 		if v == 0 {
 			continue
+		}
+		side := 0
+		if v < 0 {
+			side = 1
+		}
+		counts[side]++
+		if counts[side] > 16 || checkers && counts[side] > 12 {
+			return false
 		}
 		piece := abs(int(v))
 		if piece > King {

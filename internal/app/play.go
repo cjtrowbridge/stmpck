@@ -72,6 +72,7 @@ func (g *Game) Flush() {
 func (g *Game) Suspend() { g.away.Store(true); g.pendingSuspend.Store(true); g.Flush() }
 func (g *Game) Resume()  { g.away.Store(false) }
 func (g *Game) pauseGame() {
+	g.cancelBoardSearch()
 	if g.Selected != play.ArcologyID {
 		g.arcMenu = false
 	}
@@ -238,6 +239,15 @@ func (g *Game) prepareNewGame() {
 	g.charterScroll = 0
 	g.setup = true
 	g.option = 0
+	if b := g.games.Board(g.Selected); b != nil {
+		g.option = 1
+		g.levelFocus = false
+		g.boardLevel = play.Medium
+		if g.games.Ready[g.Selected] {
+			g.boardLevel = b.Difficulty
+			g.option = b.Players
+		}
+	}
 	switch g.Selected {
 	case play.TerritoryID:
 		g.prepareTerritorySetup()
@@ -287,6 +297,9 @@ func (g *Game) startGame() {
 		g.games.Plays[play.TerritoryID]++
 	} else {
 		g.games.New(g.Selected, g.option, rand.Uint64())
+		if b := g.games.Board(g.Selected); b != nil {
+			b.Difficulty = g.boardLevel
+		}
 		if g.Selected == play.SalvageID {
 			g.salvageUI = salvagePanel{}
 		}
@@ -401,6 +414,9 @@ func (g *Game) gameRect() (x, y, w, h float64) {
 	return
 }
 func (g *Game) gameAction(slot int) {
+	if slot == 0 && !g.setup && g.games.Board(g.Selected) != nil {
+		g.cancelBoardSearch()
+	}
 	if g.Selected == play.CottageID && !g.setup && !g.paused && !g.restartConfirm {
 		s := &g.games.Cottage
 		scene := s.Scene
@@ -496,6 +512,21 @@ func (g *Game) gameAction(slot int) {
 }
 func (g *Game) direction(d int) {
 	if g.setup {
+		if g.boardSetup() {
+			step := [4]int{-1, 0, 1, 0}[d]
+			if d == 1 {
+				g.levelFocus = false
+			}
+			if d == 3 && g.option < 2 {
+				g.levelFocus = true
+			}
+			if g.levelFocus {
+				g.boardLevel = max(1, min(len(play.BoardLevels), g.boardLevel+step))
+			} else {
+				g.option = max(0, min(2, g.option+step))
+			}
+			return
+		}
 		if d == 0 || d == 1 {
 			g.option = max(0, g.option-1)
 		} else {
@@ -771,6 +802,26 @@ func (g *Game) playTap(x, y float64) {
 				slot = [...]int{4, 0, 2, 1}[slot]
 			}
 			g.gameAction(slot)
+		}
+		return
+	}
+	if g.boardSetup() {
+		pt := image.Pt(int(x), int(y))
+		for i := range 3 {
+			if pt.In(g.boardOption(false, i)) {
+				g.option = i
+				g.levelFocus = false
+				return
+			}
+		}
+		if g.option < 2 {
+			for i := range play.BoardLevels {
+				if pt.In(g.boardOption(true, i)) {
+					g.boardLevel = i + 1
+					g.levelFocus = true
+					return
+				}
+			}
 		}
 		return
 	}

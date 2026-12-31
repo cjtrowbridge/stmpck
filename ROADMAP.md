@@ -577,3 +577,12 @@ This deliverable and its requirements are unstarted and receive plans only when 
 
 - [x] Play Chess offline. [plans/past/chess.md](plans/past/chess.md)
 - [x] Play Checkers offline. [plans/past/checkers.md](plans/past/checkers.md)
+
+## Board game opponents
+
+[plans/current/board-opponents.md](plans/current/board-opponents.md)
+
+- [ ] Integrate Blunder for solo Chess. [plans/current/blunder.md](plans/current/blunder.md)
+- [ ] Integrate Marcher for solo Checkers. [plans/current/marcher.md](plans/current/marcher.md)
+- [ ] Offer five saved difficulty levels in both games. [plans/current/board-levels.md](plans/current/board-levels.md)
+- [ ] Support zero, one or two human players. [plans/current/board-players.md](plans/current/board-players.md)

@@ -29,6 +29,9 @@ import (
 )
 
 type Game struct {
+	boardLevel                                                      int
+	levelFocus                                                      bool
+	boardJob                                                        boardSearch
 	cues                                                            gameCues
 	icons                                                           int
 	radio                                                           radioUI

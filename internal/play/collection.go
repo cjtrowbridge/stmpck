@@ -51,7 +51,13 @@ func NewCollection() Collection { return Collection{Version: 1} }
 func (c *Collection) New(id, option int, seed uint64) {
 	switch id {
 	case ChessID, CheckersID:
-		*c.Board(id) = NewBoardGame(id == CheckersID, option == 1)
+		b := c.Board(id)
+		level := Medium
+		if c.Ready[id] {
+			level = b.Difficulty
+		}
+		*b = NewBoardGame(id == CheckersID, option)
+		b.Difficulty = level
 	case PachinkoID:
 		c.Pachinko = NewPachinko(option)
 	case Connect3ID:
@@ -132,6 +138,17 @@ func Decode(data []byte) (Collection, error) {
 	var c Collection
 	if err := json.Unmarshal(data, &c); err != nil {
 		return c, err
+	}
+	// Saves before board difficulty had a single computer opponent.
+	for _, id := range []int{ChessID, CheckersID} {
+		if b := c.Board(id); c.Ready[id] && b.Difficulty == 0 {
+			b.Difficulty = Medium
+			b.Players = 1
+			if b.LegacyLocal {
+				b.Players = 2
+				b.LegacyLocal = false
+			}
+		}
 	}
 	if c.Ready[RobinsonID] && !c.Robinson.UpgradeLayout() {
 		return Collection{}, errors.New("invalid shore camp layout")

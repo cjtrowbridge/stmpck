@@ -18,6 +18,22 @@ func (g *Game) expansionAction(slot int) bool {
 	if g.restartConfirm {
 		return false
 	}
+	if b := g.games.Board(g.Selected); b != nil && b.Players < 2 && (slot == 2 || slot == 3) {
+		if g.boardJob.failed {
+			g.cancelBoardSearch()
+			return true
+		}
+		step := 1
+		if slot == 2 {
+			step = -1
+		}
+		next := max(1, min(len(play.BoardLevels), b.Difficulty+step))
+		if next != b.Difficulty {
+			b.Difficulty = next
+			g.cancelBoardSearch()
+		}
+		return true
+	}
 	if g.Selected == play.PachinkoID || g.Selected == play.Connect3ID {
 		if slot == 3 {
 			g.cues.enabled = !g.cues.enabled
@@ -525,14 +541,7 @@ func heldDirection() (left, right, up, down bool) {
 }
 func (g *Game) updateExpansion() bool {
 	if b := g.games.Board(g.Selected); b != nil {
-		if !b.Local && b.Turn < 0 {
-			g.aiClock++
-			if g.aiClock >= 30 {
-				g.aiClock = 0
-				return b.Computer()
-			}
-		}
-		return false
+		return g.tickBoard(b)
 	}
 	if g.Selected == play.RobinsonID {
 		c := &g.games.Robinson
@@ -711,6 +720,19 @@ func (g *Game) deductionDigitRect(digit int) (x, y, w, h float64) {
 	return
 }
 func (g *Game) expansionFooter(names []string) {
+	if b := g.games.Board(g.Selected); b != nil && b.Players < 2 {
+		if g.boardJob.failed {
+			names[2] = "Retry"
+			return
+		}
+		if b.Difficulty > 1 {
+			names[2] = "Easier"
+		}
+		if b.Difficulty < len(play.BoardLevels) {
+			names[3] = "Harder"
+		}
+		return
+	}
 	if g.Selected == play.ArcologyID {
 		names[0] = "Don't Pause"
 		names[1] = fmt.Sprintf("Speed %dx", g.games.Arcology.Rate())
@@ -766,6 +788,9 @@ func (g *Game) expansionFooter(names []string) {
 }
 func (g *Game) expansionStatus() string {
 	if b := g.games.Board(g.Selected); b != nil {
+		if g.boardJob.failed {
+			return "Search failed"
+		}
 		moves := b.Moves()
 		if result := b.Result(moves); result != "" {
 			return result
@@ -776,9 +801,6 @@ func (g *Game) expansionStatus() string {
 		}
 		if b.Turn < 0 {
 			side = "Black"
-			if !b.Local {
-				side = "Computer"
-			}
 		}
 		if b.Promote >= 0 {
 			return "Choose promotion"
@@ -791,6 +813,9 @@ func (g *Game) expansionStatus() string {
 		}
 		if b.Checkers && moves[0].To/8-moves[0].From/8 != b.Turn && moves[0].From/8-moves[0].To/8 != b.Turn {
 			return side + " must jump"
+		}
+		if b.Players < 2 {
+			return side + " to move / " + play.BoardLevels[b.Difficulty-1]
 		}
 		return side + " to move"
 	}

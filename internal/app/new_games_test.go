@@ -6,6 +6,7 @@ import (
 	"ebe-boilerplate/internal/storage"
 	"math"
 	"testing"
+	"time"
 )
 
 func TestNewGameGestures(t *testing.T) {
@@ -103,7 +104,7 @@ func TestClassicControls(t *testing.T) {
 			g.direction(2)
 			g.confirmGame()
 			b := g.games.Board(id)
-			if !b.Local || g.paused || g.setup {
+			if b.Players != 2 || g.paused || g.setup {
 				t.Fatal("local start")
 			}
 			x, y, w, h := g.gameRect()
@@ -133,20 +134,124 @@ func TestClassicControls(t *testing.T) {
 			}
 			g.gameAction(1)
 			g.confirmGame()
+			g.direction(0)
 			g.confirmGame()
-			if b.Local || b.Turn != 1 {
+			if b.Players != 1 || b.Turn != 1 {
 				t.Fatal("computer restart")
 			}
 			g.cursor = m.From
 			g.confirmGame()
 			g.cursor = m.To
 			g.confirmGame()
-			for range 30 {
+			for until := time.Now().Add(4 * time.Second); b.Turn < 0 && time.Now().Before(until); {
+				time.Sleep(time.Millisecond)
 				g.updateExpansion()
 			}
 			if b.Turn != 1 || b.LastFrom == m.From {
 				t.Fatal("computer reply")
 			}
+		}
+	}
+}
+
+func TestDifficultyAndInterruptedSearch(t *testing.T) {
+	g := &Game{width: 360, height: 720, State: menu.New(), games: play.NewCollection(), store: &storage.Store{Root: t.TempDir()}}
+	g.galleryOrder = g.Order()
+	g.Open(play.ChessID)
+	if g.option != 1 || g.boardLevel != play.Medium {
+		t.Fatal("default")
+	}
+	for i := 0; i < 5; i++ {
+		r := g.boardOption(true, i)
+		g.playTap(float64(r.Min.X+10), float64(r.Min.Y+10))
+		if g.boardLevel != i+1 {
+			t.Fatal("tap", i)
+		}
+	}
+	g.confirmGame()
+	b := &g.games.Chess
+	if b.Players != 1 || b.Difficulty != 5 {
+		t.Fatal("expert")
+	}
+	g.gameAction(3)
+	if b.Difficulty != 5 {
+		t.Fatal("upper limit")
+	}
+	b.Choose(52)
+	b.Choose(36)
+	before := b.Position
+	for _, interrupt := range []func(){func() { g.gameAction(2) }, func() { g.gameAction(0); g.gameAction(0) }, func() { g.Back(); g.Open(play.ChessID); g.confirmGame() }} {
+		done := make(chan boardAnswer, 1)
+		g.boardJob = boardSearch{done: done}
+		interrupt()
+		done <- boardAnswer{move: b.Moves()[0]}
+		if g.tickBoard(b) || b.Position != before {
+			t.Fatal("stale answer")
+		}
+	}
+	if b.Difficulty != 4 {
+		t.Fatal("difficulty change lost")
+	}
+	for range 6 {
+		g.gameAction(2)
+	}
+	if b.Difficulty != 1 {
+		t.Fatal("lower limit")
+	}
+}
+
+func TestZeroPlayerControls(t *testing.T) {
+	for _, id := range []int{play.ChessID, play.CheckersID} {
+		g := &Game{width: 360, height: 720, State: menu.New(), games: play.NewCollection(), store: &storage.Store{Root: t.TempDir()}}
+		g.galleryOrder = g.Order()
+		g.Open(id)
+		r := g.boardOption(false, 0)
+		g.playTap(float64(r.Min.X+10), float64(r.Min.Y+10))
+		g.direction(3)
+		g.direction(0)
+		g.confirmGame()
+		b := g.games.Board(id)
+		if b.Players != 0 || b.Difficulty != 2 {
+			t.Fatal("watch mode setup")
+		}
+		for i := 0; i < 2; i++ {
+			before := b.Turn
+			for until := time.Now().Add(6 * time.Second); b.Turn == before && time.Now().Before(until); {
+				g.updateExpansion()
+				time.Sleep(time.Millisecond)
+			}
+			if b.Turn == before {
+				t.Fatal("missing reply", id, i)
+			}
+		}
+		g.Back()
+		g.loadGames()
+		if b.Players != 0 || b.Difficulty != 2 || b.LastTo < 0 {
+			t.Fatal("self-play save")
+		}
+	}
+}
+
+func TestBoardSearchFailureAndEnd(t *testing.T) {
+	g := &Game{State: menu.New(), games: play.NewCollection(), store: &storage.Store{Root: t.TempDir()}}
+	g.Selected = play.CheckersID
+	g.games.New(g.Selected, 0, 42)
+	b := &g.games.Checkers
+	before := b.Position
+	done := make(chan boardAnswer, 1)
+	done <- boardAnswer{move: play.BoardMove{From: 0, To: 63}}
+	g.boardJob.done = done
+	if g.tickBoard(b) || !g.boardJob.failed || b.Position != before {
+		t.Fatal("invalid reply changed board")
+	}
+	g.gameAction(2)
+	if g.boardJob.failed || b.Difficulty != play.Medium {
+		t.Fatal("retry changed level")
+	}
+	b.Cells = [64]int8{1: -play.King}
+	for range 130 {
+		if g.tickBoard(b) || g.boardJob.done != nil {
+			t.Fatal("restarted completed match")
 		}
 	}
 }
