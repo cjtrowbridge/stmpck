@@ -4,3 +4,9 @@
 [submodule "stmpck.com"]
 	path = stmpck.com
 	url = https://github.com/cjtrowbridge/stmpck.com.git
+[submodule "third_party/blunder"]
+	path = third_party/blunder
+	url = https://github.com/deanmchris/blunder.git
+[submodule "third_party/marcher"]
+	path = third_party/marcher
+	url = https://github.com/Stermere/Checkers-Engine.git
